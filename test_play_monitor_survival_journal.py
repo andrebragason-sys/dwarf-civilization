@@ -24,7 +24,7 @@ class PlayMonitorSurvivalJournalTests(unittest.TestCase):
     def test_successful_survival_sample_appends_full_status_jsonl(self):
         with tempfile.TemporaryDirectory() as directory:
             snapshot = {'save': 'save-a', 'site': 4}
-            monitor = PlayMonitor(Mock(), snapshot, directory, survival_only=True,
+            monitor = PlayMonitor(Mock(), snapshot, directory, strict_safety=True,
                                   baseline_ids=[101])
             sample = result(101, 202, year=251, tick=500,
                             needs=[{'unit_id': 101, 'dire_hunger': False, 'dire_thirst': True},
@@ -47,7 +47,7 @@ class PlayMonitorSurvivalJournalTests(unittest.TestCase):
     def test_observed_ids_extend_baseline_before_next_check(self):
         with tempfile.TemporaryDirectory() as directory:
             monitor = PlayMonitor(Mock(), {'save': 's', 'site': 1}, directory,
-                                  survival_only=True, baseline_ids=[1])
+                                  strict_safety=True, baseline_ids=[1])
             monitor.stopping = Mock(side_effect=[False, False, True])
             monitor.stop_event.wait = Mock()
             with patch('fortress_management.maintain', side_effect=[result(1, 2), result(1, 2)]) as call:
@@ -69,7 +69,7 @@ class PlayMonitorSurvivalJournalTests(unittest.TestCase):
     def test_missing_safety_evidence_is_not_journaled_as_success(self):
         with tempfile.TemporaryDirectory() as directory:
             monitor = PlayMonitor(Mock(), {'save': 's', 'site': 1}, directory,
-                                  survival_only=True, baseline_ids=[1])
+                                  strict_safety=True, baseline_ids=[1])
             monitor.stopping = Mock(side_effect=[False, True])
             monitor.stop_event.wait = Mock()
             with patch('fortress_management.maintain', return_value={'paused': True, 'changes': []}):
@@ -81,7 +81,7 @@ class PlayMonitorSurvivalJournalTests(unittest.TestCase):
     def test_invalid_citizen_ids_fail_closed_without_journaling(self):
         with tempfile.TemporaryDirectory() as directory:
             monitor = PlayMonitor(Mock(), {'save': 's', 'site': 1}, directory,
-                                  survival_only=True)
+                                  strict_safety=True)
             monitor.stopping = Mock(side_effect=[False, True])
             monitor.stop_event.wait = Mock()
             with patch('fortress_management.maintain', return_value=result(1, 1)):
@@ -93,7 +93,7 @@ class PlayMonitorSurvivalJournalTests(unittest.TestCase):
     def test_missing_game_time_or_per_citizen_needs_is_not_journaled(self):
         with tempfile.TemporaryDirectory() as directory:
             monitor = PlayMonitor(Mock(), {'save': 's', 'site': 1}, directory,
-                                  survival_only=True)
+                                  strict_safety=True)
             with self.assertRaisesRegex(RuntimeError, 'invalid game time'):
                 monitor._append_survival_sample({'fortress': ['s', 1],
                     'survival_safety': {'citizen_ids': [1], 'tick': 0, 'needs': [
@@ -108,7 +108,7 @@ class PlayMonitorSurvivalJournalTests(unittest.TestCase):
             journal_as_directory = Path(directory, 'survival-observations.jsonl')
             journal_as_directory.mkdir()
             monitor = PlayMonitor(Mock(), {'save': 's', 'site': 1}, directory,
-                                  survival_only=True)
+                                  strict_safety=True)
             with self.assertRaises(OSError):
                 monitor._append_survival_sample({
                     'fortress': ['s', 1], 'survival_safety': {'citizen_ids': [1],

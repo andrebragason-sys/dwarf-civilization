@@ -242,7 +242,13 @@ def main():
                    help='In autonomous mode, run only food/drink prerequisites')
     p.add_argument('--dry-run', action='store_true', help='Autonomous diagnosis without game mutations')
     p.add_argument('--hold-time', action='store_true', help='Prepare autonomous work while keeping simulation paused')
-    p.add_argument('--bounded-recovery', action='store_true', help='Allow checked short recovery windows in survival-only mode')
+    p.add_argument('--no-recovery', action='store_true',
+                   help='Never advance time below the food/drink reserve, even for checked recovery work')
+    p.add_argument('--bounded-recovery', action='store_true', help='Accepted for compatibility; recovery is now the default')
+    p.add_argument('--reset-recovery', action='store_true',
+                   help='Deliberately grant a new recovery window after you have inspected a held fortress')
+    p.add_argument('--acknowledge-losses', action='store_true',
+                   help='Accept that previously watched citizens are gone and watch the current ones')
     args = p.parse_args()
     if args.interval < 10 or args.cycles < 0:
         p.error('interval must be at least 10 seconds; cycles must be nonnegative')
@@ -252,8 +258,6 @@ def main():
         p.error('--survival-only requires --autonomous')
     if args.hold_time and not args.autonomous:
         p.error('--hold-time requires --autonomous')
-    if args.bounded_recovery and not args.survival_only:
-        p.error('--bounded-recovery requires --survival-only')
     if args.autonomous and any((args.review, args.manage, args.note, args.resolve, args.complete, args.status)):
         p.error('Autonomous running cannot be combined with management commands')
     args.goal_file = args.goal_file or ROOT / ('city_goal_autonomous.json' if args.autonomous else 'city_goal.json')
@@ -312,6 +316,8 @@ def main():
             from fortress_autonomy import AutonomousController
             controller = AutonomousController(loop, dry_run=args.dry_run,
                                               survival_only=args.survival_only)
+            controller.use_planner = True
+            controller.deliver_chronicle = True
             stop_file.unlink(missing_ok=True)
             if args.hold_time and not args.dry_run:
                 from fortress_administrators import pause_code
@@ -321,10 +327,20 @@ def main():
             if not args.dry_run and not args.hold_time:
                 from fortress_management import PlayMonitor
                 controller.observation()
-                baseline=controller.a.setdefault('survival_baseline_ids',[p['id'] for p in controller.a['observation'].get('people',[])]) if args.survival_only else []
+                current=[p['id'] for p in controller.a['observation'].get('people',[])]
+                if args.acknowledge_losses:
+                    controller.a['survival_baseline_ids']=current
+                    loop.event('human_acknowledged_losses', watched=current)
+                baseline=controller.a.setdefault('survival_baseline_ids',current)
                 loop.save()
+                if args.reset_recovery:
+                    loop.steward._run('lua','_G.dc_survival_recovery_budget=nil')
+                    loop.event('human_reset_recovery_window')
+                # Food, drink, need and re-pause checks apply in every mode.
                 monitor = PlayMonitor(loop.steward, lambda: controller.a['observation'], stop_file.parent,
-                                      survival_only=args.survival_only,baseline_ids=baseline,bounded_recovery=args.bounded_recovery).start()
+                                      strict_safety=True,baseline_ids=baseline,
+                                      bounded_recovery=not args.no_recovery,
+                                      journal=args.state_dir / 'survival-observations.jsonl').start()
                 locks.callback(monitor.close)
         mode = ('AUTONOMOUS DRY RUN' if args.dry_run else
                 'AUTONOMOUS SURVIVAL-ONLY' if args.survival_only else

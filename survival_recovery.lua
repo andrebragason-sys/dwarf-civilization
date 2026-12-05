@@ -22,16 +22,30 @@ local function survival_recovery(safety)
     and dfhack.maps.canWalkBetween(g.anchor,q) then gathering=true;break end
   end
  end
- local still=false
+ local still=false;local built=0
  for _,b in ipairs(df.global.world.buildings.all) do
   if b:getType()==df.building_type.Workshop and b:getSubtype()==df.workshop_type.Still
-   and dfhack.maps.canWalkBetween(g.anchor,{x=b.centerx,y=b.centery,z=b.z}) then still=true;break end
+   and dfhack.maps.canWalkBetween(g.anchor,{x=b.centerx,y=b.centery,z=b.z}) then
+   still=true
+   if b.getBuildStage and b:getBuildStage()==b:getMaxBuildStage() then built=1 end
+  end
  end
- local brewing=false
+ local brewing=false;local validated=0;local brewed=0
  for _,order in ipairs(df.global.world.manager_orders.all) do
-  if (order.reaction_name=='BREW_DRINK_FROM_PLANT' or order.reaction_name=='BREW_DRINK_FROM_PLANT_GROWTH')
-   and order.amount_left>0 and #order.item_conditions==0 and #order.order_conditions==0 then brewing=true;break end
+  if order.reaction_name=='BREW_DRINK_FROM_PLANT' or order.reaction_name=='BREW_DRINK_FROM_PLANT_GROWTH' then
+   if order.amount_left>0 and #order.item_conditions==0 and #order.order_conditions==0 then brewing=true end
+   if order.status and order.status.validated then validated=1 end
+   if order.amount_total then brewed=brewed+order.amount_total-order.amount_left end
+  end
  end
+ local plants=0
+ for _,i in ipairs(df.global.world.items.all) do
+  local kind=df.item_type[i:getType()]
+  if (kind=='PLANT' or kind=='PLANT_GROWTH') and not (i.flags.forbid or i.flags.rotten or i.flags.removed) then
+   plants=plants+i:getStackSize()
+  end
+ end
+ out.milestones={drink=g.drink,still_built=built,order_validated=validated,jobs_brewed=brewed,plants=plants}
  -- Both alternatives need a still in progress or complete. A stale brewing
  -- order can earn no more than the shared incident budget before a hard stop.
  out.eligible=still and (gathering or brewing)

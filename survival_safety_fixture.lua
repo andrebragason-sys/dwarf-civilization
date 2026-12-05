@@ -156,6 +156,33 @@ local function run_recovery_budget(source)
  local expired=require('json').decode(captured:match(marker..'(.*)'))
  return first,expired
 end
+-- Progress restarts the stall window; a stall or the total limit still holds.
+local function run_progress_budget(source)
+ local df,dfhack,require=fixture('recovery_gathering')
+ local captured
+ local env=setmetatable({df=df,dfhack=dfhack,require=require,
+  print=function(value)captured=value end},{__index=_G})
+ env._G=env
+ local chunk=assert(load(source,'synthetic-progress-budget','t',env))
+ local drink=df.global.world.items.all[2]
+ assert(drink.kind=='DRINK')
+ local function at(tick,stock)
+  df.global.cur_year_tick=100+tick;drink.count=stock;chunk()
+  return require('json').decode(captured:match('MAINTENANCE_RESULT:(.*)'))
+ end
+ assert(at(0,0).emergency_hold==false)
+ assert(at(2000,1).emergency_hold==false)
+ local extended=at(4000,1)
+ assert(extended.emergency_hold==false and extended.survival_safety.recovery.stalled_ticks==2000)
+ -- Falling and regaining the same stock is not new progress.
+ at(4100,0)
+ local stalled=at(4400,1)
+ assert(stalled.emergency_hold==true and stalled.hold_reason:match('no new progress'))
+ env.dc_survival_recovery_budget=nil
+ for step=0,8 do at(step*2000,1);env.dc_survival_recovery_budget.progressed=df.global.cur_year*403200+df.global.cur_year_tick end
+ local capped=at(16800,1)
+ assert(capped.emergency_hold==true and capped.hold_reason:match('total time limit'))
+end
 local baseline_source=[=[-- MONITOR_BASELINE_SOURCE]=]
 local recovery_source=[=[-- MONITOR_RECOVERY_SOURCE]=]
 local failed_source=[=[-- MONITOR_FAILED_SOURCE]=]
@@ -174,6 +201,7 @@ assert(recovery_expired.survival_safety.recovery.eligible==true)
 assert(recovery_expired.survival_safety.recovery.elapsed_ticks==2400)
 assert(recovery_expired.emergency_hold==true and recovery_expired.paused==true)
 assert(#recovery_expired.changes==0)
+run_progress_budget(recovery_source)
 local failed_monitor=run_monitor('recovery_bad_order',failed_source)
 assert(failed_monitor.survival_safety.recovery.eligible==false)
 assert(failed_monitor.emergency_hold==true and failed_monitor.paused==true)

@@ -7,12 +7,12 @@ from pathlib import Path
 from fortress_autonomy import lua_string
 
 
-def maintenance_code(save, site, labor=False, unpause=True, popups=True, survival_only=False, baseline_ids=None, bounded_recovery=False):
-    if type(survival_only) is not bool or type(bounded_recovery) is not bool or any(type(i) is not int or i<0 for i in (baseline_ids or [])):
+def maintenance_code(save, site, labor=False, unpause=True, popups=True, strict_safety=False, baseline_ids=None, bounded_recovery=False):
+    if type(strict_safety) is not bool or type(bounded_recovery) is not bool or any(type(i) is not int or i<0 for i in (baseline_ids or [])):
         raise ValueError('Invalid survival monitor configuration')
     payload = lua_string(json.dumps({'save': save, 'site': site, 'labor': labor,
                                     'unpause': unpause, 'popups': popups,
-                                    'survival_only':survival_only,'baseline_ids':baseline_ids or [],'bounded_recovery':bounded_recovery}))
+                                    'strict_safety':strict_safety,'baseline_ids':baseline_ids or [],'bounded_recovery':bounded_recovery}))
     safety_source=Path(__file__).with_name('survival_safety.lua').read_text(encoding='utf-8')
     safety_source+='\n'+Path(__file__).with_name('survival_recovery.lua').read_text(encoding='utf-8')
     return safety_source+'''\nlocal p=require('json').decode(''' + payload + ''');
@@ -39,7 +39,7 @@ end;
 local reserve=math.max(2,#citizens*2);
 local emergency=drink<reserve;
 local safety;
-if p.survival_only then
+if p.strict_safety then
  safety=survival_safety();emergency=emergency or not safety.safe;
  local present={};for _,id in ipairs(safety.citizen_ids) do present[id]=true end;
  safety.missing_baseline_ids={};
@@ -49,10 +49,18 @@ if p.survival_only then
   local now=df.global.cur_year*403200+df.global.cur_year_tick;
   local budget=_G.dc_survival_recovery_budget;
   if not budget or budget.site~=p.site or budget.save~=p.save or now<budget.started then
-   budget={site=p.site,save=p.save,started=now};_G.dc_survival_recovery_budget=budget;
+   budget={site=p.site,save=p.save,started=now,progressed=now,best={}};_G.dc_survival_recovery_budget=budget;
+  end;
+  -- Each new best value of a recovery milestone restarts the stall window.
+  -- The total window is never extended. Thirst/hunger headroom is checked
+  -- separately by survival_recovery on every call.
+  for name,value in pairs(safety.recovery.milestones or {}) do
+   if budget.best[name]==nil then budget.best[name]=value
+   elseif value>budget.best[name] then budget.best[name]=value;budget.progressed=now end;
   end;
   safety.recovery.elapsed_ticks=now-budget.started;safety.recovery.maximum_ticks=2400;
-  if safety.recovery.eligible and now-budget.started<2400 then emergency=false end;
+  safety.recovery.stalled_ticks=now-budget.progressed;safety.recovery.hard_limit_ticks=16800;
+  if safety.recovery.eligible and now-budget.progressed<2400 and now-budget.started<16800 then emergency=false end;
  elseif not emergency then _G.dc_survival_recovery_budget=nil end;
 end;
 if p.unpause and emergency and not df.global.pause_state then
@@ -87,31 +95,44 @@ if p.popups then
 end;
 if p.unpause and not emergency and df.global.pause_state then
  local clear=true;
- if p.survival_only then for _,f in ipairs(dfhack.gui.getCurFocus()) do if f~='dwarfmode/Default' then clear=false end end end;
+ if p.strict_safety then for _,f in ipairs(dfhack.gui.getCurFocus()) do if f~='dwarfmode/Default' then clear=false end end end;
  if clear then
   df.global.pause_state=false; table.insert(changes,'Resumed game time');
-  if p.survival_only then
+  if p.strict_safety then
    -- A bounded simulation lease expires even if inference or the host stalls.
    local expected_site=p.site;
    local lease_ticks=120;
-   if safety and safety.recovery then lease_ticks=math.min(lease_ticks,math.max(1,2400-safety.recovery.elapsed_ticks)) end;
+   if safety and safety.recovery then lease_ticks=math.min(lease_ticks,math.max(1,math.min(2400-safety.recovery.stalled_ticks,16800-safety.recovery.elapsed_ticks))) end;
    dfhack.timeout(lease_ticks,'ticks',function()
     if dfhack.isMapLoaded() and dfhack.world.isFortressMode() and df.global.plotinfo.site_id==expected_site then df.global.pause_state=true end
    end);
   end;
  end;
 end;
-print('MAINTENANCE_RESULT:'..require('json').encode({changes=changes,paused=df.global.pause_state,
+local hold_reason;
+if emergency and safety then
+ if safety.missing_baseline_ids and #safety.missing_baseline_ids>0 then
+  hold_reason='A watched citizen is gone. Check the game, then restart with --acknowledge-losses.'
+ elseif #(safety.dire_need_ids or {})>0 then
+  hold_reason='A citizen is dangerously hungry or thirsty. Check access to food and drink.'
+ elseif safety.recovery then
+  local r=safety.recovery
+  if not r.eligible then hold_reason='Recovery not possible: '..tostring(r.reason)
+  elseif r.elapsed_ticks>=16800 then hold_reason='Recovery reached its total time limit without restoring reserves.'
+  else hold_reason='Recovery made no new progress within its time window.' end
+ else hold_reason='Food or drink is below the safety reserve.' end;
+end;
+print('MAINTENANCE_RESULT:'..require('json').encode({changes=changes,paused=df.global.pause_state,hold_reason=hold_reason,
  emergency_hold=emergency,drink=drink,minimum_drink_reserve=reserve,survival_safety=safety,
  labor_enabled=ap.isEnabled(),labor_mode=ap.autolabor_getMode(),focus=dfhack.gui.getCurFocus()}));'''
 
 
-def maintain(steward, snapshot, dry_run=False, labor=False, survival_only=False, baseline_ids=None,bounded_recovery=False):
+def maintain(steward, snapshot, dry_run=False, labor=False, strict_safety=False, baseline_ids=None,bounded_recovery=False):
     if dry_run:
         return {'changes': [], 'dry_run': True}
     output = steward._run('lua', maintenance_code(snapshot['save'], snapshot['site'], labor=labor,
                                               unpause=not labor, popups=not labor,
-                                              survival_only=survival_only, baseline_ids=baseline_ids,bounded_recovery=bounded_recovery))
+                                              strict_safety=strict_safety, baseline_ids=baseline_ids,bounded_recovery=bounded_recovery))
     if 'MAINTENANCE_RESULT:' in output:
         return json.JSONDecoder().raw_decode(output.split('MAINTENANCE_RESULT:', 1)[1].lstrip())[0]
     raise RuntimeError('No verified maintenance response')
@@ -119,11 +140,12 @@ def maintain(steward, snapshot, dry_run=False, labor=False, survival_only=False,
 
 class PlayMonitor:
     """Independent of inference; touches only the bound fortress through fixed Lua."""
-    def __init__(self, steward, snapshot, directory, interval=3, survival_only=False, baseline_ids=None,bounded_recovery=False):
+    def __init__(self, steward, snapshot, directory, interval=3, strict_safety=False, baseline_ids=None,bounded_recovery=False,journal=None):
         self.steward, self.snapshot = steward, snapshot
-        self.survival_only,self.baseline_ids=survival_only,sorted(set(baseline_ids or []))
+        self.strict_safety,self.baseline_ids=strict_safety,sorted(set(baseline_ids or []))
         self.bounded_recovery=bounded_recovery
         self.directory = Path(directory)
+        self.journal = Path(journal) if journal else self.directory / 'survival-observations.jsonl'
         self.interval = interval
         self.stop_event = threading.Event()
         self.thread = threading.Thread(target=self.run, name='Dwarf-Civilization-play', daemon=True)
@@ -140,7 +162,7 @@ class PlayMonitor:
         return self.stop_event.is_set() or (self.directory / 'stop').exists()
 
     def _append_survival_sample(self, status):
-        if not self.survival_only:
+        if not self.strict_safety:
             return
         safety = status.get('survival_safety')
         if not isinstance(safety, dict):
@@ -169,22 +191,27 @@ class PlayMonitor:
         # migrants and newborns who were absent from the startup baseline.
         self.baseline_ids = sorted(set(self.baseline_ids).union(citizen_ids))
         line = json.dumps(status, ensure_ascii=False, allow_nan=False, separators=(',', ':')) + '\n'
-        path = self.directory / 'survival-observations.jsonl'
-        with path.open('a', encoding='utf-8', newline='\n') as journal:
+        self.journal.parent.mkdir(parents=True, exist_ok=True)
+        with self.journal.open('a', encoding='utf-8', newline='\n') as journal:
             journal.write(line)
             journal.flush()
 
     def run(self):
         previous_error = None
+        previous_hold = None
         while not self.stopping():
             try:
                 snapshot = self.snapshot() if callable(self.snapshot) else self.snapshot
-                result = maintain(self.steward, snapshot, survival_only=self.survival_only,baseline_ids=self.baseline_ids,bounded_recovery=self.bounded_recovery)
+                result = maintain(self.steward, snapshot, strict_safety=self.strict_safety,baseline_ids=self.baseline_ids,bounded_recovery=self.bounded_recovery)
                 previous_error = None
                 status = {'time': time.time(), 'fortress': [snapshot['save'], snapshot['site']], **result}
                 self._append_survival_sample(status)
                 for change in result.get('changes', []):
                     print('Dwarf Civilization: ' + change, flush=True)
+                hold = result.get('hold_reason')
+                if hold and hold != previous_hold:
+                    print('Dwarf Civilization NEEDS ATTENTION: ' + hold, flush=True)
+                previous_hold = hold
                 (self.directory / 'play-status.json').write_text(json.dumps(status, indent=2), encoding='utf-8')
             except Exception as exc:
                 error = str(exc)

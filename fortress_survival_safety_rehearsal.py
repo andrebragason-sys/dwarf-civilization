@@ -13,15 +13,15 @@ def rehearse():
     safety_source = (root / "survival_safety.lua").read_text(encoding="utf-8")
     recovery_source = (root / "survival_recovery.lua").read_text(encoding="utf-8")
     monitor_baseline = maintenance_code(
-        "synthetic", 1, unpause=False, popups=False, survival_only=True,
+        "synthetic", 1, unpause=False, popups=False, strict_safety=True,
         baseline_ids=[11, 99], bounded_recovery=False,
     )
     monitor_recovery = maintenance_code(
-        "synthetic", 1, unpause=False, popups=False, survival_only=True,
+        "synthetic", 1, unpause=False, popups=False, strict_safety=True,
         baseline_ids=[11], bounded_recovery=True,
     )
     monitor_failed = maintenance_code(
-        "synthetic", 1, unpause=False, popups=False, survival_only=True,
+        "synthetic", 1, unpause=False, popups=False, strict_safety=True,
         baseline_ids=[11], bounded_recovery=True,
     )
     script = (fixture.replace("-- SAFETY_SOURCE_INSERT", safety_source)
