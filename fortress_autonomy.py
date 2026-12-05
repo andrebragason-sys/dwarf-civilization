@@ -1,6 +1,7 @@
 """Bounded autonomous routine actions and persistent evidence-based troubleshooting."""
 import hashlib
 import json
+import os
 import re
 import time
 
@@ -40,8 +41,10 @@ Return exactly JSON: diagnosis (string), action (order|observe|blocked), item
 For order choose an entry from eligible and amount 1..its max_amount. For other
 actions use empty item and amount 0. expected describes an observable result,
 not an invented success. If no action is possible, explain the actual capability gap.
-When eligible contains entries, select one bounded order. Those entries were checked
-against current inventory, workshops, manager and budget. Prior diagnoses are not
+When eligible contains entries you may select one bounded order, or choose observe
+to wait when ordering would divert labor or materials from a more urgent problem.
+Eligible entries were checked against current inventory, workshops, manager and budget.
+Prior diagnoses are not
 current evidence and may have been wrong. Never claim eligible is empty when it isn't.
 Do not repeat generic requests for the human to survey; say which inspection/control
 capability is missing and continue monitoring for independent useful work.'''
@@ -164,12 +167,27 @@ end;
 print('AUTONOMY_RESULT:'..require('json').encode({ids=ids}));'''
 
 
+def deliver(story):
+    """Put a finished chronicle in front of the player."""
+    if not story.exists():
+        return
+    print('\n===== THE YEAR IN DWARF CIVILIZATION =====\n' + clean(story.read_text(encoding='utf-8')) + '\n', flush=True)
+    if hasattr(os, 'startfile'):
+        try:
+            os.startfile(story)  # Opens the text file in the default Windows editor.
+        except OSError:
+            pass
+
+
 class AutonomousController:
     def __init__(self, loop, dry_run=False, survival_only=False):
         self.loop, self.steward, self.dry_run = loop, loop.steward, dry_run
         if type(survival_only) is not bool:
             raise TypeError('survival_only must be bool')
         self.survival_only = survival_only
+        # The command-line loop switches these on; library use stays quiet.
+        self.use_planner = False
+        self.deliver_chronicle = False
         focus_mode = 'survival_only' if survival_only else 'full'
         if loop.memory.get('focus_mode') != focus_mode:
             loop.memory['focus_mode'] = focus_mode
@@ -313,7 +331,9 @@ class AutonomousController:
         return 'Watching the submitted order; game is paused.' if s['paused'] else 'Watching production; no duplicate order sent.'
 
     def diagnose(self, s, eligible):
-        request = {'goal': self.loop.goal, 'observation': s, 'eligible': eligible,
+        # The full report history overflows a small local context window.
+        request = {'goal': self.loop.goal, 'observation': {**s, 'reports': s.get('reports', [])[-20:]},
+                   'eligible': eligible,
                    'recent_trials': self.a['trials'][-10:], 'blocked_items': self.a['blocked'],
                    'verified_blockers': self.blockers(s),
                    'candidate_experiences': self.recall(['production'] + [e['item'] for e in eligible], s),
@@ -323,14 +343,14 @@ class AutonomousController:
             'required': ['diagnosis', 'action', 'item', 'amount', 'expected'],
             'properties': {
                 'diagnosis': {'type': 'string'}, 'expected': {'type': 'string'},
-                'action': {'type': 'string', 'enum': ['order'] if eligible else ['observe', 'blocked']},
-                'item': {'type': 'string', 'enum': [e['item'] for e in eligible] if eligible else ['']},
-                'amount': {'type': 'integer', 'minimum': 1 if eligible else 0,
+                'action': {'type': 'string', 'enum': ['order', 'observe'] if eligible else ['observe', 'blocked']},
+                'item': {'type': 'string', 'enum': [e['item'] for e in eligible] + ['']},
+                'amount': {'type': 'integer', 'minimum': 0,
                            'maximum': max([e['max_amount'] for e in eligible], default=0)}}}
         response = self.steward.client().chat(model=self.steward.model,
             messages=[{'role': 'system', 'content': PROMPT},
                       {'role': 'user', 'content': json.dumps(request)}],
-            format=schema, think=False, options={'temperature': 0, 'num_predict': 600})
+            format=schema, think=False, options={'temperature': 0, 'num_predict': 600, 'num_ctx': 8192})
         return validate_decision(json.loads(response.message.content), eligible)
 
     def blockers(self, s):
@@ -436,6 +456,8 @@ class AutonomousController:
                 story = self.chronicle.generate_pending(self.steward.client(), self.steward.model)
                 if story:
                     self.loop.event('annual_chronicle_written', path=str(story))
+                    if self.deliver_chronicle:
+                        deliver(story)
                     return 'Annual chronicle saved: ' + str(story)
 
         from fortress_excavation import step as excavation_step
@@ -457,37 +479,88 @@ class AutonomousController:
         service('administrators', lambda: administrator_step(self, s))
         service('survival', lambda: survival_step(self, s))
         service('workdetails', lambda: workdetail_step(self, s))
-        service('starter', starter_service)
-        # A due annual report gets the next available turn in full mode.
-        # Survival-only mode restricts dispatch (and its model turns) to the
-        # explicit food/drink prerequisite services below.
-        service('excavation', lambda: excavation_step(self, s))
-        service('farming', lambda: farm_step(self, s))
+        # A due annual report gets the next available model turn in every mode.
+        service('chronicle', chronicle_service)
+        discretionary = [('starter', starter_service),
+                         ('excavation', lambda: excavation_step(self, s)),
+                         ('farming', lambda: farm_step(self, s))]
         if not self.survival_only:
-            service('chronicle', chronicle_service)
-            service('facilities', lambda: facility_step(self, s))
-            service('expansion', lambda: expansion_step(self, s))
-            service('bedrooms', lambda: bedroom_step(self, s))
-            service('offices', lambda: office_step(self, s))
-            service('barracks', lambda: barracks_step(self, s))
-            service('military', lambda: military_step(self, s))
-            service('command', lambda: command_step(self, s))
-            service('iron_equipment', lambda: iron_step(self, s))
-            service('uniforms', lambda: uniform_step(self, s))
-            service('training', lambda: training_step(self, s))
+            discretionary += [
+                ('facilities', lambda: facility_step(self, s)),
+                ('expansion', lambda: expansion_step(self, s)),
+                ('bedrooms', lambda: bedroom_step(self, s)),
+                ('offices', lambda: office_step(self, s)),
+                ('barracks', lambda: barracks_step(self, s)),
+                ('military', lambda: military_step(self, s)),
+                ('command', lambda: command_step(self, s)),
+                ('iron_equipment', lambda: iron_step(self, s)),
+                ('uniforms', lambda: uniform_step(self, s)),
+                ('training', lambda: training_step(self, s)),
+                ('production', None)]
         try:
-            if not self.survival_only:
-                messages.append(self.production_cycle(s))
+            production_error = None
+            focus = self.prioritize(s, self.offered([name for name, _ in discretionary]))
+            if focus == 'wait':
+                self.model_budget = 0
+            discretionary.sort(key=lambda entry: entry[0] != focus)
+            for name, operation in discretionary:
+                before = self.model_budget
+                if operation is None:
+                    # With a zero budget this still reconciles earlier orders.
+                    try:
+                        messages.append(self.production_cycle(s))
+                    except Exception as exc:
+                        production_error = exc  # Let the other areas run first.
+                else:
+                    service(name, operation)
+                if name == focus:
+                    self.note_focus(name, used_turn=self.model_budget < before)
+            if production_error:
+                raise production_error
         finally:
             from fortress_goals import evaluate_phases
-            from fortress_capabilities import CAPABILITIES
+            from fortress_capabilities import phase_capabilities
             evidence={}
+            roles=s.get('administrator_roles') or {}
+            holders=[roles.get(r) or [] for r in ('MANAGER','BOOKKEEPER')]
+            owners={o.get('unit_id') for o in s.get('owned_offices') or []}
+            evidence['workshops.manager_and_bookkeeper_active']=all(holders)
+            evidence['workshops.offices_assigned']=all(h and h[0] in owners for h in holders)
             for kind in ('bed','chest','cabinet'):
                 evidence['starter.'+kind+'_installed']=any(
                     r.get('kind')==kind and r.get('status')=='complete' for r in self.a.get('facilities',{}).values())
-            self.a['phase_status']=evaluate_phases(evidence,{c['id'] for c in CAPABILITIES})
+            self.a['phase_status']=evaluate_phases(evidence,phase_capabilities())
             self.loop.save()
         return '\n'.join(m for m in messages if m)
+
+    def offered(self, names):
+        """Only offer areas that use a model turn and could act now."""
+        dug = self.a.get('excavation', {}).get('complete')
+        deep = self.a.get('deep_city', {}).get('started') is True
+        military = {'barracks', 'military', 'command', 'iron_equipment', 'uniforms', 'training'}
+        needs_shelter = {'farming', 'facilities', 'expansion', 'bedrooms', 'offices'}
+        return [n for n in names if n != 'starter' and not (n == 'excavation' and dug)
+                and not (n in needs_shelter and not dug) and not (n in military and not deep)]
+
+    def prioritize(self, s, names):
+        """Ask the model what comes first. Failure keeps the fixed default order."""
+        if not self.use_planner or self.model_budget <= 0:
+            return None
+        from fortress_planner import choose_focus
+        try:
+            decision = choose_focus(self, s, names)
+        except Exception as exc:
+            self.loop.event('priority_unavailable', error=str(exc))
+            return None
+        memory = self.a.setdefault('planner', {'history': [], 'idle': []})
+        memory['history'] = (memory['history'] + [decision['focus']])[-12:]
+        self.loop.event('ollama_priority_decision', decision=decision, dry_run=self.dry_run)
+        return decision['focus']
+
+    def note_focus(self, name, used_turn):
+        memory = self.a.setdefault('planner', {'history': [], 'idle': []})
+        idle = [n for n in memory['idle'] if n != name]
+        memory['idle'] = (idle if used_turn else idle + [name])[-5:]
 
     def production_cycle(self, s):
         survival=self.a.get('survival',{})

@@ -19,6 +19,45 @@ Write cohesive prose, with a short title and a closing outlook. Normally 500-100
 write less if evidence is sparse. Never exceed 1000 words. Do not pad a quiet year.'''
 
 
+MAX_SAMPLES = 120
+PROMPT_SAMPLES = 12
+PROMPT_EVENTS = 150
+NOTABLE = re.compile(r'found dead|slain|struck down|died|bled to death|starved|dehydrat|suffocat|drowned|'
+                     r'born|given birth|arrived|migrant|caravan|siege|ambush|forgotten beast|titan|megabeast|'
+                     r'mood|artifact|masterpiece|tantrum|berserk|insan|has come|collaps|cave-?in', re.I)
+
+
+def spread(items, count):
+    """Pick up to count items evenly across the whole list, keeping both ends."""
+    if len(items) <= count:
+        return list(items)
+    if count < 2:
+        return list(items[-count:]) if count else []
+    return [items[round(i * (len(items) - 1) / (count - 1))] for i in range(count)]
+
+
+def thin(samples):
+    """Drop the most redundant interior sample, preferring unchanged population."""
+    def cost(i):
+        steady = samples[i].get('citizens') == samples[i - 1].get('citizens')
+        return (not steady, samples[i + 1]['tick'] - samples[i - 1]['tick'])
+    samples.pop(min(range(1, len(samples) - 1), key=cost))
+
+
+def select_events(events):
+    notable = [e for e in events if NOTABLE.search(str(e.get('text', '')))]
+    notable = spread(notable, PROMPT_EVENTS - 30)
+    chosen = {id(e) for e in notable}
+    rest = [e for e in events if id(e) not in chosen]
+    chosen.update(id(e) for e in spread(rest, PROMPT_EVENTS - len(notable)))
+    return [e for e in events if id(e) in chosen]
+
+
+def compact(sample, with_people):
+    keys = ['tick', 'citizens', 'installed', 'workshops'] + (['people'] if with_people else [])
+    return {k: sample.get(k) for k in keys}
+
+
 class Chronicle:
     def __init__(self, directory):
         self.directory = directory / 'chronicles'
@@ -47,11 +86,11 @@ class Chronicle:
         digest = hashlib.sha256(json.dumps(summary, sort_keys=True).encode()).hexdigest()
         if digest != self.data['last_summary'] or previous != s['year']:
             sample = {'tick': s['tick'], **summary}
-            if len(year['samples']) >= 120:
-                # Preserve founding observations and the recent tail; disclose sampling.
-                year['samples'].pop(1)
-                year['omitted_samples'] += 1
             year['samples'].append(sample)
+            if len(year['samples']) > MAX_SAMPLES:
+                # Keep coverage across the whole year; disclose sampling.
+                thin(year['samples'])
+                year['omitted_samples'] += 1
             self.data['last_summary'] = digest
         seen = set(self.data['seen_reports'])
         for event in s.get('reports', []):
@@ -76,16 +115,17 @@ class Chronicle:
         evidence = self.data['years'][str(year)]
         # Bound model context while retaining the full local evidence journal.
         samples = evidence['samples']
-        selected = samples if len(samples) <= 12 else [samples[0]] + samples[-11:]
+        picked = spread(samples, PROMPT_SAMPLES)
+        selected = [compact(x, i in (0, len(picked) - 1)) for i, x in enumerate(picked)]
         payload = {'year': year, 'fortress': self.data['fortress'],
             'coverage': {'first_tick': evidence['first_tick'], 'last_tick': evidence['last_tick'],
                          'samples_recorded': len(samples), 'samples_omitted': evidence['omitted_samples'],
                          'warning': 'Periodic observations, not a complete event history. Only selected samples/events are supplied.'},
-            'samples': selected, 'events': evidence['events'][-100:]}
+            'samples': selected, 'events': select_events(evidence['events'])}
         try:
             response = client.chat(model=model, messages=[{'role': 'system', 'content': PROMPT},
                 {'role': 'user', 'content': json.dumps(payload)}], think=False,
-                options={'temperature': 0.5, 'num_predict': 1800})
+                options={'temperature': 0.5, 'num_predict': 1800, 'num_ctx': 16384})
             story = response.message.content.strip()
             words = re.findall(r'\S+', story)
             if not story or len(words) > 1000:

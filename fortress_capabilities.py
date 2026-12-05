@@ -1,7 +1,7 @@
 """Runtime capability descriptions shared by model prompts and status output."""
 import json
 
-VERSION = '0.12.0'
+VERSION = '0.13.0'
 CAPABILITIES = (
     {'id': 'initial_iron_uniform', 'owner': 'ollama', 'scope': 'uniforms',
      'status': 'experimental', 'description': 'Configure a previously empty occupied militia position with a fixed exact iron armor, shield and battle-axe profile. Preserve custom profiles; require enough allocated/free gear for the whole observed militia, civilian/drink reserves and an idle led squad. Durable intent and independent configuration verification; detached native construction tested, live configuration and pickup unverified. Does not yet commission an equip-ready routine, adapt existing uniforms or certify wearing.'},
@@ -46,6 +46,27 @@ CAPABILITIES = (
 )
 UNAVAILABLE = ('general excavation', 'permanent deep-city housing and household planning', 'other noble appointments and noble room-value planning',
                'sustainable farming and full food-chain management', 'standalone squad creation, additional captains, adapting existing uniforms, equip-ready commissioning and combat commands', 'aquifer/water engineering', 'general game UI interaction')
+
+
+# Names the 22-phase evaluator asks for, and the registered services that supply
+# them. A supplied capability only removes a "missing tool" block; each phase
+# still needs its own observed evidence. Unreachable military services and
+# anything not built are deliberately absent.
+PROVIDES = {
+    'furnish_starter': ('furniture_installation', 'zone_management', 'stockpile_management'),
+    'drink_recovery': ('brewing', 'seed_protection', 'stock_forecasting'),
+    'starter_farming': ('food_production',),
+    'administrator_offices': ('office_assignment',),
+    'expansion_bedrooms': ('bedroom_construction', 'room_assignment'),
+}
+
+
+def phase_capabilities():
+    names = {c['id'] for c in CAPABILITIES}
+    for capability, supplied in PROVIDES.items():
+        if capability in names:
+            names.update(supplied)
+    return names
 
 
 def describe(scope):
