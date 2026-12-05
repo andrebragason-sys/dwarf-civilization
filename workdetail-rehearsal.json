@@ -1,0 +1,13 @@
+{
+  "result": "DRY RUN: custom work detail; no changes.",
+  "decision": {
+    "unit_ids": [
+      101,
+      103
+    ],
+    "reason": "Retained 101 and selected 103 to restore the original size."
+  },
+  "passed": true,
+  "game_access": false,
+  "boundary": "One real-model selection against synthetic missing-citizen evidence; no live casualty or game mutation"
+}

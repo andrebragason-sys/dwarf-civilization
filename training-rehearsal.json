@@ -1,0 +1,13 @@
+{
+  "model": "qwen3:8b",
+  "decisions": [
+    {
+      "choice_id": "7:1"
+    }
+  ],
+  "result": "DRY RUN: configure staggered training.",
+  "game_access": false,
+  "passed": true,
+  "selected_training": true,
+  "boundary": "One eligible synthetic staggered preset or wait; no native training configuration, barracks use or rotation observed."
+}

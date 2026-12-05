@@ -1,0 +1,31 @@
+{
+  "passed": true,
+  "game_access": false,
+  "model": "qwen3:8b",
+  "decisions": [
+    {
+      "task_id": "starter:east:chair",
+      "reason": "The chair is ready to be placed to make the administrator office usable."
+    },
+    {
+      "unit_id": 101,
+      "reason": "The candidate holding the Manager or Bookkeeper role lacks an assigned office."
+    }
+  ],
+  "reported_decisions": [
+    {
+      "task_id": "starter:east:chair",
+      "reason": "Selected pending installation starter:east:chair; execution and completion are not yet verified."
+    },
+    {
+      "unit_id": 101,
+      "reason": "The candidate holding the Manager or Bookkeeper role lacks an assigned office."
+    }
+  ],
+  "results": [
+    "DRY RUN: office furnishing starter:east:chair",
+    "DRY RUN: assign furnished office."
+  ],
+  "explanation_policy": "Facility service emits a host-authored pending-selection description, never model completion claims. Raw model decisions below are not evidence of game outcomes.",
+  "boundary": "Synthetic evidence and constrained choices; no native furnishing, assignment, office use or room-value acceptance."
+}

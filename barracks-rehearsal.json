@@ -1,0 +1,19 @@
+{
+  "model": "qwen3:8b",
+  "decisions": [
+    {
+      "action": "create_zone"
+    },
+    {
+      "action": "assign"
+    }
+  ],
+  "results": [
+    "DRY RUN: barracks create_zone",
+    "DRY RUN: barracks assign"
+  ],
+  "game_access": false,
+  "passed": true,
+  "selected_both_steps": true,
+  "boundary": "Two constrained synthetic decisions; no live zone creation, squad assignment or training use."
+}

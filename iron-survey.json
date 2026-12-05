@@ -1,0 +1,92 @@
+{
+  "before": {
+    "fort": true,
+    "loaded": true,
+    "paused": true,
+    "save": "autosave 3",
+    "site": 2188
+  },
+  "observation": {
+    "citizens": 6,
+    "drink": 0,
+    "forge_ids": [],
+    "forge_ready": false,
+    "fuel": 0,
+    "inventory_ambiguous": true,
+    "iron_bars": 0,
+    "manager_present": true,
+    "order_ids": [
+      0,
+      1,
+      2
+    ],
+    "orders": [],
+    "paused": true,
+    "pending": {
+      "armor": 0,
+      "battle_axe": 0,
+      "gloves": 0,
+      "helm": 0,
+      "pants": 0,
+      "shield": 0,
+      "shoes": 0
+    },
+    "reserved_ids": {
+      "armor": [
+        3141
+      ],
+      "battle_axe": [
+        269,
+        275,
+        367,
+        690,
+        801,
+        1106,
+        5941
+      ],
+      "gloves": [
+        7010
+      ],
+      "helm": [],
+      "pants": [
+        952
+      ],
+      "shield": [],
+      "shoes": []
+    },
+    "signature": "[ 250, 371827, 6, 0, true, true, 0, 0, [], [ 0, 1, 2 ], [], true, [], [ 3141 ], [], [], [], [ 952 ], [], [ 7010 ], [], [], [], [], [], [ 269, 275, 367, 690, 801, 1106, 5941 ] ]",
+    "stock": {
+      "armor": 0,
+      "battle_axe": 0,
+      "gloves": 0,
+      "helm": 0,
+      "pants": 0,
+      "shield": 0,
+      "shoes": 0
+    },
+    "stock_ids": {
+      "armor": [],
+      "battle_axe": [],
+      "gloves": [],
+      "helm": [],
+      "pants": [],
+      "shield": [],
+      "shoes": []
+    },
+    "supported": true,
+    "tick": 371827,
+    "year": 250
+  },
+  "guard_rejection": {
+    "reason": "State changed",
+    "status": "blocked"
+  },
+  "unchanged_signature": true,
+  "after": {
+    "fort": true,
+    "loaded": true,
+    "paused": true,
+    "save": "autosave 3",
+    "site": 2188
+  }
+}

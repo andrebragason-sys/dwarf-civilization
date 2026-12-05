@@ -1,0 +1,19 @@
+{
+  "passed": true,
+  "output": "UNIFORM_RESULT:{\n\t\"status\": \"submitted\"\n}\nUNIFORM_RESULT:{\n\t\"reason\": \"Preserving existing or unresolved uniform\",\n\t\"status\": \"blocked\"\n}\nUNIFORM_FIXTURE_OK",
+  "before": {
+    "fort": true,
+    "loaded": true,
+    "paused": true,
+    "save": "autosave 3",
+    "site": 2188
+  },
+  "after": {
+    "fort": true,
+    "loaded": true,
+    "paused": true,
+    "save": "autosave 3",
+    "site": 2188
+  },
+  "boundary": "Detached native position/specification objects; real mutable global targets shadowed. No live uniform, pickup, clothing replacement or training acceptance."
+}

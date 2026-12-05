@@ -1,0 +1,42 @@
+{
+  "version": 2,
+  "goal": "Dwarf Civilization: build a functioning, beautiful underground dwarven city, beginning with a compact shallow base and migrating gradually to a defended deeper city. Troubleshoot supported routine problems without waiting for instructions.",
+  "autonomy": {
+    "routine_actions": "Autonomous bounded bed, chest and cabinet work orders after prerequisite checks; automatic diagnosis, observation, backoff, and reconciliation.",
+    "major_risks": "Water breaches, aquifer excavation, structural work, cavern opening and magma require a separately reviewed executable plan. These controls are not implemented.",
+    "honesty": "Do not equate plans with completed work. Do not claim unsupported capabilities or fabricate observations. Unsupported problems do not block independent eligible work.",
+    "current_limitations": "No excavation, building placement, room assignment, manager appointment, autonomous labor control, military control, or terrain survey yet. Only recognized help and administrators screens can be dismissed. Phase completion still requires evidence not available to this controller."
+  },
+  "standards": {
+    "bedrooms": "One assigned bedroom per dwarf, each with an installed bed, chest/coffer and cabinet.",
+    "architecture": "At least three clear tiles for public corridors in the deep city; generally five for civic avenues; coherent materials, pillars, district identities, and expansion space.",
+    "water": "Seal and verify aquifer crossings including overhead sources. Isolate well supply and decorative waterfalls; test containment, shutdown and drainage before use.",
+    "guilds": "Proactively build a correctly designated and furnished hall at eight relevant professionals, meeting the active room-value requirements.",
+    "militia": "Begin squads with permanent-city construction, protect essential civilian roles, use alternating training/off-duty periods, iron armor and iron battle axes with shields; verify equipped items.",
+    "chronicle": "At first observation of a new game year, queue the prior year's narrative from recorded evidence; normally 500-1000 words, shorter when evidence is sparse, never over 1000. Use recorded construction, events and moods; never invent details."
+  },
+  "milestones": [
+    {"id":"survey","title":"Survey the embark and reserve future districts","criteria":"Verified terrain, entrance, essentials and shallow excavation plan.","items":[]},
+    {"id":"starter","title":"Establish compact shallow shelter","criteria":"Protected supplies, temporary sleeping and dining space, reachable workshops.","items":["bed","chest","cabinet"]},
+    {"id":"entrance","title":"Create a controllable entrance and retreat route","criteria":"Tested access and civilian retreat with no uncontrolled bypass.","items":[]},
+    {"id":"food","title":"Stabilize food, brewing and seeds","criteria":"Observed replenishment ahead of consumption, usable containers and sustainable seed supply.","items":[]},
+    {"id":"workshops","title":"Establish manufacturing, management and trade","criteria":"Functioning workshops, manager/bookkeeper facilities, input access and trade readiness.","items":[]},
+    {"id":"care","title":"Provide initial healthcare and comfort","criteria":"Accessible water, medical supplies, staff, basic worship and burial arrangements.","items":[]},
+    {"id":"migrants","title":"Prepare capacity for migrants and early threats","criteria":"Essential reserves, accommodation buffer and initial defense without crippling civilian work.","items":["bed","chest","cabinet"]},
+    {"id":"deep_survey","title":"Survey permanent city geology","criteria":"Verified dry site, reserved corridors, utilities, districts and isolated exploration routes.","items":[]},
+    {"id":"aquifer","title":"Seal and verify the aquifer crossing","criteria":"Applicable leaking sources sealed, including overhead; dry occupied routes during observation.","items":[]},
+    {"id":"city_core","title":"Build broad circulation and defensive core","criteria":"Three-tile minimum public corridors, generous landings, architectural review and isolation points.","items":[]},
+    {"id":"militia","title":"Form and equip rotating militia squads","criteria":"Iron armor/axes and shields actually equipped; training/off-duty rotation and functioning civilian supply.","items":[]},
+    {"id":"well","title":"Commission protected internal water","criteria":"Safe isolated well supply; tested filling, pressure, shutdown and maintenance.","items":[]},
+    {"id":"neighborhood","title":"Complete the first permanent neighborhood","criteria":"10-20 room module as demand supports; each occupied bedroom assigned with bed, chest and cabinet.","items":["bed","chest","cabinet"]},
+    {"id":"production","title":"Migrate production and storage gradually","criteria":"Working replacements before old facilities retire; clothing, metalworking and medical supply capacity.","items":[]},
+    {"id":"dining","title":"Create the grand dining hall","criteria":"Furnished, zoned and used; expansion reserved without sacrificing essential labor.","items":[]},
+    {"id":"mist","title":"Commission civic waterfall and mist promenade","criteria":"Mist reaches protected walking areas, water stays contained, shutdown and performance tested.","items":[]},
+    {"id":"culture","title":"Develop tavern, temples and guild avenue","criteria":"Used, serviced locations; guildhall trigger monitored at eight professionals and active requirements met.","items":[]},
+    {"id":"library","title":"Build scholarly quarter and library","criteria":"Usable books/writing materials, scholars/scribes when affordable and observed activity.","items":[]},
+    {"id":"institutions","title":"Complete hospital, administration and memorial districts","criteria":"Operational facilities scaled to residents, including health, burial, obligations and justice.","items":[]},
+    {"id":"defense","title":"Test layered city defenses","criteria":"Equipped squads, practical fallback positions and a successful supplied civilian lockdown drill.","items":[]},
+    {"id":"expansion","title":"Expand districts and repurpose the shallow fort","criteria":"Demand-led modules; original base remains a useful trade, logistics or defense hub.","items":["bed","chest","cabinet"]},
+    {"id":"stable_city","title":"Demonstrate sustained city operation","criteria":"Observed seasonal or annual supply, welfare, maintenance, recoverability and defensive readiness.","items":[]}
+  ]
+}

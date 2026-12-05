@@ -1,0 +1,36 @@
+{
+  "metadata": {
+    "barracks_type": 95,
+    "routines": [
+      {
+        "index": 0,
+        "name": "Off duty"
+      },
+      {
+        "index": 1,
+        "name": "Staggered training"
+      },
+      {
+        "index": 2,
+        "name": "Constant training"
+      },
+      {
+        "index": 3,
+        "name": "Ready"
+      }
+    ]
+  },
+  "choices": [],
+  "before": {
+    "paused": true,
+    "tick": 371827,
+    "citizens": 6
+  },
+  "after": {
+    "paused": true,
+    "tick": 371827,
+    "citizens": 6
+  },
+  "read_only": true,
+  "boundary": "No squads exist; barracks inspection, schedule mutation, training activity and stand-down require live acceptance."
+}

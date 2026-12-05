@@ -1,0 +1,48 @@
+{
+  "updated": "2026-12-05",
+  "objective": "Ollama autonomously sustains and builds Dwarf Civilization under the agreed game-state and engineering safeguards",
+  "overall": "Early prototype; sustained autonomous fortress operation not demonstrated",
+  "reporting_policy": "After each component, report implemented behavior, validation evidence, remaining limits, overall milestone status and next acceptance step. Do not equate automated test count with completion percentage.",
+  "latest_component": {
+    "name": "Initial iron uniform configuration",
+    "implementation": "Experimental fixed exact iron profile for occupied positions with empty uniforms, complete whole-militia kit supply, civilian/drink gates, durable intent and independent field verification. Custom uniforms preserved.",
+    "validation": "364 Python tests pass; detached real native profile construction and repeat rejection passed; four native templates and constructor defaults surveyed read-only; real Ollama synthetic choice passed.",
+    "live_acceptance": "No live uniform or time changes. Current fortress remains paused; no actual squads for pickup/position acceptance.",
+    "limitations": "Direct native struct adapter is experimental. Equip-ready commissioning, actual pickup/wearing, adapting existing profiles, forge/smelting/fuel supply, sustained survival and full-year city acceptance remain incomplete."
+  },
+  "milestones": [
+    {
+      "name": "Runtime foundations",
+      "status": "Working within implemented action scopes"
+    },
+    {
+      "name": "Safe test environment",
+      "status": "Earlier save copy prepared; loading it awaits explicit approval"
+    },
+    {
+      "name": "Sustained survival",
+      "status": "Partial; no successful seasonal acceptance trial"
+    },
+    {
+      "name": "Complete fortress action toolbox",
+      "status": "Partial; most advanced management actions missing"
+    },
+    {
+      "name": "Adaptive city planner",
+      "status": "Partial; phase evidence framework exists, complete executable city plan missing"
+    },
+    {
+      "name": "Water and structural engineering",
+      "status": "Missing; bounded observations only"
+    },
+    {
+      "name": "Troubleshooting and cross-fortress learning",
+      "status": "Basic implementation; effectiveness unproven across forts"
+    },
+    {
+      "name": "Full-year autonomous acceptance",
+      "status": "Not demonstrated"
+    }
+  ],
+  "next_acceptance_step": "Prove gathering, brewing and replenishment in an authorized safe test fortress; current dry fortress must not be unpaused merely to test production"
+}

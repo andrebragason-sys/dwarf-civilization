@@ -1,0 +1,141 @@
+{
+  "before": {
+    "fort": true,
+    "loaded": true,
+    "paused": true,
+    "save": "autosave 3",
+    "site": 2188
+  },
+  "observation": {
+    "allocated_items": [],
+    "allocation_conflicts": [],
+    "citizens": 6,
+    "drink": 0,
+    "excluded_items": [
+      {
+        "id": 269,
+        "reason": "Unavailable loose item",
+        "slot": "battle_axe"
+      },
+      {
+        "id": 275,
+        "reason": "Unavailable loose item",
+        "slot": "battle_axe"
+      },
+      {
+        "id": 367,
+        "reason": "Unavailable loose item",
+        "slot": "battle_axe"
+      },
+      {
+        "id": 690,
+        "reason": "Unavailable loose item",
+        "slot": "battle_axe"
+      },
+      {
+        "id": 801,
+        "reason": "Unavailable loose item",
+        "slot": "battle_axe"
+      },
+      {
+        "id": 952,
+        "reason": "Unavailable loose item",
+        "slot": "pants"
+      },
+      {
+        "id": 1106,
+        "reason": "Unavailable loose item",
+        "slot": "battle_axe"
+      },
+      {
+        "id": 3141,
+        "reason": "Unavailable loose item",
+        "slot": "armor"
+      },
+      {
+        "id": 5941,
+        "reason": "Unavailable loose item",
+        "slot": "battle_axe"
+      },
+      {
+        "id": 7010,
+        "reason": "Unavailable loose item",
+        "slot": "gloves"
+      }
+    ],
+    "forge_ids": [],
+    "forge_ready": false,
+    "fuel": 0,
+    "inventory_ambiguous": false,
+    "iron_bars": 0,
+    "manager_present": true,
+    "order_ids": [
+      0,
+      1,
+      2
+    ],
+    "orders": [],
+    "paused": true,
+    "pending": {
+      "armor": 0,
+      "battle_axe": 0,
+      "gloves": 0,
+      "helm": 0,
+      "pants": 0,
+      "shield": 0,
+      "shoes": 0
+    },
+    "reserved_ids": {
+      "armor": [
+        3141
+      ],
+      "battle_axe": [
+        269,
+        275,
+        367,
+        690,
+        801,
+        1106,
+        5941
+      ],
+      "gloves": [
+        7010
+      ],
+      "helm": [],
+      "pants": [
+        952
+      ],
+      "shield": [],
+      "shoes": []
+    },
+    "signature": "[ 250, 371827, 6, 0, true, true, 0, 0, [], [ 0, 1, 2 ], [], false, [], [ 3141 ], [], [], [], [ 952 ], [], [ 7010 ], [], [], [], [], [], [ 269, 275, 367, 690, 801, 1106, 5941 ], [ \"excluded_items\", 269, \"battle_axe\", -1, \"Unavailable loose item\" ], [ \"excluded_items\", 275, \"battle_axe\", -1, \"Unavailable loose item\" ], [ \"excluded_items\", 367, \"battle_axe\", -1, \"Unavailable loose item\" ], [ \"excluded_items\", 690, \"battle_axe\", -1, \"Unavailable loose item\" ], [ \"excluded_items\", 801, \"battle_axe\", -1, \"Unavailable loose item\" ], [ \"excluded_items\", 952, \"pants\", -1, \"Unavailable loose item\" ], [ \"excluded_items\", 1106, \"battle_axe\", -1, \"Unavailable loose item\" ], [ \"excluded_items\", 3141, \"armor\", -1, \"Unavailable loose item\" ], [ \"excluded_items\", 5941, \"battle_axe\", -1, \"Unavailable loose item\" ], [ \"excluded_items\", 7010, \"gloves\", -1, \"Unavailable loose item\" ] ]",
+    "stock": {
+      "armor": 0,
+      "battle_axe": 0,
+      "gloves": 0,
+      "helm": 0,
+      "pants": 0,
+      "shield": 0,
+      "shoes": 0
+    },
+    "stock_ids": {
+      "armor": [],
+      "battle_axe": [],
+      "gloves": [],
+      "helm": [],
+      "pants": [],
+      "shield": [],
+      "shoes": []
+    },
+    "supported": true,
+    "tick": 371827,
+    "year": 250
+  },
+  "after": {
+    "fort": true,
+    "loaded": true,
+    "paused": true,
+    "save": "autosave 3",
+    "site": 2188
+  }
+}

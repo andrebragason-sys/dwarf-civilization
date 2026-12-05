@@ -1,0 +1,26 @@
+{
+  "paused": true,
+  "tick": 371827,
+  "results": [
+    {
+      "id": "starter:north",
+      "reason": "Unsafe or occupied expansion footprint",
+      "status": "blocked"
+    },
+    {
+      "id": "starter:east",
+      "reason": "Unsafe roof, roots, building or opening: FLOOR/GRASS_LIGHT",
+      "status": "blocked"
+    },
+    {
+      "id": "starter:south",
+      "reason": "Unsafe or occupied expansion footprint",
+      "status": "blocked"
+    },
+    {
+      "id": "starter:west",
+      "reason": "Unsafe or occupied expansion footprint",
+      "status": "blocked"
+    }
+  ]
+}

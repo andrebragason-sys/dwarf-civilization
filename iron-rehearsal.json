@@ -1,0 +1,16 @@
+{
+  "model": "qwen3:8b",
+  "offered_slots": [
+    "armor"
+  ],
+  "decisions": [
+    {
+      "slot": "armor"
+    }
+  ],
+  "selected_slot": "armor",
+  "result": "DRY RUN: order one iron armor job.",
+  "game_access": false,
+  "passed": true,
+  "boundary": "Synthetic evidence only. The sole choice is one fixed iron breastplate work order; no work order was submitted, and no production, stock, equipping, or readiness was tested in game."
+}

@@ -1,0 +1,16 @@
+{
+  "model": "qwen3:8b",
+  "offered_choice_ids": [
+    "7:0:111"
+  ],
+  "decisions": [
+    {
+      "choice_id": "7:0:111"
+    }
+  ],
+  "selected_choice_id": "7:0:111",
+  "result": "DRY RUN: configure initial iron uniform.",
+  "game_access": false,
+  "passed": true,
+  "boundary": "Synthetic evidence only. One empty uniform profile had one member and a complete iron kit in stock. No native configuration was submitted, and pickup, wearing, training, or combat readiness was not tested."
+}

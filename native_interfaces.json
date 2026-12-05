@@ -1,0 +1,69 @@
+{
+  "source_root": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Dwarf Fortress\\hack",
+  "entries": [
+    {
+      "operation": "quickfort_build_furniture_and_workshops",
+      "source_path": "scripts/internal/quickfort/build.lua; docs/docs/guides/quickfort-user-guide.txt",
+      "useful_location": "build.lua building database and do_run; guide #build mode reference around lines 1805 onward",
+      "interface": "Blueprint mode #build. Keys resolve building types; properties select construction/material options where supported. `quickfort run <blueprint>` applies; `quickfort gui <blueprint>` previews interactively.",
+      "verified": true,
+      "limits": "Queues/designates buildings; does not guarantee immediate construction. Exact key/property options vary by building and are defined in installed build.lua."
+    },
+    {
+      "operation": "quickfort_place_stockpiles",
+      "source_path": "scripts/internal/quickfort/place.lua; docs/docs/guides/quickfort-user-guide.txt",
+      "useful_location": "place.lua place_db / property parsers; guide #place mode reference around lines 1718 onward",
+      "interface": "Blueprint mode #place supports stockpile keys (e.g. food key `f`) and properties. Stockpile import/export independently documented in docs/docs/tools/stockpiles.txt: `stockpiles import <name> [-m set|enable|disable] [-f search,...]`; `stockpiles export <name>`.",
+      "verified": true,
+      "limits": "Filters match substrings of settings; stockpile presets have world-dependent category/type lists. Blueprint property schema must be checked per entry in place.lua."
+    },
+    {
+      "operation": "quickfort_zones_and_rooms",
+      "source_path": "scripts/internal/quickfort/zone.lua; docs/docs/guides/quickfort-user-guide.txt",
+      "useful_location": "zone.lua zone_db_raw lines 104-126; valid_locations lines 134-160; parse_zone_config and create_zone; guide #zone mode reference around lines 1612-1717",
+      "interface": "Blueprint mode #zone. Keys: `b` bedroom, `h` dining hall, `o` office, `D` dormitory, `m` meeting area. Named locations via property `location=` support tavern, hospital, guildhall, library, temple. Zone properties include `name`, `active`, `assigned_unit`; location properties are parsed by parse_location_props. Example documented by guide: `location=tavern/mainpub`.",
+      "verified": true,
+      "limits": "Guildhall creation requires a specified profession (zone.lua set_location). Abstract locations are created and associated with zone. Exact full property schema and accepted filters are in guide reference."
+    },
+    {
+      "operation": "assign_owner_to_built_room",
+      "source_path": "scripts/gui/room-list.lua; scripts/fix/ownership.lua",
+      "useful_location": "gui/room-list.lua function around line 225 calls dfhack.buildings.setOwner(sel_item.obj, owner); fix/ownership.lua lines 36-42 uses getOwner/setOwner.",
+      "interface": "Installed Lua interface observed: `dfhack.buildings.setOwner(building, unit)` and `dfhack.buildings.getOwner(building)`. The in-game room-list UI invokes setOwner. Quickfort `assigned_unit` on zone is assigned to role via preserve_rooms.assignToRole, not verified as room ownership.",
+      "verified": true,
+      "limits": "No supported standalone command/schema for direct room-owner assignment was found in installed docs. Calls are Lua API examples; building/unit objects must already exist."
+    },
+    {
+      "operation": "farm_plot_crops_and_kitchen_exclusion",
+      "source_path": "scripts/gui/autofarm.lua; docs/docs/tools/autofarm.txt; docs/docs/guides/quickfort-user-guide.txt",
+      "useful_location": "docs autofarm.txt lines 8-14; gui/autofarm.lua",
+      "interface": "Autofarm periodically chooses crops based on plant stock and thresholds. Individual plots can be excluded from autofarm on the farm plot information sheet; thresholds and enable/disable are managed in gui/autofarm.",
+      "verified": true,
+      "limits": "No installed quickfort property or command found to set each plot's seasonal crop selections or its per-plot autofarm exclusion. Kitchen plant cooking exclusion is separately managed by the vanilla kitchen UI; no corresponding DFHack API/command verified here."
+    },
+    {
+      "operation": "workdetails",
+      "source_path": "scripts/gui/settings-manager.lua; scripts/autofish.lua",
+      "useful_location": "settings-manager.lua save_work_details/load_work_details around lines 530-620; autofish.lua function toggling work details around lines 72-84",
+      "interface": "The settings-manager overlay provides save/restore controls for work details and stores/restores work_detail flags and allowed_labors. `df.global.plotinfo.labor_info.work_details` is used in autofish.lua.",
+      "verified": true,
+      "limits": "No generic installed command/API for creating and naming arbitrary work details was established. Restore tooling has safeguards when labor automation is active."
+    },
+    {
+      "operation": "noble_assignments",
+      "source_path": "docs/docs/tools/sort.txt",
+      "useful_location": "sort.txt lines 90-95 documents noble candidate search; scripts/autotraining.lua reads dfhack.units.getNoblePositions",
+      "interface": "Installed docs confirm UI search/filter support when selecting a candidate for a noble role. `dfhack.units.getNoblePositions(unit)` is observed in autotraining.lua.",
+      "verified": false,
+      "limits": "No supported command or documented API to assign nobles to positions was found. Treat assignment as UI-only/unknown."
+    },
+    {
+      "operation": "military_squads_uniforms_schedule",
+      "source_path": "scripts/autotraining.lua; scripts/uniform-unstick.lua; docs/docs/tools/uniform-unstick.txt; docs/docs/tools/sort.txt",
+      "useful_location": "autotraining.lua squad and position traversal; uniform-unstick.lua command implementation; docs uniform-unstick options",
+      "interface": "Verified repair utility: `uniform-unstick [--all]` reports uniform issues; `uniform-unstick --all --drop --free` attempts fixes. Installed source changelog mentions dfhack.military.addToSquad, but no verified command to create squads, define uniforms, or set schedules was located.",
+      "verified": false,
+      "limits": "Squad creation, member assignment, uniform definition, and schedule editing should be treated as UI-driven/unknown for this task. Do not infer operational commands from internal structs."
+    }
+  ]
+}

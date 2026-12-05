@@ -1,0 +1,23 @@
+{
+  "result": {
+    "assigned": false,
+    "reason": "Recorded fort squad no longer exists",
+    "safe": false,
+    "squad_exists": false,
+    "status": "observed",
+    "zone_id": -1
+  },
+  "military_squads": [],
+  "before": {
+    "paused": true,
+    "tick": 371827,
+    "citizens": 6
+  },
+  "after": {
+    "paused": true,
+    "tick": 371827,
+    "citizens": 6
+  },
+  "read_only": true,
+  "boundary": "No squads exist; missing-squad rejection only. Existing room geometry, creation and assignment are not live-accepted."
+}

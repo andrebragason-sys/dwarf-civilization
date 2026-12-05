@@ -1,0 +1,215 @@
+{
+  "cases": [
+    {
+      "citizen_ids": [
+        11
+      ],
+      "dire_need_ids": [],
+      "drink": 2,
+      "food": 5,
+      "name": "prepared",
+      "passed": true,
+      "safe": true
+    },
+    {
+      "citizen_ids": [
+        11
+      ],
+      "dire_need_ids": [],
+      "drink": 2,
+      "food": 2,
+      "name": "raw_plants",
+      "passed": true,
+      "safe": true
+    },
+    {
+      "citizen_ids": [
+        11
+      ],
+      "dire_need_ids": [],
+      "drink": 0,
+      "food": 0,
+      "name": "filtered",
+      "passed": true,
+      "safe": false
+    },
+    {
+      "citizen_ids": [
+        11,
+        12
+      ],
+      "dire_need_ids": [],
+      "drink": 2,
+      "food": 2,
+      "name": "groups",
+      "passed": true,
+      "safe": false
+    },
+    {
+      "citizen_ids": [
+        11
+      ],
+      "dire_need_ids": [],
+      "drink": 2,
+      "food": 2,
+      "name": "needs_ok",
+      "passed": true,
+      "safe": true
+    },
+    {
+      "citizen_ids": [
+        11
+      ],
+      "dire_need_ids": [
+        11
+      ],
+      "drink": 2,
+      "food": 2,
+      "name": "hunger_limit",
+      "passed": true,
+      "safe": false
+    },
+    {
+      "citizen_ids": [
+        11
+      ],
+      "dire_need_ids": [
+        11
+      ],
+      "drink": 2,
+      "food": 2,
+      "name": "thirst_limit",
+      "passed": true,
+      "safe": false
+    },
+    {
+      "drink": 0,
+      "food": 2,
+      "name": "recovery_gathering",
+      "passed": true,
+      "reason": "Checked recovery work; bounded simulation only",
+      "recovery_eligible": true,
+      "safe": false
+    },
+    {
+      "drink": 0,
+      "food": 2,
+      "name": "recovery_queued",
+      "passed": true,
+      "reason": "Checked recovery work; bounded simulation only",
+      "recovery_eligible": true,
+      "safe": false
+    },
+    {
+      "drink": 0,
+      "food": 2,
+      "name": "recovery_no_still",
+      "passed": true,
+      "reason": "No reachable still and gathering/brewing work",
+      "recovery_eligible": false,
+      "safe": false
+    },
+    {
+      "drink": 0,
+      "food": 2,
+      "name": "recovery_no_brewer",
+      "passed": true,
+      "reason": "Brewing/gathering labor not enabled",
+      "recovery_eligible": false,
+      "safe": false
+    },
+    {
+      "drink": 0,
+      "food": 2,
+      "name": "recovery_no_herbalist",
+      "passed": true,
+      "reason": "Brewing/gathering labor not enabled",
+      "recovery_eligible": false,
+      "safe": false
+    },
+    {
+      "drink": 0,
+      "food": 2,
+      "name": "recovery_separated",
+      "passed": true,
+      "reason": "Insufficient thirst/hunger headroom or separated citizens",
+      "recovery_eligible": false,
+      "safe": false
+    },
+    {
+      "drink": 0,
+      "food": 2,
+      "name": "recovery_thirst_limit",
+      "passed": true,
+      "reason": "Insufficient thirst/hunger headroom or separated citizens",
+      "recovery_eligible": false,
+      "safe": false
+    },
+    {
+      "drink": 0,
+      "food": 2,
+      "name": "recovery_hunger_limit",
+      "passed": true,
+      "reason": "Insufficient thirst/hunger headroom or separated citizens",
+      "recovery_eligible": false,
+      "safe": false
+    },
+    {
+      "drink": 0,
+      "food": 2,
+      "name": "recovery_bad_order",
+      "passed": true,
+      "reason": "No reachable still and gathering/brewing work",
+      "recovery_eligible": false,
+      "safe": false
+    },
+    {
+      "drink": 0,
+      "food": 0,
+      "name": "recovery_no_food",
+      "passed": true,
+      "reason": "Insufficient edible food",
+      "recovery_eligible": false,
+      "safe": false
+    }
+  ],
+  "failed_monitor": {
+    "changes": [],
+    "eligible": false,
+    "emergency_hold": true,
+    "passed": true,
+    "paused": true
+  },
+  "monitor": {
+    "changes": [],
+    "citizen_ids": [
+      11
+    ],
+    "emergency_hold": true,
+    "missing_baseline_ids": [
+      99
+    ],
+    "passed": true,
+    "paused": true,
+    "safe": true
+  },
+  "recovery_expired": {
+    "changes": [],
+    "elapsed_ticks": 2400,
+    "eligible": true,
+    "emergency_hold": true,
+    "passed": true,
+    "paused": true
+  },
+  "recovery_monitor": {
+    "changes": [],
+    "elapsed_ticks": 0,
+    "eligible": true,
+    "emergency_hold": false,
+    "maximum_ticks": 2400,
+    "passed": true,
+    "paused": true
+  },
+  "passed": true,
+  "boundary": "Native Lua ran only synthetic local df/dfhack objects; action APIs throw, and the monitor was configured not to unpause. Counts, safe flags, need IDs, and monitor baseline IDs were asserted. No actual game state was changed."
+}

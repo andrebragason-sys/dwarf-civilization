@@ -1,0 +1,56 @@
+{
+  "role": "MILITIA_COMMANDER",
+  "candidates": [
+    {
+      "name": "`Eiki' Nefekkol, Stoneworker",
+      "native_value": 0,
+      "skill_evidence": "No relevant skills",
+      "unit_id": 16705,
+      "x": 14,
+      "y": 12
+    },
+    {
+      "name": "`Kasper' Kivishelis, Fisherdwarf",
+      "native_value": 0,
+      "skill_evidence": "No relevant skills",
+      "unit_id": 16709,
+      "x": 14,
+      "y": 15
+    },
+    {
+      "name": "S\u00e5kzul Melbil\u00e2m, Leatherworker",
+      "native_value": 0,
+      "skill_evidence": "No relevant skills",
+      "unit_id": 16912,
+      "x": 14,
+      "y": 18
+    },
+    {
+      "name": "Logem \u00e8rithokil, Gem Cutter",
+      "native_value": 0,
+      "skill_evidence": "No relevant skills",
+      "unit_id": 16856,
+      "x": 14,
+      "y": 21
+    },
+    {
+      "name": "Kel R\u00edtkel, Engraver",
+      "native_value": 0,
+      "skill_evidence": "No relevant skills",
+      "unit_id": 16913,
+      "x": 14,
+      "y": 24
+    },
+    {
+      "name": "`Einar' Rimtarzat, expedition leader",
+      "native_value": 0,
+      "skill_evidence": "No relevant skills",
+      "unit_id": 16704,
+      "x": 14,
+      "y": 27
+    }
+  ],
+  "paused": true,
+  "read_only": true,
+  "boundary": "Candidate chooser only; nobody appointed and no squad created."
+}

@@ -1,0 +1,12 @@
+{
+  "goal": "Establish a functioning dwarven city underground, with sustainable essentials before expansion.",
+  "milestones": [
+    {"id": "survey", "title": "Survey and choose a safe underground site", "criteria": "Human confirms accessible underground space, safe entrance, water/flood risks, and a practical excavation plan.", "items": []},
+    {"id": "essentials", "title": "Secure food, drink, and basic production", "criteria": "Human confirms reliable food and alcohol supply, storage, functioning farm/kitchen/still as appropriate, and carpentry or masonry resources.", "items": []},
+    {"id": "shelter", "title": "Create underground shelter and sleeping space", "criteria": "Human confirms excavated, accessible underground sleeping rooms, enough installed beds for the current population, and appropriate room assignments.", "items": ["bed", "door"]},
+    {"id": "community", "title": "Establish dining and communal spaces", "criteria": "Human confirms accessible underground dining/meeting rooms with installed furniture and functioning assignments.", "items": ["table", "chair", "door"]},
+    {"id": "industry", "title": "Establish sustainable industry and logistics", "criteria": "Human confirms workshops, labor, raw materials, stockpile access, hauling, and manager orders operate without persistent shortages.", "items": []},
+    {"id": "resilience", "title": "Verify health, safety, and growth capacity", "criteria": "Human confirms a hospital and supplies, waste handling, safe water access, defensible entrance, and capacity for migrants.", "items": []},
+    {"id": "city", "title": "Demonstrate stable city operation", "criteria": "Human observes an appropriate period of game time with sustainable essentials, acceptable citizen welfare, and no unresolved critical risks.", "items": []}
+  ]
+}

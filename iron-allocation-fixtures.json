@@ -1,0 +1,34 @@
+{
+  "cases": [
+    {
+      "case": "loose",
+      "passed": true
+    },
+    {
+      "case": "reserved",
+      "passed": true
+    },
+    {
+      "case": "worn",
+      "passed": true
+    },
+    {
+      "case": "civilian",
+      "passed": true
+    },
+    {
+      "case": "conflict",
+      "passed": true
+    },
+    {
+      "case": "inaccessible",
+      "passed": true
+    },
+    {
+      "case": "duplicate_claim",
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "boundary": "Synthetic objects executed by native Lua; real game APIs shadowed. No actual uniform assignment or wearing acceptance."
+}

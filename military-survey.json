@@ -1,0 +1,139 @@
+{
+  "observation": {
+    "adults": 6,
+    "candidates": [
+      {
+        "armor_skill": 0,
+        "axe_skill": 0,
+        "id": 16705
+      },
+      {
+        "armor_skill": 1,
+        "axe_skill": 0,
+        "id": 16912
+      },
+      {
+        "armor_skill": 0,
+        "axe_skill": 0,
+        "id": 16856
+      },
+      {
+        "armor_skill": 0,
+        "axe_skill": 0,
+        "id": 16913
+      }
+    ],
+    "citizen_equipment": [
+      {
+        "equipment_items": [],
+        "equipped": {
+          "armor": 0,
+          "battle_axe": 0,
+          "gloves": 0,
+          "helm": 0,
+          "pants": 0,
+          "shield": 0,
+          "shoes": 0
+        },
+        "unit_id": 16704
+      },
+      {
+        "equipment_items": [],
+        "equipped": {
+          "armor": 0,
+          "battle_axe": 0,
+          "gloves": 0,
+          "helm": 0,
+          "pants": 0,
+          "shield": 0,
+          "shoes": 0
+        },
+        "unit_id": 16705
+      },
+      {
+        "equipment_items": [],
+        "equipped": {
+          "armor": 0,
+          "battle_axe": 0,
+          "gloves": 0,
+          "helm": 0,
+          "pants": 0,
+          "shield": 0,
+          "shoes": 0
+        },
+        "unit_id": 16709
+      },
+      {
+        "equipment_items": [],
+        "equipped": {
+          "armor": 0,
+          "battle_axe": 0,
+          "gloves": 0,
+          "helm": 0,
+          "pants": 0,
+          "shield": 0,
+          "shoes": 0
+        },
+        "unit_id": 16912
+      },
+      {
+        "equipment_items": [],
+        "equipped": {
+          "armor": 0,
+          "battle_axe": 0,
+          "gloves": 0,
+          "helm": 0,
+          "pants": 0,
+          "shield": 0,
+          "shoes": 0
+        },
+        "unit_id": 16856
+      },
+      {
+        "equipment_items": [],
+        "equipped": {
+          "armor": 0,
+          "battle_axe": 0,
+          "gloves": 0,
+          "helm": 0,
+          "pants": 0,
+          "shield": 0,
+          "shoes": 0
+        },
+        "unit_id": 16913
+      }
+    ],
+    "citizens": 6,
+    "drink": 0,
+    "paused": true,
+    "protected_ids": [
+      16704,
+      16709
+    ],
+    "signature": "{\n\t\"adults\": 6,\n\t\"candidates\": [ {\n\t\t\"armor_skill\": 0,\n\t\t\"axe_skill\": 0,\n\t\t\"id\": 16705\n\t}, {\n\t\t\"armor_skill\": 1,\n\t\t\"axe_skill\": 0,\n\t\t\"id\": 16912\n\t}, {\n\t\t\"armor_skill\": 0,\n\t\t\"axe_skill\": 0,\n\t\t\"id\": 16856\n\t}, {\n\t\t\"armor_skill\": 0,\n\t\t\"axe_skill\": 0,\n\t\t\"id\": 16913\n\t} ],\n\t\"citizens\": 6,\n\t\"protected_ids\": [ 16704, 16709 ],\n\t\"squads\": []\n}",
+    "squads": []
+  },
+  "readiness": {
+    "ready": false,
+    "drink_sufficient": false,
+    "squads": [],
+    "blockers": [
+      "no_nonempty_squads",
+      "drink_below_two_per_citizen"
+    ],
+    "boundary": "Current equipment and schedule observations; not demonstrated training, combat or sustained civilian supply."
+  },
+  "eligible_recruitments": [],
+  "before": {
+    "paused": true,
+    "tick": 371827,
+    "citizens": 6
+  },
+  "after": {
+    "paused": true,
+    "tick": 371827,
+    "citizens": 6
+  },
+  "read_only": true,
+  "boundary": "No squads exist; actual member inventory, schedule traversal and recruitment acceptance remain unverified. Citizen inventory inspected without changes."
+}

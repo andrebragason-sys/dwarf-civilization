@@ -1,0 +1,41 @@
+{
+  "read_only": true,
+  "compile": "OFFICE_COMPILED",
+  "administrator_roles": {
+    "BOOKKEEPER": [
+      16704
+    ],
+    "MANAGER": [
+      16704
+    ]
+  },
+  "owned_offices": [],
+  "prospective_room": {
+    "candidates": [],
+    "furniture": {
+      "chair": false,
+      "table": false
+    },
+    "owner_current_citizen": false,
+    "owner_id": -1,
+    "reason": "Room is not revealed dry cool floor",
+    "safe": false,
+    "status": "observed",
+    "zone_id": -1
+  },
+  "before": {
+    "save": "autosave 3",
+    "site": 2188,
+    "paused": true,
+    "tick": 371827,
+    "citizens": 6
+  },
+  "after": {
+    "save": "autosave 3",
+    "site": 2188,
+    "paused": true,
+    "tick": 371827,
+    "citizens": 6
+  },
+  "boundary": "Prospective room inspected only; no designation, placement or ownership changes. Successful office use untested."
+}

@@ -1,0 +1,25 @@
+{
+	"candidates": [ {
+		"armor_skill": 0,
+		"axe_skill": 0,
+		"id": 16705
+	}, {
+		"armor_skill": 1,
+		"axe_skill": 0,
+		"id": 16912
+	}, {
+		"armor_skill": 0,
+		"axe_skill": 0,
+		"id": 16856
+	}, {
+		"armor_skill": 0,
+		"axe_skill": 0,
+		"id": 16913
+	} ],
+	"citizens": 6,
+	"drink": 0,
+	"paused": true,
+	"protected_ids": [ 16704, 16709 ],
+	"signature": "{\n\t\"candidates\": [ {\n\t\t\"armor_skill\": 0,\n\t\t\"axe_skill\": 0,\n\t\t\"id\": 16705\n\t}, {\n\t\t\"armor_skill\": 1,\n\t\t\"axe_skill\": 0,\n\t\t\"id\": 16912\n\t}, {\n\t\t\"armor_skill\": 0,\n\t\t\"axe_skill\": 0,\n\t\t\"id\": 16856\n\t}, {\n\t\t\"armor_skill\": 0,\n\t\t\"axe_skill\": 0,\n\t\t\"id\": 16913\n\t} ],\n\t\"citizens\": 6,\n\t\"protected_ids\": [ 16704, 16709 ],\n\t\"squads\": []\n}",
+	"squads": []
+}

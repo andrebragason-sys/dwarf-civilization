@@ -1,0 +1,11 @@
+{
+  "result": "DRY RUN: assign furnished bedroom.",
+  "decision": {
+    "unit_id": 101,
+    "reason": "This citizen lacks an assigned bedroom and was selected by the tie-break as the smallest listed unit_id."
+  },
+  "game_access": false,
+  "passed": true,
+  "previous_trial_issue": "Model inferred unsupported housing needs from profession. Profession now omitted and neutral smallest-ID tie-break enforced.",
+  "boundary": "Synthetic owner selection; native placement/assignment and comparative housing-needs planning untested"
+}

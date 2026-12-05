@@ -1,0 +1,28 @@
+{
+  "command_assignments": [
+    {
+      "id": 11,
+      "role": "MILITIA_COMMANDER",
+      "squad_id": -1,
+      "unit_id": -1
+    }
+  ],
+  "squads": [],
+  "protected_ids": [
+    16704,
+    16709
+  ],
+  "compile": "COMMAND_UI_COMPILED",
+  "before": {
+    "paused": true,
+    "tick": 371827,
+    "citizens": 6
+  },
+  "after": {
+    "paused": true,
+    "tick": 371827,
+    "citizens": 6
+  },
+  "read_only": true,
+  "boundary": "Native role/squad census and candidate-menu inspection only; no appointments or squad creation."
+}

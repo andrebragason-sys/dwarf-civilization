@@ -1,0 +1,724 @@
+{
+  "category_enum": {
+    "body": 0,
+    "gloves": 3,
+    "head": 1,
+    "pants": 2,
+    "shield": 5,
+    "shoes": 4,
+    "weapon": 6
+  },
+  "detached": {
+    "position": {
+      "equipment": {
+        "backpack": -1,
+        "category_counts": {
+          "body": 0,
+          "gloves": 0,
+          "head": 0,
+          "pants": 0,
+          "shield": 0,
+          "shoes": 0,
+          "weapon": 0
+        },
+        "flags": {
+          "exact_matches": false,
+          "replace_clothing": false,
+          "2": false,
+          "3": false,
+          "4": false,
+          "5": false,
+          "6": false,
+          "7": false,
+          "8": false,
+          "9": false,
+          "10": false,
+          "11": false,
+          "12": false,
+          "13": false,
+          "14": false,
+          "15": false,
+          "16": false,
+          "17": false,
+          "18": false,
+          "19": false,
+          "20": false,
+          "21": false,
+          "22": false,
+          "23": false,
+          "24": false,
+          "25": false,
+          "26": false,
+          "27": false,
+          "28": false,
+          "29": false,
+          "30": false,
+          "31": false
+        },
+        "flask": -1,
+        "nickname": "",
+        "quiver": -1
+      },
+      "scalar_fields": {
+        "current_patrol_id": -1,
+        "current_patrol_point_id": -1,
+        "occupant": -1
+      }
+    },
+    "uniform_spec": {
+      "assigned_count": 0,
+      "color": 0,
+      "indiv_choice": {
+        "any": false,
+        "melee": false,
+        "ranged": false
+      },
+      "item": -1,
+      "item_subtype": -1,
+      "item_type": -1,
+      "material_class": -1,
+      "matindex": 0,
+      "mattype": -1
+    }
+  },
+  "template_count": 4,
+  "templates": {
+    "0": {
+      "category_counts": {
+        "body": 1,
+        "gloves": 1,
+        "head": 1,
+        "pants": 1,
+        "shield": 1,
+        "shoes": 1,
+        "weapon": 1
+      },
+      "id": 0,
+      "name": "Melee, leather armor",
+      "spec_fields": {
+        "armorlevel": -1,
+        "art_image_id": -1,
+        "art_image_subid": -1,
+        "image_material_class": -1,
+        "image_thread_color": -1,
+        "item_color": -1,
+        "maker_race": -1,
+        "material_class": 1,
+        "matindex": -1,
+        "mattype": -1,
+        "random_dye": 1
+      },
+      "specs": {
+        "body": [
+          {
+            "armorlevel": -1,
+            "art_image_id": -1,
+            "art_image_subid": -1,
+            "image_material_class": -1,
+            "image_thread_color": -1,
+            "indiv_choice": {
+              "any": false,
+              "melee": false,
+              "ranged": false
+            },
+            "item_color": -1,
+            "maker_race": -1,
+            "material_class": 1,
+            "matindex": -1,
+            "mattype": -1,
+            "random_dye": 1
+          }
+        ],
+        "gloves": [
+          {
+            "armorlevel": -1,
+            "art_image_id": -1,
+            "art_image_subid": -1,
+            "image_material_class": -1,
+            "image_thread_color": -1,
+            "indiv_choice": {
+              "any": false,
+              "melee": false,
+              "ranged": false
+            },
+            "item_color": -1,
+            "maker_race": -1,
+            "material_class": 1,
+            "matindex": -1,
+            "mattype": -1,
+            "random_dye": 1
+          }
+        ],
+        "head": [
+          {
+            "armorlevel": -1,
+            "art_image_id": -1,
+            "art_image_subid": -1,
+            "image_material_class": -1,
+            "image_thread_color": -1,
+            "indiv_choice": {
+              "any": false,
+              "melee": false,
+              "ranged": false
+            },
+            "item_color": -1,
+            "maker_race": -1,
+            "material_class": 1,
+            "matindex": -1,
+            "mattype": -1,
+            "random_dye": 1
+          }
+        ],
+        "pants": [
+          {
+            "armorlevel": -1,
+            "art_image_id": -1,
+            "art_image_subid": -1,
+            "image_material_class": -1,
+            "image_thread_color": -1,
+            "indiv_choice": {
+              "any": false,
+              "melee": false,
+              "ranged": false
+            },
+            "item_color": -1,
+            "maker_race": -1,
+            "material_class": 1,
+            "matindex": -1,
+            "mattype": -1,
+            "random_dye": 1
+          }
+        ],
+        "shield": [
+          {
+            "armorlevel": -1,
+            "art_image_id": -1,
+            "art_image_subid": -1,
+            "image_material_class": -1,
+            "image_thread_color": -1,
+            "indiv_choice": {
+              "any": false,
+              "melee": false,
+              "ranged": false
+            },
+            "item_color": -1,
+            "maker_race": -1,
+            "material_class": 1,
+            "matindex": -1,
+            "mattype": -1,
+            "random_dye": 1
+          }
+        ],
+        "shoes": [
+          {
+            "armorlevel": -1,
+            "art_image_id": -1,
+            "art_image_subid": -1,
+            "image_material_class": -1,
+            "image_thread_color": -1,
+            "indiv_choice": {
+              "any": false,
+              "melee": false,
+              "ranged": false
+            },
+            "item_color": -1,
+            "maker_race": -1,
+            "material_class": 1,
+            "matindex": -1,
+            "mattype": -1,
+            "random_dye": 1
+          }
+        ],
+        "weapon": [
+          {
+            "armorlevel": -1,
+            "art_image_id": -1,
+            "art_image_subid": -1,
+            "image_material_class": -1,
+            "image_thread_color": -1,
+            "indiv_choice": {
+              "any": false,
+              "melee": true,
+              "ranged": false
+            },
+            "item_color": -1,
+            "maker_race": -1,
+            "material_class": -1,
+            "matindex": -1,
+            "mattype": -1,
+            "random_dye": 1
+          }
+        ]
+      },
+      "uniform_item_info_count": 7
+    },
+    "1": {
+      "category_counts": {
+        "body": 1,
+        "gloves": 1,
+        "head": 1,
+        "pants": 1,
+        "shield": 1,
+        "shoes": 1,
+        "weapon": 1
+      },
+      "id": 1,
+      "name": "Melee, metal armor",
+      "specs": {
+        "body": [
+          {
+            "armorlevel": -1,
+            "art_image_id": -1,
+            "art_image_subid": -1,
+            "image_material_class": -1,
+            "image_thread_color": -1,
+            "indiv_choice": {
+              "any": false,
+              "melee": false,
+              "ranged": false
+            },
+            "item_color": -1,
+            "maker_race": -1,
+            "material_class": 16,
+            "matindex": -1,
+            "mattype": -1,
+            "random_dye": 1
+          }
+        ],
+        "gloves": [
+          {
+            "armorlevel": -1,
+            "art_image_id": -1,
+            "art_image_subid": -1,
+            "image_material_class": -1,
+            "image_thread_color": -1,
+            "indiv_choice": {
+              "any": false,
+              "melee": false,
+              "ranged": false
+            },
+            "item_color": -1,
+            "maker_race": -1,
+            "material_class": 16,
+            "matindex": -1,
+            "mattype": -1,
+            "random_dye": 1
+          }
+        ],
+        "head": [
+          {
+            "armorlevel": -1,
+            "art_image_id": -1,
+            "art_image_subid": -1,
+            "image_material_class": -1,
+            "image_thread_color": -1,
+            "indiv_choice": {
+              "any": false,
+              "melee": false,
+              "ranged": false
+            },
+            "item_color": -1,
+            "maker_race": -1,
+            "material_class": 16,
+            "matindex": -1,
+            "mattype": -1,
+            "random_dye": 1
+          }
+        ],
+        "pants": [
+          {
+            "armorlevel": -1,
+            "art_image_id": -1,
+            "art_image_subid": -1,
+            "image_material_class": -1,
+            "image_thread_color": -1,
+            "indiv_choice": {
+              "any": false,
+              "melee": false,
+              "ranged": false
+            },
+            "item_color": -1,
+            "maker_race": -1,
+            "material_class": 16,
+            "matindex": -1,
+            "mattype": -1,
+            "random_dye": 1
+          }
+        ],
+        "shield": [
+          {
+            "armorlevel": -1,
+            "art_image_id": -1,
+            "art_image_subid": -1,
+            "image_material_class": -1,
+            "image_thread_color": -1,
+            "indiv_choice": {
+              "any": false,
+              "melee": false,
+              "ranged": false
+            },
+            "item_color": -1,
+            "maker_race": -1,
+            "material_class": 16,
+            "matindex": -1,
+            "mattype": -1,
+            "random_dye": 1
+          }
+        ],
+        "shoes": [
+          {
+            "armorlevel": -1,
+            "art_image_id": -1,
+            "art_image_subid": -1,
+            "image_material_class": -1,
+            "image_thread_color": -1,
+            "indiv_choice": {
+              "any": false,
+              "melee": false,
+              "ranged": false
+            },
+            "item_color": -1,
+            "maker_race": -1,
+            "material_class": 16,
+            "matindex": -1,
+            "mattype": -1,
+            "random_dye": 1
+          }
+        ],
+        "weapon": [
+          {
+            "armorlevel": -1,
+            "art_image_id": -1,
+            "art_image_subid": -1,
+            "image_material_class": -1,
+            "image_thread_color": -1,
+            "indiv_choice": {
+              "any": false,
+              "melee": true,
+              "ranged": false
+            },
+            "item_color": -1,
+            "maker_race": -1,
+            "material_class": -1,
+            "matindex": -1,
+            "mattype": -1,
+            "random_dye": 1
+          }
+        ]
+      },
+      "uniform_item_info_count": 7
+    },
+    "2": {
+      "category_counts": {
+        "body": 1,
+        "gloves": 1,
+        "head": 1,
+        "pants": 1,
+        "shield": 1,
+        "shoes": 1,
+        "weapon": 1
+      },
+      "id": 2,
+      "name": "Crossbows, leather armor",
+      "specs": {
+        "body": [
+          {
+            "armorlevel": -1,
+            "art_image_id": -1,
+            "art_image_subid": -1,
+            "image_material_class": -1,
+            "image_thread_color": -1,
+            "indiv_choice": {
+              "any": false,
+              "melee": false,
+              "ranged": false
+            },
+            "item_color": -1,
+            "maker_race": -1,
+            "material_class": 1,
+            "matindex": -1,
+            "mattype": -1,
+            "random_dye": 1
+          }
+        ],
+        "gloves": [
+          {
+            "armorlevel": -1,
+            "art_image_id": -1,
+            "art_image_subid": -1,
+            "image_material_class": -1,
+            "image_thread_color": -1,
+            "indiv_choice": {
+              "any": false,
+              "melee": false,
+              "ranged": false
+            },
+            "item_color": -1,
+            "maker_race": -1,
+            "material_class": 1,
+            "matindex": -1,
+            "mattype": -1,
+            "random_dye": 1
+          }
+        ],
+        "head": [
+          {
+            "armorlevel": -1,
+            "art_image_id": -1,
+            "art_image_subid": -1,
+            "image_material_class": -1,
+            "image_thread_color": -1,
+            "indiv_choice": {
+              "any": false,
+              "melee": false,
+              "ranged": false
+            },
+            "item_color": -1,
+            "maker_race": -1,
+            "material_class": 1,
+            "matindex": -1,
+            "mattype": -1,
+            "random_dye": 1
+          }
+        ],
+        "pants": [
+          {
+            "armorlevel": -1,
+            "art_image_id": -1,
+            "art_image_subid": -1,
+            "image_material_class": -1,
+            "image_thread_color": -1,
+            "indiv_choice": {
+              "any": false,
+              "melee": false,
+              "ranged": false
+            },
+            "item_color": -1,
+            "maker_race": -1,
+            "material_class": 1,
+            "matindex": -1,
+            "mattype": -1,
+            "random_dye": 1
+          }
+        ],
+        "shield": [
+          {
+            "armorlevel": -1,
+            "art_image_id": -1,
+            "art_image_subid": -1,
+            "image_material_class": -1,
+            "image_thread_color": -1,
+            "indiv_choice": {
+              "any": false,
+              "melee": false,
+              "ranged": false
+            },
+            "item_color": -1,
+            "maker_race": -1,
+            "material_class": 1,
+            "matindex": -1,
+            "mattype": -1,
+            "random_dye": 1
+          }
+        ],
+        "shoes": [
+          {
+            "armorlevel": -1,
+            "art_image_id": -1,
+            "art_image_subid": -1,
+            "image_material_class": -1,
+            "image_thread_color": -1,
+            "indiv_choice": {
+              "any": false,
+              "melee": false,
+              "ranged": false
+            },
+            "item_color": -1,
+            "maker_race": -1,
+            "material_class": 1,
+            "matindex": -1,
+            "mattype": -1,
+            "random_dye": 1
+          }
+        ],
+        "weapon": [
+          {
+            "armorlevel": -1,
+            "art_image_id": -1,
+            "art_image_subid": -1,
+            "image_material_class": -1,
+            "image_thread_color": -1,
+            "indiv_choice": {
+              "any": false,
+              "melee": false,
+              "ranged": false
+            },
+            "item_color": -1,
+            "maker_race": -1,
+            "material_class": -1,
+            "matindex": -1,
+            "mattype": -1,
+            "random_dye": 1
+          }
+        ]
+      },
+      "uniform_item_info_count": 7
+    },
+    "3": {
+      "category_counts": {
+        "body": 1,
+        "gloves": 1,
+        "head": 1,
+        "pants": 1,
+        "shield": 1,
+        "shoes": 1,
+        "weapon": 1
+      },
+      "id": 3,
+      "name": "Crossbows, metal armor",
+      "specs": {
+        "body": [
+          {
+            "armorlevel": -1,
+            "art_image_id": -1,
+            "art_image_subid": -1,
+            "image_material_class": -1,
+            "image_thread_color": -1,
+            "indiv_choice": {
+              "any": false,
+              "melee": false,
+              "ranged": false
+            },
+            "item_color": -1,
+            "maker_race": -1,
+            "material_class": 16,
+            "matindex": -1,
+            "mattype": -1,
+            "random_dye": 1
+          }
+        ],
+        "gloves": [
+          {
+            "armorlevel": -1,
+            "art_image_id": -1,
+            "art_image_subid": -1,
+            "image_material_class": -1,
+            "image_thread_color": -1,
+            "indiv_choice": {
+              "any": false,
+              "melee": false,
+              "ranged": false
+            },
+            "item_color": -1,
+            "maker_race": -1,
+            "material_class": 16,
+            "matindex": -1,
+            "mattype": -1,
+            "random_dye": 1
+          }
+        ],
+        "head": [
+          {
+            "armorlevel": -1,
+            "art_image_id": -1,
+            "art_image_subid": -1,
+            "image_material_class": -1,
+            "image_thread_color": -1,
+            "indiv_choice": {
+              "any": false,
+              "melee": false,
+              "ranged": false
+            },
+            "item_color": -1,
+            "maker_race": -1,
+            "material_class": 16,
+            "matindex": -1,
+            "mattype": -1,
+            "random_dye": 1
+          }
+        ],
+        "pants": [
+          {
+            "armorlevel": -1,
+            "art_image_id": -1,
+            "art_image_subid": -1,
+            "image_material_class": -1,
+            "image_thread_color": -1,
+            "indiv_choice": {
+              "any": false,
+              "melee": false,
+              "ranged": false
+            },
+            "item_color": -1,
+            "maker_race": -1,
+            "material_class": 16,
+            "matindex": -1,
+            "mattype": -1,
+            "random_dye": 1
+          }
+        ],
+        "shield": [
+          {
+            "armorlevel": -1,
+            "art_image_id": -1,
+            "art_image_subid": -1,
+            "image_material_class": -1,
+            "image_thread_color": -1,
+            "indiv_choice": {
+              "any": false,
+              "melee": false,
+              "ranged": false
+            },
+            "item_color": -1,
+            "maker_race": -1,
+            "material_class": 16,
+            "matindex": -1,
+            "mattype": -1,
+            "random_dye": 1
+          }
+        ],
+        "shoes": [
+          {
+            "armorlevel": -1,
+            "art_image_id": -1,
+            "art_image_subid": -1,
+            "image_material_class": -1,
+            "image_thread_color": -1,
+            "indiv_choice": {
+              "any": false,
+              "melee": false,
+              "ranged": false
+            },
+            "item_color": -1,
+            "maker_race": -1,
+            "material_class": 16,
+            "matindex": -1,
+            "mattype": -1,
+            "random_dye": 1
+          }
+        ],
+        "weapon": [
+          {
+            "armorlevel": -1,
+            "art_image_id": -1,
+            "art_image_subid": -1,
+            "image_material_class": -1,
+            "image_thread_color": -1,
+            "indiv_choice": {
+              "any": false,
+              "melee": false,
+              "ranged": false
+            },
+            "item_color": -1,
+            "maker_race": -1,
+            "material_class": -1,
+            "matindex": -1,
+            "mattype": -1,
+            "random_dye": 1
+          }
+        ]
+      },
+      "uniform_item_info_count": 7
+    }
+  }
+}

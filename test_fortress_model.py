@@ -1,0 +1,33 @@
+import unittest
+from unittest.mock import Mock
+from fortress_model import ResilientLocalClient
+
+
+class ModelRecoveryTests(unittest.TestCase):
+    def test_gpu_error_retries_inference_on_cpu_and_preserves_options(self):
+        inner=Mock();inner.chat.side_effect=[RuntimeError('CUDA error: shared object initialization failed'),'ok','again']
+        state={};client=ResilientLocalClient(inner,state,lambda:100)
+        options={'temperature':0,'num_predict':200}
+        self.assertEqual(client.chat(model='local',options=options),'ok')
+        self.assertEqual(client.chat(model='local',options=options),'again')
+        self.assertNotIn('num_gpu',options)
+        self.assertEqual(inner.chat.call_args_list[1].kwargs['options'],{**options,'num_gpu':0})
+        self.assertEqual(inner.chat.call_args_list[2].kwargs['options']['num_gpu'],0)
+
+    def test_non_gpu_error_is_not_retried(self):
+        for error in (TimeoutError('timeout'),RuntimeError('model not found')):
+            inner=Mock();inner.chat.side_effect=error
+            with self.assertRaises(type(error)):
+                ResilientLocalClient(inner,{}).chat(model='local')
+            self.assertEqual(inner.chat.call_count,1)
+
+    def test_cpu_failure_propagates_without_an_endless_retry(self):
+        inner=Mock();inner.chat.side_effect=RuntimeError('CUDA error')
+        with self.assertRaises(RuntimeError):
+            ResilientLocalClient(inner,{},lambda:100).chat(model='local')
+        self.assertEqual(inner.chat.call_count,2)
+
+    def test_cpu_cooldown_expires(self):
+        inner=Mock()
+        ResilientLocalClient(inner,{'cpu_until':50},lambda:100).chat(model='local')
+        self.assertNotIn('num_gpu',inner.chat.call_args.kwargs['options'])

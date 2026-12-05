@@ -1,0 +1,195 @@
+"""Verified, fixed game-management operations; no model-generated input/code."""
+import json
+import threading
+import time
+from pathlib import Path
+
+from fortress_autonomy import lua_string
+
+
+def maintenance_code(save, site, labor=False, unpause=True, popups=True, survival_only=False, baseline_ids=None, bounded_recovery=False):
+    if type(survival_only) is not bool or type(bounded_recovery) is not bool or any(type(i) is not int or i<0 for i in (baseline_ids or [])):
+        raise ValueError('Invalid survival monitor configuration')
+    payload = lua_string(json.dumps({'save': save, 'site': site, 'labor': labor,
+                                    'unpause': unpause, 'popups': popups,
+                                    'survival_only':survival_only,'baseline_ids':baseline_ids or [],'bounded_recovery':bounded_recovery}))
+    safety_source=Path(__file__).with_name('survival_safety.lua').read_text(encoding='utf-8')
+    safety_source+='\n'+Path(__file__).with_name('survival_recovery.lua').read_text(encoding='utf-8')
+    return safety_source+'''\nlocal p=require('json').decode(''' + payload + ''');
+if not dfhack.isMapLoaded() or not dfhack.world.isFortressMode()
+ or df.global.world.cur_savegame.save_dir~=p.save or df.global.plotinfo.site_id~=p.site then
+ error('Fortress changed; no maintenance performed') end;
+local changes={};
+-- Normal time advancement is conditional on a minimal drink reserve. The
+-- harness has no verified winter-safe water fallback yet. Fail closed instead
+-- of spending days of game time waiting for an unsupported recovery action.
+local drink=0;
+local citizens=dfhack.units.getCitizens(true,true);
+for _,item in ipairs(df.global.world.items.other.DRINK) do
+ local f=item.flags;
+ if not (f.forbid or f.dump or f.removed or f.garbage_collect or f.trader or f.rotten or f.on_fire or f.owned or f.hostile) then
+  local x,y,z=dfhack.items.getPosition(item);
+  if x and x>=0 then
+   for _,u in ipairs(citizens) do
+    if dfhack.maps.canWalkBetween(u.pos,{x=x,y=y,z=z}) then drink=drink+item:getStackSize();break end;
+   end;
+  end;
+ end;
+end;
+local reserve=math.max(2,#citizens*2);
+local emergency=drink<reserve;
+local safety;
+if p.survival_only then
+ safety=survival_safety();emergency=emergency or not safety.safe;
+ local present={};for _,id in ipairs(safety.citizen_ids) do present[id]=true end;
+ safety.missing_baseline_ids={};
+ for _,id in ipairs(p.baseline_ids) do if not present[id] then table.insert(safety.missing_baseline_ids,id);emergency=true end end;
+ if p.bounded_recovery and emergency and #safety.missing_baseline_ids==0 then
+  safety.recovery=survival_recovery(safety);
+  local now=df.global.cur_year*403200+df.global.cur_year_tick;
+  local budget=_G.dc_survival_recovery_budget;
+  if not budget or budget.site~=p.site or budget.save~=p.save or now<budget.started then
+   budget={site=p.site,save=p.save,started=now};_G.dc_survival_recovery_budget=budget;
+  end;
+  safety.recovery.elapsed_ticks=now-budget.started;safety.recovery.maximum_ticks=2400;
+  if safety.recovery.eligible and now-budget.started<2400 then emergency=false end;
+ elseif not emergency then _G.dc_survival_recovery_budget=nil end;
+end;
+if p.unpause and emergency and not df.global.pause_state then
+ df.global.pause_state=true;table.insert(changes,'Emergency pause: drink reserve below safety floor and no verified water fallback');
+end;
+local ap=require('plugins.autolabor');
+if p.labor and (not ap.isEnabled() or ap.autolabor_getMode()~=1) then
+ dfhack.run_command('labormanager','mode','modern');
+ dfhack.run_command('labormanager','enable');
+ if not ap.isEnabled() or ap.autolabor_getMode()~=1 then error('Labor engine did not enable') end;
+ table.insert(changes,'Enabled modern work-detail management');
+end;
+local focus=dfhack.gui.getCurFocus(); local help=false;
+for _,f in ipairs(focus) do if f=='dwarfmode/Help' then help=true end end;
+if p.popups and help then
+ require('gui').simulateInput(dfhack.gui.getDFViewscreen(true),'LEAVESCREEN');
+ local still=false;
+ for _,f in ipairs(dfhack.gui.getCurFocus()) do if f=='dwarfmode/Help' then still=true end end;
+ if not still then table.insert(changes,'Dismissed known help popup') end;
+end;
+if p.popups then
+ local panels={['dwarfmode/Info/ADMINISTRATORS/Default']=true};
+ for _,f in ipairs(dfhack.gui.getCurFocus()) do
+  if panels[f] then
+   require('gui').simulateInput(dfhack.gui.getDFViewscreen(true),'LEAVESCREEN');
+   local still=false;
+   for _,after in ipairs(dfhack.gui.getCurFocus()) do if after==f then still=true end end;
+   if not still then table.insert(changes,'Closed administrators panel to resume simulation') end;
+   break;
+  end;
+ end;
+end;
+if p.unpause and not emergency and df.global.pause_state then
+ local clear=true;
+ if p.survival_only then for _,f in ipairs(dfhack.gui.getCurFocus()) do if f~='dwarfmode/Default' then clear=false end end end;
+ if clear then
+  df.global.pause_state=false; table.insert(changes,'Resumed game time');
+  if p.survival_only then
+   -- A bounded simulation lease expires even if inference or the host stalls.
+   local expected_site=p.site;
+   local lease_ticks=120;
+   if safety and safety.recovery then lease_ticks=math.min(lease_ticks,math.max(1,2400-safety.recovery.elapsed_ticks)) end;
+   dfhack.timeout(lease_ticks,'ticks',function()
+    if dfhack.isMapLoaded() and dfhack.world.isFortressMode() and df.global.plotinfo.site_id==expected_site then df.global.pause_state=true end
+   end);
+  end;
+ end;
+end;
+print('MAINTENANCE_RESULT:'..require('json').encode({changes=changes,paused=df.global.pause_state,
+ emergency_hold=emergency,drink=drink,minimum_drink_reserve=reserve,survival_safety=safety,
+ labor_enabled=ap.isEnabled(),labor_mode=ap.autolabor_getMode(),focus=dfhack.gui.getCurFocus()}));'''
+
+
+def maintain(steward, snapshot, dry_run=False, labor=False, survival_only=False, baseline_ids=None,bounded_recovery=False):
+    if dry_run:
+        return {'changes': [], 'dry_run': True}
+    output = steward._run('lua', maintenance_code(snapshot['save'], snapshot['site'], labor=labor,
+                                              unpause=not labor, popups=not labor,
+                                              survival_only=survival_only, baseline_ids=baseline_ids,bounded_recovery=bounded_recovery))
+    if 'MAINTENANCE_RESULT:' in output:
+        return json.JSONDecoder().raw_decode(output.split('MAINTENANCE_RESULT:', 1)[1].lstrip())[0]
+    raise RuntimeError('No verified maintenance response')
+
+
+class PlayMonitor:
+    """Independent of inference; touches only the bound fortress through fixed Lua."""
+    def __init__(self, steward, snapshot, directory, interval=3, survival_only=False, baseline_ids=None,bounded_recovery=False):
+        self.steward, self.snapshot = steward, snapshot
+        self.survival_only,self.baseline_ids=survival_only,sorted(set(baseline_ids or []))
+        self.bounded_recovery=bounded_recovery
+        self.directory = Path(directory)
+        self.interval = interval
+        self.stop_event = threading.Event()
+        self.thread = threading.Thread(target=self.run, name='Dwarf-Civilization-play', daemon=True)
+
+    def start(self):
+        self.thread.start()
+        return self
+
+    def close(self):
+        self.stop_event.set()
+        self.thread.join(timeout=25)
+
+    def stopping(self):
+        return self.stop_event.is_set() or (self.directory / 'stop').exists()
+
+    def _append_survival_sample(self, status):
+        if not self.survival_only:
+            return
+        safety = status.get('survival_safety')
+        if not isinstance(safety, dict):
+            raise RuntimeError('Successful survival monitor response omitted safety evidence')
+        citizen_ids = safety.get('citizen_ids')
+        if (not isinstance(citizen_ids, list) or
+                any(type(unit_id) is not int or unit_id < 0 for unit_id in citizen_ids) or
+                len(citizen_ids) != len(set(citizen_ids))):
+            raise RuntimeError('Successful survival monitor response has invalid citizen IDs')
+        if (type(safety.get('year')) is not int or safety['year'] < 0 or
+                type(safety.get('tick')) is not int or not 0 <= safety['tick'] < 403200):
+            raise RuntimeError('Successful survival monitor response has invalid game time')
+        needs = safety.get('needs')
+        if not isinstance(needs, list):
+            raise RuntimeError('Successful survival monitor response omitted per-citizen needs')
+        needs_by_id = {}
+        for need in needs:
+            if (not isinstance(need, dict) or type(need.get('unit_id')) is not int or
+                    type(need.get('dire_hunger')) is not bool or
+                    type(need.get('dire_thirst')) is not bool or need['unit_id'] in needs_by_id):
+                raise RuntimeError('Successful survival monitor response has invalid per-citizen needs')
+            needs_by_id[need['unit_id']] = need
+        if set(needs_by_id) != set(citizen_ids):
+            raise RuntimeError('Successful survival monitor response needs do not match citizen IDs')
+        # Carry every observed citizen forward so later checks also protect
+        # migrants and newborns who were absent from the startup baseline.
+        self.baseline_ids = sorted(set(self.baseline_ids).union(citizen_ids))
+        line = json.dumps(status, ensure_ascii=False, allow_nan=False, separators=(',', ':')) + '\n'
+        path = self.directory / 'survival-observations.jsonl'
+        with path.open('a', encoding='utf-8', newline='\n') as journal:
+            journal.write(line)
+            journal.flush()
+
+    def run(self):
+        previous_error = None
+        while not self.stopping():
+            try:
+                snapshot = self.snapshot() if callable(self.snapshot) else self.snapshot
+                result = maintain(self.steward, snapshot, survival_only=self.survival_only,baseline_ids=self.baseline_ids,bounded_recovery=self.bounded_recovery)
+                previous_error = None
+                status = {'time': time.time(), 'fortress': [snapshot['save'], snapshot['site']], **result}
+                self._append_survival_sample(status)
+                for change in result.get('changes', []):
+                    print('Dwarf Civilization: ' + change, flush=True)
+                (self.directory / 'play-status.json').write_text(json.dumps(status, indent=2), encoding='utf-8')
+            except Exception as exc:
+                error = str(exc)
+                (self.directory / 'play-status.json').write_text(json.dumps({'time': time.time(), 'error': error}), encoding='utf-8')
+                if error != previous_error:
+                    print('Play monitor waiting: ' + error, flush=True)
+                    previous_error = error
+            self.stop_event.wait(self.interval)

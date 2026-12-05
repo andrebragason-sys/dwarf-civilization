@@ -1,0 +1,53 @@
+Installed DFHack interface notes
+=================================
+
+Source root:
+C:\Program Files (x86)\Steam\steamapps\common\Dwarf Fortress\hack
+
+Military Lua API
+----------------
+
+Primary reference: docs\docs\dev\Lua API.txt, lines 1977-1999.
+
+* `dfhack.military.makeSquad(assignment_id)` (line 1979) creates and returns a squad linked to an existing `df::entity_position_assignment` by id. It fails if a squad already exists for that assignment or the assignment is not a player-controlled fort squad. It does not name the squad. It returns an otherwise-complete squad.
+* `dfhack.military.updateRoomAssignments(squad_id, assignment_id, squad_use_flags)` (line 1983) updates barracks room-use flags (sleep/train/individual equipment/squad equipment).
+* `dfhack.military.getSquadName(squad_id)` (line 1987) returns the squad name.
+* `dfhack.military.removeFromSquad(unit_id)` (line 1991) removes a unit and updates unit military fields, squad position, entity links, and history.
+* `dfhack.military.addToSquad(unit_id, squad_id, squad_pos)` (line 1995; limits at 1997-1999) adds a member. Position -1 chooses first open position, but fails if the leader position 0 is vacant; this API cannot select or change the leader. It fails for nonexistent/occupied squad slots, invalid units/squad, or a unit already in another squad. Unlike removeFromSquad, it currently does not create a world history event.
+
+Installed usage example: scripts\autotraining.lua lines 191-216. It iterates positions 1 through 9 and calls addToSquad(unit.id, squad.id, i), and removes by unit id. This is an example for filling ordinary member slots, not creating squads or selecting leaders.
+
+Squad schedule, uniforms, and orders
+------------------------------------
+
+No documented DFHack Lua API for editing a squad schedule, defining a uniform, or setting a monthly order was found in the installed Lua API or script examples. The only installed structural clue is docs\docs\changelogs\news-dev.txt line 2198: schedule storage was renamed from `squad.schedule[x][y]` to `squad.schedule.routine[x].month[y]`. This indicates a data layout, not a supported setter or complete schema. Do not treat direct struct mutation as an established safe API.
+
+Uniform repair command is documented at docs\docs\tools\uniform-unstick.txt lines 22-33: `uniform-unstick [--all]` reports; `uniform-unstick --all --drop --free` attempts repairs. It does not author a uniform or schedule. Historical changelog entries in docs\docs\changelogs\news-dev.txt (around 1536-1573, 1820-1836, 2057-2067) describe add/remove squad API implementation and changes, but the installed Lua API reference above is the usable signature authority.
+
+Noble/administrator positions
+-----------------------------
+
+Installed Lua API docs provide read/query functions only:
+* `dfhack.units.getUnitByNobleRole(role_name)`, lines 1692-1694.
+* `dfhack.units.getUnitsByNobleRole(role_name)`, lines 1696-1698.
+* `dfhack.units.getNoblePositions(unit or historical_figure)`, lines 1854-1856, returns records with entity, assignment, position.
+
+No appointment/setter API or installed script that assigns an administrator/noble to a post was found. The `entity_position_assignment` identifiers used to create a military squad are role/assignment records, not an API for appointing a dwarf. Treat appointments as vanilla UI-only for now.
+
+Work details
+------------
+
+Supported installed commands, documented at docs\docs\tools\gui\settings-manager.txt lines 12-25 and implemented in scripts\gui\settings-manager.lua lines 540-620, 863-869:
+* `gui/settings-manager save-work-details`
+* `gui/settings-manager load-work-details`
+
+The saver serializes each definition's name, icon, flags, and allowed_labors (Lua lines 540-557); loader rebuilds built-ins/custom definitions and allowed_labors (lines 571-620). The implementation refuses save/load while managed labor automation is active (lines 540-544 and 571-576). Docs lines 35-36 explicitly say unit assignments are not saved and definitions may not take effect until the player makes a change on the Work Details screen. This is a settings backup/restore, not an API to create/assign work details dynamically.
+
+Installed scripts use `df.global.plotinfo.labor_info.work_details` (e.g. scripts\autofish.lua lines 72-84), but that direct game-state access is not a documented, general-purpose work-detail assignment API. Current checked docs/API list no supported setter for assigning a detail to a unit.
+
+
+2026-12-05 implementation follow-up
+----------------------------------
+The runtime now uses the documented ordinary-member addToSquad API behind fresh roster, civilian reserve, drink and pause guards. It does not use makeSquad yet: source inspection at DFHack/dfhack tag 53.17-r1 library/modules/Military.cpp confirms squad construction does not itself install a leader. Leader creation/appointment remains a separate requirement.
+The installed export-dt-ini.lua references squad.cur_routine_idx and schedule entries; the observer reads these and refuses to certify unknown/direct orders. No schedule writes are implemented. Existing live fortress has no squads, so that traversal is not live-accepted.
+Equipment observation uses inventory Worn and Weapon roles, exact INORGANIC:IRON material, and ITEM_WEAPON_AXE_BATTLE. The installed API signature is getSubtypeDef(item_type, subtype), not getSubtypeDef(item). Same-part duplicate equipment does not satisfy pair counts. Barracks IDs/flags are diagnostic only.

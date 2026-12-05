@@ -1,0 +1,13 @@
+{
+  "model": "qwen3:8b",
+  "decisions": [
+    {
+      "choice_id": "7:1:102"
+    }
+  ],
+  "result": "DRY RUN: selected militia recruit; no game changes.",
+  "game_access": false,
+  "passed": true,
+  "selected_recruit": true,
+  "boundary": "Constrained choice among synthetic observed candidates or wait. No squad creation, appointment, recruitment, gear or training tested in game."
+}
