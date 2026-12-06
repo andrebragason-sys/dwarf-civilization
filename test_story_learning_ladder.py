@@ -524,6 +524,20 @@ class ControllerTests(unittest.TestCase):
             brew_step(self.c, {**self.s, 'tick': 1000})
             self.assertEqual(placed, [])
 
+    def test_orders_the_manager_never_approves_are_approved_directly(self):
+        from fortress_skills import brew_step
+        stock = {'plants': 0, 'growths': 0, 'drink': 50, 'empty_barrels': 5, 'blocks': 1, 'buckets': 2, 'citizens': 7,
+                 'still': False, 'carpenter': True, 'pending': {'door': 1}, 'chains': 2, 'mechanisms': 1,
+                 'orders': [{'id': 7, 'name': 'door', 'validated': False, 'active': False}], 'manager': True}
+        calls = []
+        def fake(steward, snapshot, orders=(), validate=False, recheck=False, activate=()):
+            calls.append((validate, recheck, list(activate)))
+            return {**stock, 'placed': []}
+        with patch('fortress_skills.supply', side_effect=fake):
+            brew_step(self.c, self.s)
+            brew_step(self.c, {**self.s, 'tick': 1300})
+        self.assertIn((True, True, []), calls)  # A day later: approved and rechecked.
+
     def test_thirst_emergency_speeds_the_well_and_adds_miners(self):
         from fortress_skills import well_step
         self.c.a['skills'] = {'water': {'status': 'unreachable', 'checked_at': 10 ** 9},

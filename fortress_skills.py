@@ -366,9 +366,11 @@ def drink_target(snapshot, citizens):
 
 
 def watch_orders(controller, memory, state, now):
-    """Orders the game approved but never started. One game day: ask the game
-    to recheck them. Two days: switch them on directly. Three days: report them
-    as stuck. Returns (recheck, ids to activate, message)."""
+    """Orders that never start, approved or not. One game day: approve them
+    directly and ask the game to recheck them. Two days: switch them on directly.
+    Three days: report them as stuck. Returns (recheck, ids to activate, message).
+    Phantomstandard showed a manager who never approved anything, so an order
+    waiting for approval counts as stuck too."""
     seen = memory.setdefault('order_seen', {})
     live = {str(o['id']) for o in state.get('orders', [])}
     for key in list(seen):
@@ -377,7 +379,7 @@ def watch_orders(controller, memory, state, now):
     stuck = []
     for order in state.get('orders', []):
         first = seen.setdefault(str(order['id']), now)
-        if order['validated'] and not order['active'] and now - first >= 1200:
+        if not order['active'] and now - first >= 1200:
             stuck.append(order)
     was = memory.get('orders_stuck', False)
     if not stuck:
@@ -459,7 +461,9 @@ def brew_step(controller, snapshot):
     controller.loop.save()
     if not orders and not recheck and not activate:
         return watchdog
-    placed = supply(controller.steward, snapshot, orders, recheck=recheck, activate=activate)['placed']
+    # A recheck also approves stuck orders directly, as the manager should have.
+    placed = supply(controller.steward, snapshot, orders, validate=recheck or no_manager, recheck=recheck,
+                    activate=activate)['placed']
     if not placed:
         return watchdog
     controller.loop.event('supply_orders', orders=placed, drink=state['drink'], target=target)

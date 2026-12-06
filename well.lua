@@ -342,7 +342,11 @@ elseif building then
  local job=b and #b.jobs>0 and b.jobs[0]
  if job then
   state.needs={}
-  for _,ji in ipairs(job.job_items) do table.insert(state.needs,{item=df.item_type[ji.item_type],quantity=ji.quantity}) end
+  -- v50 keeps the list in job_items.elements; a quantity of 0 means already brought.
+  local list=job.job_items.elements or job.job_items
+  for _,ji in ipairs(list) do
+   if ji.quantity>0 then table.insert(state.needs,{item=df.item_type[ji.item_type],quantity=ji.quantity}) end
+  end
  end
 elseif col.state=='water' then
  if p.designate then

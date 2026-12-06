@@ -172,6 +172,15 @@
       "fort": "Phantomstandard",
       "title": "Every post gets a real date and time",
       "tweak": "0.22.1: diary entries, dispatches and day checks record when they were written; the blog shows that next to the in-game date on every post, and post-mortems, chronicles and changes show when they were made."
+    },
+    {
+      "date": "2026-12-06",
+      "time": "17:45",
+      "fort": "Phantomstandard",
+      "title": "A manager who never signs anything",
+      "went_wrong": "The tunnel found an aquifer two levels down and the well is placed, waiting only for a mechanism and a block. But every work order, including the mechanism and the office furniture, sat unapproved: the manager never approved one, and the watchdog only watched approved orders. The well also could not report what it waited for, because v50 keeps that list in a different place.",
+      "learned": "An order waiting for approval can be stuck too. The furniture that would let the manager work is itself made by work orders, so the overseer has to break that loop.",
+      "tweak": "0.22.2: the watchdog treats any order that has not started after a game day as stuck and approves it directly, then switches it on, then reports it; the well reads what it still needs from job_items.elements."
     }
   ]
 }
