@@ -296,7 +296,8 @@ class Diary:
 
     def commit(self, saga, job, text):
         payload = job['payload']
-        entry = {'year': job['year'], 'tick': job['tick'], 'date': payload['date'],
+        import time
+        entry = {'year': job['year'], 'tick': job['tick'], 'date': payload['date'], 'written_at': time.time(),
                  'kind': job['kind'], 'text': text, 'events': payload['events_since_last_entry']}
         with self.path.open('a', encoding='utf-8') as handle:
             handle.write(json.dumps(entry) + '\n')

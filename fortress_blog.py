@@ -56,6 +56,36 @@ def read_json(path, default):
         return default
 
 
+def stamp(when):
+    """Real-world time of a post, e.g. 'Sun 6 Dec 2026, 16:45'; '' when unknown."""
+    if not when:
+        return ''
+    t = time.localtime(when)
+    return '%s %d %s, %02d:%02d' % (time.strftime('%a', t), t.tm_mday, time.strftime('%b %Y', t), t.tm_hour, t.tm_min)
+
+
+def written(when):
+    return ' · <span title="written">%s</span>' % esc(stamp(when)) if when else ''
+
+
+def history_times(directories):
+    """When each diary entry was written, for entries from before they carried a timestamp."""
+    found = {}
+    for directory in directories:
+        path = directory / 'history.jsonl'
+        if not path.exists():
+            continue
+        for line in path.read_text(encoding='utf-8').splitlines():
+            if '"diary_entry"' not in line:
+                continue
+            try:
+                event = json.loads(line)
+            except ValueError:
+                continue
+            found.setdefault((directory.name, event.get('date')), event.get('time'))
+    return found
+
+
 def esc(value):
     return html.escape(str(value if value is not None else ''))
 
@@ -74,7 +104,7 @@ def status_card(directory):
     strategy = (autonomy.get('planner') or {}).get('strategy') or {}
     name = (read_json(directory / 'saga.json', {}).get('fort_name') or {})
     title = name.get('english') or name.get('native') or observation.get('save')
-    return ('<article><h3>Now: %s</h3><p class="meta">Year %s · tick %s · state folder %s</p>'
+    return ('<article><h3>Now: %s</h3><p class="meta">Year %s · tick %s · state folder %s · updated ' + esc(stamp((directory / 'progress.json').stat().st_mtime)) + '</p>'
             '<p>%s citizens · %s drinks · strategist focus: <b>%s</b>%s</p><p>%s</p></article>') % (
         esc(title), esc(observation.get('year')), esc(observation.get('tick')), esc(directory.name),
         esc(observation.get('citizens')), esc(supplies.get('DRINK', 0)), esc(strategy.get('focus', 'not chosen yet')),
@@ -113,6 +143,7 @@ def diary_entries(directories, title):
             key = (entry.get('year'), entry.get('tick'), entry.get('text'))
             if key not in seen:
                 seen.add(key)
+                entry.setdefault('written_at', TIMES.get((directory.name, entry.get('date'))))
                 entries.append(entry)
     entries.sort(key=lambda e: (e.get('year', 0), e.get('tick', 0)))
     return entries
@@ -134,8 +165,8 @@ def postmortem_cards(directories, title):
                     body.append('<dd>&bull; %s</dd>' % esc(line[2:]))
                 elif line.strip():
                     body.append('<dd>%s</dd>' % esc(line))
-            cards.append('<article class="diag"><h3><span class="kind">Post-mortem</span>%s</h3><dl>%s</dl></article>' % (
-                esc(heading), ''.join(body)))
+            cards.append('<article class="diag"><h3><span class="kind">Post-mortem</span>%s</h3><p class="meta">%s</p><dl>%s</dl></article>' % (
+                esc(heading), esc(stamp(path.stat().st_mtime)), ''.join(body)))
     return cards
 
 
@@ -154,8 +185,8 @@ def chronicle_cards(directories, title):
             text = path.read_text(encoding='utf-8').strip()
             heading = text.splitlines()[0].strip('#* ') if text else path.stem
             cards.append('<article class="story"><details><summary><span class="kind">Chronicle</span>%s '
-                         '<span class="meta">(%s)</span></summary><p class="diary">%s</p></details></article>' % (
-                             esc(heading), esc(path.stem.replace('-', ' ')), esc(text)))
+                         '<span class="meta">(%s · %s)</span></summary><p class="diary">%s</p></details></article>' % (
+                             esc(heading), esc(path.stem.replace('-', ' ')), esc(stamp(path.stat().st_mtime)), esc(text)))
     return cards
 
 
@@ -173,8 +204,8 @@ def checkup_cards(directories, title):
             facts = ''.join('<li>%s: %s</li>' % (esc(k.replace('_', ' ')), esc(v)) for k, v in check.get('findings', {}).items())
             worry = '; '.join(check.get('worries') or []) or 'core, well and orders are moving'
             cards.append(((check.get('year', 0), check.get('tick', 0)),
-                          '<article class="diag"><h3><span class="kind">Day %s check</span>%s</h3><ul>%s</ul></article>' % (
-                              esc(check.get('day')), esc(worry), facts)))
+                          '<article class="diag"><h3><span class="kind">Day %s check</span>%s</h3><p class="meta">%s</p><ul>%s</ul></article>' % (
+                              esc(check.get('day')), esc(worry), esc(stamp(check.get('written_at'))), facts)))
     return cards
 
 
@@ -183,14 +214,18 @@ def diagnosis_card(entry):
                      for key, label in (('went_wrong', 'What went wrong'), ('learned', 'What we learned'))
                      if entry.get(key))
     return '<article class="diag"><h3><span class="kind">Diagnosis</span>%s</h3><p class="meta">%s</p><dl>%s</dl></article>' % (
-        esc(entry.get('title')), esc(entry.get('date')), fields)
+        esc(entry.get('title')), esc(when_logged(entry)), fields)
+
+
+def when_logged(entry):
+    return '%s, %s' % (entry.get('date'), entry['time']) if entry.get('time') else str(entry.get('date') or '')
 
 
 def changes_list(entries, heading):
     if not entries:
         return ''
     items = ''.join('<li><b>%s</b> <span class="meta">(%s)</span><br>%s</li>' % (
-        esc(e.get('title')), esc(e.get('date')), esc(e.get('tweak') or e.get('learned') or '')) for e in entries)
+        esc(e.get('title')), esc(when_logged(e)), esc(e.get('tweak') or e.get('learned') or '')) for e in entries)
     return '<details class="changes"><summary>%s (%d)</summary><ul>%s</ul></details>' % (esc(heading), len(entries), items)
 
 
@@ -235,8 +270,9 @@ def timeline(history, log, directories):
             esc(fort.get('citizens')), esc(fort.get('peak_citizens')), esc(fort.get('deaths')), epitaph)
         # Diary entries and day checks share the game clock, so they interleave.
         stream = [((e.get('year', 0), e.get('tick', 0)),
-                   '<article class="story"><p class="meta"><span class="kind">%s</span>%s</p><p class="diary">%s</p></article>' % (
-                       'Dispatch' if e.get('kind') == 'dispatch' else 'Diary', esc(e.get('date')), esc(e.get('text'))))
+                   '<article class="story"><p class="meta"><span class="kind">%s</span>%s%s</p><p class="diary">%s</p></article>' % (
+                       'Dispatch' if e.get('kind') == 'dispatch' else 'Diary', esc(e.get('date')), written(e.get('written_at')),
+                       esc(e.get('text'))))
                   for e in diary_entries(directories, title)] + checkup_cards(directories, title)
         story = ''.join(card for _, card in sorted(stream, key=lambda pair: pair[0]))
         story += ''.join(chronicle_cards(directories, title))
@@ -246,10 +282,15 @@ def timeline(history, log, directories):
     return ''.join(sections) or '<p>No fortress has been watched with story tracking yet.</p>'
 
 
+TIMES = {}
+
+
 def render():
     found = {p.parent for p in ROOT.glob('*-progress/saga.json')} | {ROOT / n for n in STATE_DIRS if (ROOT / n).is_dir()}
     directories = sorted(found, key=lambda d: (d / 'progress.json').stat().st_mtime if (d / 'progress.json').exists() else 0,
                          reverse=True)
+    TIMES.clear()
+    TIMES.update(history_times(directories))
     lessons = read_json(ROOT / 'lessons.json', {'lessons': []}).get('lessons', [])
     lesson_items = ''.join('<li>%s <span class="meta">(%s, year %s)</span></li>' % (
         esc(l.get('text')), esc(l.get('fortress')), esc(l.get('year'))) for l in reversed(lessons))

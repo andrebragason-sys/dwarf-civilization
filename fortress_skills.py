@@ -600,7 +600,8 @@ def checkup_step(controller, snapshot):
         worries.append('the underground core is not dug')
     if findings['well'] in (None, 'unplanned', 'no_site') or (findings['well'] in DIGGING and not findings['miners']):
         worries.append('the well is not being dug')
-    record = {'day': max(due), 'year': snapshot['year'], 'tick': snapshot['tick'], 'findings': findings,
+    import time
+    record = {'day': max(due), 'year': snapshot['year'], 'tick': snapshot['tick'], 'written_at': time.time(), 'findings': findings,
               'worries': worries}
     with (controller.loop.directory / 'checks.jsonl').open('a', encoding='utf-8') as handle:
         handle.write(json.dumps(record) + '\n')

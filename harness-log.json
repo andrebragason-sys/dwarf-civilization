@@ -165,6 +165,13 @@
       "went_wrong": "Every model call took 40-100 seconds. Timing showed the model was running on the CPU, because the GPU memory was in use, and that Ollama reloaded it whenever two calls asked for different context sizes. An independent review of the day’s code also found five bugs that would have broken fort 3, including a cistern that could be chosen with no water to fill it.",
       "learned": "Keep one model loaded with one context size, and never make the survival rules wait for a story. Have code that nobody else has read reviewed before a fortress depends on it.",
       "tweak": "0.22.0: one context size and a model kept loaded; stories written in the background; the review’s fixes to the well, the core and the digging safety rules; rope, chain and mechanism handled for the well."
+    },
+    {
+      "date": "2026-12-06",
+      "time": "17:40",
+      "fort": "Phantomstandard",
+      "title": "Every post gets a real date and time",
+      "tweak": "0.22.1: diary entries, dispatches and day checks record when they were written; the blog shows that next to the in-game date on every post, and post-mortems, chronicles and changes show when they were made."
     }
   ]
 }
