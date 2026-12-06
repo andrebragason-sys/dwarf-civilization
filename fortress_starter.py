@@ -33,7 +33,8 @@ def step(controller, snapshot):
     else:
         done = {a['action'] for a in history}
         options = survey.get('workshop_candidates', [])
-        if options:
+        # Workshops belong in the underground core; the surface only when it has no site.
+        if options and snapshot.get('surface_workshops'):
             if 'carpenter' not in done and not snapshot['workshops'].get('Carpenters'):
                 action, pos = 'carpenter', options[0]
             elif 'fishery' not in done and snapshot.get('supplies', {}).get('FISH_RAW', 0) > 10 and not snapshot['workshops'].get('Fishery'):

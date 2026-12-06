@@ -10,6 +10,9 @@ local ORDERS={
  barrels={job='MakeBarrel',material_category={'wood'}},
  wood_blocks={job='ConstructBlocks',material_category={'wood'}},
  bucket={job='MakeBucket',material_category={'wood'}},
+ table={job='ConstructTable',material_category={'wood'}},
+ chair={job='ConstructThrone',material_category={'wood'}},
+ door={job='ConstructDoor',material_category={'wood'}},
 }
 local function usable(i)
  local f=i.flags
@@ -56,6 +59,13 @@ for _,i in ipairs(df.global.world.items.other.BUCKET) do
 end
 out.manager=#dfhack.units.getUnitsByNobleRole('MANAGER')>0
 if p.recheck then dfhack.run_command('orders','recheck');out.rechecked=true end
+-- Fallback for orders the game never starts: switch them on directly.
+out.activated={}
+for _,id in ipairs(p.activate or {}) do
+ for _,o in ipairs(df.global.world.manager_orders.all) do
+  if o.id==id and o.status.validated and not o.status.active then o.status.active=true;table.insert(out.activated,id) end
+ end
+end
 out.validated=0
 if p.validate then
  for _,o in ipairs(df.global.world.manager_orders.all) do

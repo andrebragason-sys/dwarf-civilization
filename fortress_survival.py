@@ -152,7 +152,8 @@ def reconcile(record,state):
 def code(snapshot,mode,action='',targets=None):
     if mode not in {'inspect','execute'} or (mode=='execute' and action not in ACTIONS):
         raise ValueError('Unsupported survival operation')
-    payload={'save':snapshot['save'],'site':snapshot['site'],'mode':mode,'action':action}
+    payload={'save':snapshot['save'],'site':snapshot['site'],'mode':mode,'action':action,
+             'surface_workshops':bool(snapshot.get('surface_workshops'))}
     if targets is not None:payload['gather_targets']=gathering_targets(targets)
     if mode=='execute' and action=='gather_plants' and targets is None:
         raise ValueError('Gathering intent must include surveyed targets')

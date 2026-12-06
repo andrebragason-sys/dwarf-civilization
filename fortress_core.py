@@ -1,0 +1,98 @@
+"""The shallow fort's underground core: workshop hall and manager's office.
+
+Every workshop of the starting fort goes below ground, in a hall one level
+down. The manager gets an office behind a wooden door, with a wooden table and
+chair, because work orders only start once a manager handles them there.
+
+Fallbacks: a site that floods while digging is abandoned and another chosen
+(three tries). If no underground site can be found at all, surface workshops
+are allowed again, and that is reported, never silent."""
+import json
+
+from fortress_ai import ROOT
+
+SOURCE = (ROOT / 'core.lua').read_text(encoding='utf-8')
+# Placed as soon as the hall is dug. The still waits until the well works, or
+# until drink is low (the brewing fallback).
+FIRST_WORKSHOPS = ['carpenter', 'mason', 'mechanic']
+MAX_SITES = 3
+MESSAGES = {
+    'digging': 'Core: digging the underground workshop hall and the manager\'s office.',
+    'dug': 'Core: the underground hall and office are dug.',
+    'ready': 'Core: the manager\'s office is furnished: wooden door, table and chair.',
+    'no_site': 'Core: no underground site for the workshop hall near the wagon; workshops may go on the surface for now.',
+}
+
+
+def core(steward, snapshot, mode, plan=None, designate=False, workshops=(), manager=None, avoid=()):
+    from fortress_autonomy import lua_string
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'mode': mode, 'plan': plan,
+               'designate': designate, 'workshops': list(workshops), 'manager': manager, 'avoid': list(avoid)}
+    output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
+    if 'CORE_RESULT:' not in output:
+        raise RuntimeError('No core receipt')
+    return json.JSONDecoder().raw_decode(output.split('CORE_RESULT:', 1)[1].lstrip())[0]
+
+
+def wanted_workshops(controller, snapshot):
+    skills = controller.a.get('skills', {})
+    wanted = list(FIRST_WORKSHOPS)
+    drink = (snapshot.get('supplies') or {}).get('DRINK', 0)
+    if skills.get('well', {}).get('status') == 'working' or drink < 2 * max(1, snapshot.get('citizens', 0)):
+        wanted.append('still')
+    return wanted
+
+
+def manager_id(controller):
+    holder = controller.a.get('skills', {}).get('nobles', {}).get('holders', {}).get('MANAGER')
+    return holder.get('id') if holder else None
+
+
+def step(controller, snapshot):
+    memory = controller.a.setdefault('skills', {}).setdefault('core', {'status': 'unplanned', 'sites': []})
+    # Surface workshops only when there is no way underground.
+    snapshot['surface_workshops'] = memory['status'] == 'no_site'
+    if controller.dry_run or (ROOT / 'autonomy-runtime' / 'stop').exists():
+        return None
+    now = snapshot['year'] * 403200 + snapshot['tick']
+    if memory.get('checked_at') is not None and 0 <= now - memory['checked_at'] < 400:
+        return None
+    memory['checked_at'] = now
+    previous = memory['status']
+    message = None
+    if not memory.get('plan'):
+        if memory['status'] == 'no_site' and now - memory.get('surveyed_at', now) < 4800:
+            controller.loop.save()
+            return None  # Look again every few days: digging elsewhere may reveal ground.
+        memory['surveyed_at'] = now
+        found = core(controller.steward, snapshot, 'survey', avoid=[s['start'] for s in memory['sites']])
+        if found['status'] == 'site':
+            memory.update(plan=found['plan'], status='planned')
+            memory['sites'].append({'start': found['plan']['start'], 'outcome': 'chosen'})
+            controller.loop.event('core_site_chosen', start=found['plan']['start'], dir=found['plan']['dir'])
+        else:
+            memory['status'] = 'no_site'
+    if memory.get('plan'):
+        state = core(controller.steward, snapshot, 'advance', memory['plan'], designate=True,
+                     workshops=wanted_workshops(controller, snapshot), manager=manager_id(controller))
+        if state['status'] == 'flooded':
+            memory['sites'][-1]['outcome'] = 'flooded'
+            memory.pop('plan')
+            tries = len(memory['sites'])
+            controller.loop.event('core_site_flooded', tries=tries)
+            memory['status'] = 'no_site' if tries >= MAX_SITES else 'unplanned'
+            message = 'Core: digging uncovered water; %s.' % (
+                'choosing another site' if tries < MAX_SITES else 'no dry site after three tries, workshops may go on the surface')
+        else:
+            memory.update(status=state['status'], last=state)
+            memory['needs'] = state.get('needs', [])
+            if state.get('placed'):
+                controller.loop.event('core_workshops_placed', placed=state['placed'])
+                message = 'Core: placed underground workshops: %s.' % ', '.join(state['placed'])
+    snapshot['surface_workshops'] = memory['status'] == 'no_site'
+    controller.loop.save()
+    if memory['status'] != previous:
+        controller.loop.event('core_progress', status=memory['status'])
+        if not message:
+            message = MESSAGES.get(memory['status'])
+    return message

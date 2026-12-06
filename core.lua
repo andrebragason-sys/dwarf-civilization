@@ -1,0 +1,208 @@
+-- The shallow fort's core, one level underground: a stair down, a workshop hall
+-- and the manager's office behind a door. `p` comes from Python: save, site,
+-- mode ('survey' | 'advance'), plan, designate, workshops (names to place now),
+-- manager (unit id or nil).
+--
+-- Layout, in rows forward from the stair and columns to either side:
+--   row 0      stair (down from the surface floor S)
+--   rows 1..5  hall, 13 wide; four 3x3 workshop slots on rows 2..4,
+--              column 0 kept free as the walkway
+--   row 6      the office door, column 0
+--   rows 7..9  the office, 3x3: table in the middle, chair beside it
+-- Fair play: hidden ground is unknown. A site is refused only for ground the
+-- dwarves have seen to be wet, open or unsuitable; digging that later uncovers
+-- water reports the plan as flooded so Python can choose another site.
+if not dfhack.isMapLoaded() or not dfhack.world.isFortressMode() then error('No fortress loaded') end
+if df.global.world.cur_savegame.save_dir~=p.save or df.global.plotinfo.site_id~=p.site then
+ error('Different fortress loaded') end
+local json=require('json')
+local function emit(t) print('CORE_RESULT:'..json.encode(t)) end
+local citizens=dfhack.units.getCitizens(true,true)
+if #citizens==0 and p.designate then emit({status='no_citizens'}) return end
+local anchor
+for _,b in ipairs(df.global.world.buildings.all) do
+ if b:getType()==df.building_type.Wagon then anchor={x=b.centerx,y=b.centery,z=b.z};break end
+end
+anchor=anchor or citizens[1].pos
+local mx,my,mz=dfhack.maps.getTileSize()
+local function inside(q) return q.x>=1 and q.y>=1 and q.z>=1 and q.x<mx-1 and q.y<my-1 and q.z<mz-1 end
+-- Plain coordinates: plan tiles carry extra fields DFHack will not accept.
+local function xyz(q) return {x=q.x,y=q.y,z=q.z} end
+local function attrs(q) local t=dfhack.maps.getTileType(xyz(q)); return t and df.tiletype.attrs[t] end
+local function shape(q) local a=attrs(q); return a and df.tiletype_shape[a.shape] end
+local function material(q) local a=attrs(q); return a and df.tiletype_material[a.material] end
+local function flags(q) return dfhack.maps.getTileFlags(xyz(q)) end
+local DIGGABLE={STONE=true,SOIL=true,MINERAL=true,LAVA_STONE=true}
+local OPEN={FLOOR=true,STAIR_UP=true,STAIR_DOWN=true,STAIR_UPDOWN=true,RAMP=true}
+local function wet(q) local f=flags(q); return f and not f.hidden and (f.water_table or f.flow_size>0) end
+local function known_bad(q)
+ if not inside(q) then return true end
+ local f,o=flags(q)
+ if not f then return true end
+ if o.building~=0 then return true end
+ if f.hidden then return false end
+ if wet(q) then return true end
+ local s=shape(q)
+ if s=='WALL' then return not DIGGABLE[material(q)] end
+ return not OPEN[s]
+end
+
+-- Tile lists for a site: start s on the surface, forward (fx,fy).
+local SLOTS={-5,-2,2,5}   -- workshop centre columns
+local function layout(s,fx,fy)
+ local sx,sy=fy,fx
+ local z=s.z-1
+ local function at(row,col) return {x=s.x+fx*row+sx*col,y=s.y+fy*row+sy*col,z=z} end
+ local L={start=s,dir={fx,fy},z=z,dig={},slots={},office={}}
+ table.insert(L.dig,{x=s.x,y=s.y,z=s.z,dig='DownStair'})
+ local st=at(0,0);st.dig='UpStair';table.insert(L.dig,st)
+ for row=1,5 do for col=-6,6 do local q=at(row,col);q.dig='Default';table.insert(L.dig,q) end end
+ local door=at(6,0);door.dig='Default';table.insert(L.dig,door)
+ for row=7,9 do for col=-1,1 do local q=at(row,col);q.dig='Default';table.insert(L.dig,q) end end
+ for i,c in ipairs(SLOTS) do
+  local a,b=at(2,c-1),at(4,c+1)
+  L.slots[i]={x=math.min(a.x,b.x),y=math.min(a.y,b.y),z=z}
+ end
+ local o1,o2=at(7,-1),at(9,1)
+ L.office={x1=math.min(o1.x,o2.x),y1=math.min(o1.y,o2.y),x2=math.max(o1.x,o2.x),y2=math.max(o1.y,o2.y),z=z,
+  door=at(6,0),table=at(8,0),chair=at(8,1)}
+ L.chair_pos=at(8,1)
+ return L
+end
+
+if p.mode=='survey' then
+ local starts={}
+ for x=anchor.x-15,anchor.x+15 do for y=anchor.y-15,anchor.y+15 do
+  local q={x=x,y=y,z=anchor.z}
+  if inside(q) then
+   local f,o=flags(q)
+   if f and not f.hidden and o.building==0 and shape(q)=='FLOOR' and f.flow_size==0
+    and f.dig==df.tile_dig_designation.No and dfhack.maps.canWalkBetween(anchor,q) then table.insert(starts,q) end
+  end
+ end end
+ local avoid={}
+ for _,a in ipairs(p.avoid or {}) do avoid[a.x..','..a.y] =true end
+ table.sort(starts,function(a,b)
+  return math.abs(a.x-anchor.x)+math.abs(a.y-anchor.y)<math.abs(b.x-anchor.x)+math.abs(b.y-anchor.y) end)
+ for _,s in ipairs(starts) do
+  if not avoid[s.x..','..s.y] then
+   for _,d in ipairs({{1,0},{-1,0},{0,1},{0,-1}}) do
+    local L=layout(s,d[1],d[2])
+    local ok=true
+    for i,q in ipairs(L.dig) do
+     if i>1 and (known_bad(q) or flags(q).outside) then ok=false;break end
+    end
+    if ok then emit({status='site',plan=L}) return end
+   end
+  end
+ end
+ emit({status='no_site'})
+ return
+end
+
+-- advance --------------------------------------------------------------------
+local plan=p.plan
+local DIG={Default=df.tile_dig_designation.Default,DownStair=df.tile_dig_designation.DownStair,
+ UpStair=df.tile_dig_designation.UpStair}
+local DONE={Default=OPEN,DownStair={STAIR_DOWN=true,STAIR_UPDOWN=true},UpStair={STAIR_UP=true,STAIR_UPDOWN=true}}
+local out={status='digging',remaining=0,flooded=0,placed={},needs={}}
+for _,t in ipairs(plan.dig) do
+ local s=shape(t)
+ if not (DONE[t.dig][s]) then
+  out.remaining=out.remaining+1
+  local f=flags(t)
+  if wet(t) then out.flooded=out.flooded+1
+  elseif p.designate and f.dig~=DIG[t.dig] then f.dig=DIG[t.dig];dfhack.maps.getTileBlock(xyz(t)).flags.designated=true end
+ end
+end
+if out.flooded>0 then out.status='flooded';emit(out) return end
+local function floor(q) return shape(q)=='FLOOR' and not wet(q) end
+local function free3(c)
+ for x=c.x,c.x+2 do for y=c.y,c.y+2 do
+  local q={x=x,y=y,z=c.z}
+  if not floor(q) or dfhack.buildings.findAtTile(q) then return false end
+ end end
+ return true
+end
+-- Workshops: each slot holds at most one; place those Python asks for once dug.
+local KIND={carpenter=df.workshop_type.Carpenters,still=df.workshop_type.Still,mason=df.workshop_type.Masons,
+ mechanic=df.workshop_type.Mechanics,craftsdwarf=df.workshop_type.Craftsdwarfs}
+local present={}
+for _,b in ipairs(df.global.world.buildings.other.WORKSHOP_ANY) do
+ for name,k in pairs(KIND) do if b:getSubtype()==k then present[name]={id=b.id,complete=b:getBuildStage()==b:getMaxBuildStage(),
+  underground=not flags({x=b.centerx,y=b.centery,z=b.z}).outside} end end
+end
+out.workshops=present
+for _,name in ipairs(p.workshops or {}) do
+ -- Only an underground workshop counts: the starting fort works below ground.
+ if not (present[name] and present[name].underground) and KIND[name] then
+  for _,c in ipairs(plan.slots) do
+   if free3(c) then
+    if p.designate then
+     local b,err=dfhack.buildings.constructBuilding{type=df.building_type.Workshop,subtype=KIND[name],pos=c}
+     if b then table.insert(out.placed,name);present[name]={id=b.id,complete=false,underground=true}
+     else out.place_error=tostring(err) end
+    end
+    break
+   end
+  end
+ end
+end
+-- Office: zone as soon as it is dug, then wooden door, table and chair.
+local o=plan.office
+local office_dug=true
+for x=o.x1,o.x2 do for y=o.y1,o.y2 do if not floor({x=x,y=y,z=o.z}) then office_dug=false end end end
+office_dug=office_dug and floor(o.door)
+out.office={dug=office_dug}
+if office_dug then
+ local zone
+ for _,b in ipairs(df.global.world.buildings.other.ACTIVITY_ZONE) do
+  if b.z==o.z and b:getSubtype()==df.civzone_type.Office and b.x1==o.x1 and b.y1==o.y1 then zone=b end
+ end
+ if not zone and p.designate then
+  local quickfort=reqscript('quickfort')
+  quickfort.apply_blueprint{mode='zone',data='o(3x3)',pos={x=o.x1,y=o.y1,z=o.z}}
+  for _,b in ipairs(df.global.world.buildings.other.ACTIVITY_ZONE) do
+   if b.z==o.z and b:getSubtype()==df.civzone_type.Office and b.x1==o.x1 and b.y1==o.y1 then zone=b end
+  end
+ end
+ if zone then
+  out.office.zone=zone.id
+  local owner=dfhack.buildings.getOwner(zone)
+  if p.manager and p.designate and (not owner or owner.id~=p.manager) then
+   local u=df.unit.find(p.manager)
+   if u then dfhack.buildings.setOwner(zone,u);owner=dfhack.buildings.getOwner(zone) end
+  end
+  out.office.owner=owner and owner.id or nil
+ end
+ local function wooden(kind)
+  for _,i in ipairs(df.global.world.items.other[kind]) do
+   local f=i.flags
+   if not (f.in_job or f.in_building or f.forbid or f.dump or f.removed or f.garbage_collect or f.trader or f.owned or f.hostile or f.on_fire or f.artifact) then
+    local mi=dfhack.matinfo.decode(i)
+    local x,y,z=dfhack.items.getPosition(i)
+    if mi and mi.material and mi.material.flags.WOOD and x and dfhack.maps.canWalkBetween(anchor,{x=x,y=y,z=z}) then return i end
+   end
+  end
+ end
+ local FURNITURE={{name='door',type=df.building_type.Door,items='DOOR',pos=o.door},
+  {name='table',type=df.building_type.Table,items='TABLE',pos=o.table},
+  {name='chair',type=df.building_type.Chair,items='CHAIR',pos=o.chair}}
+ for _,f in ipairs(FURNITURE) do
+  local b=dfhack.buildings.findAtTile(xyz(f.pos))
+  if b and b:getType()==f.type then out.office[f.name]=(b:getBuildStage()==b:getMaxBuildStage()) and 'built' or 'placed'
+  elseif not b then
+   local item=wooden(f.items)
+   if item and p.designate then
+    local nb,err=dfhack.buildings.constructBuilding{type=f.type,pos=xyz(f.pos),items={item}}
+    out.office[f.name]=nb and 'placed' or ('failed: '..tostring(err))
+   else
+    out.office[f.name]='missing';table.insert(out.needs,f.name)
+   end
+  end
+ end
+end
+if out.remaining==0 then out.status='dug' end
+local all=office_dug and out.office.door=='built' and out.office.table=='built' and out.office.chair=='built'
+if out.remaining==0 and all then out.status='ready' end
+emit(out)

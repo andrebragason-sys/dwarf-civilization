@@ -125,7 +125,7 @@ end
 local seedwatch=require('plugins.seedwatch')
 if not seedwatch.isEnabled() then add('protect_seeds','Enable installed seedwatch to protect seed stocks from cooking') end
 if drink<math.max(30,s.citizens*10) then
- if not still and site and (s.inventory.WOOD or 0)>10 then add('build_still','No still; checked 3x3 reachable surface footprint available') end
+ if not still and site and p.surface_workshops and (s.inventory.WOOD or 0)>10 then add('build_still','No still; checked 3x3 reachable surface footprint available') end
  if empty<2 and not pending.MakeBarrel and s.manager_count>0 and (s.workshops.Carpenters or 0)>0 and (s.inventory.WOOD or 0)>=13 then add('make_barrels','Need empty brewing containers; queue three wooden barrels') end
  if brewable.PLANT+brewable.PLANT_GROWTH<5 and designated<5 and #shrubs>0 then add('gather_plants','Low reachable brewable ingredients; designate up to eight reachable shrubs near the embark. Harvest is not guaranteed brewable') end
  if brewable.PLANT>0 and empty>0 and usable_still and s.manager_count>0

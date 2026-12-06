@@ -580,6 +580,8 @@ class AutonomousController:
         from fortress_skills import brew_step, harvest_step, nobles_step, water_step, well_step
         # Offices are filled through DFHack directly; the menu path is only a fallback.
         service('nobles', lambda: nobles_step(self, s))
+        from fortress_core import step as core_step
+        service('core', lambda: core_step(self, s))
         if self.allow_menus:
             service('administrators', lambda: administrator_step(self, s))
         service('survival', lambda: survival_step(self, s))

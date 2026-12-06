@@ -332,11 +332,11 @@ DRINK_PER_DWARF = 10
 WINTER_DRINK_PER_DWARF = 20
 
 
-def supply(steward, snapshot, orders=(), validate=False, recheck=False):
+def supply(steward, snapshot, orders=(), validate=False, recheck=False, activate=()):
     import json
     from fortress_autonomy import lua_string
     payload = {'save': snapshot['save'], 'site': snapshot['site'], 'orders': list(orders), 'validate': validate,
-               'recheck': recheck}
+               'recheck': recheck, 'activate': list(activate)}
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SUPPLY_SOURCE)
     if 'SUPPLY_RESULT:' not in output:
         raise RuntimeError('No supply receipt')
@@ -354,8 +354,8 @@ def drink_target(snapshot, citizens):
 
 def watch_orders(controller, memory, state, now):
     """Orders the game approved but never started. One game day: ask the game
-    to recheck them. Two days: report them as stuck, so nothing that matters
-    waits on them. Returns (recheck, message)."""
+    to recheck them. Two days: switch them on directly. Three days: report them
+    as stuck. Returns (recheck, ids to activate, message)."""
     seen = memory.setdefault('order_seen', {})
     live = {str(o['id']) for o in state.get('orders', [])}
     for key in list(seen):
@@ -370,18 +370,23 @@ def watch_orders(controller, memory, state, now):
     if not stuck:
         memory['orders_stuck'] = False
         memory.pop('rechecked_at', None)
-        return False, ('Work orders are moving again.' if was else None)
+        memory.pop('activated_at', None)
+        return False, [], ('Work orders are moving again.' if was else None)
     if memory.get('rechecked_at') is None:
         memory['rechecked_at'] = now
         controller.loop.event('orders_recheck', stuck=[o['name'] for o in stuck])
-        return True, None
-    if now - memory['rechecked_at'] >= 1200 and not was:
+        return True, [], None
+    if memory.get('activated_at') is None and now - memory['rechecked_at'] >= 1200:
+        memory['activated_at'] = now
+        controller.loop.event('orders_activated_directly', stuck=[o['name'] for o in stuck])
+        return False, [o['id'] for o in stuck], None
+    if memory.get('activated_at') is not None and now - memory['activated_at'] >= 1200 and not was:
         memory['orders_stuck'] = True
         controller.loop.event('orders_stuck', stuck=[o['name'] for o in stuck], manager=state.get('manager'))
-        return False, ('Work orders are stuck: %s approved but never started%s.' % (
+        return False, [], ('Work orders are stuck: %s approved but never started, even when switched on directly%s.' % (
             ', '.join(sorted({o['name'].replace('_', ' ') for o in stuck})),
             '' if state.get('manager') else '; there is no manager'))
-    return False, None
+    return False, [], None
 
 
 def brew_step(controller, snapshot):
@@ -404,7 +409,7 @@ def brew_step(controller, snapshot):
     memory.update(checked_at=now, last=state)
     if state.get('validated'):
         controller.loop.event('orders_validated_without_manager', count=state['validated'])
-    recheck, watchdog = watch_orders(controller, memory, state, now)
+    recheck, activate, watchdog = watch_orders(controller, memory, state, now)
     target = drink_target(snapshot, state['citizens'])
     pending = state['pending']
     orders = []
@@ -415,6 +420,11 @@ def brew_step(controller, snapshot):
             orders.append({'name': 'wood_blocks', 'amount': 1})
         if 'BUCKET' in needs and state.get('buckets', 0) < 1 and not pending.get('bucket'):
             orders.append({'name': 'bucket', 'amount': 1})
+    # The manager's office: wooden door, table and chair.
+    core = controller.a.get('skills', {}).get('core', {})
+    for name in core.get('needs') or []:
+        if name in ('door', 'table', 'chair') and state['carpenter'] and not pending.get(name):
+            orders.append({'name': name, 'amount': 1})
     well_works = well.get('status') == 'working'
     fallback = state['drink'] < 2 * max(1, state['citizens'])
     brewing = pending.get('brew_plants', 0) + pending.get('brew_growths', 0)
@@ -426,9 +436,9 @@ def brew_step(controller, snapshot):
                 orders.append({'name': name, 'amount': min(stock, 10)})
     memory['target'] = target
     controller.loop.save()
-    if not orders and not recheck:
+    if not orders and not recheck and not activate:
         return watchdog
-    placed = supply(controller.steward, snapshot, orders, recheck=recheck)['placed']
+    placed = supply(controller.steward, snapshot, orders, recheck=recheck, activate=activate)['placed']
     if not placed:
         return watchdog
     controller.loop.event('supply_orders', orders=placed, drink=state['drink'], target=target)

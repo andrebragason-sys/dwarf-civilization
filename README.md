@@ -2,6 +2,14 @@
 
 ## Runtime 0.14.0
 
+### Underground core, a manager who can work, and a blog that reads two ways (0.20.0)
+
+- `core.lua` / `fortress_core.py`: the shallow fort's core is dug one level below the surface near the wagon: a stair, a 13x5 workshop hall with four 3x3 slots and a free walkway, and behind a door a 3x3 manager's office. Every workshop of the starting fort goes there: carpenter, mason and mechanic as soon as the hall is dug; the still later, once the well works (or as the low-drink fallback). Surface workshops are allowed only if no dry underground site is found after three tries.
+- The office gets a zone owned by the manager, and a wooden door, table and chair, placed only from wooden items; missing pieces are ordered from the carpenter. A manager carries out work orders from his office (the game's ManageWorkOrders job), which is why Aquagorges' orders never started.
+- Order watchdog, three steps: day one, `orders recheck`; day two, stuck orders are switched on directly; day three, they are reported as stuck.
+- The embark's chain is enough for the first well, so chains wait until a second well is wanted.
+- Blog: one timeline per fortress, newest first. The overseer's diary runs slightly to the left on warm paper; diagnostics, post-mortems and code changes slightly to the right in cool blue. Each fortress opens with an expandable list of every change made to the overseer since the one before; changes not yet used wait under "The next fortress".
+
 ### Well first, and nothing waits on a silent failure (0.19.0)
 
 - The well is the first survival goal. Brewing waits until the well works; before that it runs only as a fallback, when drink falls below two per dwarf.

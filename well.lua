@@ -26,10 +26,12 @@ if #citizens==0 and not p.anchor then emit({status='no_citizens'}) return end
 local anchor=p.anchor or citizens[1].pos
 local mx,my,mz=dfhack.maps.getTileSize()
 local function inside(q) return q.x>=1 and q.y>=1 and q.z>=1 and q.x<mx-1 and q.y<my-1 and q.z<mz-1 end
-local function attrs(q) local t=dfhack.maps.getTileType(q); return t and df.tiletype.attrs[t] end
+-- Plain coordinates: plan tiles carry extra fields DFHack will not accept.
+local function xyz(q) return {x=q.x,y=q.y,z=q.z} end
+local function attrs(q) local t=dfhack.maps.getTileType(xyz(q)); return t and df.tiletype.attrs[t] end
 local function shape(q) local a=attrs(q); return a and df.tiletype_shape[a.shape] end
 local function material(q) local a=attrs(q); return a and df.tiletype_material[a.material] end
-local function flags(q) return dfhack.maps.getTileFlags(q) end
+local function flags(q) return dfhack.maps.getTileFlags(xyz(q)) end
 local function at(q,dx,dy,dz) return {x=q.x+(dx or 0),y=q.y+(dy or 0),z=q.z+(dz or 0)} end
 local DIGGABLE={STONE=true,SOIL=true,MINERAL=true,LAVA_STONE=true}
 local OPEN={FLOOR=true,STAIR_UP=true,STAIR_DOWN=true,STAIR_UPDOWN=true,RAMP=true}
@@ -155,7 +157,7 @@ local function done(t)
 end
 local function designate(t)
  local f=flags(t)
- if f.dig~=DIG[t.dig] then f.dig=DIG[t.dig];dfhack.maps.getTileBlock(t).flags.designated=true end
+ if f.dig~=DIG[t.dig] then f.dig=DIG[t.dig];dfhack.maps.getTileBlock(xyz(t)).flags.designated=true end
 end
 
 -- Tunnel exploration, until an aquifer has been uncovered.

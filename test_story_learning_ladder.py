@@ -408,7 +408,7 @@ class ControllerTests(unittest.TestCase):
         stock = {'plants': 30, 'growths': 0, 'drink': 30, 'empty_barrels': 0, 'blocks': 0, 'buckets': 0, 'citizens': 7,
                  'still': True, 'carpenter': True, 'pending': {}, 'orders': []}
         placed = []
-        def fake(steward, snapshot, orders=(), validate=False, recheck=False):
+        def fake(steward, snapshot, orders=(), validate=False, recheck=False, activate=()):
             placed.extend(orders)
             return {**stock, 'placed': list(orders)}
         self.c.a['skills'] = {'well': {'plan': {'kind': 'tunnel'}, 'status': 'exploring_down'}}
@@ -425,17 +425,17 @@ class ControllerTests(unittest.TestCase):
             brew_step(self.c, {**self.s, 'tick': 2000})
             self.assertEqual([o['name'] for o in placed], ['barrels', 'brew_plants'])  # The well works: brew.
 
-    def test_order_watchdog_rechecks_then_reports_stuck_orders(self):
+    def test_order_watchdog_rechecks_activates_then_reports_stuck_orders(self):
         from fortress_skills import watch_orders
         memory = {}
         state = {'orders': [{'id': 5, 'name': 'bucket', 'validated': True, 'active': False}], 'manager': True}
-        self.assertEqual(watch_orders(self.c, memory, state, 0), (False, None))
-        self.assertEqual(watch_orders(self.c, memory, state, 1300), (True, None))
-        recheck, message = watch_orders(self.c, memory, state, 2600)
-        self.assertFalse(recheck)
+        self.assertEqual(watch_orders(self.c, memory, state, 0), (False, [], None))
+        self.assertEqual(watch_orders(self.c, memory, state, 1300), (True, [], None))  # Day one: recheck.
+        self.assertEqual(watch_orders(self.c, memory, state, 2600), (False, [5], None))  # Day two: switch on.
+        recheck, activate, message = watch_orders(self.c, memory, state, 3900)  # Day three: report.
         self.assertIn('stuck: bucket', message)
         state['orders'][0]['active'] = True
-        self.assertEqual(watch_orders(self.c, memory, state, 2700), (False, 'Work orders are moving again.'))
+        self.assertEqual(watch_orders(self.c, memory, state, 4000), (False, [], 'Work orders are moving again.'))
 
     def test_thirst_emergency_speeds_the_well_and_adds_miners(self):
         from fortress_skills import well_step
