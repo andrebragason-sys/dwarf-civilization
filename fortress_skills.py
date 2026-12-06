@@ -221,8 +221,8 @@ def brew_step(controller, snapshot):
     now = snapshot['year'] * 403200 + snapshot['tick']
     if memory.get('checked_at') is not None and 0 <= now - memory['checked_at'] < 600:
         return None
-    # Appointing a manager means pausing in menus; until one exists, approve
-    # work orders directly so the fortress keeps producing.
+    # The nobles skill appoints a manager; until one exists, approve work
+    # orders directly so the fortress keeps producing.
     no_manager = not snapshot.get('manager_count')
     state = supply(controller.steward, snapshot, validate=no_manager)
     memory.update(checked_at=now, last=state)
@@ -250,3 +250,67 @@ def brew_step(controller, snapshot):
     controller.loop.event('supply_orders', orders=placed, drink=state['drink'], target=target)
     return 'Supply orders: ' + ', '.join('%s x%d' % (o['name'].replace('_', ' '), o['amount']) for o in placed) + \
         ' (drink %d of %d wanted).' % (state['drink'], target)
+
+
+NOBLES_SOURCE = (ROOT / 'nobles.lua').read_text(encoding='utf-8')
+# Offices filled in this order, each by a different dwarf where possible, once
+# the fortress has this many citizens. The manager validates work orders; the
+# broker trades with caravans; the bookkeeper keeps stock counts exact; the
+# chief medical dwarf runs the hospital.
+OFFICES = (('MANAGER', 1), ('BROKER', 1), ('BOOKKEEPER', 1), ('CHIEF_MEDICAL_DWARF', 10))
+
+
+def nobles(steward, snapshot, mode, assign=None):
+    import json
+    from fortress_autonomy import lua_string
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'mode': mode, 'assign': assign or {}}
+    output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + NOBLES_SOURCE)
+    if 'NOBLES_RESULT:' not in output:
+        raise RuntimeError('No nobles receipt')
+    return json.JSONDecoder().raw_decode(output.split('NOBLES_RESULT:', 1)[1].lstrip())[0]
+
+
+def choose_officers(state, citizens):
+    """Pick a holder for each empty office: the best-skilled dwarf, preferring
+    one who holds no office yet. A holder who died leaves the office empty."""
+    offices = {o['code']: o for o in state.get('offices', [])}
+    codes = {code for code, _ in OFFICES}
+    taken = {o['holder']['id'] for o in offices.values() if o['code'] in codes and (o.get('holder') or {}).get('id')}
+    picks = {}
+    for code, minimum in OFFICES:
+        office = offices.get(code)
+        if not office or citizens < minimum or (office.get('holder') or {}).get('id'):
+            continue
+        candidates = office.get('candidates') or []
+        free = [c for c in candidates if c['id'] not in taken and not c.get('offices')]
+        pool = free or [c for c in candidates if c['id'] not in taken] or candidates
+        if pool:
+            best = max(pool, key=lambda c: (c['score'], -c['id']))
+            picks[code] = best['id']
+            taken.add(best['id'])
+    return picks
+
+
+def nobles_step(controller, snapshot):
+    """Fill the fortress offices through DFHack: no noble screen, no pause."""
+    memory = controller.a.setdefault('skills', {}).setdefault('nobles', {})
+    if controller.dry_run or (ROOT / 'autonomy-runtime' / 'stop').exists():
+        return None
+    now = snapshot['year'] * 403200 + snapshot['tick']
+    if memory.get('checked_at') is not None and 0 <= now - memory['checked_at'] < 1200:
+        return None  # Once a game day: offices empty when a holder dies.
+    memory['checked_at'] = now
+    state = nobles(controller.steward, snapshot, 'inspect')
+    picks = choose_officers(state, snapshot.get('citizens', 0))
+    if not picks:
+        controller.loop.save()
+        return None
+    receipt = nobles(controller.steward, snapshot, 'assign', picks)
+    done = [a for a in receipt.get('assigned', []) if a.get('id')]
+    memory.setdefault('holders', {}).update({a['code']: {'id': a['id'], 'name': a['name']} for a in done})
+    controller.loop.save()
+    controller.loop.event('offices_filled', assigned=receipt.get('assigned'))
+    if not done:
+        return None
+    return 'Appointed ' + '; '.join('%s as %s' % (a['name'].split(',')[0], a['code'].replace('_', ' ').lower())
+                                     for a in done) + '.'

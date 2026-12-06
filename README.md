@@ -2,6 +2,12 @@
 
 ## Runtime 0.14.0
 
+### Offices through DFHack (0.17.0)
+
+- `nobles.lua` fills fortress offices directly in game memory, the way the noble screen does: the site government's position assignment points at the dwarf, and the dwarf gets the matching position link. No menus, no pause.
+- The `nobles` service checks once a game day and fills empty offices: manager (organization), broker (appraisal), bookkeeper (record keeping), and from ten citizens the chief medical dwarf (diagnosis). Each goes to the best-skilled dwarf who holds no other office; a dead holder's office is refilled.
+- With a manager in office the game validates work orders itself; the supply skill only approves orders while there is none.
+
 ### Continuous play (0.16.0)
 
 - The game runs without stopping. The play monitor no longer grants 120-tick time leases or pauses for danger; it only presses Okay on announcements and resumes the game if something paused it. Dangers are printed and logged.

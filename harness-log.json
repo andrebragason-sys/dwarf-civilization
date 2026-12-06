@@ -103,6 +103,14 @@
       "went_wrong": "The game kept stopping: the play monitor let time run in 120-tick slices and paused between them, and the administrator service paused the game to click through menus, which failed and repeated.",
       "learned": "Every safety pause cost real minutes and taught the overseer nothing. The fortress has to live continuously and the overseer has to act alongside it.",
       "tweak": "0.16.0: continuous play. No time leases and no danger pauses; menu-driven services are off by default; without a manager, the overseer approves work orders itself so standing orders, brewing and blocks still get made."
+    },
+    {
+      "date": "2026-12-06",
+      "fort": "Aquagorges",
+      "title": "Appointing nobles without opening a menu",
+      "went_wrong": "The fortress had no manager, broker or bookkeeper. Appointing them meant pausing the game and clicking through the noble screen, which kept failing, so continuous play simply skipped it.",
+      "learned": "An office is just a record: the site government lists each position with a holder, and the holder carries a matching link. DFHack can write both while the game runs, exactly as the make-monarch tool does for the monarch.",
+      "tweak": "0.17.0: a nobles service fills empty offices through DFHack once a game day, choosing the best-skilled dwarf for each (organization for manager, appraisal for broker, record keeping for bookkeeper). Aquagorges got Unib Cuborshem as manager, Kosoth Ugeshmebzuth as broker and the expedition leader Edem Vabokum as bookkeeper, with no pause."
     }
   ]
 }
