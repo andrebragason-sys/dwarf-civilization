@@ -1,18 +1,20 @@
 -- A winter-proof underground well, by one of two approaches.
--- `p` comes from Python: save, site, mode ('survey' | 'advance'), plan.
+-- `p` comes from Python: save, site, mode ('survey' | 'advance'), plan, designate.
 --
--- tunnel:  stairs down beside the fort and a corridor sideways until it stands
---          over the top of an aquifer; channelling that last tile opens the
---          aquifer below, and the well goes over the hole.
--- cistern: stairs one level down to a small underground room: a walkway and a
---          two-by-three pit. A pond zone makes dwarves carry river water into
---          the pit with buckets; the well goes over the pit. Underground water
---          does not freeze.
+-- Fair play: only what the dwarves have uncovered counts. Hidden tiles are
+-- unknown ground: they may be dug into, but whether they hold water, rock or
+-- open space is learned only when digging reveals them.
 --
--- survey:  report both possible plans (or why not) and any existing well.
--- advance: designate the next stage of a plan, place the pond zone or the
---          well when ready, and report its status.
--- Scans are bounded: a long Lua call freezes the game for everyone.
+-- tunnel:  explore for an aquifer by digging. A stair shaft goes down one level
+--          at a time; each dug level reveals its neighbours. Past ten levels, or
+--          when the shaft is blocked, a corridor goes sideways from the shaft
+--          bottom with a one-level probe stair every four tiles. When a revealed
+--          neighbour of a dug tile is aquifer, the tile above that aquifer is dug
+--          from the level above and channelled, and the well goes over the hole.
+-- cistern: stairs one level down to a small room: a walkway row and a 2x3 pit.
+--          A pond zone has dwarves carry river water into the pit with buckets;
+--          the well goes over the pit. Underground water does not freeze.
+-- Scans are small and bounded: a long Lua call freezes the game.
 if not dfhack.isMapLoaded() or not dfhack.world.isFortressMode() then error('No fortress loaded') end
 if df.global.world.cur_savegame.save_dir~=p.save or df.global.plotinfo.site_id~=p.site then
  error('Different fortress loaded') end
@@ -31,26 +33,24 @@ local function flags(q) return dfhack.maps.getTileFlags(q) end
 local function at(q,dx,dy,dz) return {x=q.x+(dx or 0),y=q.y+(dy or 0),z=q.z+(dz or 0)} end
 local DIGGABLE={STONE=true,SOIL=true,MINERAL=true,LAVA_STONE=true}
 local OPEN={FLOOR=true,STAIR_UP=true,STAIR_DOWN=true,STAIR_UPDOWN=true,RAMP=true}
--- A tile we can dig through without letting water in.
-local function dry(q)
+local function revealed(q) local f=flags(q); return f and not f.hidden end
+-- Water the dwarves can see: an uncovered aquifer tile or standing water.
+local function wet(q)
  local f=flags(q)
- return f and not f.water_table and f.flow_size==0
+ return f and not f.hidden and (f.water_table or f.flow_size>0)
 end
-local function no_wet_neighbours(q)
- for dx=-1,1 do for dy=-1,1 do
-  local n=at(q,dx,dy,0);local f=flags(n)
-  if f and (f.water_table or f.flow_size>0) and not (dx==0 and dy==0) then return false end
- end end
- return true
-end
-local function solid(q)
- return inside(q) and dry(q) and shape(q)=='WALL' and DIGGABLE[material(q)] and no_wet_neighbours(q)
-end
-local function passable(q)  -- already dug and dry, or diggable and dry
- if not inside(q) then return false end
+-- Ground we know we must not dig: seen water, seen open space, seen odd material.
+local function known_bad(q)
+ if not inside(q) then return true end
+ if not revealed(q) then return false end
+ if wet(q) then return true end
  local s=shape(q)
- if OPEN[s] and dry(q) and no_wet_neighbours(q) then return true end
- return solid(q)
+ if s=='WALL' then return not DIGGABLE[material(q)] end
+ return not OPEN[s]
+end
+local function seen_wet_neighbour(q)
+ for dx=-1,1 do for dy=-1,1 do if not (dx==0 and dy==0) and wet(at(q,dx,dy,0)) then return true end end end
+ return false
 end
 
 local function wells()
@@ -63,8 +63,7 @@ local function wells()
  end
  return found
 end
-
--- Water reachable down an open column from q.
+-- Water reachable down an open column from q (only open, therefore seen, tiles).
 local function column(q)
  for dz=1,6 do
   local b=at(q,0,0,-dz);local f=flags(b)
@@ -78,7 +77,7 @@ end
 
 if p.mode=='survey' then
  local existing=wells()
- -- Starting points: reachable floor near the fort, on its level or just above/below.
+ -- Starting points: reachable floor near the fort.
  local starts={}
  for z=anchor.z-2,anchor.z+1 do for x=anchor.x-20,anchor.x+20 do for y=anchor.y-20,anchor.y+20 do
   local q={x=x,y=y,z=z}
@@ -88,96 +87,35 @@ if p.mode=='survey' then
     and dfhack.maps.canWalkBetween(anchor,q) then table.insert(starts,q) end
   end
  end end end
- local function stairs(s,zt,list)
-  -- Stairs from s down to level zt (s itself is floor). False if blocked.
-  if s.z==zt then return true end
-  table.insert(list,{x=s.x,y=s.y,z=s.z,dig='DownStair'})
-  for z=s.z-1,zt,-1 do
-   local q={x=s.x,y=s.y,z=z}
-   if not solid(q) then return false end
-   table.insert(list,{x=q.x,y=q.y,z=z,dig=(z==zt) and 'UpStair' or 'UpDownStair'})
-  end
-  return true
- end
-
- -- Tunnel: the tops of aquifers within reach (aquifer blocks only, so this is cheap).
- local tops={}
- for _,b in ipairs(df.global.world.map.map_blocks) do
-  local bp=b.map_pos
-  if b.flags.has_aquifer and bp.z<anchor.z and bp.z>=anchor.z-20
-   and math.abs(bp.x+8-anchor.x)<=56 and math.abs(bp.y+8-anchor.y)<=56 then
-   for i=0,15 do for j=0,15 do
-    if b.designation[i][j].water_table then
-     local above={x=bp.x+i,y=bp.y+j,z=bp.z+1}
-     local fa=flags(above)
-     if fa and not fa.water_table and solid(above) then
-      table.insert(tops,{x=above.x,y=above.y,z=above.z,
-       cost=math.abs(above.x-anchor.x)+math.abs(above.y-anchor.y)+2*(anchor.z-above.z)})
-     end
-    end
-   end end
-  end
-  if os.clock()-started>2 then break end
- end
- table.sort(tops,function(a,b) return a.cost<b.cost end)
- local tunnel,tunnel_reason=nil,(#tops==0) and 'no aquifer within 20 levels below and 56 tiles of the fort' or nil
- for n=1,math.min(#tops,25) do
-  local t=tops[n]
-  -- The nearest few starting points above this aquifer top.
-  local near={}
-  for _,s in ipairs(starts) do
-   if s.z>=t.z and not (s.x==t.x and s.y==t.y) then
-    table.insert(near,{s=s,d=math.abs(s.x-t.x)+math.abs(s.y-t.y)})
-   end
-  end
-  table.sort(near,function(a,b) return a.d<b.d end)
-  for k=1,math.min(#near,4) do
-   local s=near[k].s
-   local list={}
-   if stairs(s,t.z,list) then
-    -- Corridor at the aquifer-top level: along x, then along y, to the target.
-    local ok=true;local q={x=s.x,y=s.y,z=t.z};local prev=q;local corridor={}
-    while ok and (q.x~=t.x or q.y~=t.y) do
-     prev=q
-     if q.x~=t.x then q=at(q,(t.x>q.x) and 1 or -1,0,0) else q=at(q,0,(t.y>q.y) and 1 or -1,0) end
-     -- Only this level's neighbours count: the aquifer is the level below.
-     ok=passable(q)
-     if ok and not OPEN[shape(q)] then table.insert(corridor,{x=q.x,y=q.y,z=q.z,dig='Default'}) end
-     if #corridor>60 then ok=false end
-    end
-    if ok then
-     for _,c in ipairs(corridor) do table.insert(list,c) end
-     tunnel={kind='tunnel',start=s,well={x=t.x,y=t.y,z=t.z},work={x=prev.x,y=prev.y,z=prev.z},
-      stages={list,{{x=t.x,y=t.y,z=t.z,dig='Channel'}}},
-      levels_down=s.z-t.z,corridor_tiles=#corridor}
-     break
-    end
-   end
-  end
-  if tunnel then break end
-  if os.clock()-started>4 then tunnel_reason='search ran out of time';break end
- end
- if not tunnel and not tunnel_reason then tunnel_reason='every route to the aquifer crosses water, open space or unsuitable rock' end
-
- -- Cistern: one level below a start, a 3-wide room: walkway row, then a 2-deep pit.
- local cistern,cistern_reason=nil,nil
- local dirs={{1,0},{-1,0},{0,1},{0,-1}}
  table.sort(starts,function(a,b)
-  return math.abs(a.x-anchor.x)+math.abs(a.y-anchor.y)<math.abs(b.x-anchor.x)+math.abs(b.y-anchor.y) end)
+  return math.abs(a.x-anchor.x)+math.abs(a.y-anchor.y)+3*math.abs(a.z-anchor.z)
+   <math.abs(b.x-anchor.x)+math.abs(b.y-anchor.y)+3*math.abs(b.z-anchor.z) end)
+ -- Tunnel: any start whose ground below is not known to be bad.
+ local tunnel,tunnel_reason
+ for n=1,math.min(#starts,200) do
+  local s=starts[n]
+  if not known_bad(at(s,0,0,-1)) and not seen_wet_neighbour(s) then
+   tunnel={kind='tunnel',start=s,explore={phase='down',bottom=s.z,levels=0,watch={},pending={},tried_dirs=0}}
+   break
+  end
+ end
+ if not tunnel then tunnel_reason='no reachable floor with diggable ground below it' end
+ -- Cistern: one level below a start, a 3-wide room: walkway row, then a 2-deep pit.
+ local cistern,cistern_reason
+ local dirs={{1,0},{-1,0},{0,1},{0,-1}}
  for n=1,math.min(#starts,300) do
   local s=starts[n];local zr=s.z-1
   local down={x=s.x,y=s.y,z=zr}
-  if solid(down) and not flags(down).outside then
+  if not known_bad(down) and not flags(down).outside then
    for _,d in ipairs(dirs) do
-    -- Forward axis (fx,fy) and side axis (sx,sy).
     local fx,fy=d[1],d[2];local sx,sy=fy,fx
     local walk,pit,ok={}, {},true
     for row=1,3 do for side=-1,1 do
      local q={x=s.x+fx*row+sx*side,y=s.y+fy*row+sy*side,z=zr}
-     if not solid(q) or flags(q).outside then ok=false end
+     if known_bad(q) or flags(q).outside then ok=false end
      if row==1 then table.insert(walk,q) else
       table.insert(pit,q)
-      if not solid(at(q,0,0,-1)) then ok=false end
+      if known_bad(at(q,0,0,-1)) then ok=false end
      end
     end end
     if ok then
@@ -197,11 +135,10 @@ if p.mode=='survey' then
    end
   end
   if cistern then break end
-  if os.clock()-started>6 then cistern_reason='search ran out of time';break end
  end
- if not cistern and not cistern_reason then cistern_reason='no dry, solid ground one level below the fort for a room and pit' end
+ if not cistern then cistern_reason='no ground one level below the fort that is not known to be wet or open' end
  emit({status='surveyed',wells=existing,tunnel=tunnel,tunnel_reason=tunnel_reason,
-  cistern=cistern,cistern_reason=cistern_reason,starts=#starts,aquifer_tops=#tops})
+  cistern=cistern,cistern_reason=cistern_reason,starts=#starts})
  return
 end
 
@@ -216,6 +153,100 @@ local function done(t)
  local s=shape(t)
  return DONE[t.dig][s] or (t.dig~='Channel' and s=='EMPTY')
 end
+local function designate(t)
+ local f=flags(t)
+ if f.dig~=DIG[t.dig] then f.dig=DIG[t.dig];dfhack.maps.getTileBlock(t).flags.designated=true end
+end
+
+-- Tunnel exploration, until an aquifer has been uncovered.
+if plan.kind=='tunnel' and plan.explore.phase~='found' then
+ local e=plan.explore
+ local s=plan.start
+ local state={kind='tunnel',phase=e.phase,levels=e.levels}
+ -- 1. Wait for the last designations; a cancelled one means the way is blocked.
+ local waiting,blocked=0,false
+ for _,t in ipairs(e.pending) do
+  if not done(t) then
+   if flags(t).dig==df.tile_dig_designation.No then
+    if known_bad(t) or wet(t) then blocked=true elseif p.designate then designate(t);waiting=waiting+1 end
+   else waiting=waiting+1 end
+  end
+ end
+ -- 2. Look around every dug tile we watch: an uncovered aquifer beside it?
+ for _,w in ipairs(e.watch) do
+  if done(w) then
+   for dx=-1,1 do for dy=-1,1 do
+    local a=at(w,dx,dy,0)
+    local fa=flags(a)
+    if not (dx==0 and dy==0) and fa and not fa.hidden and fa.water_table then
+     local well={x=a.x,y=a.y,z=a.z+1};local work={x=w.x,y=w.y,z=w.z+1}
+     if not wet(well) and not known_bad(well) and not e.found then
+      e.found={well=well,work=work,aquifer=a}
+     end
+    end
+   end end
+  end
+ end
+ if e.found then
+  plan.well=e.found.well;plan.work=e.found.work
+  plan.stages={{{x=plan.well.x,y=plan.well.y,z=plan.well.z,dig='Default'}},
+   {{x=plan.well.x,y=plan.well.y,z=plan.well.z,dig='Channel'}}}
+  e.phase='found'
+  state.status='aquifer_found';state.found=e.found;state.plan=plan
+  emit(state)
+  return
+ end
+ if waiting>0 and not blocked then state.status='exploring_'..e.phase;state.waiting=waiting;emit(state) return end
+ if not p.designate then state.status='exploring_'..e.phase;emit(state) return end
+ e.pending={}
+ -- 3. Dig further.
+ if e.phase=='down' then
+  local q={x=s.x,y=s.y,z=e.bottom-1}
+  if blocked or e.levels>=10 or known_bad(q) or seen_wet_neighbour(at(q,0,0,1)) then
+   e.phase='sideways'
+  else
+   if e.levels==0 then local top={x=s.x,y=s.y,z=s.z,dig='DownStair'};designate(top) end
+   local t={x=q.x,y=q.y,z=q.z,dig='UpDownStair'}
+   designate(t);table.insert(e.pending,t);table.insert(e.watch,t)
+   e.bottom=q.z;e.levels=e.levels+1
+  end
+ end
+ if e.phase=='sideways' and #e.pending==0 then
+  -- Corridor on the deepest dry shaft level, away from the nearest map edge first.
+  local DIRS={{1,0},{-1,0},{0,1},{0,-1}}
+  table.sort(DIRS,function(a,b)
+   local function room(d) return (d[1]>0 and mx-s.x) or (d[1]<0 and s.x) or (d[2]>0 and my-s.y) or s.y end
+   return room(a)>room(b) end)
+  e.corridor=e.corridor or {dir=1,length=0}
+  local c=e.corridor
+  if blocked and c.length>0 then c.dir=c.dir+1;c.length=0 end
+  while c.dir<=2 do
+   local d=DIRS[c.dir]
+   local q={x=s.x+d[1]*(c.length+1),y=s.y+d[2]*(c.length+1),z=e.bottom}
+   if c.length>=40 or known_bad(q) or seen_wet_neighbour(q) then c.dir=c.dir+1;c.length=0
+   else
+    c.length=c.length+1
+    if c.length%4==0 and not known_bad(at(q,0,0,-1)) then
+     -- A probe: one stair down, to uncover the level below.
+     local top={x=q.x,y=q.y,z=q.z,dig='DownStair'};local probe={x=q.x,y=q.y,z=q.z-1,dig='UpStair'}
+     designate(top);designate(probe)
+     table.insert(e.pending,top);table.insert(e.pending,probe);table.insert(e.watch,probe)
+    else
+     local t={x=q.x,y=q.y,z=q.z,dig='Default'};designate(t);table.insert(e.pending,t)
+    end
+    break
+   end
+  end
+  if c.dir>2 then e.phase='exhausted' end
+ end
+ state.phase=e.phase;state.levels=e.levels;state.corridor=e.corridor
+ state.status=(e.phase=='exhausted') and 'exhausted' or ('exploring_'..e.phase)
+ state.plan=plan
+ emit(state)
+ return
+end
+
+-- Stages: dig, channel, then pond and well.
 local state={kind=plan.kind,well=plan.well}
 local w=plan.well
 local building
@@ -235,8 +266,9 @@ if stage then
   local f=flags(t)
   if f.dig==DIG[t.dig] then designated=designated+1
   elseif p.designate then
-   if f.flow_size>0 or (t.dig~='Channel' and f.water_table) then blocked=blocked+1
-   else f.dig=DIG[t.dig];dfhack.maps.getTileBlock(t).flags.designated=true;designated=designated+1 end
+   -- Only water the dwarves have uncovered stops the digging.
+   if f.flow_size>0 or (t.dig~='Channel' and wet(t)) then blocked=blocked+1
+   else designate(t);designated=designated+1 end
   end
  end
  state.blocked=blocked

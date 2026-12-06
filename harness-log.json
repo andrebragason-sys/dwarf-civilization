@@ -119,6 +119,14 @@
       "went_wrong": "Aquagorges fell in its first early winter, one season after Archstone, and again to thirst. The well skill reported \"no site\" because it only looked under rooms already dug underground, and the fort had none, yet an aquifer lay three levels under the surface. No route down to the river was found, and brewing orders sat validated but never started. A survey I ran to look for aquifers checked every tile of the map one by one and froze the game for eight minutes.",
       "learned": "Look for water from where the dwarves can stand, not only from finished rooms. A well needs a plan B with a deadline. Map-wide scans must use the map blocks that hold aquifers, never every tile.",
       "tweak": "0.18.0: the well skill surveys a tunnel to the nearest aquifer and a river-filled cistern, the model picks one, and after two seasons without water the other is tried and a lesson is written. On the fallen Aquagorges map the new survey found both in under a second: a tunnel two levels down and two tiles across, and a cistern room one level down."
+    },
+    {
+      "date": "2026-12-06",
+      "fort": "Aquagorges",
+      "title": "No peeking under the ground",
+      "went_wrong": "The first version of the tunnel plan read the aquifer straight out of hidden map data, knowledge no player or dwarf has before digging.",
+      "learned": "The overseer should play the same game a player does: hidden ground is unknown, and finding water is part of the challenge.",
+      "tweak": "0.18.1: the tunnel now explores. A shaft goes down a level at a time and then a corridor goes sideways with probe stairs; only tiles the digging has uncovered count. If its range is exhausted without finding an aquifer, the cistern is tried at once and a lesson is written."
     }
   ]
 }

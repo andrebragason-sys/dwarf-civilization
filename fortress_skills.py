@@ -132,6 +132,9 @@ APPROACHES = ('tunnel', 'cistern')
 APPROACH_DEADLINE = 2 * SEASON  # Two seasons to make water flow, then try the other way.
 WELL_MESSAGES = {
     'needs_designation': None,
+    'exploring_down': 'Well (tunnel): digging a stair shaft down, a level at a time, looking for an aquifer.',
+    'exploring_sideways': 'Well (tunnel): no aquifer below the shaft; tunnelling sideways with probe stairs.',
+    'aquifer_found': 'Well (tunnel): the miners uncovered an aquifer; digging the well shaft over it.',
     'digging_access': 'Well ({kind}): stairs and digging designated; waiting for miners.',
     'digging_pit': 'Well ({kind}): access dug; channel designated to open the water below.',
     'waiting_for_water': 'Well (tunnel): the aquifer is open but no water has seeped in yet.',
@@ -144,9 +147,9 @@ WELL_MESSAGES = {
 }
 CHOICE_PROMPT = '''You run a Dwarf Fortress settlement. It needs an underground well, because
 water above ground freezes in winter. Choose ONE approach from the options given:
-- "tunnel": dig stairs down and a corridor sideways until it stands over the top of an
-  aquifer, then open the aquifer and build the well over the hole. Water never runs out,
-  but it depends on miners and on the route staying dry.
+- "tunnel": explore by digging: a stair shaft down, then a corridor sideways, until the
+  miners uncover an aquifer; then open it and build the well over the hole. Nobody knows
+  yet whether or where an aquifer lies. Water never runs out once found.
 - "cistern": dig a small room one level down with a pit; a pond zone makes dwarves
   carry river water into it with buckets, and the well goes over the pit. It needs
   reachable unfrozen water and buckets, and must be filled before winter.
@@ -181,9 +184,12 @@ def approach_facts(survey, snapshot, memory, controller):
                          if any(w in l.lower() for w in ('well', 'aquifer', 'cistern', 'tunnel', 'water'))][-6:]}
     for name in APPROACHES:
         plan = survey.get(name)
-        facts[name] = ({'possible': True, 'levels_down': plan.get('levels_down'),
-                        'corridor_tiles': plan.get('corridor_tiles'), 'pit_tiles': plan.get('pit_tiles')}
-                       if plan else {'possible': False, 'why_not': survey.get(name + '_reason')})
+        if not plan:
+            facts[name] = {'possible': False, 'why_not': survey.get(name + '_reason')}
+        elif name == 'tunnel':
+            facts[name] = {'possible': True, 'aquifer': 'unknown until the miners uncover one'}
+        else:
+            facts[name] = {'possible': True, 'levels_down': plan.get('levels_down'), 'pit_tiles': plan.get('pit_tiles')}
     return facts
 
 
@@ -224,16 +230,19 @@ def well_step(controller, snapshot):
     message = None
     if memory.get('plan') and not memory['plan'].get('kind'):
         memory.pop('plan')  # A plan from before approaches existed: survey again.
-    if memory.get('plan') and now - memory.get('started_at', now) >= APPROACH_DEADLINE:
+    exhausted = memory['status'] == 'exhausted'
+    if memory.get('plan') and (exhausted or now - memory.get('started_at', now) >= APPROACH_DEADLINE):
         failed = memory['approach']
-        memory.setdefault('attempts', []).append({'approach': failed, 'outcome': 'no working well after two seasons',
+        outcome = 'explored without finding an aquifer' if exhausted else 'no working well after two seasons'
+        memory.setdefault('attempts', []).append({'approach': failed, 'outcome': outcome,
                                                  'last_status': memory['status']})
         memory.pop('plan')
         controller.loop.event('well_approach_failed', approach=failed, last_status=memory['status'])
-        text = 'Well by %s failed: still "%s" after two seasons; try the other approach sooner.' % (
-            failed, memory['status'].replace('_', ' '))
+        text = ('Well by tunnel failed: ten levels down and two corridors found no aquifer; prefer a cistern here.'
+                if exhausted else 'Well by %s failed: still "%s" after two seasons; try the other approach sooner.' % (
+                    failed, memory['status'].replace('_', ' ')))
         controller.lessons.add([text], snapshot['save'], snapshot['year'], 'well_attempt')
-        message = 'The %s well has no water after two seasons; switching approach.' % failed
+        message = 'The %s well failed (%s); switching approach.' % (failed, outcome)
     if not memory.get('plan'):
         survey = well(controller.steward, snapshot, 'survey')
         if any(w.get('complete') and w.get('reachable') for w in survey.get('wells', [])):
@@ -256,6 +265,8 @@ def well_step(controller, snapshot):
                 message = ((message + ' ') if message else '') + 'Well: chose a %s (%s).' % (approach, reason)
     if memory.get('plan'):
         state = well(controller.steward, snapshot, 'advance', memory['plan'], designate=True)
+        if state.get('plan'):
+            memory['plan'] = state.pop('plan')  # The tunnel's exploration state.
         memory.update(status=state['status'], last=state)
         if state.get('needs') is not None:
             memory['needs'] = [n['item'] for n in state['needs']]

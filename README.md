@@ -2,11 +2,13 @@
 
 ## Runtime 0.14.0
 
-### Two ways to an underground well (0.18.0)
+### Two ways to an underground well (0.18.1)
 
-- The well skill surveys two plans with bounded DFHack scans (aquifer map blocks only, a few seconds at most): a **tunnel** (stairs down beside the fort, then a corridor sideways until it stands over the top of an aquifer; channelling that tile opens the aquifer) and a **cistern** (a small room one level down with a 2x3 pit; a pond zone makes dwarves carry river water into it; the well goes over the pit).
+- Fair play: the overseer only uses what the dwarves have uncovered. Hidden tiles are unknown ground; aquifers, caverns and water are learned by digging, never read from the map in advance.
+- **Tunnel** explores: a stair shaft down one level at a time (up to ten), then a corridor sideways from the shaft bottom with a probe stair every four tiles (up to 40 tiles, two directions). When a dug tile uncovers an aquifer beside it, the tile above that aquifer is dug from the level above and channelled, and the well goes over the hole.
+- **Cistern**: a small room one level down with a 2x3 pit; a pond zone makes dwarves carry river water into it; the well goes over the pit.
 - When both are possible the model chooses, given the season, drink, whether the river is reachable, buckets, earlier attempts and lessons. If it gives no usable answer, the tunnel is chosen.
-- An approach with no working well two seasons after it was chosen is abandoned, written into lessons.json, and the other approach is tried. Success is recorded as a lesson too.
+- An approach is abandoned when the tunnel has explored its whole range without uncovering an aquifer, or when there is no working well two seasons after choosing. A lesson is written and the other approach is tried. Success is recorded as a lesson too.
 - Every stage is designated through DFHack (dig, stairs, channels, the pond zone, the well via buildingplan); nothing pauses the game.
 
 ### Offices through DFHack (0.17.0)

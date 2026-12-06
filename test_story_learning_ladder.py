@@ -368,11 +368,27 @@ class ControllerTests(unittest.TestCase):
             self.assertIsNone(well_step(self.c, {**self.s, 'tick': 2 * SEASON - 600}))
             message = well_step(self.c, {**self.s, 'tick': 2 * SEASON})
         self.assertIn('switching approach', message)
+        self.assertIn('no working well after two seasons', message)
         self.assertIn('chose a cistern (the only possible approach here)', message)
         self.assertEqual(self.model.chat.call_count, 1)  # The second choice needs no model turn.
         self.assertEqual(self.c.a['skills']['well']['attempts'][0]['approach'], 'tunnel')
         self.assertTrue(any('Well by tunnel failed' in l for l in self.c.lessons.recent()))
         self.assertEqual(calls[-1], ('advance', 'cistern'))
+
+    def test_tunnel_that_finds_no_aquifer_hands_over_at_once(self):
+        from fortress_skills import well_step
+        self.model.chat.return_value.message.content = json.dumps({'approach': 'tunnel', 'reason': 'try digging'})
+        answers = iter([self.well_survey(), {'status': 'exploring_down', 'plan': {'kind': 'tunnel', 'explore': {'levels': 1}}},
+                        {'status': 'exhausted', 'plan': {'kind': 'tunnel', 'explore': {'phase': 'exhausted'}}},
+                        self.well_survey(), {'status': 'digging_access'}])
+        with patch('fortress_skills.well', side_effect=lambda *a, **k: next(answers)):
+            self.assertIn('chose a tunnel', well_step(self.c, self.s))
+            self.assertEqual(self.c.a['skills']['well']['plan']['explore'], {'levels': 1})
+            well_step(self.c, {**self.s, 'tick': 700})
+            message = well_step(self.c, {**self.s, 'tick': 1400})
+        self.assertIn('explored without finding an aquifer', message)
+        self.assertEqual(self.c.a['skills']['well']['approach'], 'cistern')
+        self.assertTrue(any('prefer a cistern' in l for l in self.c.lessons.recent()))
 
     def test_no_well_site_explains_both_and_bad_model_answer_falls_back(self):
         from fortress_skills import choose_approach, well_step
