@@ -21,7 +21,8 @@ Not automated: starting a new embark, Dreamfort blueprints, and exporting legend
 
 ### What changed in 0.13.0
 
-- A danger (low food or drink, a dangerously hungry or thirsty dwarf, a missing citizen) pauses the game so the overseer can respond. If the same danger is still there after 90 seconds, time moves on anyway and the console says so; `--cautious` keeps the old hold-until-cleared behaviour. Deaths are left to the post-mortem and its lessons.
+- The fort never stops for danger. Low food or drink, a dangerously hungry or thirsty dwarf or a missing citizen is reported on the console and in the journal, and time keeps moving; deaths are left to the post-mortem and its lessons. `--cautious` restores the old hold-until-cleared behaviour.
+- **Keep Dwarf Civilization Running.cmd** restarts the overseer if it ever exits, until a stop is requested with **Stop Dwarf Civilization.cmd**.
 - Below the drink reserve, time keeps moving while every citizen can walk to open fresh water and no dwarf is dangerously thirsty or hungry.
 - Food, drink, hunger, thirst and missing-citizen checks, plus the 120-tick automatic re-pause, now apply in every autonomous mode.
 - Below reserve, time advances only for checked recovery work. The 2,400-tick window restarts on each new best drink stock, plant stock, still completion, order validation or completed brewing job, up to 16,800 ticks in total. Thirst and hunger limits still apply throughout.
