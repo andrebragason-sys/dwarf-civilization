@@ -15,7 +15,7 @@ RUNGS = (('season', 'Survive one season with no death from hunger or thirst'),
          ('fifty', 'Reach fifty citizens'),
          ('baron', 'Be raised to a barony'))
 # The embark message says a caravan is *expected*; only an arrival counts.
-CARAVAN = re.compile(r'caravan from .* (has )?arrived|merchants (from .* )?have arrived|traders? (have|has) arrived', re.I)
+CARAVAN = re.compile(r'caravan from .* (has )?arrived|merchants (from .* )?(have arrived|will be leaving|have embarked)|traders? (have|has) arrived', re.I)
 ATTACK = re.compile(r'siege|ambush|vile force of darkness', re.I)
 BARON = re.compile(r'\bbaron(y|ess)?\b', re.I)
 # Shelter, beds, rooms and offices are needed from the first day. Only deeper

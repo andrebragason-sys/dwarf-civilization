@@ -71,9 +71,11 @@ def status_card(directory):
                     for name, text in RUNGS)
     supplies = observation.get('supplies') or {}
     strategy = (autonomy.get('planner') or {}).get('strategy') or {}
+    name = (read_json(directory / 'saga.json', {}).get('fort_name') or {})
+    title = name.get('english') or name.get('native') or observation.get('save')
     return ('<article><h3>Now: %s</h3><p class="meta">Year %s · tick %s · state folder %s</p>'
             '<p>%s citizens · %s drinks · strategist focus: <b>%s</b>%s</p><p>%s</p></article>') % (
-        esc(observation.get('save')), esc(observation.get('year')), esc(observation.get('tick')), esc(directory.name),
+        esc(title), esc(observation.get('year')), esc(observation.get('tick')), esc(directory.name),
         esc(observation.get('citizens')), esc(supplies.get('DRINK', 0)), esc(strategy.get('focus', 'not chosen yet')),
         ' (' + esc(strategy.get('reason')) + ')' if strategy.get('reason') else '', rungs)
 
