@@ -284,23 +284,19 @@ class ControllerTests(unittest.TestCase):
         self.assertNotIn('season', self.c.a['ladder']['passed'])
         self.assertEqual(self.c.history.data['fortresses']['W|1']['deaths'], 1)
 
-    def test_water_access_digs_once_when_drink_is_short(self):
+    def test_water_access_only_looks_once_a_day(self):
         from fortress_skills import water_step
-        snap = {**self.s, 'supplies': {'DRINK': 3}, 'citizens': 7}
-        answers = iter([{'status': 'candidate'}, {'status': 'designated', 'new': True},
-                        {'status': 'designated'}, {'status': 'reachable'}])
+        answers = iter([{'status': 'no_site'}, {'status': 'reachable', 'shore': {}}])
         modes = []
         def fake(steward, snapshot, mode):
             modes.append(mode)
             return next(answers)
         with patch('fortress_skills.water_access', side_effect=fake):
-            self.assertIn('designated a channel', water_step(self.c, snap))
-            self.assertEqual(modes, ['inspect', 'designate'])
-            self.assertIsNone(water_step(self.c, snap))
-            self.assertIn('reachable', water_step(self.c, snap))
-            self.assertIsNone(water_step(self.c, snap))
-            self.assertIsNone(water_step(self.c, {**snap, 'supplies': {'DRINK': 30}}))
-        self.assertEqual(len(modes), 4)  # No call once water is reachable or drink is plentiful.
+            self.assertIn('only safe water', water_step(self.c, self.s))
+            self.assertIsNone(water_step(self.c, {**self.s, 'tick': 600}))
+            self.assertIn('can walk to a shore', water_step(self.c, {**self.s, 'tick': 1300}))
+        self.assertEqual(modes, ['inspect', 'inspect'])  # Never digs into the river.
+        self.assertEqual(self.c.a['skills']['water']['status'], 'reachable')
 
     def test_harvest_gathers_each_season_and_tops_up_when_low(self):
         from fortress_skills import harvest_step, harvest_target
@@ -323,6 +319,10 @@ class ControllerTests(unittest.TestCase):
             self.assertIn('marked 20', harvest_step(self.c, {**snap, 'tick': 100900}))  # A new season.
         self.assertEqual([c for c in calls if c[0] == 'designate'], [('designate', 110), ('designate', 100), ('designate', 20)])
 
+    def calm(self, **extra):
+        self.c.a.setdefault('skills', {})['water'] = {'status': 'reachable', 'checked_at': 10 ** 9}
+        return {**self.s, 'supplies': {'DRINK': 100}, 'citizens': 7, **extra}
+
     def well_survey(self, tunnel=True, cistern=True):
         plan = lambda kind: {'kind': kind, 'well': {'x': 1, 'y': 1, 'z': 158}, 'stages': [], 'levels_down': 2}
         return {'status': 'surveyed', 'wells': [], 'tunnel': plan('tunnel') if tunnel else None,
@@ -340,9 +340,10 @@ class ControllerTests(unittest.TestCase):
             calls.append((mode, plan and plan['kind'], designate))
             return next(answers)
         messages = []
-        with patch('fortress_skills.well', side_effect=fake):
+        with patch('fortress_skills.well', side_effect=fake), \
+                patch('fortress_skills.miners', return_value={'miners': 2, 'added': []}):
             for tick in (0, 100, 700, 1400, 2100, 2800):
-                messages.append(well_step(self.c, {**self.s, 'tick': tick}))
+                messages.append(well_step(self.c, self.calm(tick=tick)))
         self.assertIn('chose a cistern (river is close)', messages[0])
         self.assertIsNone(messages[1])  # Within half a game day.
         self.assertIsNone(messages[2])
@@ -363,10 +364,11 @@ class ControllerTests(unittest.TestCase):
         def fake(steward, snapshot, mode, plan=None, designate=False):
             calls.append((mode, plan and plan['kind']))
             return self.well_survey() if mode == 'survey' else {'status': 'digging_access'}
-        with patch('fortress_skills.well', side_effect=fake):
-            self.assertIn('chose a tunnel', well_step(self.c, {**self.s, 'tick': 0}))
-            self.assertIsNone(well_step(self.c, {**self.s, 'tick': 2 * SEASON - 600}))
-            message = well_step(self.c, {**self.s, 'tick': 2 * SEASON})
+        crew = {'miners': 2, 'added': []}
+        with patch('fortress_skills.well', side_effect=fake), patch('fortress_skills.miners', return_value=crew):
+            self.assertIn('chose a tunnel', well_step(self.c, self.calm(tick=0)))
+            self.assertIsNone(well_step(self.c, self.calm(tick=2 * SEASON - 600)))
+            message = well_step(self.c, self.calm(tick=2 * SEASON))
         self.assertIn('switching approach', message)
         self.assertIn('no working well after two seasons', message)
         self.assertIn('chose a cistern (the only possible approach here)', message)
@@ -381,11 +383,13 @@ class ControllerTests(unittest.TestCase):
         answers = iter([self.well_survey(), {'status': 'exploring_down', 'plan': {'kind': 'tunnel', 'explore': {'levels': 1}}},
                         {'status': 'exhausted', 'plan': {'kind': 'tunnel', 'explore': {'phase': 'exhausted'}}},
                         self.well_survey(), {'status': 'digging_access'}])
-        with patch('fortress_skills.well', side_effect=lambda *a, **k: next(answers)):
-            self.assertIn('chose a tunnel', well_step(self.c, self.s))
+        crew = {'miners': 2, 'added': []}
+        with patch('fortress_skills.well', side_effect=lambda *a, **k: next(answers)), \
+                patch('fortress_skills.miners', return_value=crew):
+            self.assertIn('chose a tunnel', well_step(self.c, self.calm()))
             self.assertEqual(self.c.a['skills']['well']['plan']['explore'], {'levels': 1})
-            well_step(self.c, {**self.s, 'tick': 700})
-            message = well_step(self.c, {**self.s, 'tick': 1400})
+            well_step(self.c, self.calm(tick=700))
+            message = well_step(self.c, self.calm(tick=1400))
         self.assertIn('explored without finding an aquifer', message)
         self.assertEqual(self.c.a['skills']['well']['approach'], 'cistern')
         self.assertTrue(any('prefer a cistern' in l for l in self.c.lessons.recent()))
@@ -393,30 +397,58 @@ class ControllerTests(unittest.TestCase):
     def test_no_well_site_explains_both_and_bad_model_answer_falls_back(self):
         from fortress_skills import choose_approach, well_step
         with patch('fortress_skills.well', return_value=self.well_survey(tunnel=False, cistern=False)):
-            self.assertIn('no aquifer; no room', well_step(self.c, self.s))
+            self.assertIn('no aquifer; no room', well_step(self.c, self.calm()))
         self.model.chat.return_value.message.content = json.dumps({'approach': 'magma', 'reason': 'x'})
         self.assertEqual(choose_approach(self.c, ['tunnel', 'cistern'], {})[0], 'tunnel')
 
-    def test_brewing_and_well_blocks_are_ordered_by_rule(self):
+    def test_well_materials_first_brewing_later_or_as_fallback(self):
         from fortress_skills import brew_step, drink_target
         self.assertEqual(drink_target({'tick': 0}, 10), 100)
         self.assertEqual(drink_target({'tick': 250000}, 10), 200)
-        stock = {'plants': 30, 'growths': 0, 'drink': 4, 'empty_barrels': 0, 'blocks': 0, 'citizens': 7,
-                 'still': True, 'carpenter': True, 'pending': {}}
+        stock = {'plants': 30, 'growths': 0, 'drink': 30, 'empty_barrels': 0, 'blocks': 0, 'buckets': 0, 'citizens': 7,
+                 'still': True, 'carpenter': True, 'pending': {}, 'orders': []}
         placed = []
-        def fake(steward, snapshot, orders=(), validate=False):
+        def fake(steward, snapshot, orders=(), validate=False, recheck=False):
             placed.extend(orders)
             return {**stock, 'placed': list(orders)}
-        self.c.a['skills'] = {'well': {'plan': {'aquifer_depth': 2}, 'status': 'digging'}}
+        self.c.a['skills'] = {'well': {'plan': {'kind': 'tunnel'}, 'status': 'exploring_down'}}
         with patch('fortress_skills.supply', side_effect=fake):
-            message = brew_step(self.c, self.s)
-            self.assertEqual([o['name'] for o in placed], ['barrels', 'brew_plants', 'wood_blocks'])
-            self.assertEqual(placed[1]['amount'], 10)
-            self.assertIn('drink 4 of 70', message)
+            brew_step(self.c, self.s)
+            self.assertEqual([o['name'] for o in placed], ['wood_blocks', 'bucket'])  # No brewing yet.
             placed.clear()
-            stock['pending'] = {'brew_plants': 10, 'barrels': 5, 'wood_blocks': 1}
-            self.assertIsNone(brew_step(self.c, {**self.s, 'tick': 1000}))
-            self.assertEqual(placed, [])
+            stock.update(drink=4, pending={'wood_blocks': 1, 'bucket': 1})
+            self.assertIn('drink 4 of 70', brew_step(self.c, {**self.s, 'tick': 1000}))
+            self.assertEqual([o['name'] for o in placed], ['barrels', 'brew_plants'])  # Fallback: drink is low.
+            placed.clear()
+            self.c.a['skills']['well'] = {'status': 'working'}
+            stock.update(drink=30, pending={})
+            brew_step(self.c, {**self.s, 'tick': 2000})
+            self.assertEqual([o['name'] for o in placed], ['barrels', 'brew_plants'])  # The well works: brew.
+
+    def test_order_watchdog_rechecks_then_reports_stuck_orders(self):
+        from fortress_skills import watch_orders
+        memory = {}
+        state = {'orders': [{'id': 5, 'name': 'bucket', 'validated': True, 'active': False}], 'manager': True}
+        self.assertEqual(watch_orders(self.c, memory, state, 0), (False, None))
+        self.assertEqual(watch_orders(self.c, memory, state, 1300), (True, None))
+        recheck, message = watch_orders(self.c, memory, state, 2600)
+        self.assertFalse(recheck)
+        self.assertIn('stuck: bucket', message)
+        state['orders'][0]['active'] = True
+        self.assertEqual(watch_orders(self.c, memory, state, 2700), (False, 'Work orders are moving again.'))
+
+    def test_thirst_emergency_speeds_the_well_and_adds_miners(self):
+        from fortress_skills import well_step
+        self.c.a['skills'] = {'water': {'status': 'unreachable', 'checked_at': 10 ** 9},
+                              'well': {'status': 'exploring_down', 'approach': 'tunnel', 'started_at': 250 * 403200,
+                                       'plan': {'kind': 'tunnel', 'explore': {}}, 'checked_at': 250 * 403200}}
+        crew = {'miners': 1, 'added': [{'id': 3, 'name': 'Urist, Peasant'}]}
+        with patch('fortress_skills.well', return_value={'status': 'exploring_down'}), \
+                patch('fortress_skills.miners', return_value=crew) as call:
+            message = well_step(self.c, {**self.s, 'tick': 250, 'supplies': {'DRINK': 0}})
+        self.assertIn('more miners', message)
+        self.assertEqual(call.call_args[0][2], 3)  # Three miners in an emergency.
+        self.assertTrue(self.c.a['skills']['well']['emergency'])
 
     def test_automation_runs_once_and_never_in_dry_run(self):
         self.c.dry_run = True

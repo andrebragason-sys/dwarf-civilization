@@ -44,32 +44,29 @@ def water_access(steward, snapshot, mode):
 
 
 def water_step(controller, snapshot):
-    """When drink runs short, make sure every dwarf can walk to fresh water.
+    """Know whether the dwarves can walk to fresh water: a shore they can stand on.
 
-    Rivers often run in a channel below the surface. One channel dug above the
-    bank turns the bank into a ramp down to the water's edge.
-    """
-    supplies = snapshot.get('supplies') or {}
+    Look only. Channelling a riverbank next to a full river just floods the new
+    ramp (Aquagorges lost a whole year that way), so the water skill no longer
+    digs. Reachable water decides whether a cistern can be filled; the well is
+    what keeps the dwarves alive."""
     memory = controller.a.setdefault('skills', {}).setdefault('water', {'status': 'unchecked'})
-    if memory['status'] == 'reachable' or supplies.get('DRINK', 0) >= 2 * max(1, snapshot.get('citizens', 0)):
-        return None
     if controller.dry_run or (ROOT / 'autonomy-runtime' / 'stop').exists():
         return None
+    now = snapshot['year'] * 403200 + snapshot['tick']
+    if memory.get('checked_at') is not None and 0 <= now - memory['checked_at'] < 1200:
+        return None  # Once a game day: rivers freeze and thaw.
+    memory['checked_at'] = now
     result = water_access(controller.steward, snapshot, 'inspect')
-    if result['status'] == 'candidate':
-        result = water_access(controller.steward, snapshot, 'designate')
-        controller.loop.event('water_access_designated', result=result)
+    status = 'reachable' if result['status'] == 'reachable' else 'unreachable'
     previous = memory['status']
-    memory.update(status=result['status'], result=result)
+    memory.update(status=status, result=result)
     controller.loop.save()
-    if result['status'] != previous:
-        if result['status'] == 'reachable':
-            controller.loop.event('water_access_verified', result=result)
-            return 'Fresh water is reachable at the riverbank; dwarves can drink when the barrels run dry.'
-        if result['status'] == 'designated':
-            return 'Drink is short: designated a channel above the riverbank to open a ramp down to the water.'
-        if result['status'] == 'no_site':
-            return 'Drink is short and no route down to fresh water was found nearby.'
+    if status != previous:
+        controller.loop.event('water_access_observed', status=status, result=result)
+        if status == 'reachable':
+            return 'Fresh water: the dwarves can walk to a shore and drink.'
+        return 'No shore the dwarves can drink from; the underground well is the only safe water.'
     return None
 
 
@@ -160,6 +157,28 @@ CHOICE_SCHEMA = {'type': 'object', 'additionalProperties': False, 'required': ['
                                 'reason': {'type': 'string'}}}
 
 
+MINERS_SOURCE = (ROOT / 'miners.lua').read_text(encoding='utf-8')
+DIGGING = ('needs_designation', 'exploring_down', 'exploring_sideways', 'aquifer_found', 'digging_access', 'digging_pit')
+
+
+def miners(steward, snapshot, want, assign):
+    import json
+    from fortress_autonomy import lua_string
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'want': want, 'assign': assign}
+    output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + MINERS_SOURCE)
+    if 'MINERS_RESULT:' not in output:
+        raise RuntimeError('No miners receipt')
+    return json.JSONDecoder().raw_decode(output.split('MINERS_RESULT:', 1)[1].lstrip())[0]
+
+
+def thirst_emergency(controller, snapshot):
+    """No drink in stock, no working well and no shore to drink from."""
+    skills = controller.a.get('skills', {})
+    drink = (snapshot.get('supplies') or {}).get('DRINK', 0)
+    return (drink < max(1, snapshot.get('citizens', 0)) and skills.get('well', {}).get('status') != 'working'
+            and skills.get('water', {}).get('status') != 'reachable')
+
+
 def well(steward, snapshot, mode, plan=None, designate=False):
     import json
     from fortress_autonomy import lua_string
@@ -223,8 +242,12 @@ def well_step(controller, snapshot):
     if memory['status'] == 'working' or controller.dry_run or (ROOT / 'autonomy-runtime' / 'stop').exists():
         return None
     now = snapshot['year'] * 403200 + snapshot['tick']
-    if memory.get('checked_at') is not None and 0 <= now - memory['checked_at'] < 600:
-        return None  # Half a game day between checks.
+    emergency = thirst_emergency(controller, snapshot)
+    if memory.get('emergency') != emergency:
+        memory['emergency'] = emergency
+        controller.loop.event('thirst_emergency', active=emergency)
+    if memory.get('checked_at') is not None and 0 <= now - memory['checked_at'] < (200 if emergency else 600):
+        return None  # Half a game day between checks; a sixth of a day in an emergency.
     memory['checked_at'] = now
     previous = memory['status']
     message = None
@@ -252,6 +275,10 @@ def well_step(controller, snapshot):
             options = [a for a in APPROACHES if survey.get(a) and a not in tried[-1:]]
             if not options:
                 options = [a for a in APPROACHES if survey.get(a)]
+            if survey.get('cistern') and controller.a.get('skills', {}).get('water', {}).get('status') != 'reachable':
+                # Buckets are filled at a shore; without one the pit stays dry.
+                survey['cistern'] = None
+                survey['cistern_reason'] = 'no shore the dwarves can reach to fill it from'
             memory['survey'] = {a: bool(survey.get(a)) for a in APPROACHES}
             memory['survey'].update({a + '_reason': survey.get(a + '_reason') for a in APPROACHES})
             if not options:
@@ -270,6 +297,17 @@ def well_step(controller, snapshot):
         memory.update(status=state['status'], last=state)
         if state.get('needs') is not None:
             memory['needs'] = [n['item'] for n in state['needs']]
+        if state['status'] in DIGGING and (memory.get('miners_checked_at') is None
+                                           or not 0 <= now - memory['miners_checked_at'] < 1200):
+            memory['miners_checked_at'] = now
+            crew = miners(controller.steward, snapshot, 3 if emergency else 2, assign=True)
+            memory['miners'] = crew['miners'] + len(crew['added'])
+            if crew['added']:
+                controller.loop.event('miners_added', added=crew['added'])
+                message = 'Well: more miners for the digging: %s.' % ', '.join(
+                    a['name'].split(',')[0] for a in crew['added'])
+            elif not crew['miners']:
+                message = 'Well: nobody can dig: no miner and no spare pick.'
         if state['status'] == 'working':
             controller.lessons.add(['A %s well worked: water flowed within %d days of choosing it.' % (
                 memory['approach'], (now - memory['started_at']) // 1200)],
@@ -294,16 +332,18 @@ DRINK_PER_DWARF = 10
 WINTER_DRINK_PER_DWARF = 20
 
 
-def supply(steward, snapshot, orders=(), validate=False):
+def supply(steward, snapshot, orders=(), validate=False, recheck=False):
     import json
     from fortress_autonomy import lua_string
-    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'orders': list(orders), 'validate': validate}
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'orders': list(orders), 'validate': validate,
+               'recheck': recheck}
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SUPPLY_SOURCE)
     if 'SUPPLY_RESULT:' not in output:
         raise RuntimeError('No supply receipt')
     result = json.JSONDecoder().raw_decode(output.split('SUPPLY_RESULT:', 1)[1].lstrip())[0]
-    if result.get('pending') == []:
-        result['pending'] = {}
+    for key in ('pending', 'orders'):
+        if result.get(key) == [] or result.get(key) == {}:
+            result[key] = {} if key == 'pending' else []
     return result
 
 
@@ -312,9 +352,45 @@ def drink_target(snapshot, citizens):
     return citizens * (WINTER_DRINK_PER_DWARF if autumn_or_winter else DRINK_PER_DWARF)
 
 
+def watch_orders(controller, memory, state, now):
+    """Orders the game approved but never started. One game day: ask the game
+    to recheck them. Two days: report them as stuck, so nothing that matters
+    waits on them. Returns (recheck, message)."""
+    seen = memory.setdefault('order_seen', {})
+    live = {str(o['id']) for o in state.get('orders', [])}
+    for key in list(seen):
+        if key not in live:
+            seen.pop(key)
+    stuck = []
+    for order in state.get('orders', []):
+        first = seen.setdefault(str(order['id']), now)
+        if order['validated'] and not order['active'] and now - first >= 1200:
+            stuck.append(order)
+    was = memory.get('orders_stuck', False)
+    if not stuck:
+        memory['orders_stuck'] = False
+        memory.pop('rechecked_at', None)
+        return False, ('Work orders are moving again.' if was else None)
+    if memory.get('rechecked_at') is None:
+        memory['rechecked_at'] = now
+        controller.loop.event('orders_recheck', stuck=[o['name'] for o in stuck])
+        return True, None
+    if now - memory['rechecked_at'] >= 1200 and not was:
+        memory['orders_stuck'] = True
+        controller.loop.event('orders_stuck', stuck=[o['name'] for o in stuck], manager=state.get('manager'))
+        return False, ('Work orders are stuck: %s approved but never started%s.' % (
+            ', '.join(sorted({o['name'].replace('_', ' ') for o in stuck})),
+            '' if state.get('manager') else '; there is no manager'))
+    return False, None
+
+
 def brew_step(controller, snapshot):
-    """Turn gathered plants into drink whenever drink is below target, and
-    order wooden blocks for the well. No model turn: these are fixed rules."""
+    """Supplies by fixed rules, the well first.
+
+    1. What the well waits for: a block and a bucket.
+    2. Brewing comes later, once the well works. Before that it runs only as a
+       fallback, when drink falls below two per dwarf.
+    3. A watchdog notices orders that never start."""
     memory = controller.a.setdefault('skills', {}).setdefault('supply', {})
     if controller.dry_run or (ROOT / 'autonomy-runtime' / 'stop').exists():
         return None
@@ -328,28 +404,37 @@ def brew_step(controller, snapshot):
     memory.update(checked_at=now, last=state)
     if state.get('validated'):
         controller.loop.event('orders_validated_without_manager', count=state['validated'])
+    recheck, watchdog = watch_orders(controller, memory, state, now)
     target = drink_target(snapshot, state['citizens'])
     pending = state['pending']
     orders = []
+    well = controller.a.get('skills', {}).get('well', {})
+    if well.get('plan') and well.get('status') != 'working' and state['carpenter']:
+        needs = set(well.get('needs') or ['BLOCKS', 'BUCKET'])
+        if 'BLOCKS' in needs and state['blocks'] < 1 and not pending.get('wood_blocks'):
+            orders.append({'name': 'wood_blocks', 'amount': 1})
+        if 'BUCKET' in needs and state.get('buckets', 0) < 1 and not pending.get('bucket'):
+            orders.append({'name': 'bucket', 'amount': 1})
+    well_works = well.get('status') == 'working'
+    fallback = state['drink'] < 2 * max(1, state['citizens'])
     brewing = pending.get('brew_plants', 0) + pending.get('brew_growths', 0)
-    if state['still'] and state['drink'] + 5 * brewing < target:
+    if state['still'] and (well_works or fallback) and state['drink'] + 5 * brewing < target:
         if state['empty_barrels'] < 2 and state['carpenter'] and not pending.get('barrels'):
             orders.append({'name': 'barrels', 'amount': 5})
         for name, stock in (('brew_plants', state['plants']), ('brew_growths', state['growths'])):
             if stock >= 1 and not pending.get(name):
                 orders.append({'name': name, 'amount': min(stock, 10)})
-    well = controller.a.get('skills', {}).get('well', {})
-    if (well.get('plan') and well.get('status') != 'working' and state['blocks'] < 1
-            and state['carpenter'] and not pending.get('wood_blocks')):
-        orders.append({'name': 'wood_blocks', 'amount': 1})
     memory['target'] = target
     controller.loop.save()
-    if not orders:
-        return None
-    placed = supply(controller.steward, snapshot, orders)['placed']
+    if not orders and not recheck:
+        return watchdog
+    placed = supply(controller.steward, snapshot, orders, recheck=recheck)['placed']
+    if not placed:
+        return watchdog
     controller.loop.event('supply_orders', orders=placed, drink=state['drink'], target=target)
-    return 'Supply orders: ' + ', '.join('%s x%d' % (o['name'].replace('_', ' '), o['amount']) for o in placed) + \
+    message = 'Supply orders: ' + ', '.join('%s x%d' % (o['name'].replace('_', ' '), o['amount']) for o in placed) + \
         ' (drink %d of %d wanted).' % (state['drink'], target)
+    return message + (' ' + watchdog if watchdog else '')
 
 
 NOBLES_SOURCE = (ROOT / 'nobles.lua').read_text(encoding='utf-8')

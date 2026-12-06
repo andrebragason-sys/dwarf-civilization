@@ -9,6 +9,7 @@ local ORDERS={
  brew_growths={job='CustomReaction',reaction='BREW_DRINK_FROM_PLANT_GROWTH'},
  barrels={job='MakeBarrel',material_category={'wood'}},
  wood_blocks={job='ConstructBlocks',material_category={'wood'}},
+ bucket={job='MakeBucket',material_category={'wood'}},
 }
 local function usable(i)
  local f=i.flags
@@ -37,12 +38,24 @@ for _,b in ipairs(df.global.world.buildings.all) do
   if b:getSubtype()==df.workshop_type.Carpenters then out.carpenter=true end
  end
 end
+-- Our orders and whether the game has started them: a watchdog in Python
+-- notices orders that stay approved but never become active.
+out.orders={}
 for name,spec in pairs(ORDERS) do
  for _,o in ipairs(df.global.world.manager_orders.all) do
   if (o.amount_left>0 or o.amount_total==0) and df.job_type[o.job_type]==spec.job
-   and (not spec.reaction or o.reaction_name==spec.reaction) then out.pending[name]=(out.pending[name] or 0)+o.amount_left end
+   and (not spec.reaction or o.reaction_name==spec.reaction) then
+   out.pending[name]=(out.pending[name] or 0)+o.amount_left
+   table.insert(out.orders,{id=o.id,name=name,left=o.amount_left,validated=o.status.validated,active=o.status.active})
+  end
  end
 end
+out.buckets=0
+for _,i in ipairs(df.global.world.items.other.BUCKET) do
+ if usable(i) and not i.flags.in_building then out.buckets=out.buckets+1 end
+end
+out.manager=#dfhack.units.getUnitsByNobleRole('MANAGER')>0
+if p.recheck then dfhack.run_command('orders','recheck');out.rechecked=true end
 out.validated=0
 if p.validate then
  for _,o in ipairs(df.global.world.manager_orders.all) do

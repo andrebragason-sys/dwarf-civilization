@@ -127,6 +127,14 @@
       "went_wrong": "The first version of the tunnel plan read the aquifer straight out of hidden map data, knowledge no player or dwarf has before digging.",
       "learned": "The overseer should play the same game a player does: hidden ground is unknown, and finding water is part of the challenge.",
       "tweak": "0.18.1: the tunnel now explores. A shaft goes down a level at a time and then a corridor goes sideways with probe stairs; only tiles the digging has uncovered count. If its range is exhausted without finding an aquifer, the cistern is tried at once and a lesson is written."
+    },
+    {
+      "date": "2026-12-06",
+      "fort": "Aquagorges",
+      "title": "Why Aquagorges really died",
+      "went_wrong": "Three failures stacked. No work order ever started in 327,000 ticks: brewing, barrels, all 48 orders stayed approved but never active, so drink ran out in late summer. The river ran a level below its banks; the water skill channelled the bank eight times, and each new ramp simply flooded, so no dwarf could ever reach the water. And for 70 days with no drink the overseer had no emergency move that worked.",
+      "learned": "A working underground well is what keeps dwarves alive; brewing is a comfort that comes later. Every automatic action needs a check that it actually happened. Digging next to a full river makes more river, not a shore.",
+      "tweak": "0.19.0: well first (brewing only after it works, or as a fallback when drink is very low); a thirst emergency mode that checks the well three times as often and adds miners; well materials ordered first; the water skill only looks; a watchdog that rechecks and reports work orders that never start."
     }
   ]
 }

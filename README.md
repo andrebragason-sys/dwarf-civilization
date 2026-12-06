@@ -2,6 +2,15 @@
 
 ## Runtime 0.14.0
 
+### Well first, and nothing waits on a silent failure (0.19.0)
+
+- The well is the first survival goal. Brewing waits until the well works; before that it runs only as a fallback, when drink falls below two per dwarf.
+- Thirst emergency (drink below one per dwarf, no working well, no shore to drink from): the well is checked six times a game day instead of twice, and three miners instead of two are assigned.
+- Miners: while the well is being dug, `miners.lua` makes sure there are two (three in an emergency), adding the best digger who has no office or squad, through the fortress's mining work detail, and only while a spare pick exists.
+- Well materials come first in supplies: a block and a bucket are ordered as soon as there is a well plan, or exactly what a placed well reports it waits for.
+- Water skill only looks. Channelling the bank of a full river just floods the new ramp, as Aquagorges showed eight times. A shore the dwarves can stand on is recorded, and a cistern is only possible when there is one to fill buckets from.
+- Order watchdog: an order approved but not started after one game day is rechecked (`orders recheck`); after another day it is reported as stuck, with whether a manager exists, to the strategist and the log.
+
 ### Two ways to an underground well (0.18.1)
 
 - Fair play: the overseer only uses what the dwarves have uncovered. Hidden tiles are unknown ground; aquifers, caverns and water are learned by digging, never read from the map in advance.
