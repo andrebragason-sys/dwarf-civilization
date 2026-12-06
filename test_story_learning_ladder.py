@@ -278,6 +278,24 @@ class ControllerTests(unittest.TestCase):
         self.assertNotIn('season', self.c.a['ladder']['passed'])
         self.assertEqual(self.c.history.data['fortresses']['W|1']['deaths'], 1)
 
+    def test_water_access_digs_once_when_drink_is_short(self):
+        from fortress_skills import water_step
+        snap = {**self.s, 'supplies': {'DRINK': 3}, 'citizens': 7}
+        answers = iter([{'status': 'candidate'}, {'status': 'designated', 'new': True},
+                        {'status': 'designated'}, {'status': 'reachable'}])
+        modes = []
+        def fake(steward, snapshot, mode):
+            modes.append(mode)
+            return next(answers)
+        with patch('fortress_skills.water_access', side_effect=fake):
+            self.assertIn('designated a channel', water_step(self.c, snap))
+            self.assertEqual(modes, ['inspect', 'designate'])
+            self.assertIsNone(water_step(self.c, snap))
+            self.assertIn('reachable', water_step(self.c, snap))
+            self.assertIsNone(water_step(self.c, snap))
+            self.assertIsNone(water_step(self.c, {**snap, 'supplies': {'DRINK': 30}}))
+        self.assertEqual(len(modes), 4)  # No call once water is reachable or drink is plentiful.
+
     def test_automation_runs_once_and_never_in_dry_run(self):
         self.c.dry_run = True
         self.assertIsNone(automation_step(self.c, self.s))

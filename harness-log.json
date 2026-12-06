@@ -55,6 +55,14 @@
       "went_wrong": "With drinks at 12 for 9 dwarves the safety rule paused the game until brewing progressed, which it never could while paused.",
       "learned": "A fortress that is frozen whenever it is in danger never learns anything. Players let the fort live with risk.",
       "tweak": "Dangers are now reported but never stop time; deaths go to post-mortems and lessons. A launcher restarts the overseer if it ever exits."
+    },
+    {
+      "date": "2026-12-06",
+      "fort": "Archstone of Innocence (test copy region10)",
+      "title": "Teaching the overseer to find water",
+      "went_wrong": "Drinks fell to 11 for 15 dwarves after migrants arrived, with almost no plants left to brew. The river runs in a channel one level below the dwarves and nobody can walk down to it.",
+      "learned": "This is very likely how the first fortress lost seven dwarves to thirst. A human player would dig down to the riverbank.",
+      "tweak": "A new water skill: when drink runs short and no dwarf can reach fresh water, the overseer designates one channel above the riverbank, which turns the bank into a ramp down to the water's edge."
     }
   ]
 }
