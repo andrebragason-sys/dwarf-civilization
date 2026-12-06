@@ -296,6 +296,27 @@ class ControllerTests(unittest.TestCase):
             self.assertIsNone(water_step(self.c, {**snap, 'supplies': {'DRINK': 30}}))
         self.assertEqual(len(modes), 4)  # No call once water is reachable or drink is plentiful.
 
+    def test_harvest_gathers_each_season_and_tops_up_when_low(self):
+        from fortress_skills import harvest_step, harvest_target
+        self.assertEqual((harvest_target(3), harvest_target(15), harvest_target(40)), (50, 120, 200))
+        calls = []
+        stock = {'plants': 10, 'designated': 0}
+        def fake(steward, snapshot, mode, count=0):
+            calls.append((mode, count))
+            return {'status': 'observed', 'plants': stock['plants'], 'designated': stock['designated'] + count,
+                    'marked': count, 'available': 300, 'citizens': 15}
+        snap = {**self.s, 'citizens': 15}
+        with patch('fortress_skills.harvest', side_effect=fake):
+            self.assertIn('marked 110 shrubs', harvest_step(self.c, snap))
+            self.assertIsNone(harvest_step(self.c, {**snap, 'tick': 500}))   # Within a game day.
+            stock.update(plants=80, designated=0)
+            self.assertIsNone(harvest_step(self.c, {**snap, 'tick': 5000}))  # Enough for now.
+            stock.update(plants=20)
+            self.assertIn('marked 100', harvest_step(self.c, {**snap, 'tick': 9000}))  # Below a third: top up.
+            stock.update(plants=100)
+            self.assertIn('marked 20', harvest_step(self.c, {**snap, 'tick': 100900}))  # A new season.
+        self.assertEqual([c for c in calls if c[0] == 'designate'], [('designate', 110), ('designate', 100), ('designate', 20)])
+
     def test_automation_runs_once_and_never_in_dry_run(self):
         self.c.dry_run = True
         self.assertIsNone(automation_step(self.c, self.s))

@@ -31,6 +31,8 @@ def summary(controller, snapshot, names):
             'recent_major_events': [b['text'] for b in controller.saga.data['beats'] if b['kind'] in MAJOR][-5:] if story else [],
             'citizens': snapshot.get('citizens'), 'supplies': snapshot.get('supplies', {}),
             'reachable_drink': survival.get('drink'),
+            'brewable_plants': a.get('skills', {}).get('harvest', {}).get('plants'),
+            'brewable_plant_target': a.get('skills', {}).get('harvest', {}).get('target'),
             'minimum_drink_reserve': survival.get('minimum_drink_reserve'),
             'survival_blockers': survival.get('blockers', []),
             'wood': snapshot.get('inventory', {}).get('WOOD', 0),

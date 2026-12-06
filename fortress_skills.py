@@ -71,3 +71,55 @@ def water_step(controller, snapshot):
         if result['status'] == 'no_site':
             return 'Drink is short and no route down to fresh water was found nearby.'
     return None
+
+
+HARVEST_SOURCE = (ROOT / 'harvest.lua').read_text(encoding='utf-8')
+SEASON = 403200 // 4
+# A dwarf drinks roughly five times a season and one brewed plant makes five
+# drinks, so one plant per dwarf per season is the bare minimum. Aim for eight:
+# drinks for a growing population, failed gathering, and the winter with no shrubs.
+PLANTS_PER_DWARF = 8
+MIN_TARGET, MAX_TARGET = 50, 200
+
+
+def harvest_target(citizens):
+    return max(MIN_TARGET, min(MAX_TARGET, PLANTS_PER_DWARF * citizens))
+
+
+def harvest(steward, snapshot, mode, count=0):
+    import json
+    from fortress_autonomy import lua_string
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'mode': mode, 'count': count}
+    output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + HARVEST_SOURCE)
+    if 'HARVEST_RESULT:' not in output:
+        raise RuntimeError('No harvest receipt')
+    return json.JSONDecoder().raw_decode(output.split('HARVEST_RESULT:', 1)[1].lstrip())[0]
+
+
+def harvest_step(controller, snapshot):
+    """Keep a season's worth of brewable plants: gather at each new season, top up when low."""
+    memory = controller.a.setdefault('skills', {}).setdefault('harvest', {})
+    if controller.dry_run or (ROOT / 'autonomy-runtime' / 'stop').exists():
+        return None
+    season = [snapshot['year'], snapshot['tick'] // SEASON]
+    now = snapshot['year'] * 403200 + snapshot['tick']
+    if memory.get('checked_at') is not None and 0 <= now - memory['checked_at'] < 1200 and memory.get('season') == season:
+        return None  # Look again after a game day.
+    state = harvest(controller.steward, snapshot, 'inspect')
+    target = harvest_target(state.get('citizens', snapshot.get('citizens', 0)))
+    expected = state['plants'] + state['designated']
+    new_season = memory.get('season') != season
+    low = expected < target // 3
+    memory.update(checked_at=now, target=target, plants=state['plants'], designated=state['designated'])
+    if not (new_season or low) or expected >= target:
+        memory['season'] = season
+        controller.loop.save()
+        return None
+    receipt = harvest(controller.steward, snapshot, 'designate', target - expected)
+    memory.update(season=season, plants=receipt['plants'], designated=receipt['designated'], last_marked=receipt['marked'])
+    controller.loop.save()
+    controller.loop.event('harvest_designated', target=target, receipt=receipt)
+    if not receipt['marked']:
+        return 'Brewable plants %d of %d wanted; no reachable shrubs left to gather.' % (receipt['plants'], target)
+    return 'Gathering: marked %d shrubs toward %d brewable plants for %d dwarves (%d in stock).' % (
+        receipt['marked'], target, receipt.get('citizens', 0), receipt['plants'])

@@ -63,6 +63,14 @@
       "went_wrong": "Drinks fell to 11 for 15 dwarves after migrants arrived, with almost no plants left to brew. The river runs in a channel one level below the dwarves and nobody can walk down to it.",
       "learned": "This is very likely how the first fortress lost seven dwarves to thirst. A human player would dig down to the riverbank.",
       "tweak": "A new water skill: when drink runs short and no dwarf can reach fresh water, the overseer designates one channel above the riverbank, which turns the bank into a ramp down to the water's edge."
+    },
+    {
+      "date": "2026-12-06",
+      "fort": "Archstone of Innocence (test copy region10)",
+      "title": "A season's worth of plants",
+      "went_wrong": "Drinks ran out completely: 0 drinks for 15 dwarves. ChatGPT's survival service gathered at most eight shrubs at a time, so the still never had enough to brew.",
+      "learned": "A dwarf drinks about five times a season and one brewed plant makes five drinks. The fortress needs a stockpile of plants sized to its population, gathered before it is needed. The ramp to the river was dug and dwarves were seen drinking, which kept them alive meanwhile.",
+      "tweak": "A harvest skill: at the start of every season, and whenever stock falls below a third of the goal, mark enough reachable shrubs to reach eight plants per dwarf (between 50 and 200). The strategist now sees the plant stock and its target."
     }
   ]
 }
