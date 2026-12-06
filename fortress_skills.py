@@ -106,6 +106,8 @@ def harvest_step(controller, snapshot):
     if memory.get('checked_at') is not None and 0 <= now - memory['checked_at'] < 1200 and memory.get('season') == season:
         return None  # Look again after a game day.
     state = harvest(controller.steward, snapshot, 'inspect')
+    if state.get('status') != 'observed':
+        return None  # No citizens: nothing to gather for.
     target = harvest_target(state.get('citizens', snapshot.get('citizens', 0)))
     expected = state['plants'] + state['designated']
     new_season = memory.get('season') != season

@@ -1,6 +1,11 @@
 """Bounded native administrator controls; appointments are disabled by default."""
 import json
+import time
 from fortress_ai import ROOT
+
+# The game applies simulated input on its next frame. Reading the menu again
+# at once sees the old screen and repeats the click, toggling the menu shut.
+SETTLE_SECONDS = 0.7
 from fortress_autonomy import lua_string
 
 SOURCE=(ROOT/'game_ui.lua').read_text(encoding='utf-8')
@@ -78,6 +83,7 @@ def inspect_candidates(steward,snapshot,role):
         else:raise RuntimeError('Unexpected menu; no navigation attempted')
         receipt=run(steward,snapshot,'navigate',action,ui['signature'])
         if receipt.get('status') not in {'input_sent','blocked'}:raise RuntimeError('Uncertain menu navigation; inspect before retrying')
+        time.sleep(SETTLE_SECONDS)
     raise RuntimeError('Candidate inspection did not reach its expected menu within six checks')
 
 
@@ -93,4 +99,5 @@ def close_inspection(steward,snapshot):
         else:raise RuntimeError('Unexpected menu; no close action attempted')
         receipt=run(steward,snapshot,'navigate',action,ui['signature'])
         if receipt.get('status') not in {'input_sent','blocked'}:raise RuntimeError('Uncertain menu closure')
+        time.sleep(SETTLE_SECONDS)
     raise RuntimeError('Inspection menus did not close within six checks')
