@@ -13,3 +13,4 @@ model-rehearsal.json
 lessons.json
 world-history.json
 *.bundle
+!Claude Job.cmd

@@ -131,5 +131,31 @@ class PlayMonitorSurvivalJournalTests(unittest.TestCase):
             self.assertNotIn('Resumed game time', said)
             self.assertIn('Acknowledged announcement', said)
 
+    def test_a_lasting_danger_is_overridden_after_the_hold_time(self):
+        with tempfile.TemporaryDirectory() as directory:
+            monitor = PlayMonitor(Mock(), {'save': 's', 'site': 1}, directory, hold_seconds=90)
+            monitor.stopping = Mock(side_effect=[False, False, False, True])
+            monitor.stop_event.wait = Mock()
+            danger = {'paused': True, 'changes': [], 'danger': True, 'emergency_hold': True, 'hold_reason': 'Low drink'}
+            calls = []
+            def fake(*args, **kwargs):
+                calls.append(kwargs['override'])
+                return dict(danger, overridden=kwargs['override'], emergency_hold=not kwargs['override'])
+            clock = iter([1000, 1000, 1050, 1050, 1100, 1100, 1100, 1100])
+            with patch('fortress_management.maintain', side_effect=fake), \
+                    patch('fortress_management.time.time', side_effect=lambda: next(clock)), patch('builtins.print'):
+                monitor.run()
+            self.assertEqual(calls, [False, False, True])
+
+    def test_cautious_monitor_never_overrides(self):
+        with tempfile.TemporaryDirectory() as directory:
+            monitor = PlayMonitor(Mock(), {'save': 's', 'site': 1}, directory)
+            monitor.danger, monitor.danger_since = 'Low drink', 0
+            monitor.stopping = Mock(side_effect=[False, True])
+            monitor.stop_event.wait = Mock()
+            with patch('fortress_management.maintain', return_value={'paused': True, 'changes': []}) as maintain:
+                monitor.run()
+            self.assertFalse(maintain.call_args.kwargs['override'])
+
 if __name__ == '__main__':
     unittest.main()

@@ -24,11 +24,16 @@ def rehearse():
         "synthetic", 1, unpause=False, popups=False, strict_safety=True,
         baseline_ids=[11], bounded_recovery=True,
     )
+    monitor_override = maintenance_code(
+        "synthetic", 1, unpause=True, popups=False, strict_safety=True,
+        baseline_ids=[11], bounded_recovery=True, override=True,
+    )
     script = (fixture.replace("-- SAFETY_SOURCE_INSERT", safety_source)
               .replace("-- RECOVERY_SOURCE_INSERT", recovery_source)
               .replace("-- MONITOR_BASELINE_SOURCE", monitor_baseline)
               .replace("-- MONITOR_RECOVERY_SOURCE", monitor_recovery)
-              .replace("-- MONITOR_FAILED_SOURCE", monitor_failed))
+              .replace("-- MONITOR_FAILED_SOURCE", monitor_failed)
+              .replace("-- MONITOR_OVERRIDE_SOURCE", monitor_override))
     output = steward._run("lua", script)
     marker = "SURVIVAL_SAFETY_FIXTURE_RESULT:"
     if marker not in output:

@@ -7,12 +7,13 @@ from pathlib import Path
 from fortress_autonomy import lua_string
 
 
-def maintenance_code(save, site, labor=False, unpause=True, popups=True, strict_safety=False, baseline_ids=None, bounded_recovery=False):
+def maintenance_code(save, site, labor=False, unpause=True, popups=True, strict_safety=False, baseline_ids=None, bounded_recovery=False, override=False):
     if type(strict_safety) is not bool or type(bounded_recovery) is not bool or any(type(i) is not int or i<0 for i in (baseline_ids or [])):
         raise ValueError('Invalid survival monitor configuration')
     payload = lua_string(json.dumps({'save': save, 'site': site, 'labor': labor,
                                     'unpause': unpause, 'popups': popups,
-                                    'strict_safety':strict_safety,'baseline_ids':baseline_ids or [],'bounded_recovery':bounded_recovery}))
+                                    'strict_safety':strict_safety,'baseline_ids':baseline_ids or [],'bounded_recovery':bounded_recovery,
+                                    'override':override}))
     safety_source=Path(__file__).with_name('survival_safety.lua').read_text(encoding='utf-8')
     safety_source+='\n'+Path(__file__).with_name('survival_recovery.lua').read_text(encoding='utf-8')
     return safety_source+'''\nlocal p=require('json').decode(''' + payload + ''');
@@ -29,7 +30,7 @@ local function water_fallback(citizens)
  local sides={{1,0},{-1,0},{0,1},{0,-1}};
  for z=anchor.z-2,anchor.z+2 do for x=anchor.x-40,anchor.x+40 do for y=anchor.y-40,anchor.y+40 do
   local q={x=x,y=y,z=z};local f=dfhack.maps.getTileFlags(q);
-  if f and not f.hidden and f.flow_size>0 and f.liquid_type==df.tile_liquid.Water and not f.water_salt then
+  if f and not f.hidden and f.flow_size>0 and (f.liquid_type==false or f.liquid_type==0) and not f.water_salt then
    for _,d in ipairs(sides) do
     local shore={x=x+d[1],y=y+d[2],z=z};local sf=dfhack.maps.getTileFlags(shore);
     if sf and not sf.hidden and sf.flow_size==0 and dfhack.maps.canWalkBetween(anchor,shore) then
@@ -89,7 +90,10 @@ if p.strict_safety then
   if safety.recovery.eligible and now-budget.progressed<2400 and now-budget.started<16800 then emergency=false end;
  elseif not emergency then _G.dc_survival_recovery_budget=nil end;
 end;
-if p.unpause and emergency and not df.global.pause_state then
+-- With override the danger is still reported, but time is allowed to move:
+-- the overseer had its chance to respond, and the fortress lives with the risk.
+local blocked=emergency and not p.override;
+if p.unpause and blocked and not df.global.pause_state then
  df.global.pause_state=true;table.insert(changes,'Emergency pause: drink reserve below safety floor and no reachable fresh water');
 end;
 local ap=require('plugins.autolabor');
@@ -143,7 +147,7 @@ if p.popups then
   end;
  end;
 end;
-if p.unpause and not emergency and df.global.pause_state then
+if p.unpause and not blocked and df.global.pause_state then
  local clear=true;
  if p.strict_safety then for _,f in ipairs(dfhack.gui.getCurFocus()) do if f~='dwarfmode/Default' then clear=false end end end;
  if clear then
@@ -152,7 +156,7 @@ if p.unpause and not emergency and df.global.pause_state then
    -- A bounded simulation lease expires even if inference or the host stalls.
    local expected_site=p.site;
    local lease_ticks=120;
-   if safety and safety.recovery then lease_ticks=math.min(lease_ticks,math.max(1,math.min(2400-safety.recovery.stalled_ticks,16800-safety.recovery.elapsed_ticks))) end;
+   if safety and safety.recovery and not p.override then lease_ticks=math.min(lease_ticks,math.max(1,math.min(2400-safety.recovery.stalled_ticks,16800-safety.recovery.elapsed_ticks))) end;
    dfhack.timeout(lease_ticks,'ticks',function()
     if dfhack.isMapLoaded() and dfhack.world.isFortressMode() and df.global.plotinfo.site_id==expected_site then df.global.pause_state=true end
    end);
@@ -173,16 +177,17 @@ if emergency and safety then
  else hold_reason='Food or drink is below the safety reserve.' end;
 end;
 print('MAINTENANCE_RESULT:'..require('json').encode({changes=changes,paused=df.global.pause_state,hold_reason=hold_reason,announcements=announcements,
- emergency_hold=emergency,drink=drink,minimum_drink_reserve=reserve,survival_safety=safety,
+ emergency_hold=blocked,danger=emergency,overridden=emergency and p.override or false,drink=drink,minimum_drink_reserve=reserve,survival_safety=safety,
  labor_enabled=ap.isEnabled(),labor_mode=ap.autolabor_getMode(),focus=dfhack.gui.getCurFocus()}));'''
 
 
-def maintain(steward, snapshot, dry_run=False, labor=False, strict_safety=False, baseline_ids=None,bounded_recovery=False):
+def maintain(steward, snapshot, dry_run=False, labor=False, strict_safety=False, baseline_ids=None,bounded_recovery=False,override=False):
     if dry_run:
         return {'changes': [], 'dry_run': True}
     output = steward._run('lua', maintenance_code(snapshot['save'], snapshot['site'], labor=labor,
                                               unpause=not labor, popups=not labor,
-                                              strict_safety=strict_safety, baseline_ids=baseline_ids,bounded_recovery=bounded_recovery))
+                                              strict_safety=strict_safety, baseline_ids=baseline_ids,bounded_recovery=bounded_recovery,
+                                              override=override))
     if 'MAINTENANCE_RESULT:' in output:
         return json.JSONDecoder().raw_decode(output.split('MAINTENANCE_RESULT:', 1)[1].lstrip())[0]
     raise RuntimeError('No verified maintenance response')
@@ -190,13 +195,19 @@ def maintain(steward, snapshot, dry_run=False, labor=False, strict_safety=False,
 
 class PlayMonitor:
     """Independent of inference; touches only the bound fortress through fixed Lua."""
-    def __init__(self, steward, snapshot, directory, interval=3, strict_safety=False, baseline_ids=None,bounded_recovery=False,journal=None):
+    def __init__(self, steward, snapshot, directory, interval=3, strict_safety=False, baseline_ids=None,bounded_recovery=False,journal=None,
+                 hold_seconds=None):
         self.steward, self.snapshot = steward, snapshot
         self.strict_safety,self.baseline_ids=strict_safety,sorted(set(baseline_ids or []))
         self.bounded_recovery=bounded_recovery
         self.directory = Path(directory)
         self.journal = Path(journal) if journal else self.directory / 'survival-observations.jsonl'
         self.interval = interval
+        # None holds a danger pause until it clears. A number lets time move again
+        # after that many seconds of the same danger, so the fort lives with it.
+        self.hold_seconds = hold_seconds
+        self.danger = None
+        self.danger_since = 0
         self.stop_event = threading.Event()
         self.thread = threading.Thread(target=self.run, name='Dwarf-Civilization-play', daemon=True)
 
@@ -260,10 +271,20 @@ class PlayMonitor:
     def run(self):
         previous_error = None
         previous_hold = None
+        override_announced = False
         while not self.stopping():
             try:
                 snapshot = self.snapshot() if callable(self.snapshot) else self.snapshot
-                result = maintain(self.steward, snapshot, strict_safety=self.strict_safety,baseline_ids=self.baseline_ids,bounded_recovery=self.bounded_recovery)
+                override = (self.hold_seconds is not None and self.danger is not None
+                            and time.time() - self.danger_since >= self.hold_seconds)
+                result = maintain(self.steward, snapshot, strict_safety=self.strict_safety,baseline_ids=self.baseline_ids,
+                                  bounded_recovery=self.bounded_recovery, override=override)
+                reason = result.get('hold_reason') if (result.get('danger') or result.get('emergency_hold')) else None
+                if reason != self.danger:
+                    self.danger, self.danger_since = reason, time.time()
+                if result.get('overridden') and not override_announced:
+                    print('Dwarf Civilization: carrying on despite the danger: ' + str(reason), flush=True)
+                override_announced = bool(result.get('overridden'))
                 previous_error = None
                 status = {'time': time.time(), 'fortress': [snapshot['save'], snapshot['site']], **result}
                 self._append_survival_sample(status)

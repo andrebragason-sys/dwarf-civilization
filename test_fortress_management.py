@@ -36,7 +36,8 @@ class ManagementTests(unittest.TestCase):
 
     def test_emergency_guard_runs_before_unpause(self):
         source=maintenance_code('fort',1)
-        self.assertIn('p.unpause and not emergency and df.global.pause_state',source)
+        self.assertIn('p.unpause and not blocked and df.global.pause_state',source)
+        self.assertIn('local blocked=emergency and not p.override',source)
         self.assertLess(source.index('pause_state=true'),source.index('pause_state=false'))
         self.assertIn('minimum_drink_reserve=reserve',source)
 

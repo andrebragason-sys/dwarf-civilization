@@ -242,6 +242,8 @@ def main():
                    help='In autonomous mode, run only food/drink prerequisites')
     p.add_argument('--dry-run', action='store_true', help='Autonomous diagnosis without game mutations')
     p.add_argument('--hold-time', action='store_true', help='Prepare autonomous work while keeping simulation paused')
+    p.add_argument('--cautious', action='store_true',
+                   help='Keep a danger pause until the danger clears, instead of carrying on after 90 seconds')
     p.add_argument('--no-recovery', action='store_true',
                    help='Never advance time below the food/drink reserve, even for checked recovery work')
     p.add_argument('--bounded-recovery', action='store_true', help='Accepted for compatibility; recovery is now the default')
@@ -350,7 +352,8 @@ def main():
                 monitor = PlayMonitor(loop.steward, lambda: controller.a['observation'], stop_file.parent,
                                       strict_safety=True,baseline_ids=baseline,
                                       bounded_recovery=not args.no_recovery,
-                                      journal=args.state_dir / 'survival-observations.jsonl').start()
+                                      journal=args.state_dir / 'survival-observations.jsonl',
+                                      hold_seconds=None if args.cautious else 90).start()
                 locks.callback(monitor.close)
         mode = ('AUTONOMOUS DRY RUN' if args.dry_run else
                 'AUTONOMOUS SURVIVAL-ONLY' if args.survival_only else

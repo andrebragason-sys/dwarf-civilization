@@ -186,6 +186,7 @@ end
 local baseline_source=[=[-- MONITOR_BASELINE_SOURCE]=]
 local recovery_source=[=[-- MONITOR_RECOVERY_SOURCE]=]
 local failed_source=[=[-- MONITOR_FAILED_SOURCE]=]
+local override_source=[=[-- MONITOR_OVERRIDE_SOURCE]=]
 local monitor=run_monitor('monitor_baseline',baseline_source)
 assert(monitor.survival_safety.safe==true)
 assert(#monitor.survival_safety.citizen_ids==1 and monitor.survival_safety.citizen_ids[1]==11)
@@ -208,6 +209,7 @@ local function run_water(source,salt,thirst)
  local df,dfhack,require,citizens=fixture(thirst and 'thirst_limit' or 'recovery_no_still')
  df.tile_liquid={Water=0,Magma=1}
  dfhack.maps.canWalkBetween=function() return true end
+ dfhack.timeout=function() end -- the override path schedules its re-pause lease
  dfhack.maps.getTileFlags=function(q)
   if q.x==3 and q.y==1 and q.z==1 then return {hidden=false,flow_size=7,liquid_type=0,water_salt=salt} end
   return {hidden=false,flow_size=0,dig=0}
@@ -219,9 +221,12 @@ local function run_water(source,salt,thirst)
  return require('json').decode(captured:match('MAINTENANCE_RESULT:(.*)'))
 end
 local fresh=run_water(failed_source,false,false)
+assert(fresh.danger==false)
 assert(fresh.emergency_hold==false and fresh.survival_safety.water.verified==true)
 assert(run_water(failed_source,true,false).emergency_hold==true)
 assert(run_water(failed_source,false,true).emergency_hold==true)
+local carried=run_water(override_source,false,true)
+assert(carried.emergency_hold==false and carried.danger==true and carried.overridden==true and carried.paused==false)
 local failed_monitor=run_monitor('recovery_bad_order',failed_source)
 assert(failed_monitor.survival_safety.recovery.eligible==false)
 assert(failed_monitor.emergency_hold==true and failed_monitor.paused==true)
