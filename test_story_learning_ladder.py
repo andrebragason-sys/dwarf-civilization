@@ -181,9 +181,10 @@ class ControllerTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        patcher = patch('fortress_autonomy.ROOT', Path(self.tmp.name))
-        patcher.start()
-        self.addCleanup(patcher.stop)
+        for target in ('fortress_autonomy.ROOT', 'fortress_skills.ROOT'):
+            patcher = patch(target, Path(self.tmp.name))  # A real stop file must not leak in.
+            patcher.start()
+            self.addCleanup(patcher.stop)
         self.s = {'loaded': True, 'fort': True, 'save': 'r', 'site': 1, 'year': 250, 'tick': 10,
                   'paused': True, 'citizens': 7, 'manager_count': 1, 'inventory': {'WOOD': 30},
                   'installed': {}, 'workshops': {'Carpenters': 1}, 'orders': [], 'professions': {}}
