@@ -59,7 +59,9 @@ if plan.phase=='down' then
   if p.designate then designate(stair,'UpDownStair') end
   out.status='digging' emit(out) return
  end
- if plan.levels>0 then
+ local sealed_here=false
+ for _,z in ipairs(plan.sealed or {}) do if z==stair.z then sealed_here=true end end
+ if plan.levels>0 and not sealed_here then
   -- The new level is open: what did the digging uncover?
   if STONE[material(stair)] then
    plan.phase='quarry';plan.quarry_z=stair.z
@@ -90,7 +92,7 @@ end
 if plan.phase=='sealing' then
  local z=plan.seal_z
  local centre={x=s.x,y=s.y,z=z}
- local open,walled,waiting=0,0,0
+ local open,walled,waiting,refused=0,0,0,0
  out.water=flags(centre).flow_size
  for _,d in ipairs(RING) do
   local q=at(centre,d[1],d[2],0)
@@ -106,11 +108,17 @@ if plan.phase=='sealing' then
    if not construction_at(q) and p.designate then
     local b,err=dfhack.buildings.constructBuilding{type=df.building_type.Construction,
      subtype=df.construction_type.Wall,pos=xyz(q)}
-    if b then require('plugins.buildingplan').addPlannedBuilding(b) else out.wall_error=tostring(err) end
+    if b then require('plugins.buildingplan').addPlannedBuilding(b) else out.wall_error=tostring(err);refused=refused+1 end
    end
   end
  end
- out.ring={walled=walled,open=open,digging=waiting}
+ out.ring={walled=walled,open=open,digging=waiting,refused=refused}
+ if refused>0 and p.designate then
+  -- Water too deep to build in: dig the next stair down so the water drains
+  -- into it, and wall the tile once it is shallow again.
+  local below={x=s.x,y=s.y,z=z-1}
+  if shape(below)=='WALL' then designate(below,'UpDownStair');out.draining=true end
+ end
  if walled==#RING then
   table.insert(plan.sealed,z)
   plan.phase='down';plan.seal_z=nil
