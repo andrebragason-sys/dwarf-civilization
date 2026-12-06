@@ -328,6 +328,7 @@ def main():
             controller.use_ladder = True
             controller.allow_automation = args.automation
             controller.allow_menus = args.menus or args.cautious
+            controller.allow_publish = True  # Push to GitHub when a new fortress starts.
             controller.writer_model = config.get('writer_model')
             if controller.writer_model:
                 writer = loop.steward.client().show(controller.writer_model)

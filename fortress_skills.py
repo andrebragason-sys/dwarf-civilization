@@ -509,3 +509,36 @@ def nobles_step(controller, snapshot):
         return None
     return 'Appointed ' + '; '.join('%s as %s' % (a['name'].split(',')[0], a['code'].replace('_', ' ').lower())
                                      for a in done) + '.'
+
+
+def publish_step(controller, snapshot):
+    """At the start of each new fortress, push the overseer's committed changes
+    to GitHub, so the repository matches the code that fortress runs with.
+    Non-interactive: uses the login git has saved; a failure is reported, never retried in a loop."""
+    import json
+    import os
+    import subprocess
+    if (not getattr(controller, 'allow_publish', False) or controller.dry_run
+            or (ROOT / 'autonomy-runtime' / 'stop').exists()):
+        return None  # Only the real overseer publishes; tests and dry runs never do.
+    fort = '%s|%s' % (snapshot.get('save'), snapshot.get('site'))
+    record_path = ROOT / 'autonomy-runtime' / 'published.json'
+    try:
+        record = json.loads(record_path.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        record = {}
+    if record.get('fort') == fort:
+        return None
+    env = dict(os.environ, GIT_TERMINAL_PROMPT='0', GCM_INTERACTIVE='never')
+    try:
+        result = subprocess.run(['git', 'push', 'origin', 'HEAD'], cwd=ROOT, env=env, capture_output=True,
+                                text=True, timeout=120)
+        ok, output = result.returncode == 0, (result.stdout + result.stderr).strip()
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        ok, output = False, str(exc)
+    record_path.parent.mkdir(parents=True, exist_ok=True)
+    record_path.write_text(json.dumps({'fort': fort, 'ok': ok, 'output': clean(output)[-500:]}), encoding='utf-8')
+    controller.loop.event('github_push', fort=fort, ok=ok, output=clean(output)[-500:])
+    if ok:
+        return 'New fortress: the overseer\'s latest changes are pushed to GitHub.'
+    return 'New fortress: pushing to GitHub failed (%s); the changes stay committed locally.' % clean(output)[-160:]

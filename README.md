@@ -2,6 +2,10 @@
 
 ## Runtime 0.14.0
 
+### Publishing (0.20.1)
+
+- When the overseer starts on a new fortress it pushes the committed code to GitHub once (`git push origin HEAD`, non-interactive, using the login git has saved on this computer). The result is logged; a failure is reported and the changes stay committed locally. Tests and dry runs never push.
+
 ### Underground core, a manager who can work, and a blog that reads two ways (0.20.0)
 
 - `core.lua` / `fortress_core.py`: the shallow fort's core is dug one level below the surface near the wagon: a stair, a 13x5 workshop hall with four 3x3 slots and a free walkway, and behind a door a 3x3 manager's office. Every workshop of the starting fort goes there: carpenter, mason and mechanic as soon as the hall is dug; the still later, once the well works (or as the low-drink fallback). Surface workshops are allowed only if no dry underground site is found after three tries.

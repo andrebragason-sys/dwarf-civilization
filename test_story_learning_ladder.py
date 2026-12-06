@@ -437,6 +437,21 @@ class ControllerTests(unittest.TestCase):
         state['orders'][0]['active'] = True
         self.assertEqual(watch_orders(self.c, memory, state, 4000), (False, [], 'Work orders are moving again.'))
 
+    def test_publish_pushes_once_per_fortress_and_only_when_allowed(self):
+        from fortress_skills import publish_step
+        snap = {**self.s, 'save': 'region3', 'site': 9}
+        with patch('subprocess.run') as run:
+            self.assertIsNone(publish_step(self.c, snap))  # Not the real overseer: never pushes.
+            run.assert_not_called()
+            self.c.allow_publish = True
+            run.return_value = Mock(returncode=0, stdout='main -> main', stderr='')
+            self.assertIn('pushed to GitHub', publish_step(self.c, snap))
+            self.assertIsNone(publish_step(self.c, snap))  # Same fortress: once only.
+            run.return_value = Mock(returncode=1, stdout='', stderr='fatal: no login')
+            self.assertIn('failed', publish_step(self.c, {**snap, 'site': 10}))
+        self.assertEqual(run.call_count, 2)
+        self.assertEqual(run.call_args[0][0], ['git', 'push', 'origin', 'HEAD'])
+
     def test_thirst_emergency_speeds_the_well_and_adds_miners(self):
         from fortress_skills import well_step
         self.c.a['skills'] = {'water': {'status': 'unreachable', 'checked_at': 10 ** 9},

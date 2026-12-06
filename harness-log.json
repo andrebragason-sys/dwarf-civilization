@@ -143,6 +143,13 @@
       "went_wrong": "Work orders never started because the manager has to carry them out from an office, and Aquagorges had neither a working manager nor an office. Its workshops stood on the surface.",
       "learned": "A manager needs an office before work orders run. The starting fort should keep its workshops below ground from the first day.",
       "tweak": "0.20.0: an underground core one level down (workshop hall plus the manager’s office with a wooden door, table and chair); carpenter, mason and mechanic placed there first, the still once the well works; a three-step order watchdog (recheck, switch on directly, report); the blog now shows story and diagnostics side by side with each fortress’s changes in an expandable list."
+    },
+    {
+      "date": "2026-12-06",
+      "fort": "Next fortress",
+      "title": "GitHub keeps up by itself",
+      "learned": "Pushing by hand fell behind: ten commits waited on a click in GitHub Desktop.",
+      "tweak": "0.20.1: when a new fortress starts, the overseer pushes its code to GitHub once, with the login git has saved; the result goes in the log."
     }
   ]
 }
