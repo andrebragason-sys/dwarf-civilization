@@ -86,11 +86,11 @@ class Steward:
             raise RuntimeError('Unsupported installed job types: ' + ', '.join(sorted(missing)))
         return self.state()
 
-    def client(self):
+    def client(self, timeout=180):
         from ollama import Client
         from fortress_model import ResilientLocalClient
         return ResilientLocalClient(
-            Client(host='http://127.0.0.1:11434', timeout=180, trust_env=False), self.inference_recovery)
+            Client(host='http://127.0.0.1:11434', timeout=timeout, trust_env=False), self.inference_recovery)
 
     def propose(self, request, state):
         response = self.client().chat(model=self.model, messages=[

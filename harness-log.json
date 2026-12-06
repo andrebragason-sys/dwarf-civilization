@@ -181,6 +181,15 @@
       "went_wrong": "The tunnel found an aquifer two levels down and the well is placed, waiting only for a mechanism and a block. But every work order, including the mechanism and the office furniture, sat unapproved: the manager never approved one, and the watchdog only watched approved orders. The well also could not report what it waited for, because v50 keeps that list in a different place.",
       "learned": "An order waiting for approval can be stuck too. The furniture that would let the manager work is itself made by work orders, so the overseer has to break that loop.",
       "tweak": "0.22.2: the watchdog treats any order that has not started after a game day as stuck and approves it directly, then switches it on, then reports it; the well reads what it still needs from job_items.elements."
+    },
+    {
+      "date": "2026-12-06",
+      "time": "18:05",
+      "fort": "Phantomstandard",
+      "title": "Orders that never became jobs",
+      "went_wrong": "Even approved and active, Phantomstandard’s work orders never turned into a single job: no workshop had anything queued for twenty game days, so no mechanism, no block, no office furniture, no brewing. Drink fell to zero (the dwarves drank from the brook). The well also needs a mechanism made of hard stone, and the fort has dug only soil above its aquifer.",
+      "learned": "A job placed straight into a workshop is done within days: a table, a chair, a door, four blocks and thirteen drinks followed almost at once. Survival must not depend on the work-order system.",
+      "tweak": "0.23.0: survival work goes straight into the workshop queues; work orders only for everyday production. The missing hard stone for the well’s mechanism is reported instead of retried."
     }
   ]
 }

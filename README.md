@@ -2,6 +2,13 @@
 
 ## Runtime 0.14.0
 
+### Survival work goes straight to the workshops (0.23.0)
+
+- `direct_jobs.lua` places jobs directly into a workshop's queue, as the game's "Add task" does: office furniture, wooden blocks, buckets, barrels, rope, mechanisms, and brewing (reaction jobs built from the reaction's own reagents). At most a few of each are queued; existing jobs are counted first.
+- The supply skill now uses direct jobs for everything survival depends on. Work orders remain for everyday production.
+- A mechanism needs a hard-stone boulder; when the fort has none, the overseer says so once instead of queuing a job that is cancelled.
+- Every story request has room for a long CPU answer: diary writing waits up to 10 minutes, a chronicle up to 20.
+
 ### Faster model calls, stories in the background, and an independent review (0.22.0)
 
 - Speed: on this laptop the GPU's memory is taken by the game and other programs, so Ollama runs on the CPU. A warm call takes 10-15 s, but a cold one 30-48 s, and Ollama reloaded the model whenever two calls asked for different context sizes. Every call now uses one context size (12288) and keeps the model loaded for an hour (`fortress_model.py`). A smaller model (qwen3:4b) was measured: only about 25% faster on the CPU and weaker answers, so qwen3:8b stays.

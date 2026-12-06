@@ -537,7 +537,8 @@ class AutonomousController:
                                                                  self.writer_model or self.steward.model, extra))
                 job = self.chronicle.prepare_pending(extra)
                 if job:
-                    client, model = self.steward.client(), self.writer_model or self.steward.model
+                    # A 1000-word chronicle takes several minutes on this CPU.
+                    client, model = self.steward.client(timeout=1200), self.writer_model or self.steward.model
                     return self.write('Annual chronicle', lambda: self.chronicle.compose(client, model, job),
                                       lambda story: saved(self.chronicle.commit(job, story)), self.chronicle.failed)
 
@@ -611,7 +612,7 @@ class AutonomousController:
             if not self.background_writing:
                 return written(self.diary.write(self.steward.client(), self.steward.model, self.saga, s, kind, context))
             job = self.diary.prepare(self.saga, s, kind, context)
-            client, model = self.steward.client(), self.steward.model
+            client, model = self.steward.client(timeout=600), self.steward.model
             from fortress_story import Diary
             return self.write('Diary', lambda: Diary.compose(client, model, job),
                               lambda text: written(self.diary.commit(self.saga, job, text)))

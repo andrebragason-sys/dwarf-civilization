@@ -70,6 +70,13 @@ for _,b in ipairs(df.global.world.buildings.other.WORKSHOP_ANY) do
   if b:getSubtype()==df.workshop_type.Clothiers then out.clothier=true end
  end
 end
+out.hard_boulders=0
+for _,i in ipairs(df.global.world.items.other.BOULDER) do
+ if usable(i) then
+  local mi=dfhack.matinfo.decode(i)
+  if mi and mi.material and mi.material.flags.IS_STONE and not mi.material.flags.IS_GLASS then out.hard_boulders=out.hard_boulders+1 end
+ end
+end
 out.buckets=0
 for _,i in ipairs(df.global.world.items.other.BUCKET) do
  if usable(i) and not i.flags.in_building then out.buckets=out.buckets+1 end

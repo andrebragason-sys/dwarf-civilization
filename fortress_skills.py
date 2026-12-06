@@ -426,50 +426,75 @@ def brew_step(controller, snapshot):
         controller.loop.event('orders_validated_without_manager', count=state['validated'])
     recheck, activate, watchdog = watch_orders(controller, memory, state, now)
     target = drink_target(snapshot, state['citizens'])
-    pending = state['pending']
-    orders = []
+    # Survival work goes straight into the workshops' queues: Phantomstandard's
+    # orders were approved and active yet never became jobs, while jobs placed
+    # directly were done within days. Work orders stay for everyday production.
+    want, blocked = {}, []
     well = controller.a.get('skills', {}).get('well', {})
-    if well.get('plan') and well.get('status') != 'working' and state['carpenter']:
+    if well.get('plan') and well.get('status') != 'working':
         # A well takes a block, a bucket, a chain or rope, and a mechanism. The embark
         # usually brings ropes and buckets; make only what is missing.
         needs = set(well.get('needs') or ['BLOCKS', 'BUCKET', 'CHAIN', 'TRAPPARTS'])
-        if 'BLOCKS' in needs and state['blocks'] < 1 and not pending.get('wood_blocks'):
-            orders.append({'name': 'wood_blocks', 'amount': 1})
-        if 'BUCKET' in needs and state.get('buckets', 0) < 1 and not pending.get('bucket'):
-            orders.append({'name': 'bucket', 'amount': 1})
-    if well.get('plan') and well.get('status') != 'working':
-        needs = set(well.get('needs') or ['CHAIN', 'TRAPPARTS'])
-        if 'TRAPPARTS' in needs and state.get('mechanisms', 0) < 1 and state.get('mechanic') and not pending.get('mechanism'):
-            orders.append({'name': 'mechanism', 'amount': 1})
-        if 'CHAIN' in needs and state.get('chains', 0) < 1 and state.get('clothier') and not pending.get('rope'):
-            orders.append({'name': 'rope', 'amount': 1})  # Rope from embark cloth.
+        if 'BLOCKS' in needs and state['blocks'] < 1:
+            want['wood_block'] = 1
+        if 'BUCKET' in needs and state.get('buckets', 0) < 1:
+            want['bucket'] = 1
+        if 'TRAPPARTS' in needs and state.get('mechanisms', 0) < 1:
+            if state.get('hard_boulders', 0) > 0:
+                want['mechanism'] = 1
+            else:
+                blocked.append('a mechanism needs hard stone and the fort has none above the aquifer')
+        if 'CHAIN' in needs and state.get('chains', 0) < 1:
+            want['rope'] = 1  # Rope from embark cloth at a clothier's.
     # The manager's office: wooden door, table and chair.
-    core = controller.a.get('skills', {}).get('core', {})
-    for name in core.get('needs') or []:
-        if name in ('door', 'table', 'chair') and state['carpenter'] and not pending.get(name):
-            orders.append({'name': name, 'amount': 1})
+    for name in (controller.a.get('skills', {}).get('core', {}).get('needs') or []):
+        if name in ('door', 'table', 'chair'):
+            want[name] = 1
     well_works = well.get('status') == 'working'
     fallback = state['drink'] < 2 * max(1, state['citizens'])
-    brewing = pending.get('brew_plants', 0) + pending.get('brew_growths', 0)
-    if state['still'] and (well_works or fallback) and state['drink'] + 5 * brewing < target:
-        if state['empty_barrels'] < 2 and state['carpenter'] and not pending.get('barrels'):
-            orders.append({'name': 'barrels', 'amount': 5})
+    if state['still'] and (well_works or fallback) and state['drink'] < target:
+        if state['empty_barrels'] < 2:
+            want['barrel'] = 2
         for name, stock in (('brew_plants', state['plants']), ('brew_growths', state['growths'])):
-            if stock >= 1 and not pending.get(name):
-                orders.append({'name': name, 'amount': min(stock, 10)})
+            if stock >= 1:
+                want[name] = min(stock, 3)
     memory['target'] = target
+    if blocked != memory.get('blocked'):
+        memory['blocked'] = blocked
+        if blocked:
+            controller.loop.event('supply_blocked', reasons=blocked)
+            watchdog = ((watchdog + ' ') if watchdog else '') + 'Well: ' + '; '.join(blocked) + '.'
     controller.loop.save()
-    if not orders and not recheck and not activate:
+    if recheck or activate:
+        # A recheck also approves stuck orders directly, as the manager should have.
+        supply(controller.steward, snapshot, validate=recheck or no_manager, recheck=recheck, activate=activate)
+    if not want:
         return watchdog
-    # A recheck also approves stuck orders directly, as the manager should have.
-    placed = supply(controller.steward, snapshot, orders, validate=recheck or no_manager, recheck=recheck,
-                    activate=activate)['placed']
-    if not placed:
+    receipt = direct_jobs(controller.steward, snapshot, want)
+    memory['jobs'] = receipt.get('jobs')
+    added = receipt.get('added') or {}
+    if not added:
         return watchdog
-    controller.loop.event('supply_orders', orders=placed, drink=state['drink'], target=target)
-    message = 'Supply orders: ' + ', '.join('%s x%d' % (o['name'].replace('_', ' '), o['amount']) for o in placed) + \
+    controller.loop.event('direct_jobs', added=added, missing=receipt.get('missing'), drink=state['drink'])
+    message = 'Workshop jobs: ' + ', '.join('%s x%d' % (k.replace('_', ' '), v) for k, v in sorted(added.items())) + \
         ' (drink %d of %d wanted).' % (state['drink'], target)
     return message + (' ' + watchdog if watchdog else '')
+
+
+DIRECT_SOURCE = (ROOT / 'direct_jobs.lua').read_text(encoding='utf-8')
+
+
+def direct_jobs(steward, snapshot, want):
+    import json
+    from fortress_autonomy import lua_string
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'want': want}
+    output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + DIRECT_SOURCE)
+    if 'DIRECT_RESULT:' not in output:
+        raise RuntimeError('No direct jobs receipt')
+    result = json.JSONDecoder().raw_decode(output.split('DIRECT_RESULT:', 1)[1].lstrip())[0]
+    if result.get('added') == []:
+        result['added'] = {}
+    return result
 
 
 NOBLES_SOURCE = (ROOT / 'nobles.lua').read_text(encoding='utf-8')

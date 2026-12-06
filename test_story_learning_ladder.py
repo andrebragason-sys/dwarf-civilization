@@ -406,24 +406,24 @@ class ControllerTests(unittest.TestCase):
         self.assertEqual(drink_target({'tick': 0}, 10), 100)
         self.assertEqual(drink_target({'tick': 250000}, 10), 200)
         stock = {'plants': 30, 'growths': 0, 'drink': 30, 'empty_barrels': 0, 'blocks': 0, 'buckets': 0, 'citizens': 7,
-                 'still': True, 'carpenter': True, 'pending': {}, 'orders': []}
-        placed = []
-        def fake(steward, snapshot, orders=(), validate=False, recheck=False, activate=()):
-            placed.extend(orders)
-            return {**stock, 'placed': list(orders)}
+                 'still': True, 'carpenter': True, 'pending': {}, 'orders': [], 'chains': 3, 'mechanisms': 0,
+                 'hard_boulders': 2}
+        wanted = []
+        def jobs(steward, snapshot, want):
+            wanted.append(dict(want))
+            return {'jobs': {}, 'added': dict(want), 'missing': []}
         self.c.a['skills'] = {'well': {'plan': {'kind': 'tunnel'}, 'status': 'exploring_down'}}
-        with patch('fortress_skills.supply', side_effect=fake):
-            brew_step(self.c, self.s)
-            self.assertEqual([o['name'] for o in placed], ['wood_blocks', 'bucket'])  # No brewing yet.
-            placed.clear()
-            stock.update(drink=4, pending={'wood_blocks': 1, 'bucket': 1})
+        with patch('fortress_skills.supply', return_value=stock), patch('fortress_skills.direct_jobs', side_effect=jobs):
+            message = brew_step(self.c, self.s)
+            self.assertEqual(wanted[-1], {'wood_block': 1, 'bucket': 1, 'mechanism': 1})  # No brewing yet.
+            self.assertIn('Workshop jobs', message)
+            stock.update(drink=4, blocks=1, buckets=1)
             self.assertIn('drink 4 of 70', brew_step(self.c, {**self.s, 'tick': 1000}))
-            self.assertEqual([o['name'] for o in placed], ['barrels', 'brew_plants'])  # Fallback: drink is low.
-            placed.clear()
+            self.assertEqual(wanted[-1], {'mechanism': 1, 'barrel': 2, 'brew_plants': 3})  # Fallback: drink is low.
             self.c.a['skills']['well'] = {'status': 'working'}
-            stock.update(drink=30, pending={})
+            stock.update(drink=30)
             brew_step(self.c, {**self.s, 'tick': 2000})
-            self.assertEqual([o['name'] for o in placed], ['barrels', 'brew_plants'])  # The well works: brew.
+            self.assertEqual(wanted[-1], {'barrel': 2, 'brew_plants': 3})  # The well works: brew.
 
     def test_order_watchdog_rechecks_activates_then_reports_stuck_orders(self):
         from fortress_skills import watch_orders
@@ -510,19 +510,19 @@ class ControllerTests(unittest.TestCase):
         from fortress_skills import brew_step
         stock = {'plants': 0, 'growths': 0, 'drink': 50, 'empty_barrels': 5, 'blocks': 1, 'buckets': 2, 'citizens': 7,
                  'still': False, 'carpenter': True, 'pending': {}, 'orders': [], 'chains': 0, 'mechanisms': 0,
-                 'mechanic': True, 'clothier': True}
-        placed = []
-        def fake(steward, snapshot, orders=(), validate=False, recheck=False, activate=()):
-            placed.extend(orders)
-            return {**stock, 'placed': list(orders)}
-        self.c.a['skills'] = {'well': {'plan': {'kind': 'tunnel'}, 'status': 'exploring_down'}}
-        with patch('fortress_skills.supply', side_effect=fake):
-            brew_step(self.c, self.s)
-            self.assertEqual([o['name'] for o in placed], ['mechanism', 'rope'])
-            placed.clear()
+                 'hard_boulders': 0}
+        wanted = []
+        def jobs(steward, snapshot, want):
+            wanted.append(dict(want))
+            return {'jobs': {}, 'added': dict(want), 'missing': []}
+        self.c.a['skills'] = {'well': {'plan': {'kind': 'tunnel'}, 'status': 'planned'}}
+        with patch('fortress_skills.supply', return_value=stock), patch('fortress_skills.direct_jobs', side_effect=jobs):
+            message = brew_step(self.c, self.s)
+            self.assertEqual(wanted[-1], {'rope': 1})
+            self.assertIn('needs hard stone', message)  # No boulder: said once, not attempted.
             stock.update(chains=3, mechanisms=1)  # Embark ropes and a finished mechanism.
-            brew_step(self.c, {**self.s, 'tick': 1000})
-            self.assertEqual(placed, [])
+            self.assertIsNone(brew_step(self.c, {**self.s, 'tick': 1000}))
+        self.assertEqual(len(wanted), 1)
 
     def test_orders_the_manager_never_approves_are_approved_directly(self):
         from fortress_skills import brew_step
