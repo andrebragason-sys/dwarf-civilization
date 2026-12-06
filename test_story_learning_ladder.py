@@ -1,0 +1,267 @@
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import Mock, patch
+
+from fortress_ai import Steward
+from fortress_autonomy import AutonomousController
+from fortress_ladder import SEASON, YEAR, allowed, goal_text, update
+from fortress_lessons import Lessons, evidence, review
+from fortress_loop import GoalLoop
+from fortress_skills import AUTOMATION, automation_step
+from fortress_story import Diary, Saga, WorldHistory, date
+
+
+def person(i, **extra):
+    return {'id': i, 'name': 'Urist %d' % i, 'profession': 'Miner', 'age': 30, 'kin': [], **extra}
+
+
+def cast(people, tick=0, year=250, **extra):
+    return {'status': 'observed', 'year': year, 'tick': tick, 'people': people,
+            'artifacts': [], 'dead': [], 'fort_name': {'native': 'Kol', 'english': 'Hold'}, **extra}
+
+
+SNAP = {'save': 'r', 'site': 1, 'year': 250, 'tick': 0, 'citizens': 2, 'reports': [],
+        'supplies': {'DRINK': 20, 'FOOD': 30}, 'world_identity': {'world': 'W'}}
+
+
+class SagaTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.dir = Path(self.tmp.name)
+        self.saga = Saga(self.dir)
+
+    def test_founding_then_arrival_birth_marriage_mood(self):
+        first = self.saga.update(cast([person(1), person(2)]), SNAP)
+        self.assertEqual([b['kind'] for b in first], ['founding'])
+        new = self.saga.update(cast([
+            person(1, mood='Fey', kin=[{'relation': 'SPOUSE', 'name': 'Urist 2'}]), person(2),
+            person(3), person(4, age=0)], tick=1200), SNAP)
+        self.assertEqual(sorted(b['kind'] for b in new), ['arrival', 'birth', 'marriage', 'mood'])
+
+    def test_death_with_cause_and_unexplained_absence(self):
+        self.saga.update(cast([person(1), person(2), person(3)]), SNAP)
+        new = self.saga.update(cast([person(3)], tick=500,
+                                    dead=[{'id': 1, 'name': 'Urist 1', 'cause': 'THIRST'}]), SNAP)
+        kinds = {b['kind']: b['text'] for b in new}
+        self.assertIn('died of thirst', kinds['death'])
+        self.assertIn('no death was observed', kinds['missing'])
+        self.assertEqual(len(self.saga.need_deaths()), 1)
+        self.assertEqual(self.saga.watch(), [3])
+        self.assertEqual(Saga(self.dir).data['cast']['1']['death']['cause'], 'THIRST')
+
+    def test_artifact_and_threat_reports_are_reported_once(self):
+        self.saga.update(cast([person(1)]), SNAP)
+        snap = {**SNAP, 'reports': [{'id': 5, 'year': 250, 'tick': 9, 'text': 'A vile force of darkness has arrived!'}]}
+        update_cast = cast([person(1)], artifacts=[{'id': 9, 'name': 'Zas', 'name_english': 'The Mug'}])
+        self.assertEqual(sorted(b['kind'] for b in self.saga.update(update_cast, snap)), ['artifact', 'threat'])
+        self.assertEqual(self.saga.update(update_cast, snap), [])
+
+    def test_diary_schedule_and_entry(self):
+        diary = Diary(self.dir)
+        self.saga.update(cast([person(1)]), SNAP)
+        self.assertEqual(diary.due(self.saga, SNAP, False), 'dispatch')
+        client = Mock()
+        client.chat.return_value.message.content = 'We arrived. I am already tired.'
+        entry = diary.write(client, 'm', self.saga, SNAP, 'dispatch', {'current_plan': 'farming'})
+        self.assertEqual(entry['date'], '1 Granite, year 250')
+        sent = json.loads(client.chat.call_args.kwargs['messages'][1]['content'])
+        self.assertEqual(sent['current_plan'], 'farming')
+        self.assertTrue(sent['people_involved'])
+        self.assertIn('already tired', (self.dir / 'dispatches.md').read_text(encoding='utf-8'))
+        self.assertIsNone(diary.due(self.saga, {**SNAP, 'tick': 100}, True))
+        self.assertEqual(diary.due(self.saga, {**SNAP, 'tick': 8400}, True), 'entry')
+        self.assertIsNone(diary.due(self.saga, {**SNAP, 'tick': 8400}, False))
+        self.assertEqual(diary.due(self.saga, {**SNAP, 'tick': 33600}, False), 'entry')
+        client.chat.return_value.message.content = ''
+        with self.assertRaises(ValueError):
+            diary.write(client, 'm', self.saga, SNAP, 'entry', {})
+        self.assertEqual(len(diary.entries(250)), 1)
+
+    def test_world_history_links_fortresses_in_one_world(self):
+        history = WorldHistory(self.dir / 'world.json')
+        self.saga.update(cast([person(1)]), SNAP)
+        history.record(SNAP, self.saga, fallen=True, epitaph='Thirst.')
+        later = {**SNAP, 'site': 2, 'save': 'r2'}
+        self.assertEqual(WorldHistory(self.dir / 'world.json').predecessors(later)[0]['epitaph'], 'Thirst.')
+        self.assertEqual(history.predecessors(SNAP), [])
+        self.assertEqual(history.predecessors({**later, 'world_identity': {'world': 'Other'}}), [])
+
+    def test_date(self):
+        self.assertEqual(date(5, 403199), '28 Obsidian, year 5')
+
+
+class LessonTests(unittest.TestCase):
+    def test_review_records_bounded_deduplicated_lessons(self):
+        with tempfile.TemporaryDirectory() as directory:
+            directory = Path(directory)
+            lessons = Lessons(directory / 'lessons.json')
+            saga, diary = Saga(directory), Diary(directory)
+            saga.update(cast([person(1), person(2)]), SNAP)
+            saga.update(cast([person(2)], tick=9, dead=[{'id': 1, 'name': 'x', 'cause': 'THIRST'}]), SNAP)
+            facts = evidence(saga, diary, SNAP)
+            self.assertEqual(facts['deaths'][0]['cause'], 'THIRST')
+            client = Mock()
+            rule = 'Brew drinks before digging when drink is below two per dwarf.'
+            client.chat.return_value.message.content = json.dumps(
+                {'summary': 'Thirst.', 'causes': ['No brewing'], 'lessons': [rule, rule.upper(), 'short']})
+            result = review(client, 'm', facts, lessons, directory, 'post_mortem', 'r', 250)
+            self.assertEqual(result['lessons'], [rule])
+            self.assertEqual(Lessons(directory / 'lessons.json').recent(), [rule])
+            self.assertIn(rule, Path(result['path']).read_text(encoding='utf-8'))
+            client.chat.return_value.message.content = json.dumps({'summary': 1})
+            with self.assertRaises(ValueError):
+                review(client, 'm', facts, lessons, directory, 'post_mortem', 'r', 250)
+
+
+class LadderTests(unittest.TestCase):
+    def snap(self, tick, citizens=7, reports=()):
+        return {'year': 250 + tick // YEAR, 'tick': tick % YEAR, 'citizens': citizens, 'reports': list(reports)}
+
+    def test_season_and_year_need_a_clean_run(self):
+        memory = {}
+        self.assertEqual(update(memory, self.snap(0), [])['current'], 'season')
+        self.assertEqual(allowed(memory['ladder'], ['farming', 'bedrooms', 'military']), ['farming'])
+        death = 250 * YEAR + 50000
+        self.assertNotIn('season', update(memory, self.snap(SEASON), [death])['passed'])
+        ladder = update(memory, self.snap(50000 + SEASON), [death])
+        self.assertIn('season', ladder['passed'])
+        self.assertEqual(allowed(ladder, ['farming', 'bedrooms', 'military']), ['farming', 'bedrooms'])
+        ladder = update(memory, self.snap(50000 + YEAR), [death])
+        self.assertEqual(ladder['current'], 'caravan')
+        self.assertEqual(allowed(ladder, ['military']), ['military'])
+        self.assertIn('caravan', goal_text(ladder))
+
+    def test_event_rungs(self):
+        memory = {}
+        reports = [{'id': 1, 'year': 250, 'text': 'A caravan from Kol has arrived.'},
+                   {'id': 2, 'year': 250, 'text': 'An ambush! Curse them!'}]
+        ladder = update(memory, self.snap(10, reports=reports), [])
+        self.assertIn('caravan', ladder['passed'])
+        self.assertNotIn('siege', ladder['passed'])
+        self.assertNotIn('siege', update(memory, self.snap(10 + SEASON, citizens=0, reports=reports), [])['passed'])
+        ladder = update(memory, self.snap(20 + SEASON, citizens=50, reports=reports), [])
+        self.assertTrue({'siege', 'fifty'} <= set(ladder['passed']))
+        self.assertNotIn('baron', ladder['passed'])
+        self.assertEqual(ladder['current'], 'year')
+
+
+class ControllerTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        patcher = patch('fortress_autonomy.ROOT', Path(self.tmp.name))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.s = {'loaded': True, 'fort': True, 'save': 'r', 'site': 1, 'year': 250, 'tick': 10,
+                  'paused': True, 'citizens': 7, 'manager_count': 1, 'inventory': {'WOOD': 30},
+                  'installed': {}, 'workshops': {'Carpenters': 1}, 'orders': [], 'professions': {}}
+        steward = Steward({'df_directory': '.', 'dfhack_executable': 'unused', 'model': 'unused'})
+        steward._run = Mock(return_value=json.dumps(self.s))
+        self.model = Mock()
+        steward.client = Mock(return_value=self.model)
+        self.c = AutonomousController(GoalLoop(steward, {'goal': 'City', 'milestones': []}, Path(self.tmp.name)))
+        self.c.use_planner = True
+        self.c.model_budget = 1
+        self.model.chat.return_value.message.content = json.dumps({'focus': 'production', 'reason': 'beds'})
+
+    def test_strategy_stands_for_the_season_until_something_changes(self):
+        names = ['production', 'farming']
+        self.assertEqual(self.c.prioritize(self.s, names), 'production')
+        self.assertTrue(self.c.a['plan_changed'])
+        later = {**self.s, 'tick': 5000}
+        self.assertEqual(self.c.prioritize(later, names), 'production')
+        self.assertEqual(self.model.chat.call_count, 1)
+        self.c.planner_memory()['review'] = True
+        self.c.prioritize(later, names)
+        self.assertEqual(self.model.chat.call_count, 2)
+        self.c.prioritize({**self.s, 'tick': 100800}, names)
+        self.assertEqual(self.model.chat.call_count, 3)
+
+    def test_idle_focus_or_stale_wait_is_reconsidered(self):
+        names = ['production']
+        self.c.prioritize(self.s, names)
+        self.c.note_focus('production', used_turn=False)
+        self.c.prioritize({**self.s, 'tick': 100}, names)
+        self.assertEqual(self.model.chat.call_count, 1)  # Still within a game day.
+        self.c.prioritize({**self.s, 'tick': 1300}, names)
+        self.assertEqual(self.model.chat.call_count, 2)
+        self.model.chat.return_value.message.content = json.dumps({'focus': 'wait', 'reason': 'thirst'})
+        self.c.planner_memory()['review'] = True
+        self.assertEqual(self.c.prioritize({**self.s, 'tick': 2000}, names), 'wait')
+        self.assertEqual(self.c.prioritize({**self.s, 'tick': 2500}, names), 'wait')
+        self.assertEqual(self.model.chat.call_count, 3)
+        self.c.prioritize({**self.s, 'tick': 3300}, names)
+        self.assertEqual(self.model.chat.call_count, 4)
+
+    def test_planner_sees_lessons_goal_and_events(self):
+        self.c.tell_story = True
+        self.c.lessons.add(['Brew drinks before digging bedrooms.'], 'old', 249, 'post_mortem')
+        self.c.saga.update(cast([person(1)]), SNAP)
+        self.c.prioritize(self.s, ['production'])
+        sent = json.loads(self.model.chat.call_args.kwargs['messages'][1]['content'])
+        self.assertEqual(sent['lessons_from_fallen_fortresses'], ['Brew drinks before digging bedrooms.'])
+        self.assertIn('season', sent['current_goal'])
+        self.assertEqual(len(sent['recent_major_events']), 1)
+
+    def run_cycle(self, snapshot, cast_result):
+        from contextlib import ExitStack
+        names = ['administrators', 'survival', 'workdetails', 'starter', 'excavation', 'farm_annex', 'facilities',
+                 'expansion', 'bedrooms', 'offices', 'barracks', 'military', 'command', 'iron', 'uniforms', 'training']
+        with ExitStack() as stack:
+            steps = {n: stack.enter_context(patch('fortress_%s.step' % n, return_value=None)) for n in names}
+            stack.enter_context(patch('fortress_autonomy.observe', return_value=snapshot))
+            stack.enter_context(patch('fortress_story.observe_cast', return_value=cast_result))
+            stack.enter_context(patch('builtins.print'))
+            self.c.production_cycle = Mock(return_value='')
+            return self.c.cycle(), steps
+
+    def test_full_cycle_tells_the_story_and_holds_to_the_ladder(self):
+        self.c.tell_story = self.c.use_ladder = True
+        self.c.a['survey'], self.c.a['survey_at'] = {'observed': True}, 1e12
+        snapshot = {**self.s, 'versions': {'df': 't'}, 'labor_automation': None, 'reports': [],
+                    'supplies': {'DRINK': 20}, 'world_identity': {'world': 'W'}}
+        self.model.chat.return_value.message.content = 'We arrived. I am already tired.'
+        message, steps = self.run_cycle(snapshot, cast([person(1), person(2)], tick=10))
+        self.assertIn('Diary updated', message)
+        self.assertEqual(self.c.a['runtime']['services']['story'], 'checked')
+        self.assertEqual(self.c.a['ladder']['current'], 'season')
+        steps['facilities'].assert_called_once()
+        for gated in ('expansion', 'bedrooms', 'offices', 'military', 'uniforms'):
+            steps[gated].assert_not_called()
+        self.assertTrue(self.c.planner_memory()['review'])
+        # A thirst death, then the new year: lessons are reviewed and no rung is claimed.
+        gone = cast([person(2)], tick=350000, dead=[{'id': 1, 'name': 'Urist 1', 'cause': 'THIRST'}])
+        self.c.a['story_at'] = 0
+        with patch.object(self.c.diary, 'write', return_value={'date': 'd', 'text': 't'}):
+            self.run_cycle({**snapshot, "tick": 350000, "citizens": 1}, gone)
+        later = {**snapshot, 'year': 251, 'tick': 50, 'citizens': 1}
+        self.c.a['model_cycle'] = 3  # Next cycle has two model turns.
+        self.model.chat.return_value.message.content = json.dumps(
+            {'summary': 'Thirst.', 'causes': [], 'lessons': ['Secure a water source before the first winter.']})
+        with patch.object(self.c.diary, 'write', return_value={'date': 'd', 'text': 't'}), \
+                patch.object(self.c.chronicle, 'generate_pending', return_value=None):
+            message, _ = self.run_cycle(later, gone)
+        self.assertEqual(self.c.lessons.recent(), ['Secure a water source before the first winter.'])
+        self.assertNotIn('season', self.c.a['ladder']['passed'])
+        self.assertEqual(self.c.history.data['fortresses']['W|1']['deaths'], 1)
+
+    def test_automation_runs_once_and_never_in_dry_run(self):
+        self.c.dry_run = True
+        self.assertIsNone(automation_step(self.c, self.s))
+        self.c.dry_run = False
+        self.assertIsNone(automation_step(self.c, {**self.s, 'manager_count': 0}))
+        self.c.steward._run.reset_mock()
+        self.assertIn('automation applied', automation_step(self.c, self.s))
+        ran = [c.args for c in self.c.steward._run.call_args_list]
+        self.assertEqual(ran[:len(AUTOMATION)], list(AUTOMATION))
+        self.assertEqual(self.c.a['skills']['automation']['status'], 'applied_unverified')
+        self.c.steward._run.reset_mock()
+        self.assertIsNone(automation_step(self.c, self.s))
+        self.c.steward._run.assert_not_called()
+
+
+if __name__ == '__main__':
+    unittest.main()

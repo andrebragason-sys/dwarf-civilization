@@ -4,11 +4,11 @@
   "overall": "Early prototype; sustained autonomous fortress operation not demonstrated",
   "reporting_policy": "After each component, report implemented behavior, validation evidence, remaining limits, overall milestone status and next acceptance step. Do not equate automated test count with completion percentage.",
   "latest_component": {
-    "name": "0.13.0 safety defaults, recovery window, priority choice, chronicle, season test tools",
-    "implementation": "See README, What changed in 0.13.0.",
-    "validation": "Offline Python tests and the synthetic survival Lua fixture under texlua on Linux. No Windows, DFHack or Ollama run.",
+    "name": "0.14.0 story, diary, lessons, seasonal strategist, ladder, automation skill",
+    "implementation": "See README, What changed in 0.14.0.",
+    "validation": "Offline Python tests; cast_observe.lua run only against a hand-written mock under texlua.",
     "live_acceptance": "None.",
-    "limitations": "Season survival, live recovery behaviour, priority quality and DFHack automation remain unverified."
+    "limitations": "All 0.13.0 and 0.14.0 behaviour is unverified in the live game."
   },
   "milestones": [
     {

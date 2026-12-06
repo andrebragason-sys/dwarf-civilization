@@ -1,5 +1,22 @@
 # Dwarf Civilization
 
+## Runtime 0.14.0
+
+### What changed in 0.14.0
+
+None of this has run against a live game yet. The story observer reads DFHack structures that could not be checked offline; fields that fail are listed under `failed_fields` in `saga.json` and are skipped.
+
+- **Named dwarves.** `cast_observe.lua` reads each citizen's name, age, strongest traits, best skills, kin and recent feelings, plus artifacts and how watched citizens died. `saga.json` in the state folder keeps the cast and a list of story beats: arrivals, births, marriages, moods, artifacts, threats, deaths.
+- **Overseer's diary.** The model writes a short first-person entry after dramatic events, when its plan changes, and at least once a game month. Read `diary.md` in the state folder. Entries about deaths, artifacts, moods and threats are also printed as a DISPATCH and collected in `dispatches.md`.
+- **Yearly saga.** The new-year story is now built from the diary, the story beats and the most eventful dwarves. Set `"writer_model"` in `config.json` to use a larger local Ollama model for the saga and the reviews; pull it first with `ollama pull`.
+- **Learning.** When a dwarf died during a year, or the fortress falls, the model writes a review to `post-mortems/` and records up to three short lessons in `lessons.json` in the project folder. Every later fortress shows those lessons to the strategist and the diarist. **Write Post-Mortem.cmd** does this by hand for a fortress you abandon.
+- **Strategist.** The priority choice now stands for a season. It is revisited after a dramatic event, a passed rung, a lessons review, or when the chosen area has nothing to do.
+- **Ladder.** `fortress_ladder.py` measures six rungs: a season and then a year without a death from hunger or thirst, a caravan, surviving a siege, fifty citizens, a barony. Until the season rung passes only shelter, food, drink and furniture work runs; bedrooms, offices and expansion wait for it, and everything else waits for the year rung. The 22-phase plan is no longer used for decisions.
+- **One world, many fortresses.** `world-history.json` records every fortress watched, by world. Diaries and sagas of a later fortress in the same world are told about the earlier ones.
+- **DFHack automation as a skill.** Started with `--automation`, the loop once imports DFHack's `library/basic` standing orders and enables `seedwatch`, `autofarm` and `autochop`. **Start Season Test with Automation.cmd** runs the season test this way in its own state folder so the two results can be compared.
+
+Not automated: starting a new embark, Dreamfort blueprints, and exporting legends. DFHack's `load-save` can load a named save from the title screen, which is the likely route to unattended restarts.
+
 ## Runtime 0.13.0
 
 ### What changed in 0.13.0

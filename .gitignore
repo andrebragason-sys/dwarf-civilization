@@ -8,3 +8,5 @@ autonomy-runtime/
 *.log
 actions.jsonl
 model-rehearsal.json
+lessons.json
+world-history.json

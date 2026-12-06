@@ -12,13 +12,23 @@ checks have already run. Choose which ONE offered area should get attention firs
 or "wait" if starting new work now would be unwise, for example while supplies are
 short, citizens are dying, or earlier work has not progressed. Queued work is not
 completed work. An area listed in recently_idle had nothing to do when last chosen.
-Use only the supplied observations. Return focus and reason.'''
+Your choice normally stands for the rest of the season, so choose what matters most.
+current_goal is the next rung the settlement must reach. Lessons come from earlier
+fortresses that suffered deaths; follow them unless the observations clearly make one
+irrelevant. Use only the supplied observations. Return focus and reason.'''
 
 
 def summary(controller, snapshot, names):
     a = controller.a
     survival = a.get('survival', {}).get('observation', {})
+    from fortress_ladder import goal_text
+    from fortress_story import MAJOR, season
+    story = controller.tell_story
     return {'year': snapshot.get('year'), 'tick_of_year': snapshot.get('tick'),
+            'season': season(snapshot.get('tick', 0)),
+            'current_goal': goal_text(a.get('ladder', {})),
+            'lessons_from_fallen_fortresses': controller.lessons.recent(8) if story else [],
+            'recent_major_events': [b['text'] for b in controller.saga.data['beats'] if b['kind'] in MAJOR][-5:] if story else [],
             'citizens': snapshot.get('citizens'), 'supplies': snapshot.get('supplies', {}),
             'reachable_drink': survival.get('drink'),
             'minimum_drink_reserve': survival.get('minimum_drink_reserve'),

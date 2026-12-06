@@ -247,6 +247,8 @@ def main():
     p.add_argument('--bounded-recovery', action='store_true', help='Accepted for compatibility; recovery is now the default')
     p.add_argument('--reset-recovery', action='store_true',
                    help='Deliberately grant a new recovery window after you have inspected a held fortress')
+    p.add_argument('--automation', action='store_true',
+                   help='Once, import DFHack standard orders and enable seedwatch, autofarm and autochop')
     p.add_argument('--acknowledge-losses', action='store_true',
                    help='Accept that previously watched citizens are gone and watch the current ones')
     args = p.parse_args()
@@ -318,6 +320,14 @@ def main():
                                               survival_only=args.survival_only)
             controller.use_planner = True
             controller.deliver_chronicle = True
+            controller.tell_story = True
+            controller.use_ladder = True
+            controller.allow_automation = args.automation
+            controller.writer_model = config.get('writer_model')
+            if controller.writer_model:
+                writer = loop.steward.client().show(controller.writer_model)
+                if getattr(writer, 'remote_host', None) or getattr(writer, 'remote_model', None):
+                    raise RuntimeError('Select a local Ollama writer_model.')
             stop_file.unlink(missing_ok=True)
             if args.hold_time and not args.dry_run:
                 from fortress_administrators import pause_code

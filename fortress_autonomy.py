@@ -188,6 +188,15 @@ class AutonomousController:
         # The command-line loop switches these on; library use stays quiet.
         self.use_planner = False
         self.deliver_chronicle = False
+        self.tell_story = False
+        self.use_ladder = False
+        self.allow_automation = False
+        self.writer_model = None
+        from fortress_story import Diary, Saga, WorldHistory
+        from fortress_lessons import Lessons
+        self.saga, self.diary = Saga(loop.directory), Diary(loop.directory)
+        self.history = WorldHistory(ROOT / 'world-history.json')
+        self.lessons = Lessons(ROOT / 'lessons.json')
         focus_mode = 'survival_only' if survival_only else 'full'
         if loop.memory.get('focus_mode') != focus_mode:
             loop.memory['focus_mode'] = focus_mode
@@ -453,12 +462,77 @@ class AutonomousController:
         def chronicle_service():
             if (self.chronicle.data['pending'] and time.time() >= self.chronicle.data['retry_after']
                     and self.take_model_turn()):
-                story = self.chronicle.generate_pending(self.steward.client(), self.steward.model)
+                extra = None
+                if self.tell_story:
+                    from fortress_chronicle import spread
+                    year = self.chronicle.data['pending'][0]
+                    extra = {**self.saga.year_material(year),
+                             'overseer_diary': [e['date'] + ': ' + e['text'] for e in spread(self.diary.entries(year), 14)],
+                             'earlier_fortresses_in_this_world': self.history.predecessors(s),
+                             'lessons_learned_this_year': [l['text'] for l in self.lessons.data['lessons'] if l['year'] == year][:6]}
+                story = self.chronicle.generate_pending(self.steward.client(),
+                                                        self.writer_model or self.steward.model, extra)
                 if story:
                     self.loop.event('annual_chronicle_written', path=str(story))
                     if self.deliver_chronicle:
                         deliver(story)
                     return 'Annual chronicle saved: ' + str(story)
+
+        def story_service():
+            if not self.tell_story or time.time() - self.a.get('story_at', 0) < 60:
+                return None
+            from fortress_story import MAJOR, observe_cast
+            new = self.saga.update(observe_cast(self.steward, s, self.saga.watch()), s)
+            self.a['story_at'] = time.time()
+            self.history.record(s, self.saga)
+            for beat in new:
+                self.loop.event('story_beat', beat=beat)
+            if any(beat['kind'] in MAJOR for beat in new):
+                self.planner_memory()['review'] = True  # Something dramatic: rethink the plan.
+
+        def review_service():
+            if not self.tell_story or not self.saga.data['cast']:
+                return None
+            reviews = self.a.setdefault('reviews', {'fallen': False, 'years': []})
+            last = s['year'] - 1
+            fallen = s['citizens'] == 0 and not reviews['fallen']
+            year_due = last not in reviews['years'] and any(
+                (p.get('death') or {}).get('year') == last for p in self.saga.data['cast'].values())
+            if not (fallen or year_due) or not self.take_model_turn():
+                return None
+            from fortress_lessons import evidence, review
+            kind, year = ('post_mortem', s['year']) if fallen else ('year_review', last)
+            result = review(self.steward.client(), self.writer_model or self.steward.model,
+                            evidence(self.saga, self.diary, s, year=None if fallen else last),
+                            self.lessons, self.loop.directory, kind, s['save'], year)
+            if fallen:
+                reviews['fallen'] = True
+                self.history.record(s, self.saga, fallen=True, epitaph=result['summary'][:400])
+            else:
+                reviews['years'].append(last)
+            self.planner_memory()['review'] = True
+            self.loop.save()
+            self.loop.event('lessons_review', review_kind=kind, lessons=result['lessons'], path=result['path'])
+            return '%s written; %d new lesson(s) recorded.' % (kind.replace('_', ' ').capitalize(), len(result['lessons']))
+
+        def diary_service():
+            if not self.tell_story or not self.saga.data['cast']:
+                return None
+            kind = self.diary.due(self.saga, s, self.a.get('plan_changed', False))
+            if not kind or not self.take_model_turn():
+                return None
+            from fortress_ladder import goal_text
+            strategy = self.planner_memory().get('strategy') or {}
+            entry = self.diary.write(self.steward.client(), self.steward.model, self.saga, s, kind, {
+                'current_plan': strategy.get('focus'), 'plan_reason': strategy.get('reason'),
+                'current_goal': goal_text(self.a.get('ladder', {})),
+                'lessons_from_fallen_fortresses': self.lessons.recent(3),
+                'earlier_fortresses_in_this_world': self.history.predecessors(s)[:3]})
+            self.a['plan_changed'] = False
+            self.loop.event('diary_entry', entry_kind=kind, date=entry['date'])
+            if kind == 'dispatch':
+                print('\n----- DISPATCH, %s -----\n%s\n' % (entry['date'], entry['text']), flush=True)
+            return 'Diary updated (%s).' % entry['date']
 
         from fortress_excavation import step as excavation_step
         from fortress_facilities import step as facility_step
@@ -480,10 +554,16 @@ class AutonomousController:
         service('survival', lambda: survival_step(self, s))
         service('workdetails', lambda: workdetail_step(self, s))
         # A due annual report gets the next available model turn in every mode.
+        service('story', story_service)
         service('chronicle', chronicle_service)
+        service('review', review_service)
+        service('diary', diary_service)
         discretionary = [('starter', starter_service),
                          ('excavation', lambda: excavation_step(self, s)),
                          ('farming', lambda: farm_step(self, s))]
+        if self.allow_automation:
+            from fortress_skills import automation_step
+            discretionary.insert(0, ('automation', lambda: automation_step(self, s)))
         if not self.survival_only:
             discretionary += [
                 ('facilities', lambda: facility_step(self, s)),
@@ -499,6 +579,10 @@ class AutonomousController:
                 ('production', None)]
         try:
             production_error = None
+            if self.use_ladder:
+                from fortress_ladder import allowed
+                permitted = allowed(self.a.get('ladder'), [name for name, _ in discretionary])
+                discretionary = [entry for entry in discretionary if entry[0] in permitted]
             focus = self.prioritize(s, self.offered([name for name, _ in discretionary]))
             if focus == 'wait':
                 self.model_budget = 0
@@ -530,6 +614,15 @@ class AutonomousController:
                 evidence['starter.'+kind+'_installed']=any(
                     r.get('kind')==kind and r.get('status')=='complete' for r in self.a.get('facilities',{}).values())
             self.a['phase_status']=evaluate_phases(evidence,phase_capabilities())
+            if self.use_ladder:
+                from fortress_ladder import update as update_ladder
+                before = dict(self.a.get('ladder', {}).get('passed', {}))
+                ladder = update_ladder(self.a, s, [d['year'] * 403200 + d['tick'] for d in self.saga.need_deaths()])
+                for rung in ladder['passed']:
+                    if rung not in before:
+                        self.loop.event('ladder_rung_passed', rung=rung)
+                        self.planner_memory()['review'] = True
+                        messages.append('LADDER: passed "%s".' % rung)
             self.loop.save()
         return '\n'.join(m for m in messages if m)
 
@@ -542,9 +635,26 @@ class AutonomousController:
         return [n for n in names if n != 'starter' and not (n == 'excavation' and dug)
                 and not (n in needs_shelter and not dug) and not (n in military and not deep)]
 
+    def planner_memory(self):
+        return self.a.setdefault('planner', {'history': [], 'idle': []})
+
     def prioritize(self, s, names):
-        """Ask the model what comes first. Failure keeps the fixed default order."""
-        if not self.use_planner or self.model_budget <= 0:
+        """The strategist: one choice per season, revisited when something changes.
+
+        Failure keeps the fixed default order.
+        """
+        if not self.use_planner:
+            return None
+        memory = self.planner_memory()
+        now = s['year'] * 403200 + s['tick']
+        quarter = [s['year'], s['tick'] // 100800]
+        strategy = memory.get('strategy')
+        if strategy and not memory.get('review') and strategy['season'] == quarter:
+            focus, age = strategy['focus'], now - strategy['at']
+            fresh = 0 <= age < 1200  # One game day.
+            if (focus == 'wait' and fresh) or (focus in names and (fresh or focus not in memory['idle'])):
+                return focus
+        if self.model_budget <= 0:
             return None
         from fortress_planner import choose_focus
         try:
@@ -552,13 +662,15 @@ class AutonomousController:
         except Exception as exc:
             self.loop.event('priority_unavailable', error=str(exc))
             return None
-        memory = self.a.setdefault('planner', {'history': [], 'idle': []})
         memory['history'] = (memory['history'] + [decision['focus']])[-12:]
+        self.a['plan_changed'] = not strategy or strategy['focus'] != decision['focus']
+        memory['strategy'] = {**decision, 'season': quarter, 'at': now}
+        memory['review'] = False
         self.loop.event('ollama_priority_decision', decision=decision, dry_run=self.dry_run)
         return decision['focus']
 
     def note_focus(self, name, used_turn):
-        memory = self.a.setdefault('planner', {'history': [], 'idle': []})
+        memory = self.planner_memory()
         idle = [n for n in memory['idle'] if n != name]
         memory['idle'] = (idle if used_turn else idle + [name])[-5:]
 
