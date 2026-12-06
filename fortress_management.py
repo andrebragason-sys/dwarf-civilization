@@ -48,7 +48,7 @@ if p.strict_safety then
   safety.recovery=survival_recovery(safety);
   local now=df.global.cur_year*403200+df.global.cur_year_tick;
   local budget=_G.dc_survival_recovery_budget;
-  if not budget or budget.site~=p.site or budget.save~=p.save or now<budget.started then
+  if not budget or not budget.best or budget.site~=p.site or budget.save~=p.save or now<budget.started then
    budget={site=p.site,save=p.save,started=now,progressed=now,best={}};_G.dc_survival_recovery_budget=budget;
   end;
   -- Each new best value of a recovery milestone restarts the stall window.

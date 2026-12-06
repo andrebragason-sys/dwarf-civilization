@@ -136,6 +136,8 @@ class LadderTests(unittest.TestCase):
 
     def test_event_rungs(self):
         memory = {}
+        expected = [{'id': 0, 'year': 250, 'text': 'You are expecting a supply caravan just before winter.'}]
+        self.assertNotIn('caravan', update({}, self.snap(5, reports=expected), [])['passed'])
         reports = [{'id': 1, 'year': 250, 'text': 'A caravan from Kol has arrived.'},
                    {'id': 2, 'year': 250, 'text': 'An ambush! Curse them!'}]
         ladder = update(memory, self.snap(10, reports=reports), [])
