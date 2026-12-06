@@ -214,7 +214,7 @@ class AutonomyTests(unittest.TestCase):
         self.assertEqual(controller.a['runtime']['focus_mode'], 'survival_only')
         self.assertEqual(self.loop.memory['focus_mode'], 'survival_only')
         self.assertEqual(set(controller.a['runtime']['services']),
-                         {'labor', 'chronicle', 'story', 'review', 'diary', 'water', 'harvest', 'administrators', 'survival', 'workdetails',
+                         {'labor', 'chronicle', 'story', 'review', 'diary', 'water', 'well', 'harvest', 'administrators', 'survival', 'workdetails',
                           'starter', 'excavation', 'farming'})
 
     def test_default_controller_keeps_full_focus_mode(self):

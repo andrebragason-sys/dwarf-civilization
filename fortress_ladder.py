@@ -8,7 +8,8 @@ import re
 
 YEAR = 403200
 SEASON = YEAR // 4
-RUNGS = (('season', 'Survive one season with no death from hunger or thirst'),
+RUNGS = (('well', 'Build a working underground well'),
+         ('season', 'Survive one season with no death from hunger or thirst'),
          ('year', 'Survive one full year with no death from hunger or thirst'),
          ('caravan', 'Receive a trade caravan'),
          ('siege', 'Survive a season after the first siege or ambush'),
@@ -56,7 +57,8 @@ def update(memory, snapshot, need_death_times, announcements=()):
     ladder['report_mark'] = list(mark)
     alive = snapshot.get('citizens', 0) > 0
     clean_since = max([ladder['started']] + [t for t in need_death_times if t <= now])
-    checks = {'season': alive and now - clean_since >= SEASON,
+    checks = {'well': memory.get('skills', {}).get('well', {}).get('status') == 'working',
+              'season': alive and now - clean_since >= SEASON,
               'year': alive and now - clean_since >= YEAR,
               'caravan': 'caravan' in flags,
               'siege': alive and 'attack' in flags and now - flags['attack'] >= SEASON,

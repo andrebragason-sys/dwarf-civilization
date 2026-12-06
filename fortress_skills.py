@@ -123,3 +123,61 @@ def harvest_step(controller, snapshot):
         return 'Brewable plants %d of %d wanted; no reachable shrubs left to gather.' % (receipt['plants'], target)
     return 'Gathering: marked %d shrubs toward %d brewable plants for %d dwarves (%d in stock).' % (
         receipt['marked'], target, receipt.get('citizens', 0), receipt['plants'])
+
+
+WELL_SOURCE = (ROOT / 'well.lua').read_text(encoding='utf-8')
+WELL_MESSAGES = {
+    'site': 'Chose a site for an underground well: a shaft {aquifer_depth} levels down to the aquifer.',
+    'digging': 'Well: the shaft to the aquifer is designated; waiting for miners.',
+    'waiting_for_water': 'Well: the shaft is open but no water has seeped in yet.',
+    'planned': 'Well: shaft reached water; the well is placed and waits for a block or stone, a bucket and a chain or rope.',
+    'working': 'A working underground well: the fortress has water that cannot run out.',
+    'built_dry': 'Well: built, but the water below it is gone; check the shaft.',
+    'no_site': 'No site for an underground well: no aquifer found within six levels under the fort.',
+    'build_failed': 'Well: placing the well failed; will try again.',
+}
+
+
+def well(steward, snapshot, mode, plan=None):
+    import json
+    from fortress_autonomy import lua_string
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'mode': mode, 'plan': plan}
+    output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + WELL_SOURCE)
+    if 'WELL_RESULT:' not in output:
+        raise RuntimeError('No well receipt')
+    return json.JSONDecoder().raw_decode(output.split('WELL_RESULT:', 1)[1].lstrip())[0]
+
+
+def well_step(controller, snapshot):
+    """One of the first goals: a working well underground, over a shaft into the aquifer."""
+    memory = controller.a.setdefault('skills', {}).setdefault('well', {'status': 'unplanned'})
+    if memory['status'] == 'working' or controller.dry_run or (ROOT / 'autonomy-runtime' / 'stop').exists():
+        return None
+    now = snapshot['year'] * 403200 + snapshot['tick']
+    if memory.get('checked_at') is not None and 0 <= now - memory['checked_at'] < 600:
+        return None  # Half a game day between checks.
+    memory['checked_at'] = now
+    previous = memory['status']
+    if not memory.get('plan'):
+        found = well(controller.steward, snapshot, 'inspect')
+        if any(w.get('complete') and w.get('reachable') for w in found.get('wells', [])):
+            memory['status'] = 'working'  # A well the player or the game already built.
+        elif found['status'] == 'site':
+            memory.update(plan=found['plan'], status='site')
+            controller.loop.event('well_site_chosen', plan=found['plan'])
+        else:
+            memory['status'] = found['status']
+    else:
+        state = well(controller.steward, snapshot, 'inspect', memory['plan'])
+        if state['status'] == 'needs_designation':
+            state = well(controller.steward, snapshot, 'dig', memory['plan'])
+        elif state['status'] == 'ready_to_build':
+            state = well(controller.steward, snapshot, 'build', memory['plan'])
+        memory.update(status=state['status'], last=state)
+    controller.loop.save()
+    if memory['status'] != previous:
+        controller.loop.event('well_progress', status=memory['status'], detail=memory.get('last') or memory.get('plan'))
+        template = WELL_MESSAGES.get(memory['status'])
+        if template:
+            return template.format(**(memory.get('plan') or {}))
+    return None

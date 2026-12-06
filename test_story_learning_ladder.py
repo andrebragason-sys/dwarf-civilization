@@ -149,6 +149,8 @@ class LadderTests(unittest.TestCase):
 
     def test_season_and_year_need_a_clean_run(self):
         memory = {}
+        self.assertEqual(update(memory, self.snap(0), [])['current'], 'well')
+        memory['skills'] = {'well': {'status': 'working'}}
         self.assertEqual(update(memory, self.snap(0), [])['current'], 'season')
         self.assertEqual(allowed(memory['ladder'], ['farming', 'bedrooms', 'expansion', 'military']), ['farming', 'bedrooms'])
         death = 250 * YEAR + 50000
@@ -173,6 +175,7 @@ class LadderTests(unittest.TestCase):
         self.assertIn('caravan', ladder['passed'])
         self.assertNotIn('siege', ladder['passed'])
         self.assertNotIn('siege', update(memory, self.snap(10 + SEASON, citizens=0, reports=reports), [])['passed'])
+        memory['skills'] = {'well': {'status': 'working'}}
         ladder = update(memory, self.snap(20 + SEASON, citizens=50, reports=reports), [])
         self.assertTrue({'siege', 'fifty'} <= set(ladder['passed']))
         self.assertNotIn('baron', ladder['passed'])
@@ -235,7 +238,7 @@ class ControllerTests(unittest.TestCase):
         self.c.prioritize(self.s, ['production'])
         sent = json.loads(self.model.chat.call_args.kwargs['messages'][1]['content'])
         self.assertEqual(sent['lessons_from_fallen_fortresses'], ['Brew drinks before digging bedrooms.'])
-        self.assertIn('season', sent['current_goal'])
+        self.assertIn('well', sent['current_goal'])
         self.assertEqual(len(sent['recent_major_events']), 1)
 
     def run_cycle(self, snapshot, cast_result):
@@ -259,7 +262,7 @@ class ControllerTests(unittest.TestCase):
         message, steps = self.run_cycle(snapshot, cast([person(1), person(2)], tick=10))
         self.assertIn('Diary updated', message)
         self.assertEqual(self.c.a['runtime']['services']['story'], 'checked')
-        self.assertEqual(self.c.a['ladder']['current'], 'season')
+        self.assertEqual(self.c.a['ladder']['current'], 'well')
         steps['facilities'].assert_called_once()
         steps['bedrooms'].assert_called_once()
         for gated in ('expansion', 'military', 'uniforms'):
@@ -319,6 +322,32 @@ class ControllerTests(unittest.TestCase):
             stock.update(plants=100)
             self.assertIn('marked 20', harvest_step(self.c, {**snap, 'tick': 100900}))  # A new season.
         self.assertEqual([c for c in calls if c[0] == 'designate'], [('designate', 110), ('designate', 100), ('designate', 20)])
+
+    def test_well_plans_digs_builds_and_finishes(self):
+        from fortress_skills import well_step
+        plan = {'well': {'x': 1, 'y': 1, 'z': 156}, 'work': {'x': 2, 'y': 1, 'z': 156}, 'aquifer_depth': 2}
+        answers = iter([{'status': 'site', 'plan': plan, 'wells': []},
+                        {'status': 'needs_designation'}, {'status': 'digging', 'designated': 2},
+                        {'status': 'digging'},
+                        {'status': 'ready_to_build'}, {'status': 'planned'},
+                        {'status': 'working'}])
+        modes = []
+        def fake(steward, snapshot, mode, plan=None):
+            modes.append(mode)
+            return next(answers)
+        messages = []
+        with patch('fortress_skills.well', side_effect=fake):
+            for tick in (0, 100, 700, 1400, 2100, 2800):
+                messages.append(well_step(self.c, {**self.s, 'tick': tick}))
+        self.assertIn('aquifer', messages[0])
+        self.assertIsNone(messages[1])  # Within half a game day.
+        self.assertIn('designated', messages[2])
+        self.assertIsNone(messages[3])
+        self.assertIn('placed', messages[4])
+        self.assertIn('working underground well', messages[5])
+        self.assertEqual(modes, ['inspect', 'inspect', 'dig', 'inspect', 'inspect', 'build', 'inspect'])
+        self.assertIsNone(well_step(self.c, {**self.s, 'tick': 9000}))
+        self.assertEqual(len(modes), 7)
 
     def test_automation_runs_once_and_never_in_dry_run(self):
         self.c.dry_run = True
