@@ -33,7 +33,10 @@ def rehearse():
               .replace("-- MONITOR_BASELINE_SOURCE", monitor_baseline)
               .replace("-- MONITOR_RECOVERY_SOURCE", monitor_recovery)
               .replace("-- MONITOR_FAILED_SOURCE", monitor_failed)
-              .replace("-- MONITOR_OVERRIDE_SOURCE", monitor_override))
+              .replace("-- MONITOR_OVERRIDE_SOURCE", monitor_override)
+              .replace("-- MONITOR_CONTINUOUS_SOURCE", maintenance_code(
+                  "synthetic", 1, unpause=True, popups=False, strict_safety=True,
+                  baseline_ids=[11], bounded_recovery=True, continuous=True)))
     output = steward._run("lua", script)
     marker = "SURVIVAL_SAFETY_FIXTURE_RESULT:"
     if marker not in output:

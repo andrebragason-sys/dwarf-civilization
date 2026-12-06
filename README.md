@@ -2,6 +2,13 @@
 
 ## Runtime 0.14.0
 
+### Continuous play (0.16.0)
+
+- The game runs without stopping. The play monitor no longer grants 120-tick time leases or pauses for danger; it only presses Okay on announcements and resumes the game if something paused it. Dangers are printed and logged.
+- Services that need the game paused to click through menus (appointing administrators) are off unless `--menus` is given. Without a manager, the overseer approves work orders directly so production keeps going.
+- `--cautious` restores the old leases, holds and menus.
+- Side effect: if the overseer stops, the game keeps running on its own.
+
 ### Water, drink and the well (0.15.0)
 
 - **Underground well first.** The overseer finds an underground floor above an aquifer, digs a shaft from inside the fort, and places a well over it. Underground water and aquifers never freeze; outdoor rivers do. It orders wooden blocks for the well if there are none, and records what the game says the well still needs.

@@ -187,6 +187,7 @@ local baseline_source=[=[-- MONITOR_BASELINE_SOURCE]=]
 local recovery_source=[=[-- MONITOR_RECOVERY_SOURCE]=]
 local failed_source=[=[-- MONITOR_FAILED_SOURCE]=]
 local override_source=[=[-- MONITOR_OVERRIDE_SOURCE]=]
+local continuous_source=[=[-- MONITOR_CONTINUOUS_SOURCE]=]
 local monitor=run_monitor('monitor_baseline',baseline_source)
 assert(monitor.survival_safety.safe==true)
 assert(#monitor.survival_safety.citizen_ids==1 and monitor.survival_safety.citizen_ids[1]==11)
@@ -225,6 +226,8 @@ assert(fresh.danger==false)
 assert(fresh.emergency_hold==false and fresh.survival_safety.water.verified==true)
 assert(run_water(failed_source,true,false).emergency_hold==true)
 assert(run_water(failed_source,false,true).emergency_hold==true)
+local continuous=run_water(continuous_source,false,true)
+assert(continuous.paused==false and continuous.danger==true) -- no timeout lease was scheduled (timeout is a no-op here)
 local carried=run_water(override_source,false,true)
 assert(carried.emergency_hold==false and carried.danger==true and carried.overridden==true and carried.paused==false)
 local failed_monitor=run_monitor('recovery_bad_order',failed_source)

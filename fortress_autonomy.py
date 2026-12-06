@@ -190,6 +190,7 @@ class AutonomousController:
         self.deliver_chronicle = False
         self.tell_story = False
         self.fresh_announcements = []
+        self.allow_menus = True  # The command-line loop turns this off unless --menus.
         self.use_ladder = False
         self.allow_automation = False
         self.writer_model = None
@@ -576,7 +577,8 @@ class AutonomousController:
         from fortress_iron import step as iron_step
         from fortress_uniforms import step as uniform_step
         service('labor', labor_service)
-        service('administrators', lambda: administrator_step(self, s))
+        if self.allow_menus:
+            service('administrators', lambda: administrator_step(self, s))
         service('survival', lambda: survival_step(self, s))
         from fortress_skills import brew_step, harvest_step, water_step, well_step
         service('water', lambda: water_step(self, s))

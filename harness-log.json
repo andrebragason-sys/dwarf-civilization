@@ -95,6 +95,14 @@
       "went_wrong": "Archstone of Innocence relied on a river that froze, and gathered plants that were never brewed.",
       "learned": "Water only freezes on above-ground tiles. An aquifer well dug from inside the fort never freezes and refills itself. A well needs open space down to water at least 3/7 deep, a bucket, a chain or rope, and a block; wooden blocks come from the carpenter's workshop.",
       "tweak": "0.15.0: the well skill orders wooden blocks and records what the game says the well still needs; brewing and barrels are ordered by rule whenever drink is below ten per dwarf, twenty from autumn; the post-mortem is told which season deaths happened in and that surface water freezes."
+    },
+    {
+      "date": "2026-12-06",
+      "fort": "Aquagorges",
+      "title": "A simulation that never stops",
+      "went_wrong": "The game kept stopping: the play monitor let time run in 120-tick slices and paused between them, and the administrator service paused the game to click through menus, which failed and repeated.",
+      "learned": "Every safety pause cost real minutes and taught the overseer nothing. The fortress has to live continuously and the overseer has to act alongside it.",
+      "tweak": "0.16.0: continuous play. No time leases and no danger pauses; menu-driven services are off by default; without a manager, the overseer approves work orders itself so standing orders, brewing and blocks still get made."
     }
   ]
 }

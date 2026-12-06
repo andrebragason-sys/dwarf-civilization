@@ -43,6 +43,12 @@ for name,spec in pairs(ORDERS) do
    and (not spec.reaction or o.reaction_name==spec.reaction) then out.pending[name]=(out.pending[name] or 0)+o.amount_left end
  end
 end
+out.validated=0
+if p.validate then
+ for _,o in ipairs(df.global.world.manager_orders.all) do
+  if not o.status.validated then o.status.validated=true;out.validated=out.validated+1 end
+ end
+end
 out.placed={}
 for _,want in ipairs(p.orders or {}) do
  local spec=ORDERS[want.name]

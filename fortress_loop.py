@@ -244,6 +244,8 @@ def main():
     p.add_argument('--hold-time', action='store_true', help='Prepare autonomous work while keeping simulation paused')
     p.add_argument('--cautious', action='store_true',
                    help='Keep a danger pause until the danger clears, instead of letting the fort carry on')
+    p.add_argument('--menus', action='store_true',
+                   help='Allow services that pause the game to work through menus (administrator appointments)')
     p.add_argument('--no-recovery', action='store_true',
                    help='Never advance time below the food/drink reserve, even for checked recovery work')
     p.add_argument('--bounded-recovery', action='store_true', help='Accepted for compatibility; recovery is now the default')
@@ -325,6 +327,7 @@ def main():
             controller.tell_story = True
             controller.use_ladder = True
             controller.allow_automation = args.automation
+            controller.allow_menus = args.menus or args.cautious
             controller.writer_model = config.get('writer_model')
             if controller.writer_model:
                 writer = loop.steward.client().show(controller.writer_model)
@@ -353,7 +356,8 @@ def main():
                                       strict_safety=True,baseline_ids=baseline,
                                       bounded_recovery=not args.no_recovery,
                                       journal=args.state_dir / 'survival-observations.jsonl',
-                                      hold_seconds=None if args.cautious else 0).start()
+                                      hold_seconds=None if args.cautious else 0,
+                                      continuous=not args.cautious).start()
                 locks.callback(monitor.close)
         mode = ('AUTONOMOUS DRY RUN' if args.dry_run else
                 'AUTONOMOUS SURVIVAL-ONLY' if args.survival_only else

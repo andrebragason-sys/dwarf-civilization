@@ -11,8 +11,8 @@ AUTOMATION = (('orders', 'import', 'library/basic'), ('enable', 'seedwatch'),
 
 def automation_step(controller, snapshot):
     memory = controller.a.setdefault('skills', {}).setdefault('automation', {'status': 'pending'})
-    if memory['status'] != 'pending' or controller.dry_run or not snapshot.get('manager_count'):
-        return None  # Standing orders need a manager to validate them.
+    if memory['status'] != 'pending' or controller.dry_run:
+        return None  # Orders are validated by the manager, or by the supply skill when there is none.
     if (ROOT / 'autonomy-runtime' / 'stop').exists():
         return None
     # Record intent first so a lost response is never followed by a second import.
@@ -194,10 +194,10 @@ DRINK_PER_DWARF = 10
 WINTER_DRINK_PER_DWARF = 20
 
 
-def supply(steward, snapshot, orders=()):
+def supply(steward, snapshot, orders=(), validate=False):
     import json
     from fortress_autonomy import lua_string
-    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'orders': list(orders)}
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'orders': list(orders), 'validate': validate}
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SUPPLY_SOURCE)
     if 'SUPPLY_RESULT:' not in output:
         raise RuntimeError('No supply receipt')
@@ -221,8 +221,13 @@ def brew_step(controller, snapshot):
     now = snapshot['year'] * 403200 + snapshot['tick']
     if memory.get('checked_at') is not None and 0 <= now - memory['checked_at'] < 600:
         return None
-    state = supply(controller.steward, snapshot)
+    # Appointing a manager means pausing in menus; until one exists, approve
+    # work orders directly so the fortress keeps producing.
+    no_manager = not snapshot.get('manager_count')
+    state = supply(controller.steward, snapshot, validate=no_manager)
     memory.update(checked_at=now, last=state)
+    if state.get('validated'):
+        controller.loop.event('orders_validated_without_manager', count=state['validated'])
     target = drink_target(snapshot, state['citizens'])
     pending = state['pending']
     orders = []

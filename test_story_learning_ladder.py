@@ -356,7 +356,7 @@ class ControllerTests(unittest.TestCase):
         stock = {'plants': 30, 'growths': 0, 'drink': 4, 'empty_barrels': 0, 'blocks': 0, 'citizens': 7,
                  'still': True, 'carpenter': True, 'pending': {}}
         placed = []
-        def fake(steward, snapshot, orders=()):
+        def fake(steward, snapshot, orders=(), validate=False):
             placed.extend(orders)
             return {**stock, 'placed': list(orders)}
         self.c.a['skills'] = {'well': {'plan': {'aquifer_depth': 2}, 'status': 'digging'}}
@@ -374,7 +374,6 @@ class ControllerTests(unittest.TestCase):
         self.c.dry_run = True
         self.assertIsNone(automation_step(self.c, self.s))
         self.c.dry_run = False
-        self.assertIsNone(automation_step(self.c, {**self.s, 'manager_count': 0}))
         self.c.steward._run.reset_mock()
         self.assertIn('automation applied', automation_step(self.c, self.s))
         ran = [c.args for c in self.c.steward._run.call_args_list]

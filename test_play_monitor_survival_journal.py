@@ -157,5 +157,18 @@ class PlayMonitorSurvivalJournalTests(unittest.TestCase):
                 monitor.run()
             self.assertFalse(maintain.call_args.kwargs['override'])
 
+    def test_continuous_monitor_never_leases_or_holds(self):
+        from fortress_management import maintenance_code
+        source = maintenance_code('s', 1, strict_safety=True, continuous=True)
+        self.assertIn('p.strict_safety and not p.continuous', source)
+        with tempfile.TemporaryDirectory() as directory:
+            monitor = PlayMonitor(Mock(), {'save': 's', 'site': 1}, directory, continuous=True)
+            monitor.stopping = Mock(side_effect=[False, True])
+            monitor.stop_event.wait = Mock()
+            with patch('fortress_management.maintain', return_value={'paused': False, 'changes': []}) as maintain:
+                monitor.run()
+            self.assertTrue(maintain.call_args.kwargs['continuous'])
+            self.assertTrue(maintain.call_args.kwargs['override'])
+
 if __name__ == '__main__':
     unittest.main()
