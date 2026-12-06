@@ -101,6 +101,25 @@ class SagaTests(unittest.TestCase):
         self.assertEqual(date(5, 403199), '28 Obsidian, year 5')
 
 
+class BlogTests(unittest.TestCase):
+    def test_blog_renders_escaped_records(self):
+        import fortress_blog
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'harness-log.json').write_text(json.dumps({'entries': [
+                {'date': '2026-12-06', 'title': 'A <b> title', 'went_wrong': 'x', 'learned': 'y', 'tweak': 'z'}]}))
+            (root / 'lessons.json').write_text(json.dumps({'lessons': [{'text': 'Brew first', 'fortress': 'r', 'year': 250}]}))
+            state = root / 'play-progress'
+            saga = Saga(state.mkdir() or state)
+            saga.update(cast([person(1)]), SNAP)
+            Diary(state).path.write_text(json.dumps({'date': '1 Granite', 'year': 250, 'tick': 0, 'text': 'Hello'}) + '\n')
+            with patch.object(fortress_blog, 'ROOT', root), patch.object(fortress_blog, 'PAGE', root / 'blog.html'):
+                page = fortress_blog.render().read_text(encoding='utf-8')
+            self.assertIn('A &lt;b&gt; title', page)
+            self.assertIn('Brew first', page)
+            self.assertIn('Hello', page)
+
+
 class LessonTests(unittest.TestCase):
     def test_review_records_bounded_deduplicated_lessons(self):
         with tempfile.TemporaryDirectory() as directory:

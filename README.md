@@ -2,6 +2,10 @@
 
 ## Runtime 0.14.0
 
+### The blog
+
+**Open Blog.cmd** opens `Dwarf Civilization Blog.html`, a page with the current fortress, the overseer's latest diary entries, the lessons it carries forward, post-mortems, every fortress watched, and the changes made to the overseer. The running overseer rewrites it every five minutes. Changes to the overseer are recorded by hand in `harness-log.json`.
+
 ### What changed in 0.14.0
 
 None of this has run against a live game yet. The story observer reads DFHack structures that could not be checked offline; fields that fail are listed under `failed_fields` in `saga.json` and are skipped.

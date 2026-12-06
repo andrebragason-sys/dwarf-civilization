@@ -1,0 +1,60 @@
+{
+  "entries": [
+    {
+      "date": "2026-12-04",
+      "fort": "Archstone of Innocence (autosave 3)",
+      "title": "The first fortress dies of thirst",
+      "went_wrong": "While ChatGPT's controller was running, citizens fell from 13 to 6; the game reported seven deaths from dehydration. The controller set up a farm and zones and ordered a cabinet while its own diagnosis described dwarves dying of thirst.",
+      "learned": "The model was forced to order furniture whenever an order was eligible, and nothing made drink its first concern. The river sits in a channel one level below the dwarves, so it was never a water source they could reach.",
+      "tweak": "Furniture choices may now observe instead of order; drink stock and thirst are checked every few seconds."
+    },
+    {
+      "date": "2026-12-05",
+      "fort": "Archstone of Innocence (test copy region10)",
+      "title": "The survival test that could not resume",
+      "went_wrong": "A 2,400-tick survival test paused the game at 11 drinks and could not start time again on its own.",
+      "learned": "A safety pause that waits for brewing to progress can never clear, because brewing only progresses while time moves.",
+      "tweak": "Recovery windows restart when brewing makes progress (0.13.0)."
+    },
+    {
+      "date": "2026-12-06",
+      "fort": "Archstone of Innocence (test copy region10)",
+      "title": "First live run of the new overseer",
+      "went_wrong": "The safety monitor crashed on recovery data left over from the earlier run, and the arrival message 'you are expecting a supply caravan' was counted as a caravan arriving.",
+      "learned": "State kept inside the running game outlives the controller, and game text needs careful matching.",
+      "tweak": "Old recovery data is discarded; only an actual arrival counts as a caravan."
+    },
+    {
+      "date": "2026-12-06",
+      "fort": "Archstone of Innocence (test copy region10)",
+      "title": "The diary that invented cisterns",
+      "went_wrong": "The first diary entry by the 8B model mentioned cisterns and a dwindling fish supply that do not exist.",
+      "learned": "A small model fills gaps with plausible inventions unless every sentence is tied to supplied facts.",
+      "tweak": "The diary prompt now requires every statement to come from a supplied field and limits each dwarf to their listed traits, skills and kin. The next entry stuck to the facts."
+    },
+    {
+      "date": "2026-12-06",
+      "fort": "Archstone of Innocence (test copy region10)",
+      "title": "A caravan froze time",
+      "went_wrong": "Game time stopped at 15 Limestone: the caravan's arrival popup waits for its Okay button, and nothing pressed it. Separately, the assistant accidentally started a second copy of Dwarf Fortress while trying to look at the game.",
+      "learned": "Announcement popups halt the simulation even while the game reports itself unpaused.",
+      "tweak": "The play monitor now presses Okay on announcements, records their text, and tells the story and the ladder about them."
+    },
+    {
+      "date": "2026-12-06",
+      "fort": "Archstone of Innocence (test copy region10)",
+      "title": "No beds, no wood, no progress",
+      "went_wrong": "After a season of play the dwarves still had no beds or rooms and had cut almost no trees. The run was in survival-only mode, ChatGPT's services were tiny (three trees at most), and the ladder held bedrooms back.",
+      "learned": "Narrow tests hide the real problem: the fortress needs a whole economy, not a few hand-written actions.",
+      "tweak": "Full play with DFHack's own automation: 45 standard work orders (beds, brewing, meals, cloth, tools), automatic tree-cutting, farming and seed protection. Beds and rooms are allowed from the first day."
+    },
+    {
+      "date": "2026-12-06",
+      "fort": "Archstone of Innocence (test copy region10)",
+      "title": "The fort never stops",
+      "went_wrong": "With drinks at 12 for 9 dwarves the safety rule paused the game until brewing progressed, which it never could while paused.",
+      "learned": "A fortress that is frozen whenever it is in danger never learns anything. Players let the fort live with risk.",
+      "tweak": "Dangers are now reported but never stop time; deaths go to post-mortems and lessons. A launcher restarts the overseer if it ever exits."
+    }
+  ]
+}

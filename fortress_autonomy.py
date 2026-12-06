@@ -503,6 +503,13 @@ class AutonomousController:
             new = self.saga.update(observe_cast(self.steward, s, self.saga.watch()), s)
             new += self.saga.announce(self.fresh_announcements)
             self.a['story_at'] = time.time()
+            if time.time() - self.a.get('blog_at', 0) >= 300:
+                try:
+                    from fortress_blog import render
+                    render()
+                    self.a['blog_at'] = time.time()
+                except Exception as exc:
+                    self.loop.event('blog_failed', error=str(exc))
             self.history.record(s, self.saga)
             for beat in new:
                 self.loop.event('story_beat', beat=beat)
