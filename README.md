@@ -1,17 +1,38 @@
 # Dwarf Civilization
 
-## Runtime 0.10.0
+## Runtime 0.13.0
+
+### What changed in 0.13.0
+
+- Food, drink, hunger, thirst and missing-citizen checks, plus the 120-tick automatic re-pause, now apply in every autonomous mode.
+- Below reserve, time advances only for checked recovery work. The 2,400-tick window restarts on each new best drink stock, plant stock, still completion, order validation or completed brewing job, up to 16,800 ticks in total. Thirst and hunger limits still apply throughout.
+- A hold prints `NEEDS ATTENTION` with its reason. After inspecting the game, `--reset-recovery` grants a new window and `--acknowledge-losses` accepts that a watched citizen is gone. `--no-recovery` forbids advancing below reserve.
+- The model chooses which discretionary area goes first, or to wait. Furniture decisions may now observe instead of being forced to order. Waiting stops model-chosen new work; fixed starter and excavation upkeep continues.
+- The yearly chronicle samples the whole year, keeps notable events, runs in every mode, prints to the console and opens on Windows.
+
+None of these changes has been run against a live game yet.
+
+### One-season acceptance test
+
+1. In Dwarf Fortress, make and load a disposable copy of a fortress with accessible water. Close other controllers.
+2. Run **Start Season Test.cmd**. Do not act in the game window during the test.
+3. Run **Season Test Report.cmd** at any time. PASS needs one season of game time, no missing citizens, no dire hunger or thirst, higher drink and food stocks, no recorded manual command and no unobserved gap.
+4. To start a new test, rename the `season-test-progress` folder first.
+
+### DFHack automation trial
+
+**Preview DFHack Automation.cmd** only prints the installed help for `orders`, `seedwatch`, `autofarm` and `autochop`. To apply them to a loaded, paused, disposable save: `.venv\Scripts\python.exe automation_trial.py --apply --save SAVE_NAME`. Try it on a separate copy from the season test so the two results can be compared. `quickfort` blueprints need a chosen location and are not automated.
 
 This is a local Ollama and DFHack controller with several bounded, separate services. The capability registry in `fortress_capabilities.py` lists their current scope and maturity. It is not an implementation of the full 22-phase city plan. The phase evaluator reports only the evidence currently wired into it; it does not execute every phase or certify the city as complete.
 
 ### Start, stop, and read-only mode
 
 - **Start Dwarf Civilization.cmd** runs the autonomous routine loop. **Start City Goal.cmd** is an alias. It is an interactive local process, not a Windows service; it runs only while started.
-- **Stop Dwarf Civilization.cmd** requests a stop. Ctrl+C also stops the loop. The play monitor stops with it, but the game is not paused or closed. A DFHack `labormanager` setting enabled in the save may remain active after the controller stops.
+- **Stop Dwarf Civilization.cmd** requests a stop. Ctrl+C also stops the loop. The play monitor stops with it; the last timed lease pauses the game within about 120 ticks if the monitor had resumed it. The game is not closed. A DFHack `labormanager` setting enabled in the save may remain active after the controller stops.
 - **Start City Goal Read Only.cmd** runs the autonomous decision and observation loop with game mutations disabled. It can still connect to the game, call the local model, update local progress files, and read existing experience records.
 - **Manage Autonomous City.cmd** opens the saved progress and review interface. **Check Setup.cmd** checks connections without changing game state.
 
-The autonomous loop observes the loaded fortress, then checks labor, administrator recovery, survival, starter services, annual narration, shallow excavation, farming, shelter installations, and bounded production. Service errors are recorded for retry while other checks continue. The model budget allows up to one Ollama inference in three of every four cycles and up to two in every fourth cycle; a retry backoff can suppress inference. The separate play monitor resumes time only above the emergency reachable-drink floor and handles a small set of recognized screens; it is not general game-window control. Unknown dialogs, other menus, inaccessible paths, and stalled labor may still require a person. Always stop the loop before manually inspecting or controlling the game. Stopping the controller does not stop Dwarf Fortress itself.
+The autonomous loop observes the loaded fortress, then checks labor, administrator recovery, survival, starter services, annual narration, shallow excavation, farming, shelter installations, and bounded production. Service errors are recorded for retry while other checks continue. The model budget allows up to one Ollama inference in three of every four cycles and up to two in every fourth cycle; a retry backoff can suppress inference. The separate play monitor resumes time only when the food and drink checks pass or checked recovery work qualifies, and handles a small set of recognized screens; it is not general game-window control. Unknown dialogs, other menus, inaccessible paths, and stalled labor may still require a person. Always stop the loop before manually inspecting or controlling the game. Stopping the controller does not stop Dwarf Fortress itself.
 
 ### What it can do
 

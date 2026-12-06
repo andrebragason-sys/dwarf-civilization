@@ -4,11 +4,11 @@
   "overall": "Early prototype; sustained autonomous fortress operation not demonstrated",
   "reporting_policy": "After each component, report implemented behavior, validation evidence, remaining limits, overall milestone status and next acceptance step. Do not equate automated test count with completion percentage.",
   "latest_component": {
-    "name": "Initial iron uniform configuration",
-    "implementation": "Experimental fixed exact iron profile for occupied positions with empty uniforms, complete whole-militia kit supply, civilian/drink gates, durable intent and independent field verification. Custom uniforms preserved.",
-    "validation": "364 Python tests pass; detached real native profile construction and repeat rejection passed; four native templates and constructor defaults surveyed read-only; real Ollama synthetic choice passed.",
-    "live_acceptance": "No live uniform or time changes. Current fortress remains paused; no actual squads for pickup/position acceptance.",
-    "limitations": "Direct native struct adapter is experimental. Equip-ready commissioning, actual pickup/wearing, adapting existing profiles, forge/smelting/fuel supply, sustained survival and full-year city acceptance remain incomplete."
+    "name": "0.13.0 safety defaults, recovery window, priority choice, chronicle, season test tools",
+    "implementation": "See README, What changed in 0.13.0.",
+    "validation": "Offline Python tests and the synthetic survival Lua fixture under texlua on Linux. No Windows, DFHack or Ollama run.",
+    "live_acceptance": "None.",
+    "limitations": "Season survival, live recovery behaviour, priority quality and DFHack automation remain unverified."
   },
   "milestones": [
     {
@@ -17,7 +17,7 @@
     },
     {
       "name": "Safe test environment",
-      "status": "Earlier save copy prepared; loading it awaits explicit approval"
+      "status": "Test copy loaded and run for about two game days on 2026-12-05"
     },
     {
       "name": "Sustained survival",
@@ -44,5 +44,5 @@
       "status": "Not demonstrated"
     }
   ],
-  "next_acceptance_step": "Prove gathering, brewing and replenishment in an authorized safe test fortress; current dry fortress must not be unpaused merely to test production"
+  "next_acceptance_step": "Pass the one-season test on a disposable copy of a fortress with accessible water"
 }
