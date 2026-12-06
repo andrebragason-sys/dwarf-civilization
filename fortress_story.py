@@ -8,6 +8,7 @@ import re
 
 from fortress_ai import ROOT, clean
 from fortress_loop import atomic_write
+from fortress_storyteller import system_prompt as story_prompt
 
 SOURCE = (ROOT / 'cast_observe.lua').read_text(encoding='utf-8')
 YEAR = 403200
@@ -249,7 +250,7 @@ class Diary:
                    'people_involved': involved, **context}
         response = client.chat(model=model, think=False,
                                options={'temperature': 0.6, 'num_predict': 400, 'num_ctx': 8192},
-                               messages=[{'role': 'system', 'content': DIARY_PROMPT},
+                               messages=[{'role': 'system', 'content': story_prompt('dispatch' if kind == 'dispatch' else 'entry')},
                                          {'role': 'user', 'content': json.dumps(payload)}])
         text = clean(response.message.content).strip()
         if not text or len(text.split()) > 260:

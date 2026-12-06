@@ -150,6 +150,13 @@
       "title": "GitHub keeps up by itself",
       "learned": "Pushing by hand fell behind: ten commits waited on a click in GitHub Desktop.",
       "tweak": "0.20.1: when a new fortress starts, the overseer pushes its code to GitHub once, with the login git has saved; the result goes in the log."
+    },
+    {
+      "date": "2026-12-06",
+      "fort": "Next fortress",
+      "title": "A storyteller joins the overseer",
+      "learned": "The diary read like a status report. A storytelling guide built from the tales players love (Boatmurdered, Kruggsmash) gives the overseer a voice: find the detail a reader would remember, dry humour for civic life, plain words when someone dies.",
+      "tweak": "0.21.0: diary, dispatches and chronicles use the fortress-storyteller skill under the existing fact rules; chronicles appear on the blog; day 3, 14 and 28 checks of every new fortress; the older digging skills no longer peek at hidden ground."
     }
   ]
 }

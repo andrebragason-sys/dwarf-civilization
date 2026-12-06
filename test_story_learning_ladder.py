@@ -452,6 +452,19 @@ class ControllerTests(unittest.TestCase):
         self.assertEqual(run.call_count, 2)
         self.assertEqual(run.call_args[0][0], ['git', 'push', 'origin', 'HEAD'])
 
+    def test_checkups_record_worries_on_days_three_fourteen_and_twentyeight(self):
+        from fortress_skills import checkup_step
+        start = {**self.s, 'tick': 0, 'manager_count': 0}
+        self.assertIsNone(checkup_step(self.c, start))
+        message = checkup_step(self.c, {**start, 'tick': 3 * 1200})
+        self.assertIn('Day 3 check', message)
+        self.assertIn('no manager', message)
+        self.assertIsNone(checkup_step(self.c, {**start, 'tick': 3 * 1200 + 10}))
+        self.c.a['skills'] = {'core': {'status': 'ready'}, 'well': {'status': 'exploring_down', 'miners': 2}}
+        self.assertIn('moving', checkup_step(self.c, {**self.s, 'tick': 14 * 1200}))
+        lines = (self.c.loop.directory / 'checks.jsonl').read_text(encoding='utf-8').splitlines()
+        self.assertEqual([json.loads(l)['day'] for l in lines], [3, 14])
+
     def test_thirst_emergency_speeds_the_well_and_adds_miners(self):
         from fortress_skills import well_step
         self.c.a['skills'] = {'water': {'status': 'unreachable', 'checked_at': 10 ** 9},

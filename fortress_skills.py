@@ -542,3 +542,48 @@ def publish_step(controller, snapshot):
     if ok:
         return 'New fortress: the overseer\'s latest changes are pushed to GitHub.'
     return 'New fortress: pushing to GitHub failed (%s); the changes stay committed locally.' % clean(output)[-160:]
+
+
+CHECKUP_DAYS = (3, 14, 28)  # Game days after the overseer first sees a fortress.
+
+
+def checkup_step(controller, snapshot):
+    """Early checks of a new fortress, written to checks.jsonl for the blog's
+    diagnostics: are the core, the well, the orders and the miners moving?"""
+    import json
+    memory = controller.a.setdefault('checkups', {})
+    now = snapshot['year'] * 403200 + snapshot['tick']
+    memory.setdefault('start', now)
+    done = memory.setdefault('done', [])
+    day = (now - memory['start']) // 1200
+    due = [d for d in CHECKUP_DAYS if d <= day and d not in done]
+    if not due:
+        return None
+    skills = controller.a.get('skills', {})
+    well, core, supply = skills.get('well', {}), skills.get('core', {}), skills.get('supply', {})
+    office = (core.get('last') or {}).get('office') or {}
+    findings = {
+        'well': well.get('status'), 'well_approach': well.get('approach'), 'miners': well.get('miners'),
+        'core': core.get('status'), 'office': {k: office.get(k) for k in ('dug', 'door', 'table', 'chair', 'owner')},
+        'underground_workshops': sorted(k for k, v in ((core.get('last') or {}).get('workshops') or {}).items()
+                                        if v.get('underground')),
+        'orders_stuck': supply.get('orders_stuck'), 'manager': bool(snapshot.get('manager_count')),
+        'water': skills.get('water', {}).get('status'), 'thirst_emergency': well.get('emergency'),
+        'citizens': snapshot.get('citizens'), 'drink': (snapshot.get('supplies') or {}).get('DRINK', 0)}
+    worries = []
+    if not findings['manager']:
+        worries.append('no manager')
+    if findings['orders_stuck']:
+        worries.append('work orders stuck')
+    if findings['core'] in (None, 'unplanned', 'planned', 'no_site'):
+        worries.append('the underground core is not dug')
+    if findings['well'] in (None, 'unplanned', 'no_site') or not findings['miners']:
+        worries.append('the well is not being dug')
+    record = {'day': max(due), 'year': snapshot['year'], 'tick': snapshot['tick'], 'findings': findings,
+              'worries': worries}
+    with (controller.loop.directory / 'checks.jsonl').open('a', encoding='utf-8') as handle:
+        handle.write(json.dumps(record) + '\n')
+    done.extend(due)
+    controller.loop.save()
+    controller.loop.event('fortress_checkup', **record)
+    return 'Day %d check: %s.' % (record['day'], '; '.join(worries) if worries else 'core, well and orders are moving')

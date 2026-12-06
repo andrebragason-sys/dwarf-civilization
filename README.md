@@ -2,6 +2,14 @@
 
 ## Runtime 0.14.0
 
+### Storytelling skill, fair play everywhere, and day checks (0.21.0)
+
+- The diary, dispatches and annual chronicles are written with the fortress-storyteller skill (`fortress_storyteller.py`). Its guide is read from `fortress-storyteller.skill` in the project folder when present, so a newer skill can be dropped in; otherwise from `storyteller/`. Each prompt is: the role (diary entry, dispatch or chronicle), the skill's guide, for chronicles also the notes on the four readings, and then the fact rules, which win over everything.
+- Dispatches have their own instructions: short, the event and the people first, wholly serious when someone is hurt or dies.
+- The blog shows each year's chronicle as a folded story card, and the day checks among the diagnostics.
+- Day checks: on game days 3, 14 and 28 of a new fortress the overseer writes `checks.jsonl`: core, office, underground workshops, well, miners, orders, manager, water, drink, with a list of worries.
+- Fair play extended to the older skills: starter excavation, expansion and the farm annex and survey no longer read water, aquifers or heat in ground nobody has uncovered.
+
 ### Publishing (0.20.1)
 
 - When the overseer starts on a new fortress it pushes the committed code to GitHub once (`git push origin HEAD`, non-interactive, using the login git has saved on this computer). The result is logged; a failure is reported and the changes stay committed locally. Tests and dry runs never push.

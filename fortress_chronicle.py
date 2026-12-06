@@ -130,7 +130,8 @@ class Chronicle:
         if extra:
             payload.update(extra)
         try:
-            response = client.chat(model=model, messages=[{'role': 'system', 'content': PROMPT},
+            from fortress_storyteller import system_prompt
+            response = client.chat(model=model, messages=[{'role': 'system', 'content': system_prompt('chronicle')},
                 {'role': 'user', 'content': json.dumps(payload)}], think=False,
                 options={'temperature': 0.5, 'num_predict': 1800, 'num_ctx': 16384})
             story = response.message.content.strip()

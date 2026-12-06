@@ -97,7 +97,7 @@ local function tile_is_farmable(pos)
  local tt=dfhack.maps.getTileType(pos)
  if not tt then return false,'unloaded' end
  local attrs=df.tiletype.attrs[tt]
- if flags.flow_size~=0 or flags.water_table or occ.building~=0
+ if flags.flow_size~=0 or (flags.water_table and not flags.hidden) or occ.building~=0
   or flags.dig~=df.tile_dig_designation.No
   or (flags.traffic and flags.traffic>=1) then return false,'occupied_or_unsafe' end
  local shape=attrs.shape
@@ -129,7 +129,7 @@ for depth=0,3 do
     local p={x=x+dx,y=y+dy,z=z}
     local f=dfhack.maps.getTileFlags(p)
     if not f or f.hidden then hidden=true; valid=false
-    elseif f.flow_size~=0 or f.water_table then valid=false end
+    elseif f.flow_size~=0 or (f.water_table and not f.hidden) then valid=false end
    end end
    if valid then
     for dx=0,2 do for dy=0,2 do

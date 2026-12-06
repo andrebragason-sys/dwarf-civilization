@@ -14,7 +14,7 @@ local function tile(q)
  return {f=f,o=o,shape=df.tiletype_shape[attr.shape],mat=df.tiletype_material[attr.material],
   hot=block.temperature_1[q.x%16][q.y%16]>=10100}
 end
-local function hazard(t) return not t or t.f.flow_size>0 or t.f.water_table or t.hot end
+local function hazard(t) return not t or (t.f.flow_size>0 and not t.f.hidden) or (t.f.water_table and not t.f.hidden) or (t.hot and not t.f.hidden) end
 local function in_access(q) return q.z==a.z and q.x>=a.x1 and q.x<=a.x2 and q.y>=a.y1 and q.y<=a.y2 end
 -- The parent room is an explicitly recorded footprint, not arbitrary open space.
 for x=a.x1,a.x2 do for y=a.y1,a.y2 do

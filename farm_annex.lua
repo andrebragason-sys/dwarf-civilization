@@ -37,7 +37,7 @@ end
 local complete,designated=0,0
 for _,q in ipairs(tiles) do
  local t=tile(q)
- if not t or t.f.flow_size>0 or t.f.water_table or t.hot or t.mat~='SOIL'
+ if not t or (t.f.flow_size>0 and not t.f.hidden) or (t.f.water_table and not t.f.hidden) or (t.hot and not t.f.hidden) or t.mat~='SOIL'
   or (t.shape~='WALL' and t.shape~='FLOOR') then emit({status='blocked',reason='Annex requires dry, cool soil'});return end
  local building=dfhack.buildings.findAtTile(q)
  if building and (not farm or building.id~=farm.id) then emit({status='blocked',reason='Annex footprint occupied'});return end
@@ -47,7 +47,7 @@ for _,q in ipairs(tiles) do
  -- Safety-only hidden metadata inspection, matching the starter excavation policy.
  for dx=-1,1 do for dy=-1,1 do for dz=-1,1 do
   local n={x=q.x+dx,y=q.y+dy,z=q.z+dz};local nt=tile(n)
-  if not nt or nt.f.flow_size>0 or nt.f.water_table or nt.hot then emit({status='blocked',reason='Water, aquifer or heat near annex'});return end
+  if not nt or (nt.f.flow_size>0 and not nt.f.hidden) or (nt.f.water_table and not nt.f.hidden) or (nt.hot and not nt.f.hidden) then emit({status='blocked',reason='Water, aquifer or heat near annex'});return end
   if dz==0 and not own[key(n)] then
    local inroom=n.x>=a.x-1 and n.x<=a.x+3 and n.y>=a.y+7 and n.y<=a.y+11
    if not inroom and (nt.shape~='WALL' or nt.mat~='SOIL' or nt.f.dig~=df.tile_dig_designation.No) then

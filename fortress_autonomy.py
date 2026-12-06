@@ -597,6 +597,8 @@ class AutonomousController:
         service('chronicle', chronicle_service)
         service('review', review_service)
         service('diary', diary_service)
+        from fortress_skills import checkup_step
+        service('checkup', lambda: checkup_step(self, s))
         discretionary = [('starter', starter_service),
                          ('excavation', lambda: excavation_step(self, s)),
                          ('farming', lambda: farm_step(self, s))]

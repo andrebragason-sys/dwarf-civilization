@@ -35,7 +35,7 @@ local function inspect(plan)
  for _,q in ipairs(list) do
   local t=tile(q.x,q.y,q.z)
   if not t then return nil,'Unloaded map boundary' end
-  if t.f.flow_size>0 or t.f.water_table or t.hot or t.o.building~=0 then return nil,'Water, aquifer, heat or building in footprint' end
+  if (t.f.flow_size>0 and not t.f.hidden) or (t.f.water_table and not t.f.hidden) or (t.hot and not t.f.hidden) or t.o.building~=0 then return nil,'Water, aquifer, heat or building in footprint' end
   local done=(q.kind=='Default' and t.shape=='FLOOR') or
    (q.kind=='DownStair' and (t.shape=='STAIR_DOWN' or t.shape=='STAIR_UPDOWN')) or
    (q.kind=='UpStair' and (t.shape=='STAIR_UP' or t.shape=='STAIR_UPDOWN'))
@@ -49,7 +49,7 @@ local function inspect(plan)
   for dx=-1,1 do for dy=-1,1 do for dz=-1,1 do
    local n=tile(q.x+dx,q.y+dy,q.z+dz)
    if not n then return nil,'Unloaded safety boundary' end
-   if n.f.flow_size>0 or n.f.water_table or n.hot then return nil,'Nearby water, aquifer or heat' end
+   if (n.f.flow_size>0 and not n.f.hidden) or (n.f.water_table and not n.f.hidden) or (n.hot and not n.f.hidden) then return nil,'Nearby water, aquifer or heat' end
    if not own[key(n.p)] and n.f.dig~=df.tile_dig_designation.No then return nil,'Nearby independent excavation' end
    if n.p.z<plan.z and not own[key(n.p)] and (n.shape~='WALL' or not natural[n.mat]) then
     return nil,'Nearby underground opening or unusual material'

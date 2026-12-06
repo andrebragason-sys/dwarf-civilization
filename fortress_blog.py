@@ -38,6 +38,7 @@ article h3{margin:0 0 4px;font-size:19px}.meta{color:var(--muted);font-size:14px
 .fort{border-top:3px solid var(--accent);background:var(--card)}
 details.changes{width:88%;margin:0 0 14px auto;background:var(--diag);border:1px solid var(--line);border-right:4px solid var(--diag-edge);border-radius:10px;padding:10px 16px;font:15px system-ui,sans-serif;color:var(--diag-ink)}
 details.changes summary{cursor:pointer;font-weight:600}
+.story details summary{cursor:pointer;font-weight:600}
 details.changes li{margin:6px 0}
 dl{margin:0}dt{font:600 12px system-ui,sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--accent);margin-top:10px}dd{margin:2px 0 0}
 .diag dt{color:var(--diag-edge)}
@@ -133,6 +134,45 @@ def postmortem_cards(directories, title):
     return cards
 
 
+def fort_directories(directories, title):
+    return [d for d in directories if (read_json(d / 'saga.json', {}).get('fort_name') or {}).get('english') == title]
+
+
+def chronicle_cards(directories, title):
+    """Annual chronicles: long stories, folded so the timeline stays readable."""
+    seen, cards = set(), []
+    for directory in fort_directories(directories, title):
+        for path in sorted((directory / 'chronicles').glob('year-*.txt')):
+            if path.name in seen:
+                continue
+            seen.add(path.name)
+            text = path.read_text(encoding='utf-8').strip()
+            heading = text.splitlines()[0].strip('#* ') if text else path.stem
+            cards.append('<article class="story"><details><summary><span class="kind">Chronicle</span>%s '
+                         '<span class="meta">(%s)</span></summary><p class="diary">%s</p></details></article>' % (
+                             esc(heading), esc(path.stem.replace('-', ' ')), esc(text)))
+    return cards
+
+
+def checkup_cards(directories, title):
+    cards = []
+    for directory in fort_directories(directories, title):
+        path = directory / 'checks.jsonl'
+        if not path.exists():
+            continue
+        for line in path.read_text(encoding='utf-8').splitlines():
+            try:
+                check = json.loads(line)
+            except ValueError:
+                continue
+            facts = ''.join('<li>%s: %s</li>' % (esc(k.replace('_', ' ')), esc(v)) for k, v in check.get('findings', {}).items())
+            worry = '; '.join(check.get('worries') or []) or 'core, well and orders are moving'
+            cards.append(((check.get('year', 0), check.get('tick', 0)),
+                          '<article class="diag"><h3><span class="kind">Day %s check</span>%s</h3><ul>%s</ul></article>' % (
+                              esc(check.get('day')), esc(worry), facts)))
+    return cards
+
+
 def diagnosis_card(entry):
     fields = ''.join('<dt>%s</dt><dd>%s</dd>' % (label, esc(entry[key]))
                      for key, label in (('went_wrong', 'What went wrong'), ('learned', 'What we learned'))
@@ -187,9 +227,13 @@ def timeline(history, log, directories):
                 '<p>%s citizens now, %s at most, %s deaths recorded.</p>%s</article>') % (
             esc(title), status, esc(fort.get('world')), esc(fort.get('first_year')), esc(fort.get('last_year')),
             esc(fort.get('citizens')), esc(fort.get('peak_citizens')), esc(fort.get('deaths')), epitaph)
-        story = ''.join('<article class="story"><p class="meta"><span class="kind">%s</span>%s</p><p class="diary">%s</p></article>' % (
-            'Dispatch' if e.get('kind') == 'dispatch' else 'Diary', esc(e.get('date')), esc(e.get('text')))
-            for e in diary_entries(directories, title))
+        # Diary entries and day checks share the game clock, so they interleave.
+        stream = [((e.get('year', 0), e.get('tick', 0)),
+                   '<article class="story"><p class="meta"><span class="kind">%s</span>%s</p><p class="diary">%s</p></article>' % (
+                       'Dispatch' if e.get('kind') == 'dispatch' else 'Diary', esc(e.get('date')), esc(e.get('text'))))
+                  for e in diary_entries(directories, title)] + checkup_cards(directories, title)
+        story = ''.join(card for _, card in sorted(stream, key=lambda pair: pair[0]))
+        story += ''.join(chronicle_cards(directories, title))
         diag = ''.join(postmortem_cards(directories, title)) + ''.join(diagnosis_card(e) for e in during[i])
         sections.append(head + changes_list(before[i], 'Changes to the overseer before this fortress') +
                         (story or '<article class="story"><p>No diary was kept.</p></article>') + diag)
