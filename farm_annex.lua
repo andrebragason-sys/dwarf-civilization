@@ -21,7 +21,7 @@ add(doorx,doory)
 local function tile(q)
  local b=dfhack.maps.getTileBlock(q);if not b then return end
  local f,o=dfhack.maps.getTileFlags(q);local t=df.tiletype.attrs[dfhack.maps.getTileType(q)]
- return {f=f,o=o,shape=df.tiletype_shape[t.shape],mat=df.tiletype_material[t.material],hot=b.temperature_1[q.x%16][q.y%16]>=10100}
+ return {f=f,o=o,shape=f.hidden and 'WALL' or df.tiletype_shape[t.shape],mat=df.tiletype_material[t.material],hot=b.temperature_1[q.x%16][q.y%16]>=10100}
 end
 local inlet=tile(inside)
 if not inlet or inlet.f.hidden or inlet.shape~='FLOOR' then emit({status='blocked',reason='Starter room not accessible'});return end

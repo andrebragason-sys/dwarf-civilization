@@ -13,6 +13,8 @@ local ORDERS={
  table={job='ConstructTable',material_category={'wood'}},
  chair={job='ConstructThrone',material_category={'wood'}},
  door={job='ConstructDoor',material_category={'wood'}},
+ mechanism={job='ConstructMechanisms'},
+ rope={job='MakeChain',material_category={'cloth'}},
 }
 local function usable(i)
  local f=i.flags
@@ -51,6 +53,21 @@ for name,spec in pairs(ORDERS) do
    out.pending[name]=(out.pending[name] or 0)+o.amount_left
    table.insert(out.orders,{id=o.id,name=name,left=o.amount_left,validated=o.status.validated,active=o.status.active})
   end
+ end
+end
+-- The well's other parts: a chain or rope, and a mechanism.
+out.chains,out.mechanisms=0,0
+for _,i in ipairs(df.global.world.items.other.CHAIN) do
+ if usable(i) and not i.flags.in_building then out.chains=out.chains+1 end
+end
+for _,i in ipairs(df.global.world.items.other.TRAPPARTS) do
+ if usable(i) and not i.flags.in_building then out.mechanisms=out.mechanisms+1 end
+end
+out.mechanic,out.clothier=false,false
+for _,b in ipairs(df.global.world.buildings.other.WORKSHOP_ANY) do
+ if b:getBuildStage()==b:getMaxBuildStage() then
+  if b:getSubtype()==df.workshop_type.Mechanics then out.mechanic=true end
+  if b:getSubtype()==df.workshop_type.Clothiers then out.clothier=true end
  end
 end
 out.buckets=0

@@ -157,6 +157,14 @@
       "title": "A storyteller joins the overseer",
       "learned": "The diary read like a status report. A storytelling guide built from the tales players love (Boatmurdered, Kruggsmash) gives the overseer a voice: find the detail a reader would remember, dry humour for civic life, plain words when someone dies.",
       "tweak": "0.21.0: diary, dispatches and chronicles use the fortress-storyteller skill under the existing fact rules; chronicles appear on the blog; day 3, 14 and 28 checks of every new fortress; the older digging skills no longer peek at hidden ground."
+    },
+    {
+      "date": "2026-12-06",
+      "fort": "Next fortress",
+      "title": "A second pair of eyes, and a faster overseer",
+      "went_wrong": "Every model call took 40-100 seconds. Timing showed the model was running on the CPU, because the GPU memory was in use, and that Ollama reloaded it whenever two calls asked for different context sizes. An independent review of the day’s code also found five bugs that would have broken fort 3, including a cistern that could be chosen with no water to fill it.",
+      "learned": "Keep one model loaded with one context size, and never make the survival rules wait for a story. Have code that nobody else has read reviewed before a fortress depends on it.",
+      "tweak": "0.22.0: one context size and a model kept loaded; stories written in the background; the review’s fixes to the well, the core and the digging safety rules; rope, chain and mechanism handled for the well."
     }
   ]
 }

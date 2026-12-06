@@ -2,6 +2,11 @@
 import time
 
 
+# Large enough for the annual chronicle, the biggest prompt.
+NUM_CTX = 12288
+KEEP_ALIVE = '60m'  # Stay loaded between calls; freed an hour after the overseer stops.
+
+
 class ResilientLocalClient:
     def __init__(self, client, state, clock=time.monotonic):
         self.client, self.state, self.clock = client, state, clock
@@ -11,6 +16,11 @@ class ResilientLocalClient:
 
     def chat(self, **kwargs):
         options = dict(kwargs.get('options') or {})
+        # One context size for every call: Ollama reloads the whole model (30-45 s
+        # on this laptop) whenever num_ctx changes between requests. And keep the
+        # model loaded between calls instead of unloading it after five minutes.
+        options['num_ctx'] = NUM_CTX
+        kwargs.setdefault('keep_alive', KEEP_ALIVE)
         cpu = self.clock() < self.state.get('cpu_until', 0)
         if cpu:
             options['num_gpu'] = 0

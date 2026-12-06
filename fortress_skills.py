@@ -179,10 +179,11 @@ def thirst_emergency(controller, snapshot):
             and skills.get('water', {}).get('status') != 'reachable')
 
 
-def well(steward, snapshot, mode, plan=None, designate=False):
+def well(steward, snapshot, mode, plan=None, designate=False, avoid=()):
     import json
     from fortress_autonomy import lua_string
-    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'mode': mode, 'plan': plan, 'designate': designate}
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'mode': mode, 'plan': plan, 'designate': designate,
+               'avoid': list(avoid)}
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + WELL_SOURCE)
     if 'WELL_RESULT:' not in output:
         raise RuntimeError('No well receipt')
@@ -254,11 +255,17 @@ def well_step(controller, snapshot):
     if memory.get('plan') and not memory['plan'].get('kind'):
         memory.pop('plan')  # A plan from before approaches existed: survey again.
     exhausted = memory['status'] == 'exhausted'
+    # A well already placed over water only waits for its parts: no deadline then.
+    has_water = ((memory.get('last') or {}).get('column') or {}).get('state') == 'water'
+    if memory['status'] in ('planned', 'ready_to_build') or has_water:
+        memory['started_at'] = memory.get('started_at', now) + (now - memory.get('paused_at', now))
+    memory['paused_at'] = now
     if memory.get('plan') and (exhausted or now - memory.get('started_at', now) >= APPROACH_DEADLINE):
         failed = memory['approach']
         outcome = 'explored without finding an aquifer' if exhausted else 'no working well after two seasons'
         memory.setdefault('attempts', []).append({'approach': failed, 'outcome': outcome,
-                                                 'last_status': memory['status']})
+                                                 'last_status': memory['status'],
+                                                 'start': (memory.get('plan') or {}).get('start')})
         memory.pop('plan')
         controller.loop.event('well_approach_failed', approach=failed, last_status=memory['status'])
         text = ('Well by tunnel failed: ten levels down and two corridors found no aquifer; prefer a cistern here.'
@@ -267,18 +274,22 @@ def well_step(controller, snapshot):
         controller.lessons.add([text], snapshot['save'], snapshot['year'], 'well_attempt')
         message = 'The %s well failed (%s); switching approach.' % (failed, outcome)
     if not memory.get('plan'):
-        survey = well(controller.steward, snapshot, 'survey')
+        # Keep clear of the core's hall and office, and of starts already tried.
+        core_plan = controller.a.get('skills', {}).get('core', {}).get('plan') or {}
+        avoid = [{k: t[k] for k in ('x', 'y', 'z')} for t in core_plan.get('dig', [])]
+        avoid += [a['start'] for a in memory.get('attempts', []) if a.get('start')]
+        survey = well(controller.steward, snapshot, 'survey', avoid=avoid)
         if any(w.get('complete') and w.get('reachable') for w in survey.get('wells', [])):
             memory['status'] = 'working'  # A well the player or the game already built.
         else:
-            tried = [a['approach'] for a in memory.get('attempts', [])]
-            options = [a for a in APPROACHES if survey.get(a) and a not in tried[-1:]]
-            if not options:
-                options = [a for a in APPROACHES if survey.get(a)]
             if survey.get('cistern') and controller.a.get('skills', {}).get('water', {}).get('status') != 'reachable':
                 # Buckets are filled at a shore; without one the pit stays dry.
                 survey['cistern'] = None
                 survey['cistern_reason'] = 'no shore the dwarves can reach to fill it from'
+            tried = [a['approach'] for a in memory.get('attempts', [])]
+            options = [a for a in APPROACHES if survey.get(a) and a not in tried[-1:]]
+            if not options:
+                options = [a for a in APPROACHES if survey.get(a)]
             memory['survey'] = {a: bool(survey.get(a)) for a in APPROACHES}
             memory['survey'].update({a + '_reason': survey.get(a + '_reason') for a in APPROACHES})
             if not options:
@@ -286,6 +297,8 @@ def well_step(controller, snapshot):
             else:
                 facts = approach_facts(survey, snapshot, memory, controller)
                 approach, reason = choose_approach(controller, options, facts)
+                if not survey.get(approach):  # Never keep a plan that does not exist.
+                    approach = options[0]
                 memory.update(plan=survey[approach], approach=approach, reason=reason, started_at=now,
                               status='chosen')
                 controller.loop.event('well_approach_chosen', approach=approach, reason=reason, options=options)
@@ -296,7 +309,7 @@ def well_step(controller, snapshot):
             memory['plan'] = state.pop('plan')  # The tunnel's exploration state.
         memory.update(status=state['status'], last=state)
         if state.get('needs') is not None:
-            memory['needs'] = [n['item'] for n in state['needs']]
+            memory['needs'] = [n.get('item') for n in state['needs'] if n.get('item')]
         if state['status'] in DIGGING and (memory.get('miners_checked_at') is None
                                            or not 0 <= now - memory['miners_checked_at'] < 1200):
             memory['miners_checked_at'] = now
@@ -415,11 +428,19 @@ def brew_step(controller, snapshot):
     orders = []
     well = controller.a.get('skills', {}).get('well', {})
     if well.get('plan') and well.get('status') != 'working' and state['carpenter']:
-        needs = set(well.get('needs') or ['BLOCKS', 'BUCKET'])
+        # A well takes a block, a bucket, a chain or rope, and a mechanism. The embark
+        # usually brings ropes and buckets; make only what is missing.
+        needs = set(well.get('needs') or ['BLOCKS', 'BUCKET', 'CHAIN', 'TRAPPARTS'])
         if 'BLOCKS' in needs and state['blocks'] < 1 and not pending.get('wood_blocks'):
             orders.append({'name': 'wood_blocks', 'amount': 1})
         if 'BUCKET' in needs and state.get('buckets', 0) < 1 and not pending.get('bucket'):
             orders.append({'name': 'bucket', 'amount': 1})
+    if well.get('plan') and well.get('status') != 'working':
+        needs = set(well.get('needs') or ['CHAIN', 'TRAPPARTS'])
+        if 'TRAPPARTS' in needs and state.get('mechanisms', 0) < 1 and state.get('mechanic') and not pending.get('mechanism'):
+            orders.append({'name': 'mechanism', 'amount': 1})
+        if 'CHAIN' in needs and state.get('chains', 0) < 1 and state.get('clothier') and not pending.get('rope'):
+            orders.append({'name': 'rope', 'amount': 1})  # Rope from embark cloth.
     # The manager's office: wooden door, table and chair.
     core = controller.a.get('skills', {}).get('core', {})
     for name in core.get('needs') or []:
@@ -577,7 +598,7 @@ def checkup_step(controller, snapshot):
         worries.append('work orders stuck')
     if findings['core'] in (None, 'unplanned', 'planned', 'no_site'):
         worries.append('the underground core is not dug')
-    if findings['well'] in (None, 'unplanned', 'no_site') or not findings['miners']:
+    if findings['well'] in (None, 'unplanned', 'no_site') or (findings['well'] in DIGGING and not findings['miners']):
         worries.append('the well is not being dug')
     record = {'day': max(due), 'year': snapshot['year'], 'tick': snapshot['tick'], 'findings': findings,
               'worries': worries}

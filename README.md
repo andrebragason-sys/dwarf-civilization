@@ -2,6 +2,14 @@
 
 ## Runtime 0.14.0
 
+### Faster model calls, stories in the background, and an independent review (0.22.0)
+
+- Speed: on this laptop the GPU's memory is taken by the game and other programs, so Ollama runs on the CPU. A warm call takes 10-15 s, but a cold one 30-48 s, and Ollama reloaded the model whenever two calls asked for different context sizes. Every call now uses one context size (12288) and keeps the model loaded for an hour (`fortress_model.py`). A smaller model (qwen3:4b) was measured: only about 25% faster on the CPU and weaker answers, so qwen3:8b stays.
+- Diary entries, dispatches and chronicles are written on a background thread; the fixed survival services never wait for a story. One story at a time; results are committed on the main loop.
+- Fixes from an independent review: a cistern with no shore can no longer be chosen; a well that already has water is not abandoned at the deadline while it waits for parts; digging stops at water the dwarves have seen beside, above or below a tile, a damp-stone cancellation is never redone, and an abandoned plan takes back its designations; the tunnel also notices an aquifer directly below its stair; retries avoid starts already tried and the core's hall; the well survey anchors on the wagon.
+- Well parts: rope or chain and a mechanism are counted; a mechanism is ordered at the mechanic's, rope from embark cloth at a clothier's only when no rope or chain is in stock (the clothier's goes in the core hall, now six workshop slots wide).
+- Fair play: the older digging skills now read unrevealed ground as plain rock.
+
 ### Storytelling skill, fair play everywhere, and day checks (0.21.0)
 
 - The diary, dispatches and annual chronicles are written with the fortress-storyteller skill (`fortress_storyteller.py`). Its guide is read from `fortress-storyteller.skill` in the project folder when present, so a newer skill can be dropped in; otherwise from `storyteller/`. Each prompt is: the role (diary entry, dispatch or chronicle), the skill's guide, for chronicles also the notes on the four readings, and then the fact rules, which win over everything.

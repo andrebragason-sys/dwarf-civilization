@@ -86,16 +86,21 @@ def fort_title(fort):
     return name.get('english') or name.get('native') or fort.get('save') or 'Unnamed fortress'
 
 
+def saga_title(directory):
+    name = read_json(directory / 'saga.json', {}).get('fort_name') or {}
+    return name.get('english') or name.get('native')
+
+
 def matches(label, title):
     """A harness-log entry belongs to a fort when its label starts with the fort's first word."""
-    first = title.split()[0].lower() if title else ''
-    return bool(first) and str(label or '').lower().startswith(first)
+    words = [w for w in (title or '').lower().split() if len(w) > 3 and w not in ('the', 'of', 'and')]
+    return bool(words) and str(label or '').lower().startswith(words[0])
 
 
 def diary_entries(directories, title):
     seen, entries = set(), []
     for directory in directories:
-        if (read_json(directory / 'saga.json', {}).get('fort_name') or {}).get('english') != title:
+        if saga_title(directory) != title:
             continue
         path = directory / 'diary.jsonl'
         if not path.exists():
@@ -116,7 +121,7 @@ def diary_entries(directories, title):
 def postmortem_cards(directories, title):
     cards = []
     for directory in directories:
-        if (read_json(directory / 'saga.json', {}).get('fort_name') or {}).get('english') != title:
+        if saga_title(directory) != title:
             continue
         for path in sorted((directory / 'post-mortems').glob('*.md')):
             lines = path.read_text(encoding='utf-8').splitlines()
@@ -135,7 +140,7 @@ def postmortem_cards(directories, title):
 
 
 def fort_directories(directories, title):
-    return [d for d in directories if (read_json(d / 'saga.json', {}).get('fort_name') or {}).get('english') == title]
+    return [d for d in directories if saga_title(d) == title]
 
 
 def chronicle_cards(directories, title):
@@ -196,8 +201,9 @@ def timeline(history, log, directories):
     known = {fort_title(f) for f in forts}
     for directory in directories:  # A fort with a diary but no history record yet.
         name = read_json(directory / 'saga.json', {}).get('fort_name') or {}
-        if name.get('english') and name['english'] not in known:
-            known.add(name['english'])
+        title = saga_title(directory)
+        if title and title not in known:
+            known.add(title)
             forts.append({'name': name, 'first_year': None})
     forts.sort(key=lambda f: (f.get('first_year') or 0, f.get('site') or 0))
     titles = [fort_title(f) for f in forts]

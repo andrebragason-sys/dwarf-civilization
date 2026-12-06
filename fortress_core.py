@@ -37,6 +37,10 @@ def core(steward, snapshot, mode, plan=None, designate=False, workshops=(), mana
 def wanted_workshops(controller, snapshot):
     skills = controller.a.get('skills', {})
     wanted = list(FIRST_WORKSHOPS)
+    # No rope or chain for the well: a clothier's makes rope from embark cloth.
+    supply = skills.get('supply', {}).get('last') or {}
+    if supply.get('chains') == 0 and skills.get('well', {}).get('status') != 'working':
+        wanted.append('clothier')
     drink = (snapshot.get('supplies') or {}).get('DRINK', 0)
     if skills.get('well', {}).get('status') == 'working' or drink < 2 * max(1, snapshot.get('citizens', 0)):
         wanted.append('still')
@@ -51,7 +55,7 @@ def manager_id(controller):
 def step(controller, snapshot):
     memory = controller.a.setdefault('skills', {}).setdefault('core', {'status': 'unplanned', 'sites': []})
     # Surface workshops only when there is no way underground.
-    snapshot['surface_workshops'] = memory['status'] == 'no_site'
+    snapshot['surface_workshops'] = memory['status'] in ('no_site', 'given_up')
     if controller.dry_run or (ROOT / 'autonomy-runtime' / 'stop').exists():
         return None
     now = snapshot['year'] * 403200 + snapshot['tick']
@@ -61,6 +65,9 @@ def step(controller, snapshot):
     previous = memory['status']
     message = None
     if not memory.get('plan'):
+        if memory['status'] == 'given_up':
+            controller.loop.save()
+            return None  # Three sites flooded: the hall stays on the surface for this fort.
         if memory['status'] == 'no_site' and now - memory.get('surveyed_at', now) < 4800:
             controller.loop.save()
             return None  # Look again every few days: digging elsewhere may reveal ground.
@@ -80,7 +87,7 @@ def step(controller, snapshot):
             memory.pop('plan')
             tries = len(memory['sites'])
             controller.loop.event('core_site_flooded', tries=tries)
-            memory['status'] = 'no_site' if tries >= MAX_SITES else 'unplanned'
+            memory['status'] = 'given_up' if tries >= MAX_SITES else 'unplanned'
             message = 'Core: digging uncovered water; %s.' % (
                 'choosing another site' if tries < MAX_SITES else 'no dry site after three tries, workshops may go on the surface')
         else:
@@ -89,7 +96,7 @@ def step(controller, snapshot):
             if state.get('placed'):
                 controller.loop.event('core_workshops_placed', placed=state['placed'])
                 message = 'Core: placed underground workshops: %s.' % ', '.join(state['placed'])
-    snapshot['surface_workshops'] = memory['status'] == 'no_site'
+    snapshot['surface_workshops'] = memory['status'] in ('no_site', 'given_up')
     controller.loop.save()
     if memory['status'] != previous:
         controller.loop.event('core_progress', status=memory['status'])

@@ -251,7 +251,8 @@ class Diary:
             return 'entry'
         return None
 
-    def write(self, client, model, saga, snapshot, kind, context):
+    def prepare(self, saga, snapshot, kind, context):
+        """Everything the writer needs, copied out of the saga: safe to hand to another thread."""
         data = saga.data
         pending = [b for b in data['beats'] if b['n'] > data['diary_cursor']]
         major = [b for b in pending if b['kind'] in MAJOR]
@@ -268,8 +269,14 @@ class Diary:
                    'drink': supplies.get('DRINK', 0),
                    'events_since_last_entry': [b['text'] for b in chosen],
                    'people_involved': involved, **context}
-        prompt = story_prompt('dispatch' if kind == 'dispatch' else 'entry')
-        source = json.dumps(payload)
+        return {'kind': kind, 'payload': json.loads(json.dumps(payload)), 'year': snapshot['year'],
+                'tick': snapshot['tick'], 'cursor': pending[-1]['n'] if pending else None}
+
+    @staticmethod
+    def compose(client, model, job):
+        """The model call alone; touches no shared state."""
+        prompt = story_prompt('dispatch' if job['kind'] == 'dispatch' else 'entry')
+        source = json.dumps(job['payload'])
         text, problems = '', ['not written']
         # One retry, cooler, with the problems named: small models drift from the record.
         for temperature in (0.4, 0.2):
@@ -278,24 +285,34 @@ class Diary:
                 messages += [{'role': 'assistant', 'content': text},
                              {'role': 'user', 'content': 'Rewrite it: ' + '; '.join(problems) + '.'}]
             response = client.chat(model=model, think=False, messages=messages,
-                                   options={'temperature': temperature, 'num_predict': 400, 'num_ctx': 8192})
+                                   options={'temperature': temperature, 'num_predict': 400})
             text = clean(response.message.content).strip()
             problems = story_problems(text, source)
             if not problems:
                 break
         if not text or len(text.split()) > 260:
             raise ValueError('Diary entry empty or too long; will retry')
-        entry = {'year': snapshot['year'], 'tick': snapshot['tick'], 'date': payload['date'],
-                 'kind': kind, 'text': text, 'events': payload['events_since_last_entry']}
+        return text
+
+    def commit(self, saga, job, text):
+        payload = job['payload']
+        entry = {'year': job['year'], 'tick': job['tick'], 'date': payload['date'],
+                 'kind': job['kind'], 'text': text, 'events': payload['events_since_last_entry']}
         with self.path.open('a', encoding='utf-8') as handle:
             handle.write(json.dumps(entry) + '\n')
-        for name in ('diary.md',) + (('dispatches.md',) if kind == 'dispatch' else ()):
+        for name in ('diary.md',) + (('dispatches.md',) if job['kind'] == 'dispatch' else ()):
             with (self.directory / name).open('a', encoding='utf-8') as handle:
                 handle.write('## %s\n\n%s\n\n' % (payload['date'], text))
-        data['diary_cursor'] = pending[-1]['n'] if pending else data['diary_cursor']
-        data['last_entry_at'] = snapshot['year'] * YEAR + snapshot['tick']
+        data = saga.data
+        if job['cursor'] is not None:
+            data['diary_cursor'] = max(data['diary_cursor'], job['cursor'])
+        data['last_entry_at'] = job['year'] * YEAR + job['tick']
         saga.save()
         return entry
+
+    def write(self, client, model, saga, snapshot, kind, context):
+        job = self.prepare(saga, snapshot, kind, context)
+        return self.commit(saga, job, self.compose(client, model, job))
 
     def entries(self, year=None):
         if not self.path.exists():

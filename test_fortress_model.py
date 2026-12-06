@@ -1,6 +1,6 @@
 import unittest
 from unittest.mock import Mock
-from fortress_model import ResilientLocalClient
+from fortress_model import NUM_CTX, ResilientLocalClient
 
 
 class ModelRecoveryTests(unittest.TestCase):
@@ -11,8 +11,15 @@ class ModelRecoveryTests(unittest.TestCase):
         self.assertEqual(client.chat(model='local',options=options),'ok')
         self.assertEqual(client.chat(model='local',options=options),'again')
         self.assertNotIn('num_gpu',options)
-        self.assertEqual(inner.chat.call_args_list[1].kwargs['options'],{**options,'num_gpu':0})
+        self.assertEqual(inner.chat.call_args_list[1].kwargs['options'],{**options,'num_ctx':NUM_CTX,'num_gpu':0})
+        self.assertEqual(inner.chat.call_args_list[1].kwargs['keep_alive'],'60m')
         self.assertEqual(inner.chat.call_args_list[2].kwargs['options']['num_gpu'],0)
+
+    def test_every_call_uses_one_context_size_and_stays_loaded(self):
+        inner=Mock();client=ResilientLocalClient(inner,{},lambda:100)
+        client.chat(model='local',options={'num_ctx':4096});client.chat(model='local',options={'num_ctx':16384},keep_alive='5m')
+        self.assertEqual({c.kwargs['options']['num_ctx'] for c in inner.chat.call_args_list},{NUM_CTX})
+        self.assertEqual([c.kwargs['keep_alive'] for c in inner.chat.call_args_list],['60m','5m'])
 
     def test_non_gpu_error_is_not_retried(self):
         for error in (TimeoutError('timeout'),RuntimeError('model not found')):

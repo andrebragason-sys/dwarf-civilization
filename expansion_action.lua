@@ -11,7 +11,7 @@ local function tile(q)
  if not block then return end
  local f,o=dfhack.maps.getTileFlags(q)
  local attr=df.tiletype.attrs[dfhack.maps.getTileType(q)]
- return {f=f,o=o,shape=df.tiletype_shape[attr.shape],mat=df.tiletype_material[attr.material],
+ return {f=f,o=o,shape=f.hidden and 'WALL' or df.tiletype_shape[attr.shape],mat=f.hidden and 'STONE' or df.tiletype_material[attr.material],
   hot=block.temperature_1[q.x%16][q.y%16]>=10100}
 end
 local function hazard(t) return not t or (t.f.flow_size>0 and not t.f.hidden) or (t.f.water_table and not t.f.hidden) or (t.hot and not t.f.hidden) end

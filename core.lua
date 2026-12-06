@@ -5,7 +5,7 @@
 --
 -- Layout, in rows forward from the stair and columns to either side:
 --   row 0      stair (down from the surface floor S)
---   rows 1..5  hall, 13 wide; four 3x3 workshop slots on rows 2..4,
+--   rows 1..5  hall, 19 wide; six 3x3 workshop slots on rows 2..4,
 --              column 0 kept free as the walkway
 --   row 6      the office door, column 0
 --   rows 7..9  the office, 3x3: table in the middle, chair beside it
@@ -23,7 +23,8 @@ local anchor
 for _,b in ipairs(df.global.world.buildings.all) do
  if b:getType()==df.building_type.Wagon then anchor={x=b.centerx,y=b.centery,z=b.z};break end
 end
-anchor=anchor or citizens[1].pos
+anchor=anchor or (citizens[1] and citizens[1].pos)
+if not anchor then emit({status='no_citizens'}) return end
 local mx,my,mz=dfhack.maps.getTileSize()
 local function inside(q) return q.x>=1 and q.y>=1 and q.z>=1 and q.x<mx-1 and q.y<my-1 and q.z<mz-1 end
 -- Plain coordinates: plan tiles carry extra fields DFHack will not accept.
@@ -47,8 +48,14 @@ local function known_bad(q)
  return not OPEN[s]
 end
 
+local function seen_wet_near(q)
+ for dx=-1,1 do for dy=-1,1 do for dz=-1,1 do
+  if not (dx==0 and dy==0 and dz==0) and wet({x=q.x+dx,y=q.y+dy,z=q.z+dz}) then return true end
+ end end end
+ return false
+end
 -- Tile lists for a site: start s on the surface, forward (fx,fy).
-local SLOTS={-5,-2,2,5}   -- workshop centre columns
+local SLOTS={-8,-5,-2,2,5,8}   -- six workshop centre columns
 local function layout(s,fx,fy)
  local sx,sy=fy,fx
  local z=s.z-1
@@ -56,7 +63,7 @@ local function layout(s,fx,fy)
  local L={start=s,dir={fx,fy},z=z,dig={},slots={},office={}}
  table.insert(L.dig,{x=s.x,y=s.y,z=s.z,dig='DownStair'})
  local st=at(0,0);st.dig='UpStair';table.insert(L.dig,st)
- for row=1,5 do for col=-6,6 do local q=at(row,col);q.dig='Default';table.insert(L.dig,q) end end
+ for row=1,5 do for col=-9,9 do local q=at(row,col);q.dig='Default';table.insert(L.dig,q) end end
  local door=at(6,0);door.dig='Default';table.insert(L.dig,door)
  for row=7,9 do for col=-1,1 do local q=at(row,col);q.dig='Default';table.insert(L.dig,q) end end
  for i,c in ipairs(SLOTS) do
@@ -90,7 +97,7 @@ if p.mode=='survey' then
     local L=layout(s,d[1],d[2])
     local ok=true
     for i,q in ipairs(L.dig) do
-     if i>1 and (known_bad(q) or flags(q).outside) then ok=false;break end
+     if i>1 and (known_bad(q) or seen_wet_near(q) or flags(q).outside) then ok=false;break end
     end
     if ok then emit({status='site',plan=L}) return end
    end
@@ -111,11 +118,21 @@ for _,t in ipairs(plan.dig) do
  if not (DONE[t.dig][s]) then
   out.remaining=out.remaining+1
   local f=flags(t)
-  if wet(t) then out.flooded=out.flooded+1
+  -- Water the digging has uncovered, in or right beside a tile still to dig: stop.
+  -- That includes a designation the game cancelled for damp stone; never redo it.
+  if wet(t) or seen_wet_near(t) then out.flooded=out.flooded+1
   elseif p.designate and f.dig~=DIG[t.dig] then f.dig=DIG[t.dig];dfhack.maps.getTileBlock(xyz(t)).flags.designated=true end
  end
 end
-if out.flooded>0 then out.status='flooded';emit(out) return end
+if out.flooded>0 then
+ if p.designate then
+  -- Abandon the site: take back every designation still waiting.
+  for _,t in ipairs(plan.dig) do
+   if not DONE[t.dig][shape(t)] then flags(t).dig=df.tile_dig_designation.No end
+  end
+ end
+ out.status='flooded';emit(out) return
+end
 local function floor(q) return shape(q)=='FLOOR' and not wet(q) end
 local function free3(c)
  for x=c.x,c.x+2 do for y=c.y,c.y+2 do
@@ -126,11 +143,17 @@ local function free3(c)
 end
 -- Workshops: each slot holds at most one; place those Python asks for once dug.
 local KIND={carpenter=df.workshop_type.Carpenters,still=df.workshop_type.Still,mason=df.workshop_type.Masons,
- mechanic=df.workshop_type.Mechanics,craftsdwarf=df.workshop_type.Craftsdwarfs}
+ mechanic=df.workshop_type.Mechanics,craftsdwarf=df.workshop_type.Craftsdwarfs,clothier=df.workshop_type.Clothiers}
 local present={}
 for _,b in ipairs(df.global.world.buildings.other.WORKSHOP_ANY) do
- for name,k in pairs(KIND) do if b:getSubtype()==k then present[name]={id=b.id,complete=b:getBuildStage()==b:getMaxBuildStage(),
-  underground=not flags({x=b.centerx,y=b.centery,z=b.z}).outside} end end
+ for name,k in pairs(KIND) do
+  if b:getSubtype()==k then
+   local under=not flags({x=b.centerx,y=b.centery,z=b.z}).outside
+   if not present[name] or (under and not present[name].underground) then  -- An underground one wins.
+    present[name]={id=b.id,complete=b:getBuildStage()==b:getMaxBuildStage(),underground=under}
+   end
+  end
+ end
 end
 out.workshops=present
 for _,name in ipairs(p.workshops or {}) do

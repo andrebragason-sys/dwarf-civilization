@@ -336,7 +336,7 @@ class ControllerTests(unittest.TestCase):
                         {'status': 'digging_access'}, {'status': 'filling'},
                         {'status': 'planned', 'needs': [{'item': 'BUCKET'}]}, {'status': 'working'}])
         calls = []
-        def fake(steward, snapshot, mode, plan=None, designate=False):
+        def fake(steward, snapshot, mode, plan=None, designate=False, avoid=()):
             calls.append((mode, plan and plan['kind'], designate))
             return next(answers)
         messages = []
@@ -361,7 +361,7 @@ class ControllerTests(unittest.TestCase):
         from fortress_skills import SEASON, well_step
         self.model.chat.return_value.message.content = json.dumps({'approach': 'tunnel', 'reason': 'aquifer is near'})
         calls = []
-        def fake(steward, snapshot, mode, plan=None, designate=False):
+        def fake(steward, snapshot, mode, plan=None, designate=False, avoid=()):
             calls.append((mode, plan and plan['kind']))
             return self.well_survey() if mode == 'survey' else {'status': 'digging_access'}
         crew = {'miners': 2, 'added': []}
@@ -464,6 +464,65 @@ class ControllerTests(unittest.TestCase):
         self.assertIn('moving', checkup_step(self.c, {**self.s, 'tick': 14 * 1200}))
         lines = (self.c.loop.directory / 'checks.jsonl').read_text(encoding='utf-8').splitlines()
         self.assertEqual([json.loads(l)['day'] for l in lines], [3, 14])
+
+    def test_background_writing_never_blocks_and_commits_on_the_main_thread(self):
+        import threading
+        release = threading.Event()
+        committed, failed = [], []
+        self.c.background_writing = True
+        self.assertIsNone(self.c.write('Diary', lambda: release.wait(5) and 'text', committed.append))
+        self.assertIsNone(self.c.collect_writing())  # Still writing: nothing waits for it.
+        release.set()
+        self.c._writing[1].result(5)
+        self.c.collect_writing()
+        self.assertEqual(committed, ['text'])
+        def boom():
+            raise ValueError('too long')
+        self.c.write('Chronicle', boom, committed.append, lambda: failed.append(1))
+        self.c._writing[1].exception(5)
+        self.assertIn('will try again', self.c.collect_writing())
+        self.assertEqual(failed, [1])
+        self.c._writer.shutdown()
+
+    def test_cistern_without_a_shore_is_never_chosen(self):
+        from fortress_skills import well_step
+        self.c.a['skills'] = {'water': {'status': 'unreachable', 'checked_at': 10 ** 9}}
+        snap = {**self.s, 'supplies': {'DRINK': 100}}
+        with patch('fortress_skills.well', side_effect=lambda *a, **k: self.well_survey() if a[2] == 'survey'
+                   else {'status': 'exploring_down'}), \
+                patch('fortress_skills.miners', return_value={'miners': 2, 'added': []}):
+            message = well_step(self.c, snap)
+        self.assertIn('chose a tunnel (the only possible approach here)', message)
+        self.assertEqual(self.c.a['skills']['well']['plan']['kind'], 'tunnel')
+
+    def test_deadline_waits_while_a_placed_well_waits_for_parts(self):
+        from fortress_skills import SEASON, well_step
+        start = 250 * 403200
+        self.c.a['skills'] = {'well': {'status': 'planned', 'approach': 'tunnel', 'started_at': start - 3 * SEASON,
+                                       'paused_at': start - 3 * SEASON, 'plan': {'kind': 'tunnel'},
+                                       'last': {'column': {'state': 'water'}}},
+                              'water': {'status': 'reachable', 'checked_at': 10 ** 9}}
+        with patch('fortress_skills.well', return_value={'status': 'planned', 'column': {'state': 'water'}}):
+            well_step(self.c, {**self.s, 'tick': 0, 'supplies': {'DRINK': 100}})
+        self.assertEqual(self.c.a['skills']['well']['plan'], {'kind': 'tunnel'})  # Not abandoned.
+
+    def test_well_parts_are_made_only_when_missing(self):
+        from fortress_skills import brew_step
+        stock = {'plants': 0, 'growths': 0, 'drink': 50, 'empty_barrels': 5, 'blocks': 1, 'buckets': 2, 'citizens': 7,
+                 'still': False, 'carpenter': True, 'pending': {}, 'orders': [], 'chains': 0, 'mechanisms': 0,
+                 'mechanic': True, 'clothier': True}
+        placed = []
+        def fake(steward, snapshot, orders=(), validate=False, recheck=False, activate=()):
+            placed.extend(orders)
+            return {**stock, 'placed': list(orders)}
+        self.c.a['skills'] = {'well': {'plan': {'kind': 'tunnel'}, 'status': 'exploring_down'}}
+        with patch('fortress_skills.supply', side_effect=fake):
+            brew_step(self.c, self.s)
+            self.assertEqual([o['name'] for o in placed], ['mechanism', 'rope'])
+            placed.clear()
+            stock.update(chains=3, mechanisms=1)  # Embark ropes and a finished mechanism.
+            brew_step(self.c, {**self.s, 'tick': 1000})
+            self.assertEqual(placed, [])
 
     def test_thirst_emergency_speeds_the_well_and_adds_miners(self):
         from fortress_skills import well_step

@@ -191,6 +191,11 @@ class AutonomousController:
         self.tell_story = False
         self.fresh_announcements = []
         self.allow_menus = True  # The command-line loop turns this off unless --menus.
+        # Stories are written on a background thread by the command-line loop, so a
+        # minute-long model call never holds up the fixed survival services.
+        self.background_writing = False
+        self._writer = None
+        self._writing = None
         self.use_ladder = False
         self.allow_automation = False
         self.writer_model = None
@@ -242,6 +247,36 @@ class AutonomousController:
                 tags=tags, versions=self.experience_versions(snapshot), actor='controller', verified=verified)
         except Exception as exc:
             self.loop.event('experience_write_failed', error=str(exc))
+
+    def write(self, name, work, commit, fail=None):
+        """Run a story model call: on the writer thread when background writing is
+        on, otherwise at once. commit(result) runs on the main thread."""
+        if not self.background_writing:
+            try:
+                return commit(work())
+            except Exception:
+                if fail:
+                    fail()
+                raise
+        from concurrent.futures import ThreadPoolExecutor
+        if self._writer is None:
+            self._writer = ThreadPoolExecutor(max_workers=1, thread_name_prefix='writer')
+        self._writing = (name, self._writer.submit(work), commit, fail)
+        self.loop.event('writing_started', name=name)
+        return None
+
+    def collect_writing(self):
+        if not self._writing or not self._writing[1].done():
+            return None
+        name, future, commit, fail = self._writing
+        self._writing = None
+        try:
+            return commit(future.result())
+        except Exception as exc:
+            if fail:
+                fail()
+            self.loop.event('writing_failed', name=name, error=str(exc))
+            return '%s failed (%s); will try again.' % (name, clean(str(exc))[:120])
 
     def take_model_turn(self):
         if self.model_budget <= 0:
@@ -479,8 +514,10 @@ class AutonomousController:
             return step(self, s)
 
         def chronicle_service():
+            if self._writing:
+                return None  # One story at a time.
             if (self.chronicle.data['pending'] and time.time() >= self.chronicle.data['retry_after']
-                    and self.take_model_turn()):
+                    and (self.background_writing or self.take_model_turn())):
                 extra = None
                 if self.tell_story:
                     from fortress_chronicle import spread
@@ -489,13 +526,20 @@ class AutonomousController:
                              'overseer_diary': [e['date'] + ': ' + e['text'] for e in spread(self.diary.entries(year), 14)],
                              'earlier_fortresses_in_this_world': self.history.predecessors(s),
                              'lessons_learned_this_year': [l['text'] for l in self.lessons.data['lessons'] if l['year'] == year][:6]}
-                story = self.chronicle.generate_pending(self.steward.client(),
-                                                        self.writer_model or self.steward.model, extra)
-                if story:
-                    self.loop.event('annual_chronicle_written', path=str(story))
-                    if self.deliver_chronicle:
-                        deliver(story)
-                    return 'Annual chronicle saved: ' + str(story)
+                def saved(story):
+                    if story:
+                        self.loop.event('annual_chronicle_written', path=str(story))
+                        if self.deliver_chronicle:
+                            deliver(story)
+                        return 'Annual chronicle saved: ' + str(story)
+                if not self.background_writing:
+                    return saved(self.chronicle.generate_pending(self.steward.client(),
+                                                                 self.writer_model or self.steward.model, extra))
+                job = self.chronicle.prepare_pending(extra)
+                if job:
+                    client, model = self.steward.client(), self.writer_model or self.steward.model
+                    return self.write('Annual chronicle', lambda: self.chronicle.compose(client, model, job),
+                                      lambda story: saved(self.chronicle.commit(job, story)), self.chronicle.failed)
 
         def story_service():
             if not self.tell_story or time.time() - self.a.get('story_at', 0) < 60:
@@ -545,21 +589,32 @@ class AutonomousController:
         def diary_service():
             if not self.tell_story or not self.saga.data['cast']:
                 return None
+            if self._writing:
+                return None  # One story at a time.
             kind = self.diary.due(self.saga, s, self.a.get('plan_changed', False))
-            if not kind or not self.take_model_turn():
+            if not kind or not (self.background_writing or self.take_model_turn()):
                 return None
             from fortress_ladder import goal_text
             strategy = self.planner_memory().get('strategy') or {}
-            entry = self.diary.write(self.steward.client(), self.steward.model, self.saga, s, kind, {
+            context = {
                 'current_plan': strategy.get('focus'), 'plan_reason': strategy.get('reason'),
                 'current_goal': goal_text(self.a.get('ladder', {})),
                 'lessons_from_fallen_fortresses': self.lessons.recent(3),
-                'earlier_fortresses_in_this_world': self.history.predecessors(s)[:3]})
-            self.a['plan_changed'] = False
-            self.loop.event('diary_entry', entry_kind=kind, date=entry['date'])
-            if kind == 'dispatch':
-                print('\n----- DISPATCH, %s -----\n%s\n' % (entry['date'], entry['text']), flush=True)
-            return 'Diary updated (%s).' % entry['date']
+                'earlier_fortresses_in_this_world': self.history.predecessors(s)[:3]}
+
+            def written(entry):
+                self.a['plan_changed'] = False
+                self.loop.event('diary_entry', entry_kind=entry['kind'], date=entry['date'])
+                if entry['kind'] == 'dispatch':
+                    print('\n----- DISPATCH, %s -----\n%s\n' % (entry['date'], entry['text']), flush=True)
+                return 'Diary updated (%s).' % entry['date']
+            if not self.background_writing:
+                return written(self.diary.write(self.steward.client(), self.steward.model, self.saga, s, kind, context))
+            job = self.diary.prepare(self.saga, s, kind, context)
+            client, model = self.steward.client(), self.steward.model
+            from fortress_story import Diary
+            return self.write('Diary', lambda: Diary.compose(client, model, job),
+                              lambda text: written(self.diary.commit(self.saga, job, text)))
 
         from fortress_excavation import step as excavation_step
         from fortress_facilities import step as facility_step
@@ -576,6 +631,7 @@ class AutonomousController:
         from fortress_barracks import step as barracks_step
         from fortress_iron import step as iron_step
         from fortress_uniforms import step as uniform_step
+        service('writing', self.collect_writing)
         service('labor', labor_service)
         from fortress_skills import brew_step, harvest_step, nobles_step, water_step, well_step
         # Offices are filled through DFHack directly; the menu path is only a fallback.

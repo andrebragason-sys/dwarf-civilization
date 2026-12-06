@@ -15,7 +15,8 @@ local function tile(x,y,z)
  if not block then return nil end
  local f,o=dfhack.maps.getTileFlags(q)
  local a=df.tiletype.attrs[dfhack.maps.getTileType(q)]
- return {p=q,f=f,o=o,shape=df.tiletype_shape[a.shape],mat=df.tiletype_material[a.material],
+ return {p=q,f=f,o=o,-- Fair play: unrevealed ground reads as plain rock; the dwarves learn the truth by digging.
+  shape=f.hidden and 'WALL' or df.tiletype_shape[a.shape],mat=f.hidden and 'STONE' or df.tiletype_material[a.material],
          hot=block.temperature_1[x%16][y%16]>=10100}
 end
 local function tiles(plan)

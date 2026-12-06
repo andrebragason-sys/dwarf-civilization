@@ -108,7 +108,8 @@ class Chronicle:
         self.data.update(last_year=s['year'], last_tick=s['tick'], seen_reports=sorted(seen))
         atomic_write(self.path, self.data)
 
-    def generate_pending(self, client, model, extra=None):
+    def prepare_pending(self, extra=None):
+        """The next year's chronicle request, or None. Safe to hand to another thread."""
         if not self.data['pending'] or time.time() < self.data['retry_after']:
             return None
         year = self.data['pending'][0]
@@ -129,23 +130,42 @@ class Chronicle:
             'samples': selected, 'events': select_events(evidence['events'])}
         if extra:
             payload.update(extra)
-        try:
-            from fortress_storyteller import system_prompt
-            response = client.chat(model=model, messages=[{'role': 'system', 'content': system_prompt('chronicle')},
-                {'role': 'user', 'content': json.dumps(payload)}], think=False,
-                options={'temperature': 0.5, 'num_predict': 1800, 'num_ctx': 16384})
-            story = response.message.content.strip()
-            words = re.findall(r'\S+', story)
-            if not story or len(words) > 1000:
-                raise ValueError('Chronicle empty or over the 1000-word limit; retry queued')
-            temp = path.with_suffix('.tmp')
-            temp.write_text(story, encoding='utf-8')
-            temp.replace(path)
+        return {'year': year, 'path': str(path), 'payload': json.loads(json.dumps(payload))}
+
+    @staticmethod
+    def compose(client, model, job):
+        from fortress_storyteller import system_prompt
+        response = client.chat(model=model, messages=[{'role': 'system', 'content': system_prompt('chronicle')},
+            {'role': 'user', 'content': json.dumps(job['payload'])}], think=False,
+            options={'temperature': 0.5, 'num_predict': 1800})
+        story = response.message.content.strip()
+        words = re.findall(r'\S+', story)
+        if not story or len(words) > 1000:
+            raise ValueError('Chronicle empty or over the 1000-word limit; retry queued')
+        return story
+
+    def commit(self, job, story):
+        from pathlib import Path
+        path = Path(job['path'])
+        temp = path.with_suffix('.tmp')
+        temp.write_text(story, encoding='utf-8')
+        temp.replace(path)
+        if self.data['pending'] and self.data['pending'][0] == job['year']:
             self.data['pending'].pop(0)
-            self.data['retry_after'] = 0
-            atomic_write(self.path, self.data)
-            return path
+        self.data['retry_after'] = 0
+        atomic_write(self.path, self.data)
+        return path
+
+    def failed(self):
+        self.data['retry_after'] = time.time() + 300
+        atomic_write(self.path, self.data)
+
+    def generate_pending(self, client, model, extra=None):
+        job = self.prepare_pending(extra)
+        if not job:
+            return None
+        try:
+            return self.commit(job, self.compose(client, model, job))
         except Exception:
-            self.data['retry_after'] = time.time() + 300
-            atomic_write(self.path, self.data)
+            self.failed()
             raise
