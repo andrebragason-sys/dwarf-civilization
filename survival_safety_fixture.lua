@@ -202,6 +202,26 @@ assert(recovery_expired.survival_safety.recovery.elapsed_ticks==2400)
 assert(recovery_expired.emergency_hold==true and recovery_expired.paused==true)
 assert(#recovery_expired.changes==0)
 run_progress_budget(recovery_source)
+-- Short of drink, but every citizen can walk to open fresh water: time may move.
+-- Salt water, or a thirsty dwarf, still holds.
+local function run_water(source,salt,thirst)
+ local df,dfhack,require,citizens=fixture(thirst and 'thirst_limit' or 'recovery_no_still')
+ df.tile_liquid={Water=0,Magma=1}
+ dfhack.maps.canWalkBetween=function() return true end
+ dfhack.maps.getTileFlags=function(q)
+  if q.x==3 and q.y==1 and q.z==1 then return {hidden=false,flow_size=7,liquid_type=0,water_salt=salt} end
+  return {hidden=false,flow_size=0,dig=0}
+ end
+ local captured
+ local env=setmetatable({df=df,dfhack=dfhack,require=require,print=function(v)captured=v end},{__index=_G})
+ env._G=env
+ assert(load(source,'synthetic-water','t',env))()
+ return require('json').decode(captured:match('MAINTENANCE_RESULT:(.*)'))
+end
+local fresh=run_water(failed_source,false,false)
+assert(fresh.emergency_hold==false and fresh.survival_safety.water.verified==true)
+assert(run_water(failed_source,true,false).emergency_hold==true)
+assert(run_water(failed_source,false,true).emergency_hold==true)
 local failed_monitor=run_monitor('recovery_bad_order',failed_source)
 assert(failed_monitor.survival_safety.recovery.eligible==false)
 assert(failed_monitor.emergency_hold==true and failed_monitor.paused==true)

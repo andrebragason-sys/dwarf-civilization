@@ -11,7 +11,7 @@ None of this has run against a live game yet. The story observer reads DFHack st
 - **Yearly saga.** The new-year story is now built from the diary, the story beats and the most eventful dwarves. Set `"writer_model"` in `config.json` to use a larger local Ollama model for the saga and the reviews; pull it first with `ollama pull`.
 - **Learning.** When a dwarf died during a year, or the fortress falls, the model writes a review to `post-mortems/` and records up to three short lessons in `lessons.json` in the project folder. Every later fortress shows those lessons to the strategist and the diarist. **Write Post-Mortem.cmd** does this by hand for a fortress you abandon.
 - **Strategist.** The priority choice now stands for a season. It is revisited after a dramatic event, a passed rung, a lessons review, or when the chosen area has nothing to do.
-- **Ladder.** `fortress_ladder.py` measures six rungs: a season and then a year without a death from hunger or thirst, a caravan, surviving a siege, fifty citizens, a barony. Until the season rung passes only shelter, food, drink and furniture work runs; bedrooms, offices and expansion wait for it, and everything else waits for the year rung. The 22-phase plan is no longer used for decisions.
+- **Ladder.** `fortress_ladder.py` measures six rungs: a season and then a year without a death from hunger or thirst, a caravan, surviving a siege, fifty citizens, a barony. Shelter, beds, bedrooms and offices may start at once; deeper expansion waits for the season rung, and the military for the year rung. The 22-phase plan is no longer used for decisions.
 - **One world, many fortresses.** `world-history.json` records every fortress watched, by world. Diaries and sagas of a later fortress in the same world are told about the earlier ones.
 - **DFHack automation as a skill.** Started with `--automation`, the loop once imports DFHack's `library/basic` standing orders and enables `seedwatch`, `autofarm` and `autochop`. **Start Season Test with Automation.cmd** runs the season test this way in its own state folder so the two results can be compared.
 
@@ -21,6 +21,7 @@ Not automated: starting a new embark, Dreamfort blueprints, and exporting legend
 
 ### What changed in 0.13.0
 
+- Below the drink reserve, time keeps moving while every citizen can walk to open fresh water and no dwarf is dangerously thirsty or hungry.
 - Food, drink, hunger, thirst and missing-citizen checks, plus the 120-tick automatic re-pause, now apply in every autonomous mode.
 - Below reserve, time advances only for checked recovery work. The 2,400-tick window restarts on each new best drink stock, plant stock, still completion, order validation or completed brewing job, up to 16,800 ticks in total. Thirst and hunger limits still apply throughout.
 - A hold prints `NEEDS ATTENTION` with its reason. After inspecting the game, `--reset-recovery` grants a new window and `--acknowledge-losses` accepts that a watched citizen is gone. `--no-recovery` forbids advancing below reserve.

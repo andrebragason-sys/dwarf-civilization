@@ -131,12 +131,12 @@ class LadderTests(unittest.TestCase):
     def test_season_and_year_need_a_clean_run(self):
         memory = {}
         self.assertEqual(update(memory, self.snap(0), [])['current'], 'season')
-        self.assertEqual(allowed(memory['ladder'], ['farming', 'bedrooms', 'military']), ['farming'])
+        self.assertEqual(allowed(memory['ladder'], ['farming', 'bedrooms', 'expansion', 'military']), ['farming', 'bedrooms'])
         death = 250 * YEAR + 50000
         self.assertNotIn('season', update(memory, self.snap(SEASON), [death])['passed'])
         ladder = update(memory, self.snap(50000 + SEASON), [death])
         self.assertIn('season', ladder['passed'])
-        self.assertEqual(allowed(ladder, ['farming', 'bedrooms', 'military']), ['farming', 'bedrooms'])
+        self.assertEqual(allowed(ladder, ['farming', 'bedrooms', 'expansion', 'military']), ['farming', 'bedrooms', 'expansion'])
         ladder = update(memory, self.snap(50000 + YEAR), [death])
         self.assertEqual(ladder['current'], 'caravan')
         self.assertEqual(allowed(ladder, ['military']), ['military'])
@@ -239,7 +239,8 @@ class ControllerTests(unittest.TestCase):
         self.assertEqual(self.c.a['runtime']['services']['story'], 'checked')
         self.assertEqual(self.c.a['ladder']['current'], 'season')
         steps['facilities'].assert_called_once()
-        for gated in ('expansion', 'bedrooms', 'offices', 'military', 'uniforms'):
+        steps['bedrooms'].assert_called_once()
+        for gated in ('expansion', 'military', 'uniforms'):
             steps[gated].assert_not_called()
         self.assertTrue(self.c.planner_memory()['review'])
         # A thirst death, then the new year: lessons are reviewed and no rung is claimed.

@@ -1,8 +1,8 @@
 """A ladder of measured goals. Each rung is judged from observations, never claimed.
 
-The first two rungs gate what the overseer is allowed to start: nothing beyond
-shelter, food and drink until a season passes without a death from hunger or
-thirst, and nothing beyond living quarters until a full year does.
+The first two rungs gate what the overseer is allowed to start: no deeper
+expansion until a season passes without a death from hunger or thirst, and no
+military until a full year does.
 """
 import re
 
@@ -18,8 +18,10 @@ RUNGS = (('season', 'Survive one season with no death from hunger or thirst'),
 CARAVAN = re.compile(r'caravan from .* (has )?arrived|merchants (from .* )?have arrived|traders? (have|has) arrived', re.I)
 ATTACK = re.compile(r'siege|ambush|vile force of darkness', re.I)
 BARON = re.compile(r'\bbaron(y|ess)?\b', re.I)
-BASIC = {'starter', 'excavation', 'farming', 'facilities', 'production', 'automation'}
-SETTLED = BASIC | {'expansion', 'bedrooms', 'offices'}
+# Shelter, beds, rooms and offices are needed from the first day. Only deeper
+# expansion waits for a season, and the military for a year.
+BASIC = {'starter', 'excavation', 'farming', 'facilities', 'production', 'automation', 'bedrooms', 'offices'}
+SETTLED = BASIC | {'expansion'}
 
 
 ARRIVAL = re.compile(r'caravan from .* is a welcome sight|merchants have arrived', re.I)

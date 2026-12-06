@@ -20,9 +20,28 @@ if not dfhack.isMapLoaded() or not dfhack.world.isFortressMode()
  or df.global.world.cur_savegame.save_dir~=p.save or df.global.plotinfo.site_id~=p.site then
  error('Fortress changed; no maintenance performed') end;
 local changes={};
--- Normal time advancement is conditional on a minimal drink reserve. The
--- harness has no verified winter-safe water fallback yet. Fail closed instead
--- of spending days of game time waiting for an unsupported recovery action.
+-- Normal time advancement is conditional on a minimal drink reserve, unless
+-- citizens can walk to open fresh water: dwarves drink it when booze runs out.
+-- Per-dwarf thirst timers stay a hard stop either way.
+local function water_fallback(citizens)
+ local anchor=citizens[1] and citizens[1].pos;
+ if not anchor then return {verified=false} end;
+ local sides={{1,0},{-1,0},{0,1},{0,-1}};
+ for z=anchor.z-2,anchor.z+2 do for x=anchor.x-40,anchor.x+40 do for y=anchor.y-40,anchor.y+40 do
+  local q={x=x,y=y,z=z};local f=dfhack.maps.getTileFlags(q);
+  if f and not f.hidden and f.flow_size>0 and f.liquid_type==df.tile_liquid.Water and not f.water_salt then
+   for _,d in ipairs(sides) do
+    local shore={x=x+d[1],y=y+d[2],z=z};local sf=dfhack.maps.getTileFlags(shore);
+    if sf and not sf.hidden and sf.flow_size==0 and dfhack.maps.canWalkBetween(anchor,shore) then
+     local reach=0;
+     for _,u in ipairs(citizens) do if dfhack.maps.canWalkBetween(u.pos,shore) then reach=reach+1 end end;
+     if reach==#citizens then return {verified=true,water={x=x,y=y,z=z},depth=f.flow_size} end;
+    end;
+   end;
+  end;
+ end end end;
+ return {verified=false};
+end;
 local drink=0;
 local citizens=dfhack.units.getCitizens(true,true);
 for _,item in ipairs(df.global.world.items.other.DRINK) do
@@ -44,6 +63,13 @@ if p.strict_safety then
  local present={};for _,id in ipairs(safety.citizen_ids) do present[id]=true end;
  safety.missing_baseline_ids={};
  for _,id in ipairs(p.baseline_ids) do if not present[id] then table.insert(safety.missing_baseline_ids,id);emergency=true end end;
+ if emergency and #safety.missing_baseline_ids==0 and #(safety.dire_need_ids or {})==0
+  and (safety.food or 0)>=reserve then
+  -- Short of drink only: open fresh water that every citizen can reach is enough.
+  local ok,water=pcall(water_fallback,citizens);
+  safety.water=ok and water or {verified=false,error=tostring(water)};
+  if safety.water.verified then emergency=false end;
+ end;
  if p.bounded_recovery and emergency and #safety.missing_baseline_ids==0 then
   safety.recovery=survival_recovery(safety);
   local now=df.global.cur_year*403200+df.global.cur_year_tick;
@@ -64,7 +90,7 @@ if p.strict_safety then
  elseif not emergency then _G.dc_survival_recovery_budget=nil end;
 end;
 if p.unpause and emergency and not df.global.pause_state then
- df.global.pause_state=true;table.insert(changes,'Emergency pause: drink reserve below safety floor and no verified water fallback');
+ df.global.pause_state=true;table.insert(changes,'Emergency pause: drink reserve below safety floor and no reachable fresh water');
 end;
 local ap=require('plugins.autolabor');
 if p.labor and (not ap.isEnabled() or ap.autolabor_getMode()~=1) then
