@@ -79,6 +79,14 @@
       "went_wrong": "The fortress depends on a ramp down to the river: outdoors, exposed to sieges and liable to freeze in winter.",
       "learned": "Two levels under the fortress room lies an aquifer, a layer of soil soaked with water that never runs dry. A shaft into it with a well on top gives water that is indoors, safe and permanent.",
       "tweak": "A well skill and a new first rung on the ladder. The overseer finds a spot in the underground rooms above the aquifer, has miners channel a shaft down until water seeps in, then places a well over it that waits for a block or stone, a bucket and a chain. The strategist sees the well's progress."
+    },
+    {
+      "date": "2026-12-06",
+      "fort": "Archstone of Innocence (test copy region10)",
+      "title": "Winter: fourteen dwarves die of thirst",
+      "went_wrong": "Around the start of winter the dwarves stopped being able to drink. Stored drink had been at zero for weeks and the river, their only water, appears to have frozen. Over half a month fourteen of fifteen dwarves died of thirst; only Cerol, the newest expedition leader, survives. The harvest skill had gathered over a hundred plants, but none were brewed in time.",
+      "learned": "Outdoor river water is not a winter plan. Drink must be stocked before winter, gathering is useless unless brewing follows, and rising thirst needs an emergency response, not just a warning. The overseer's own post-mortem recorded three lessons: secure a drink source before winter, keep drink stock from reaching zero, and put drink first when it is below five per dwarf. It did not spot the frozen river, because it was never shown the water's state.",
+      "tweak": "The underground well over the aquifer is now the first rung of the ladder and its shaft was designated before the end came. The lessons are now shown to the strategist and diarist of every later fortress. Still to do: brew whenever plants are in stock, prepare drink before winter, and show the reviewer whether the water is frozen."
     }
   ]
 }
