@@ -2,6 +2,13 @@
 
 ## Runtime 0.14.0
 
+### Two ways to an underground well (0.18.0)
+
+- The well skill surveys two plans with bounded DFHack scans (aquifer map blocks only, a few seconds at most): a **tunnel** (stairs down beside the fort, then a corridor sideways until it stands over the top of an aquifer; channelling that tile opens the aquifer) and a **cistern** (a small room one level down with a 2x3 pit; a pond zone makes dwarves carry river water into it; the well goes over the pit).
+- When both are possible the model chooses, given the season, drink, whether the river is reachable, buckets, earlier attempts and lessons. If it gives no usable answer, the tunnel is chosen.
+- An approach with no working well two seasons after it was chosen is abandoned, written into lessons.json, and the other approach is tried. Success is recorded as a lesson too.
+- Every stage is designated through DFHack (dig, stairs, channels, the pond zone, the well via buildingplan); nothing pauses the game.
+
 ### Offices through DFHack (0.17.0)
 
 - `nobles.lua` fills fortress offices directly in game memory, the way the noble screen does: the site government's position assignment points at the dwarf, and the dwarf gets the matching position link. No menus, no pause.

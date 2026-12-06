@@ -34,6 +34,7 @@ def summary(controller, snapshot, names):
             'drink_target': a.get('skills', {}).get('supply', {}).get('target'),
             'underground_well': a.get('skills', {}).get('well', {}).get('status'),
             'well_waiting_for': a.get('skills', {}).get('well', {}).get('needs'),
+            'well_approach': a.get('skills', {}).get('well', {}).get('approach'),
             'brewable_plants': a.get('skills', {}).get('harvest', {}).get('plants'),
             'brewable_plant_target': a.get('skills', {}).get('harvest', {}).get('target'),
             'minimum_drink_reserve': survival.get('minimum_drink_reserve'),

@@ -111,6 +111,14 @@
       "went_wrong": "The fortress had no manager, broker or bookkeeper. Appointing them meant pausing the game and clicking through the noble screen, which kept failing, so continuous play simply skipped it.",
       "learned": "An office is just a record: the site government lists each position with a holder, and the holder carries a matching link. DFHack can write both while the game runs, exactly as the make-monarch tool does for the monarch.",
       "tweak": "0.17.0: a nobles service fills empty offices through DFHack once a game day, choosing the best-skilled dwarf for each (organization for manager, appraisal for broker, record keeping for bookkeeper). Aquagorges got Unib Cuborshem as manager, Kosoth Ugeshmebzuth as broker and the expedition leader Edem Vabokum as bookkeeper, with no pause."
+    },
+    {
+      "date": "2026-12-06",
+      "fort": "Aquagorges",
+      "title": "Aquagorges dies of thirst beside its river",
+      "went_wrong": "Aquagorges fell in its first early winter, one season after Archstone, and again to thirst. The well skill reported \"no site\" because it only looked under rooms already dug underground, and the fort had none, yet an aquifer lay three levels under the surface. No route down to the river was found, and brewing orders sat validated but never started. A survey I ran to look for aquifers checked every tile of the map one by one and froze the game for eight minutes.",
+      "learned": "Look for water from where the dwarves can stand, not only from finished rooms. A well needs a plan B with a deadline. Map-wide scans must use the map blocks that hold aquifers, never every tile.",
+      "tweak": "0.18.0: the well skill surveys a tunnel to the nearest aquifer and a river-filled cistern, the model picks one, and after two seasons without water the other is tried and a lesson is written. On the fallen Aquagorges map the new survey found both in under a second: a tunnel two levels down and two tiles across, and a cistern room one level down."
     }
   ]
 }

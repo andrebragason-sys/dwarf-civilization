@@ -323,31 +323,63 @@ class ControllerTests(unittest.TestCase):
             self.assertIn('marked 20', harvest_step(self.c, {**snap, 'tick': 100900}))  # A new season.
         self.assertEqual([c for c in calls if c[0] == 'designate'], [('designate', 110), ('designate', 100), ('designate', 20)])
 
-    def test_well_plans_digs_builds_and_finishes(self):
+    def well_survey(self, tunnel=True, cistern=True):
+        plan = lambda kind: {'kind': kind, 'well': {'x': 1, 'y': 1, 'z': 158}, 'stages': [], 'levels_down': 2}
+        return {'status': 'surveyed', 'wells': [], 'tunnel': plan('tunnel') if tunnel else None,
+                'tunnel_reason': None if tunnel else 'no aquifer', 'cistern': plan('cistern') if cistern else None,
+                'cistern_reason': None if cistern else 'no room'}
+
+    def test_well_model_chooses_digs_builds_and_finishes(self):
         from fortress_skills import well_step
-        plan = {'well': {'x': 1, 'y': 1, 'z': 156}, 'work': {'x': 2, 'y': 1, 'z': 156}, 'aquifer_depth': 2}
-        answers = iter([{'status': 'site', 'plan': plan, 'wells': []},
-                        {'status': 'needs_designation'}, {'status': 'digging', 'designated': 2},
-                        {'status': 'digging'},
-                        {'status': 'ready_to_build'}, {'status': 'planned'},
-                        {'status': 'working'}])
-        modes = []
-        def fake(steward, snapshot, mode, plan=None):
-            modes.append(mode)
+        self.model.chat.return_value.message.content = json.dumps({'approach': 'cistern', 'reason': 'river is close'})
+        answers = iter([self.well_survey(), {'status': 'digging_access'},
+                        {'status': 'digging_access'}, {'status': 'filling'},
+                        {'status': 'planned', 'needs': [{'item': 'BUCKET'}]}, {'status': 'working'}])
+        calls = []
+        def fake(steward, snapshot, mode, plan=None, designate=False):
+            calls.append((mode, plan and plan['kind'], designate))
             return next(answers)
         messages = []
         with patch('fortress_skills.well', side_effect=fake):
             for tick in (0, 100, 700, 1400, 2100, 2800):
                 messages.append(well_step(self.c, {**self.s, 'tick': tick}))
-        self.assertIn('aquifer', messages[0])
+        self.assertIn('chose a cistern (river is close)', messages[0])
         self.assertIsNone(messages[1])  # Within half a game day.
-        self.assertIn('designated', messages[2])
-        self.assertIsNone(messages[3])
-        self.assertIn('placed', messages[4])
-        self.assertIn('working underground well', messages[5])
-        self.assertEqual(modes, ['inspect', 'inspect', 'dig', 'inspect', 'inspect', 'build', 'inspect'])
+        self.assertIsNone(messages[2])
+        self.assertIn('pond zone', messages[3])
+        self.assertIn('waits for', messages[4])
+        self.assertIn('cannot freeze', messages[5])
+        self.assertEqual(calls[0], ('survey', None, False))
+        self.assertTrue(all(c == ('advance', 'cistern', True) for c in calls[1:]))
+        self.assertEqual(self.c.a['skills']['well']['needs'], ['BUCKET'])
         self.assertIsNone(well_step(self.c, {**self.s, 'tick': 9000}))
-        self.assertEqual(len(modes), 7)
+        self.assertEqual(len(calls), 6)
+        self.assertTrue(any('cistern well worked' in l for l in self.c.lessons.recent()))
+
+    def test_failed_approach_switches_after_two_seasons_and_leaves_a_lesson(self):
+        from fortress_skills import SEASON, well_step
+        self.model.chat.return_value.message.content = json.dumps({'approach': 'tunnel', 'reason': 'aquifer is near'})
+        calls = []
+        def fake(steward, snapshot, mode, plan=None, designate=False):
+            calls.append((mode, plan and plan['kind']))
+            return self.well_survey() if mode == 'survey' else {'status': 'digging_access'}
+        with patch('fortress_skills.well', side_effect=fake):
+            self.assertIn('chose a tunnel', well_step(self.c, {**self.s, 'tick': 0}))
+            self.assertIsNone(well_step(self.c, {**self.s, 'tick': 2 * SEASON - 600}))
+            message = well_step(self.c, {**self.s, 'tick': 2 * SEASON})
+        self.assertIn('switching approach', message)
+        self.assertIn('chose a cistern (the only possible approach here)', message)
+        self.assertEqual(self.model.chat.call_count, 1)  # The second choice needs no model turn.
+        self.assertEqual(self.c.a['skills']['well']['attempts'][0]['approach'], 'tunnel')
+        self.assertTrue(any('Well by tunnel failed' in l for l in self.c.lessons.recent()))
+        self.assertEqual(calls[-1], ('advance', 'cistern'))
+
+    def test_no_well_site_explains_both_and_bad_model_answer_falls_back(self):
+        from fortress_skills import choose_approach, well_step
+        with patch('fortress_skills.well', return_value=self.well_survey(tunnel=False, cistern=False)):
+            self.assertIn('no aquifer; no room', well_step(self.c, self.s))
+        self.model.chat.return_value.message.content = json.dumps({'approach': 'magma', 'reason': 'x'})
+        self.assertEqual(choose_approach(self.c, ['tunnel', 'cistern'], {})[0], 'tunnel')
 
     def test_brewing_and_well_blocks_are_ordered_by_rule(self):
         from fortress_skills import brew_step, drink_target
