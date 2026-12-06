@@ -330,6 +330,7 @@ def main():
             controller.allow_menus = args.menus or args.cautious
             controller.allow_publish = True  # Push to GitHub when a new fortress starts.
             controller.background_writing = True  # Stories never hold up the overseer.
+            controller.rules_first = not args.cautious  # Survival by fixed rules, not model turns.
             controller.writer_model = config.get('writer_model')
             if controller.writer_model:
                 writer = loop.steward.client().show(controller.writer_model)
@@ -356,7 +357,7 @@ def main():
                 # Food, drink, need and re-pause checks apply in every mode.
                 monitor = PlayMonitor(loop.steward, lambda: controller.a['observation'], stop_file.parent,
                                       strict_safety=True,baseline_ids=baseline,
-                                      bounded_recovery=not args.no_recovery,
+                                      bounded_recovery=args.cautious and not args.no_recovery,
                                       journal=args.state_dir / 'survival-observations.jsonl',
                                       hold_seconds=None if args.cautious else 0,
                                       continuous=not args.cautious).start()

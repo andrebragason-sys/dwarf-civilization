@@ -217,6 +217,20 @@ class AutonomyTests(unittest.TestCase):
                          {'writing', 'labor', 'chronicle', 'story', 'review', 'diary', 'water', 'well', 'supply', 'harvest', 'quarry', 'publish', 'nobles', 'core', 'checkup', 'administrators', 'survival', 'workdetails',
                           'starter', 'excavation', 'farming'})
 
+    def test_rules_first_retires_model_survival_and_old_shelter_services(self):
+        self.controller.rules_first = True
+        self.controller.a.setdefault('skills', {})['core'] = {'plan': {'dig': []}, 'status': 'ready'}
+        with patch('fortress_survival.step') as survival, patch('fortress_workdetails.step') as workdetails, \
+             patch('fortress_excavation.step') as excavation, patch('fortress_facilities.step') as facilities, \
+             patch('fortress_bedrooms.step') as bedrooms, patch('fortress_offices.step') as offices, \
+             patch.object(self.controller, 'production_cycle', return_value=None):
+            self.controller.cycle()
+        for retired in (survival, workdetails, excavation, facilities, bedrooms, offices):
+            retired.assert_not_called()
+        services = self.controller.a['runtime']['services']
+        self.assertEqual({k for k, v in services.items() if v == 'retired'},
+                         {'survival', 'workdetails', 'excavation', 'facilities', 'bedrooms', 'offices'})
+
     def test_default_controller_keeps_full_focus_mode(self):
         self.assertFalse(self.controller.survival_only)
         self.assertEqual(self.loop.memory['focus_mode'], 'full')

@@ -287,7 +287,7 @@ class PlayMonitor:
                 reason = result.get('hold_reason') if (result.get('danger') or result.get('emergency_hold')) else None
                 if reason != self.danger:
                     self.danger, self.danger_since = reason, time.time()
-                if result.get('overridden') and not override_announced:
+                if result.get('overridden') and not override_announced and not self.continuous:
                     print('Dwarf Civilization: carrying on despite the danger: ' + str(reason), flush=True)
                 override_announced = bool(result.get('overridden'))
                 previous_error = None
@@ -299,7 +299,9 @@ class PlayMonitor:
                 self._record_announcements(result.get('announcements'))
                 hold = result.get('hold_reason')
                 if hold and hold != previous_hold:
-                    print('Dwarf Civilization NEEDS ATTENTION: ' + hold, flush=True)
+                    # In continuous play the skills act on dangers; this is a note, not a call for help.
+                    print(('Dwarf Civilization danger noted: ' if self.continuous else
+                           'Dwarf Civilization NEEDS ATTENTION: ') + hold, flush=True)
                 previous_hold = hold
                 (self.directory / 'play-status.json').write_text(json.dumps(status, indent=2), encoding='utf-8')
             except Exception as exc:

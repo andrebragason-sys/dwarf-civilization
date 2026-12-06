@@ -194,6 +194,10 @@ class AutonomousController:
         # Stories are written on a background thread by the command-line loop, so a
         # minute-long model call never holds up the fixed survival services.
         self.background_writing = False
+        # Rules first: survival is handled by fixed skills (well, supply, harvest,
+        # core, quarry), so the older model-driven survival, work-detail and
+        # shelter-furnishing services are retired. The command-line loop turns this on.
+        self.rules_first = False
         self._writer = None
         self._writing = None
         self.use_ladder = False
@@ -643,14 +647,20 @@ class AutonomousController:
         service('core', lambda: core_step(self, s))
         if self.allow_menus:
             service('administrators', lambda: administrator_step(self, s))
-        service('survival', lambda: survival_step(self, s))
+        if self.rules_first:
+            self.a['runtime']['services']['survival'] = 'retired'
+        else:
+            service('survival', lambda: survival_step(self, s))
         service('water', lambda: water_step(self, s))
         service('well', lambda: well_step(self, s))
         service('supply', lambda: brew_step(self, s))
         service('harvest', lambda: harvest_step(self, s))
         from fortress_skills import quarry_step
         service('quarry', lambda: quarry_step(self, s))
-        service('workdetails', lambda: workdetail_step(self, s))
+        if self.rules_first:
+            self.a['runtime']['services']['workdetails'] = 'retired'  # It paused the game and asked the model.
+        else:
+            service('workdetails', lambda: workdetail_step(self, s))
         # A due annual report gets the next available model turn in every mode.
         service('story', story_service)
         service('chronicle', chronicle_service)
@@ -677,6 +687,12 @@ class AutonomousController:
                 ('uniforms', lambda: uniform_step(self, s)),
                 ('training', lambda: training_step(self, s)),
                 ('production', None)]
+        if self.rules_first and self.a.get('skills', {}).get('core', {}).get('plan'):
+            # The underground core replaces the old shelter dig and its furnishing.
+            retired = {'excavation', 'facilities', 'bedrooms', 'offices'}
+            for name in retired:
+                self.a['runtime']['services'][name] = 'retired'
+            discretionary = [entry for entry in discretionary if entry[0] not in retired]
         try:
             production_error = None
             if self.use_ladder:

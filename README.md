@@ -2,6 +2,12 @@
 
 ## Runtime 0.14.0
 
+### Rules first (0.26.0)
+
+- In normal (continuous) play, everything survival depends on runs on fixed rules: well, supply and brewing, harvest, core, dormitory, quarry, nobles. The older model-driven services that overlapped them are retired: the survival action service, the food work detail (it paused the game to ask the model), and, once the underground core exists, the old shelter dig and its furnishing (excavation, facilities, bedrooms, offices). `--cautious` brings them back.
+- The play monitor's old recovery budget is off in continuous play; dangers are printed as notes ("danger noted"), not as "NEEDS ATTENTION".
+- The model is left for real choices: the season's strategy, the well approach, stories, reviews, and the later expansion and military areas.
+
 ### Beds, and a side stair to drain the shaft (0.25.0)
 
 - Dormitory: once the core hall and office are dug, a 7x3 dormitory is dug behind the hall beside the office, with a dormitory zone and eight bed places. Wooden beds are made by direct carpenter jobs, one per dwarf up to eight, and placed as they appear.
