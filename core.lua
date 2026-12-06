@@ -82,6 +82,13 @@ local function layout(s,fx,fy)
  for _,row in ipairs({7,9}) do for _,col in ipairs({3,5,7,9}) do table.insert(L.dorm.beds,at(row,col)) end end
  local d1,d2=at(7,3),at(9,9)
  L.dorm.zone={x=math.min(d1.x,d2.x),y=math.min(d1.y,d2.y),z=z,w=math.abs(d1.x-d2.x)+1,h=math.abs(d1.y-d2.y)+1}
+ -- Farm on the other side of the office: rows 7..9, columns -9..-3 of the
+ -- core's soil, entered through row 6 column -6. Underground crops need no sun.
+ L.farm={dig={}}
+ local fd=at(6,-6);fd.dig='Default';table.insert(L.farm.dig,fd)
+ for row=7,9 do for col=-9,-3 do local q=at(row,col);q.dig='Default';table.insert(L.farm.dig,q) end end
+ local f1,f2=at(7,-9),at(9,-3)
+ L.farm.plot={x=math.min(f1.x,f2.x),y=math.min(f1.y,f2.y),z=z,w=math.abs(f1.x-f2.x)+1,h=math.abs(f1.y-f2.y)+1}
  return L
 end
 
@@ -279,6 +286,27 @@ if p.dorm and out.remaining==0 then
    end
   end
   out.dorm.free_beds=#free
+ end
+end
+-- Farm: dug after the core, then one farm plot over it; autofarm picks the crops.
+if p.farm and out.remaining==0 then
+ local F=layout(plan.start,plan.dir[1],plan.dir[2]).farm
+ local left,wetn=0,0
+ for _,t in ipairs(F.dig) do
+  if not DONE[t.dig][shape(t)] then
+   left=left+1
+   if wet(t) or seen_wet_near(t) then wetn=wetn+1 elseif p.designate then designate(t) end
+  end
+ end
+ out.farm={left=left,wet=wetn}
+ if left==0 then
+  local pl=F.plot
+  local plot=dfhack.buildings.findAtTile({x=pl.x,y=pl.y,z=pl.z})
+  if plot and plot:getType()==df.building_type.FarmPlot then out.farm.plot=plot.id
+  elseif not plot and p.designate then
+   local b,err=dfhack.buildings.constructBuilding{type=df.building_type.FarmPlot,pos={x=pl.x,y=pl.y,z=pl.z},width=pl.w,height=pl.h}
+   out.farm.plot=b and b.id or nil;out.farm.error=(not b) and tostring(err) or nil
+  end
  end
 end
 if out.remaining==0 then out.status='dug' end

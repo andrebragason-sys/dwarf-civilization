@@ -2,6 +2,10 @@
 
 ## Runtime 0.14.0
 
+### An underground farm (0.27.0)
+
+- Once the core is dug, a 7x3 farm room is dug on the other side of the office, on the core's soil, and a farm plot is laid over it. DFHack's autofarm (switched on at embark) chooses the crops; underground crops need no sun and do not freeze.
+
 ### Rules first (0.26.0)
 
 - In normal (continuous) play, everything survival depends on runs on fixed rules: well, supply and brewing, harvest, core, dormitory, quarry, nobles. The older model-driven services that overlapped them are retired: the survival action service, the food work detail (it paused the game to ask the model), and, once the underground core exists, the old shelter dig and its furnishing (excavation, facilities, bedrooms, offices). `--cautious` brings them back.

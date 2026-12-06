@@ -24,11 +24,11 @@ MESSAGES = {
 }
 
 
-def core(steward, snapshot, mode, plan=None, designate=False, workshops=(), manager=None, avoid=(), dorm=False):
+def core(steward, snapshot, mode, plan=None, designate=False, workshops=(), manager=None, avoid=(), dorm=False, farm=False):
     from fortress_autonomy import lua_string
     payload = {'save': snapshot['save'], 'site': snapshot['site'], 'mode': mode, 'plan': plan,
                'designate': designate, 'workshops': list(workshops), 'manager': manager, 'avoid': list(avoid),
-               'dorm': dorm}
+               'dorm': dorm, 'farm': farm}
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
     if 'CORE_RESULT:' not in output:
         raise RuntimeError('No core receipt')
@@ -84,7 +84,7 @@ def step(controller, snapshot):
         # The dormitory follows as soon as the hall and office are dug.
         state = core(controller.steward, snapshot, 'advance', memory['plan'], designate=True,
                      workshops=wanted_workshops(controller, snapshot), manager=manager_id(controller),
-                     dorm=memory['status'] in ('dug', 'ready'))
+                     dorm=memory['status'] in ('dug', 'ready'), farm=memory['status'] in ('dug', 'ready'))
         if state['status'] == 'flooded':
             memory['sites'][-1]['outcome'] = 'flooded'
             memory.pop('plan')
@@ -96,6 +96,12 @@ def step(controller, snapshot):
         else:
             memory.update(status=state['status'], last=state)
             memory['needs'] = state.get('needs', [])
+            if state.get('farm'):
+                had = (memory.get('farm') or {}).get('plot')
+                memory['farm'] = state['farm']
+                if state['farm'].get('plot') and not had:
+                    controller.loop.event('farm_plot_placed', farm=state['farm'])
+                    message = 'Farm: an underground farm plot is laid out in the core; autofarm chooses the crops.'
             if state.get('dorm'):
                 before = (memory.get('dorm') or {}).get('placed', 0)
                 memory['dorm'] = state['dorm']

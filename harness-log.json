@@ -217,6 +217,15 @@
       "went_wrong": "Older services written before the fixed skills still waited for the model and stood aside during the drink emergency, so a year passed without beds. The play monitor printed \"NEEDS ATTENTION\" about a recovery budget that no longer applied.",
       "learned": "Anything survival depends on should be a rule that always runs; the model should choose between real options, not gate basic needs.",
       "tweak": "0.26.0: the overlapping model-driven survival, work-detail and shelter-furnishing services are retired in continuous play, and the old recovery warnings became quiet danger notes."
+    },
+    {
+      "date": "2026-12-06",
+      "time": "19:10",
+      "fort": "Phantomstandard",
+      "title": "Food that does not freeze",
+      "went_wrong": "Fourteen dwarves lived on raw fish, meat and gathered plants, with one surface farm plot on grassland that grows nothing in winter.",
+      "learned": "The core is dug in soil, and soil underground can be farmed all year.",
+      "tweak": "0.27.0: an underground farm room in the core with a farm plot; autofarm picks the crops."
     }
   ]
 }
