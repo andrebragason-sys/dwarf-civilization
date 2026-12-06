@@ -14,7 +14,7 @@ YEAR = 403200
 MONTHS = ('Granite', 'Slate', 'Felsite', 'Hematite', 'Malachite', 'Galena',
           'Limestone', 'Sandstone', 'Timber', 'Moonstone', 'Opal', 'Obsidian')
 SEASONS = ('spring', 'summer', 'autumn', 'winter')
-MAJOR = {'death', 'missing', 'artifact', 'mood', 'threat', 'founding'}
+MAJOR = {'death', 'missing', 'artifact', 'mood', 'threat', 'founding', 'announcement'}
 THREAT = re.compile(r'siege|ambush|vile force|forgotten beast|titan|megabeast|dragon|werebeast|'
                     r'undead|necromancer|snatcher|thief', re.I)
 NEED_DEATHS = {'THIRST', 'HUNGER'}
@@ -153,6 +153,18 @@ class Saga:
             if len(log) > 96:
                 del log[1:-1:2]
         self.save()
+        return new
+
+    def announce(self, announcements):
+        """Game popups the monitor acknowledged become beats."""
+        new = []
+        for item in announcements:
+            text = ' '.join(str(item.get('text', '')).replace('[B]', ' ').split())
+            if text:
+                kind = 'threat' if THREAT.search(text) else 'announcement'
+                new.append(self.beat(kind, item.get('year') or 0, item.get('tick') or 0, text))
+        if new:
+            self.save()
         return new
 
     def need_deaths(self):

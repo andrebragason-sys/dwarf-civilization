@@ -93,6 +93,30 @@ if p.popups then
   end;
  end;
 end;
+-- A game announcement popup (caravan, migrants, mood...) halts the simulation
+-- until its Okay button is pressed. Record its words, then press Okay.
+local announcements={};
+if p.popups then
+ local popups=df.global.world.status.popups;
+ if #popups>0 then
+  local text=dfhack.df2utf(popups[0].text);
+  local w,h=dfhack.screen.getWindowSize();local target;local count=0;
+  for y=0,h-1 do
+   local row='';
+   for x=0,w-1 do local pen=dfhack.screen.readTile(x,y);local ch=pen and pen.ch or 32;row=row..((ch>=32 and ch<127) and string.char(ch) or ' ') end;
+   local start=row:find('Okay',1,true);
+   if start then count=count+1;target={x=start+1,y=y} end;
+  end;
+  if count==1 then
+   local gps=df.global.gps;local mx,my=gps.mouse_x,gps.mouse_y;
+   gps.mouse_x=target.x;gps.mouse_y=target.y;
+   require('gui').simulateInput(dfhack.gui.getDFViewscreen(true),{_MOUSE_L=true});
+   gps.mouse_x=mx;gps.mouse_y=my;
+   table.insert(announcements,{year=df.global.cur_year,tick=df.global.cur_year_tick,text=text});
+   table.insert(changes,'Acknowledged announcement: '..text:sub(1,120));
+  end;
+ end;
+end;
 if p.unpause and not emergency and df.global.pause_state then
  local clear=true;
  if p.strict_safety then for _,f in ipairs(dfhack.gui.getCurFocus()) do if f~='dwarfmode/Default' then clear=false end end end;
@@ -122,7 +146,7 @@ if emergency and safety then
   else hold_reason='Recovery made no new progress within its time window.' end
  else hold_reason='Food or drink is below the safety reserve.' end;
 end;
-print('MAINTENANCE_RESULT:'..require('json').encode({changes=changes,paused=df.global.pause_state,hold_reason=hold_reason,
+print('MAINTENANCE_RESULT:'..require('json').encode({changes=changes,paused=df.global.pause_state,hold_reason=hold_reason,announcements=announcements,
  emergency_hold=emergency,drink=drink,minimum_drink_reserve=reserve,survival_safety=safety,
  labor_enabled=ap.isEnabled(),labor_mode=ap.autolabor_getMode(),focus=dfhack.gui.getCurFocus()}));'''
 
@@ -196,6 +220,17 @@ class PlayMonitor:
             journal.write(line)
             journal.flush()
 
+    def _record_announcements(self, announcements):
+        if not isinstance(announcements, list) or not announcements:
+            return
+        path = self.journal.parent / 'announcements.jsonl'
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open('a', encoding='utf-8') as handle:
+            for item in announcements:
+                if isinstance(item, dict) and isinstance(item.get('text'), str):
+                    handle.write(json.dumps({'year': item.get('year'), 'tick': item.get('tick'),
+                                             'text': item['text']}) + '\n')
+
     def run(self):
         previous_error = None
         previous_hold = None
@@ -207,7 +242,9 @@ class PlayMonitor:
                 status = {'time': time.time(), 'fortress': [snapshot['save'], snapshot['site']], **result}
                 self._append_survival_sample(status)
                 for change in result.get('changes', []):
-                    print('Dwarf Civilization: ' + change, flush=True)
+                    if change != 'Resumed game time':  # Every 120-tick lease; too frequent to print.
+                        print('Dwarf Civilization: ' + change, flush=True)
+                self._record_announcements(result.get('announcements'))
                 hold = result.get('hold_reason')
                 if hold and hold != previous_hold:
                     print('Dwarf Civilization NEEDS ATTENTION: ' + hold, flush=True)

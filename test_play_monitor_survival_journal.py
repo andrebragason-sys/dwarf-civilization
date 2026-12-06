@@ -116,5 +116,20 @@ class PlayMonitorSurvivalJournalTests(unittest.TestCase):
                         'needs': [{'unit_id': 1, 'dire_hunger': False, 'dire_thirst': False}]}})
 
 
+    def test_acknowledged_announcements_are_recorded_and_lease_noise_is_not_printed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            monitor = PlayMonitor(Mock(), {'save': 's', 'site': 1}, directory)
+            monitor.stopping = Mock(side_effect=[False, True])
+            monitor.stop_event.wait = Mock()
+            result = {'paused': False, 'changes': ['Resumed game time', 'Acknowledged announcement: x'],
+                      'announcements': [{'year': 250, 'tick': 5, 'text': 'Migrants have arrived.'}]}
+            with patch('fortress_management.maintain', return_value=result), patch('builtins.print') as printed:
+                monitor.run()
+            lines = Path(directory, 'announcements.jsonl').read_text(encoding='utf-8').splitlines()
+            self.assertEqual(json.loads(lines[0])['text'], 'Migrants have arrived.')
+            said = ' '.join(str(c.args[0]) for c in printed.call_args_list)
+            self.assertNotIn('Resumed game time', said)
+            self.assertIn('Acknowledged announcement', said)
+
 if __name__ == '__main__':
     unittest.main()

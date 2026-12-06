@@ -189,6 +189,7 @@ class AutonomousController:
         self.use_planner = False
         self.deliver_chronicle = False
         self.tell_story = False
+        self.fresh_announcements = []
         self.use_ladder = False
         self.allow_automation = False
         self.writer_model = None
@@ -414,8 +415,25 @@ class AutonomousController:
         self.loop.event('autonomy_order_created', item=item, amount=amount, order_id=ids[0])
         return f'Queued {amount} {item}(s), order {ids[0]}. Production is not yet verified.'
 
+    def read_announcements(self):
+        """Popups the play monitor acknowledged since the last cycle."""
+        path = self.loop.directory / 'announcements.jsonl'
+        seen = self.a.get('announcements_read', 0)
+        if not path.exists():
+            return []
+        lines = path.read_text(encoding='utf-8').splitlines()
+        fresh = []
+        for line in lines[seen:]:
+            try:
+                fresh.append(json.loads(line))
+            except ValueError:
+                pass
+        self.a['announcements_read'] = len(lines)
+        return fresh
+
     def cycle(self):
         s = self.observation()
+        self.fresh_announcements = self.read_announcements()
         self.a['model_cycle'] = (self.a.get('model_cycle', 0) + 1) % 4
         # Survival stays first, but recurring gathering must not monopolize
         # every decision indefinitely. One cycle in four allows a second turn.
@@ -483,6 +501,7 @@ class AutonomousController:
                 return None
             from fortress_story import MAJOR, observe_cast
             new = self.saga.update(observe_cast(self.steward, s, self.saga.watch()), s)
+            new += self.saga.announce(self.fresh_announcements)
             self.a['story_at'] = time.time()
             self.history.record(s, self.saga)
             for beat in new:
@@ -617,7 +636,8 @@ class AutonomousController:
             if self.use_ladder:
                 from fortress_ladder import update as update_ladder
                 before = dict(self.a.get('ladder', {}).get('passed', {}))
-                ladder = update_ladder(self.a, s, [d['year'] * 403200 + d['tick'] for d in self.saga.need_deaths()])
+                ladder = update_ladder(self.a, s, [d['year'] * 403200 + d['tick'] for d in self.saga.need_deaths()],
+                                       self.fresh_announcements)
                 for rung in ladder['passed']:
                     if rung not in before:
                         self.loop.event('ladder_rung_passed', rung=rung)

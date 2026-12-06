@@ -89,6 +89,14 @@ class SagaTests(unittest.TestCase):
         self.assertEqual(history.predecessors(SNAP), [])
         self.assertEqual(history.predecessors({**later, 'world_identity': {'world': 'Other'}}), [])
 
+    def test_acknowledged_popups_become_beats_and_mark_the_caravan(self):
+        popup = [{'year': 250, 'tick': 9, 'text': 'the supply caravan from The Swords is a welcome sight. [B]Take stock.'}]
+        self.assertEqual([b['kind'] for b in self.saga.announce(popup)], ['announcement'])
+        self.assertNotIn('[B]', self.saga.data['beats'][-1]['text'])
+        memory = {}
+        update(memory, {'year': 250, 'tick': 9, 'citizens': 7, 'reports': []}, [], popup)
+        self.assertIn('caravan', memory['ladder']['passed'])
+
     def test_date(self):
         self.assertEqual(date(5, 403199), '28 Obsidian, year 5')
 

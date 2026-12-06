@@ -22,11 +22,22 @@ BASIC = {'starter', 'excavation', 'farming', 'facilities', 'production', 'automa
 SETTLED = BASIC | {'expansion', 'bedrooms', 'offices'}
 
 
-def update(memory, snapshot, need_death_times):
+ARRIVAL = re.compile(r'caravan from .* is a welcome sight|merchants have arrived', re.I)
+
+
+def update(memory, snapshot, need_death_times, announcements=()):
     """Advance the ladder kept in memory['ladder'] and return it."""
     now = snapshot['year'] * YEAR + snapshot['tick']
     ladder = memory.setdefault('ladder', {'started': now, 'passed': {}, 'flags': {}, 'report_mark': [0, -1]})
     flags, passed = ladder['flags'], ladder['passed']
+    for item in announcements:
+        text = str(item.get('text', ''))
+        if ARRIVAL.search(text) or CARAVAN.search(text):
+            flags.setdefault('caravan', now)
+        if ATTACK.search(text):
+            flags.setdefault('attack', now)
+        if BARON.search(text):
+            flags.setdefault('baron', now)
     mark = tuple(ladder['report_mark'])
     for report in snapshot.get('reports', []):
         stamp = (report['year'], report['id'])
