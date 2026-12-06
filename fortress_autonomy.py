@@ -648,6 +648,8 @@ class AutonomousController:
         service('well', lambda: well_step(self, s))
         service('supply', lambda: brew_step(self, s))
         service('harvest', lambda: harvest_step(self, s))
+        from fortress_skills import quarry_step
+        service('quarry', lambda: quarry_step(self, s))
         service('workdetails', lambda: workdetail_step(self, s))
         # A due annual report gets the next available model turn in every mode.
         service('story', story_service)

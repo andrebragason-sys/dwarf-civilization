@@ -190,6 +190,15 @@
       "went_wrong": "Even approved and active, Phantomstandard’s work orders never turned into a single job: no workshop had anything queued for twenty game days, so no mechanism, no block, no office furniture, no brewing. Drink fell to zero (the dwarves drank from the brook). The well also needs a mechanism made of hard stone, and the fort has dug only soil above its aquifer.",
       "learned": "A job placed straight into a workshop is done within days: a table, a chair, a door, four blocks and thirteen drinks followed almost at once. Survival must not depend on the work-order system.",
       "tweak": "0.23.0: survival work goes straight into the workshop queues; work orders only for everyday production. The missing hard stone for the well’s mechanism is reported instead of retried."
+    },
+    {
+      "date": "2026-12-06",
+      "time": "18:20",
+      "fort": "Phantomstandard",
+      "title": "Through the aquifer to stone",
+      "went_wrong": "The well waits for a mechanism, and a mechanism needs hard stone: Phantomstandard has dug only soil, and its aquifer lies between the soil and whatever is below.",
+      "learned": "A light aquifer seeps slowly. A shaft can pass it if each wet level around the stair is dug out and walled with constructed walls before the water rises; constructed walls do not seep.",
+      "tweak": "0.24.0: a quarry shaft from the core goes down until stone, sealing every aquifer level with a ring of constructed walls built from blocks, then digs a small room for boulders."
     }
   ]
 }

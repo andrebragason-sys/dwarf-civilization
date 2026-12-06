@@ -1,0 +1,141 @@
+-- Find stone by digging down, through aquifers if need be. `p`: save, site,
+-- mode ('start' | 'advance'), plan, designate, start (a dug floor tile in the core).
+--
+-- A stair shaft goes down one level at a time. When the dwarves uncover an
+-- aquifer at the shaft's newest level, that level is sealed at once: the eight
+-- tiles around the stair are dug out and a constructed wall is built on each,
+-- from blocks or whatever building material the dwarves bring. A constructed
+-- wall does not seep, so the stair stays dry and the shaft can go on down.
+-- When the stair reaches stone, a small room is dug there for boulders.
+-- Fair play: only uncovered tiles are judged; hidden ground is dug into blind.
+if not dfhack.isMapLoaded() or not dfhack.world.isFortressMode() then error('No fortress loaded') end
+if df.global.world.cur_savegame.save_dir~=p.save or df.global.plotinfo.site_id~=p.site then
+ error('Different fortress loaded') end
+local json=require('json')
+local function emit(t) print('QUARRY_RESULT:'..json.encode(t)) end
+local function xyz(q) return {x=q.x,y=q.y,z=q.z} end
+local function attrs(q) local t=dfhack.maps.getTileType(xyz(q)); return t and df.tiletype.attrs[t] end
+local function shape(q) local a=attrs(q); return a and df.tiletype_shape[a.shape] end
+local function material(q) local a=attrs(q); return a and df.tiletype_material[a.material] end
+local function flags(q) return dfhack.maps.getTileFlags(xyz(q)) end
+local function at(q,dx,dy,dz) return {x=q.x+(dx or 0),y=q.y+(dy or 0),z=q.z+(dz or 0)} end
+local STONE={STONE=true,MINERAL=true,LAVA_STONE=true}
+local OPEN={FLOOR=true,STAIR_UP=true,STAIR_DOWN=true,STAIR_UPDOWN=true,RAMP=true,EMPTY=true}
+local function aquifer(q) local f=flags(q); return f and not f.hidden and f.water_table end
+local function designate(q,kind)
+ local f=flags(q)
+ if f.dig~=df.tile_dig_designation[kind] then
+  f.dig=df.tile_dig_designation[kind];dfhack.maps.getTileBlock(xyz(q)).flags.designated=true
+ end
+end
+local RING={{-1,-1},{0,-1},{1,-1},{-1,0},{1,0},{-1,1},{0,1},{1,1}}
+local function construction_at(q)
+ local b=dfhack.buildings.findAtTile(xyz(q))
+ if b and b:getType()==df.building_type.Construction then return b end
+end
+local function constructed_wall(q)
+ return shape(q)=='WALL' and material(q)=='CONSTRUCTION'
+end
+
+local plan=p.plan
+if p.mode=='start' then
+ local s=p.start
+ plan={start=xyz(s),bottom=s.z,levels=0,phase='down',sealed={},log={}}
+ emit({status='started',plan=plan}) return
+end
+
+local s=plan.start
+local out={plan=plan}
+local stair={x=s.x,y=s.y,z=plan.bottom}
+
+-- Has the newest stair been dug?
+local function stair_done(q)
+ local sh=shape(q)
+ return sh=='STAIR_UPDOWN' or sh=='STAIR_DOWN' or sh=='STAIR_UP'
+end
+
+if plan.phase=='down' then
+ if plan.levels>0 and not stair_done(stair) then
+  if p.designate then designate(stair,'UpDownStair') end
+  out.status='digging' emit(out) return
+ end
+ if plan.levels>0 then
+  -- The new level is open: what did the digging uncover?
+  if STONE[material(stair)] then
+   plan.phase='quarry';plan.quarry_z=stair.z
+   table.insert(plan.log,'stone at level '..stair.z)
+  else
+   local wet=aquifer(stair)
+   for _,d in ipairs(RING) do if aquifer(at(stair,d[1],d[2],0)) then wet=true end end
+   if wet then
+    plan.phase='sealing';plan.seal_z=stair.z
+    table.insert(plan.log,'aquifer at level '..stair.z)
+   end
+  end
+ end
+ if plan.phase=='down' then
+  if plan.levels>=25 then plan.phase='blocked';plan.reason='no stone within 25 levels' out.status='blocked' emit(out) return end
+  if plan.levels==0 and p.designate then designate(s,'DownStair') end
+  local nxt={x=s.x,y=s.y,z=plan.bottom-1}
+  local f=flags(nxt)
+  if not f.hidden and (f.flow_size>0 or (shape(nxt)~='WALL' and not OPEN[shape(nxt)])) then
+   plan.phase='blocked';plan.reason='open water or an odd tile below the shaft' out.status='blocked' emit(out) return
+  end
+  if p.designate then designate(nxt,'UpDownStair') end
+  plan.bottom=nxt.z;plan.levels=plan.levels+1
+  out.status='digging' emit(out) return
+ end
+end
+
+if plan.phase=='sealing' then
+ local z=plan.seal_z
+ local centre={x=s.x,y=s.y,z=z}
+ local open,walled,waiting=0,0,0
+ out.water=flags(centre).flow_size
+ for _,d in ipairs(RING) do
+  local q=at(centre,d[1],d[2],0)
+  local sh=shape(q)
+  if constructed_wall(q) then walled=walled+1
+  elseif sh=='WALL' and not aquifer(q) and not flags(q).hidden then walled=walled+1  -- Dry natural wall: no need.
+  elseif sh=='WALL' then
+   -- Aquifer (or still unknown) wall: dig it out so a sealing wall can replace it.
+   if p.designate then designate(q,'Default') end
+   waiting=waiting+1
+  else
+   open=open+1
+   if not construction_at(q) and p.designate then
+    local b,err=dfhack.buildings.constructBuilding{type=df.building_type.Construction,
+     subtype=df.construction_type.Wall,pos=xyz(q)}
+    if b then require('plugins.buildingplan').addPlannedBuilding(b) else out.wall_error=tostring(err) end
+   end
+  end
+ end
+ out.ring={walled=walled,open=open,digging=waiting}
+ if walled==#RING then
+  table.insert(plan.sealed,z)
+  plan.phase='down';plan.seal_z=nil
+  table.insert(plan.log,'sealed level '..z)
+  out.status='sealed'
+ else
+  out.status='sealing'
+ end
+ emit(out) return
+end
+
+if plan.phase=='quarry' then
+ local centre={x=s.x,y=s.y,z=plan.quarry_z}
+ local left=0
+ for _,d in ipairs(RING) do
+  local q=at(centre,d[1],d[2],0)
+  if shape(q)=='WALL' and material(q)~='CONSTRUCTION' then
+   if not aquifer(q) then left=left+1;if p.designate then designate(q,'Default') end end
+  end
+ end
+ out.left=left
+ out.status=(left==0) and 'quarried' or 'quarrying'
+ if left==0 then plan.phase='done' end
+ emit(out) return
+end
+
+out.status=plan.phase
+emit(out)

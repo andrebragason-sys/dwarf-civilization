@@ -2,6 +2,13 @@
 
 ## Runtime 0.14.0
 
+### Through the aquifer to stone (0.24.0)
+
+- `quarry.lua` / `quarry_step`: when the fort has no hard-stone boulders, a stair shaft goes down from the core hall's front corner, one level at a time.
+- When the dwarves uncover an aquifer at the shaft's newest level, that level is sealed at once: the eight tiles around the stair are dug out and a constructed wall is placed on each (buildingplan fetches blocks or any building material). Sealing is checked every 150 ticks, because it is a race against the seeping water. Once the ring is walled the shaft continues down.
+- Blocks are kept ready while the shaft is open: wooden blocks are queued directly whenever fewer than eight are in stock.
+- At stone, a small room is dug around the stair for boulders, which feed mechanisms (and the well) and masonry. The shaft stops at 25 levels, or at open water below.
+
 ### Survival work goes straight to the workshops (0.23.0)
 
 - `direct_jobs.lua` places jobs directly into a workshop's queue, as the game's "Add task" does: office furniture, wooden blocks, buckets, barrels, rope, mechanisms, and brewing (reaction jobs built from the reaction's own reagents). At most a few of each are queued; existing jobs are counted first.

@@ -538,6 +538,26 @@ class ControllerTests(unittest.TestCase):
             brew_step(self.c, {**self.s, 'tick': 1300})
         self.assertIn((True, True, []), calls)  # A day later: approved and rechecked.
 
+    def test_quarry_starts_without_stone_and_races_through_an_aquifer(self):
+        from fortress_skills import quarry_active, quarry_step
+        self.c.a['skills'] = {'supply': {'last': {'hard_boulders': 0}},
+                              'core': {'status': 'ready', 'plan': {'dig': [{'x': 5, 'y': 5, 'z': 160, 'dig': 'DownStair'},
+                                                                           {'x': 6, 'y': 5, 'z': 159, 'dig': 'Default'}]}}}
+        calls = []
+        answers = iter([{'status': 'started', 'plan': {'phase': 'down'}}, {'status': 'digging', 'plan': {'phase': 'down'}},
+                        {'status': 'sealing', 'plan': {'phase': 'sealing'}}, {'status': 'sealed', 'plan': {'phase': 'down'}}])
+        def fake(steward, snapshot, mode, plan=None, start=None, designate=False):
+            calls.append((mode, start))
+            return next(answers)
+        with patch('fortress_skills.quarry', side_effect=fake), \
+                patch('fortress_skills.miners', return_value={'miners': 2, 'added': []}):
+            self.assertIsNone(quarry_step(self.c, {**self.s, 'tick': 0}))
+            self.assertEqual(calls[0], ('start', {'x': 6, 'y': 5, 'z': 159}))
+            self.assertIn('aquifer', quarry_step(self.c, {**self.s, 'tick': 400}))
+            self.assertIsNone(quarry_step(self.c, {**self.s, 'tick': 500}))  # Too soon even while sealing.
+            self.assertIn('sealed', quarry_step(self.c, {**self.s, 'tick': 560}))  # Sealing checks come quickly.
+        self.assertTrue(quarry_active(self.c))
+
     def test_thirst_emergency_speeds_the_well_and_adds_miners(self):
         from fortress_skills import well_step
         self.c.a['skills'] = {'water': {'status': 'unreachable', 'checked_at': 10 ** 9},
