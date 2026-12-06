@@ -449,6 +449,13 @@ def brew_step(controller, snapshot):
     # Blocks ready for sealing the quarry shaft's aquifer levels: eight a level.
     if quarry_active(controller) and state['blocks'] < 8:
         want['wood_block'] = 2
+    # Beds for the dormitory: one per dwarf, up to its eight places.
+    dorm = controller.a.get('skills', {}).get('core', {}).get('dorm')
+    if dorm is not None or controller.a.get('skills', {}).get('core', {}).get('status') in ('dug', 'ready'):
+        dorm = dorm or {'slots': 8, 'placed': 0, 'free_beds': 0}
+        missing = min(state['citizens'], dorm.get('slots', 8)) - dorm.get('placed', 0) - dorm.get('free_beds', 0)
+        if missing > 0:
+            want['bed'] = min(3, missing)
     # The manager's office: wooden door, table and chair.
     for name in (controller.a.get('skills', {}).get('core', {}).get('needs') or []):
         if name in ('door', 'table', 'chair'):
@@ -650,6 +657,8 @@ QUARRY_MESSAGES = {
     'quarrying': 'Quarry: the shaft reached stone; digging a small room for boulders.',
     'quarried': 'Quarry: stone dug; boulders for mechanisms and masonry.',
     'blocked': 'Quarry: the shaft cannot go further ({reason}).',
+    'needs_drain': 'Quarry: water stands in the bottom stair; digging a side stair to drain it.',
+    'drained': 'Quarry: the side stair took the water; the main shaft goes on down.',
 }
 
 
@@ -658,6 +667,17 @@ def quarry(steward, snapshot, mode, plan=None, start=None, designate=False):
     from fortress_autonomy import lua_string
     payload = {'save': snapshot['save'], 'site': snapshot['site'], 'mode': mode, 'plan': plan, 'start': start,
                'designate': designate}
+    output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + QUARRY_SOURCE)
+    if 'QUARRY_RESULT:' not in output:
+        raise RuntimeError('No quarry receipt')
+    return json.JSONDecoder().raw_decode(output.split('QUARRY_RESULT:', 1)[1].lstrip())[0]
+
+
+def quarry_start_sump(steward, snapshot, main_start, wet):
+    import json
+    from fortress_autonomy import lua_string
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'mode': 'start',
+               'sump': {'main': main_start, 'wet': wet}}
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + QUARRY_SOURCE)
     if 'QUARRY_RESULT:' not in output:
         raise RuntimeError('No quarry receipt')
@@ -678,13 +698,17 @@ def quarry_step(controller, snapshot):
     skills = controller.a.get('skills', {})
     supply_state = skills.get('supply', {}).get('last') or {}
     core = skills.get('core', {})
+    plan = memory.get('plan') or {}
+    if plan.get('phase') == 'blocked' and str(plan.get('reason', '')).startswith('open water'):
+        plan['phase'], memory['status'] = 'down', 'digging'  # Water is now drained, not a dead end.
     if memory.get('status') in ('quarried', 'blocked'):
         return None
     if not memory.get('plan'):
         if supply_state.get('hard_boulders', 1) > 0 or core.get('status') not in ('dug', 'ready') or not core.get('plan'):
             return None  # Stone already, or nowhere to start from yet.
     now = snapshot['year'] * 403200 + snapshot['tick']
-    pace = 150 if memory.get('status') == 'sealing' else 400  # Sealing is a race against the water.
+    racing = memory.get('status') == 'sealing' or (memory.get('sump') or {}).get('status') == 'sealing'
+    pace = 150 if racing else 400  # Sealing is a race against the water.
     if memory.get('checked_at') is not None and 0 <= now - memory['checked_at'] < pace:
         return None
     memory['checked_at'] = now
@@ -698,6 +722,21 @@ def quarry_step(controller, snapshot):
     memory['plan'] = state.pop('plan', memory['plan'])
     memory['status'] = state['status']
     memory['last'] = state
+    # A side stair drains water standing in the main shaft.
+    if state['status'] == 'needs_drain':
+        sump = memory.get('sump')
+        if not sump or (sump.get('plan') or {}).get('phase') == 'done':
+            started = quarry_start_sump(controller.steward, snapshot, memory['plan']['start'], state['wet'])
+            if started.get('plan'):
+                memory['sump'] = {'plan': started['plan'], 'status': 'started'}
+                controller.loop.event('quarry_sump_started', start=started['plan']['start'])
+            else:
+                memory['sump'] = {'status': 'no_site'}
+        sump = memory.get('sump') or {}
+        if sump.get('plan') and sump['plan'].get('phase') != 'done':
+            side = quarry(controller.steward, snapshot, 'advance', plan=sump['plan'], designate=True)
+            sump['plan'] = side.pop('plan', sump['plan'])
+            sump['status'] = side['status']
     if state['status'] in ('digging', 'sealing', 'quarrying') and (memory.get('miners_checked_at') is None
                                                                   or not 0 <= now - memory['miners_checked_at'] < 1200):
         memory['miners_checked_at'] = now

@@ -1,7 +1,7 @@
 """Runtime capability descriptions shared by model prompts and status output."""
 import json
 
-VERSION = '0.24.0'
+VERSION = '0.25.0'
 CAPABILITIES = (
     {'id': 'initial_iron_uniform', 'owner': 'ollama', 'scope': 'uniforms',
      'status': 'experimental', 'description': 'Configure a previously empty occupied militia position with a fixed exact iron armor, shield and battle-axe profile. Preserve custom profiles; require enough allocated/free gear for the whole observed militia, civilian/drink reserves and an idle led squad. Durable intent and independent configuration verification; detached native construction tested, live configuration and pickup unverified. Does not yet commission an equip-ready routine, adapt existing uniforms or certify wearing.'},

@@ -24,10 +24,11 @@ MESSAGES = {
 }
 
 
-def core(steward, snapshot, mode, plan=None, designate=False, workshops=(), manager=None, avoid=()):
+def core(steward, snapshot, mode, plan=None, designate=False, workshops=(), manager=None, avoid=(), dorm=False):
     from fortress_autonomy import lua_string
     payload = {'save': snapshot['save'], 'site': snapshot['site'], 'mode': mode, 'plan': plan,
-               'designate': designate, 'workshops': list(workshops), 'manager': manager, 'avoid': list(avoid)}
+               'designate': designate, 'workshops': list(workshops), 'manager': manager, 'avoid': list(avoid),
+               'dorm': dorm}
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
     if 'CORE_RESULT:' not in output:
         raise RuntimeError('No core receipt')
@@ -80,8 +81,10 @@ def step(controller, snapshot):
         else:
             memory['status'] = 'no_site'
     if memory.get('plan'):
+        # The dormitory follows as soon as the hall and office are dug.
         state = core(controller.steward, snapshot, 'advance', memory['plan'], designate=True,
-                     workshops=wanted_workshops(controller, snapshot), manager=manager_id(controller))
+                     workshops=wanted_workshops(controller, snapshot), manager=manager_id(controller),
+                     dorm=memory['status'] in ('dug', 'ready'))
         if state['status'] == 'flooded':
             memory['sites'][-1]['outcome'] = 'flooded'
             memory.pop('plan')
@@ -93,6 +96,12 @@ def step(controller, snapshot):
         else:
             memory.update(status=state['status'], last=state)
             memory['needs'] = state.get('needs', [])
+            if state.get('dorm'):
+                before = (memory.get('dorm') or {}).get('placed', 0)
+                memory['dorm'] = state['dorm']
+                if state['dorm'].get('placed', 0) > before:
+                    controller.loop.event('beds_placed', dorm=state['dorm'])
+                    message = 'Dormitory: %d of %d beds placed.' % (state['dorm']['placed'], state['dorm']['slots'])
             if state.get('placed'):
                 controller.loop.event('core_workshops_placed', placed=state['placed'])
                 message = 'Core: placed underground workshops: %s.' % ', '.join(state['placed'])

@@ -8,6 +8,7 @@ local json=require('json')
 local W=df.workshop_type
 local RECIPES={
  table={ws=W.Carpenters,job='ConstructTable',item='WOOD',category='wood'},
+ bed={ws=W.Carpenters,job='ConstructBed',item='WOOD',category='wood'},
  chair={ws=W.Carpenters,job='ConstructThrone',item='WOOD',category='wood'},
  door={ws=W.Carpenters,job='ConstructDoor',item='WOOD',category='wood'},
  bucket={ws=W.Carpenters,job='MakeBucket',item='WOOD',category='wood'},

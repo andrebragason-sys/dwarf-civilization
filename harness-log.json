@@ -199,6 +199,15 @@
       "went_wrong": "The well waits for a mechanism, and a mechanism needs hard stone: Phantomstandard has dug only soil, and its aquifer lies between the soil and whatever is below.",
       "learned": "A light aquifer seeps slowly. A shaft can pass it if each wet level around the stair is dug out and walled with constructed walls before the water rises; constructed walls do not seep.",
       "tweak": "0.24.0: a quarry shaft from the core goes down until stone, sealing every aquifer level with a ring of constructed walls built from blocks, then digs a small room for boulders."
+    },
+    {
+      "date": "2026-12-06",
+      "time": "18:55",
+      "fort": "Phantomstandard",
+      "title": "No beds, and a flooded stair",
+      "went_wrong": "A year in, Phantomstandard’s fourteen dwarves had no beds: the old furniture skills wait for a model turn and were held back by the drink emergency. And the quarry shaft stopped with four levels of water in its bottom stair, left there when the last wet tile was drained downwards.",
+      "learned": "Beds are survival too, and need no model turn. Water in a shaft needs somewhere lower to go: a side stair beside the main one takes it.",
+      "tweak": "0.25.0: a dormitory in the core with beds made by direct jobs; a side stair that drains a flooded quarry stair before the shaft goes on."
     }
   ]
 }

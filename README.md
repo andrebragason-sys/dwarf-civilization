@@ -2,6 +2,11 @@
 
 ## Runtime 0.14.0
 
+### Beds, and a side stair to drain the shaft (0.25.0)
+
+- Dormitory: once the core hall and office are dug, a 7x3 dormitory is dug behind the hall beside the office, with a dormitory zone and eight bed places. Wooden beds are made by direct carpenter jobs, one per dwarf up to eight, and placed as they appear.
+- Side stair: when water stands more than one deep in the quarry shaft's bottom stair, a second stair is dug two tiles away, down to two levels below the wet stair (sealing any aquifer level on the way), and one tile is then dug across at the wet level. The water runs off into the side stair, and the main shaft goes on down once its stair is dry.
+
 ### Through the aquifer to stone (0.24.0)
 
 - `quarry.lua` / `quarry_step`: when the fort has no hard-stone boulders, a stair shaft goes down from the core hall's front corner, one level at a time.

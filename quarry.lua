@@ -38,6 +38,23 @@ local function constructed_wall(q)
 end
 
 local plan=p.plan
+if p.mode=='start' and p.sump then
+ -- A side stair two tiles from the main shaft, down to two levels below the
+ -- flooded stair, then one tile dug across at the wet level: the water runs off
+ -- into the side stair and the main stair is dry to stand on again.
+ local m,w=p.sump.main,p.sump.wet
+ for _,d in ipairs({{1,0},{-1,0},{0,1},{0,-1}}) do
+  local st={x=m.x+2*d[1],y=m.y+2*d[2],z=m.z}
+  local link={x=m.x+d[1],y=m.y+d[2],z=m.z}
+  local f,o=flags(st)
+  if f and not f.hidden and o.building==0 and shape(st)=='FLOOR' and OPEN[shape(link)] and f.dig==df.tile_dig_designation.No then
+   plan={kind='sump',start=st,bottom=st.z,levels=0,phase='down',sealed={},log={},target_z=w.z-2,
+    connect={x=w.x+d[1],y=w.y+d[2],z=w.z},wet=xyz(w)}
+   emit({status='started',plan=plan}) return
+  end
+ end
+ emit({status='no_site'}) return
+end
 if p.mode=='start' then
  local s=p.start
  plan={start=xyz(s),bottom=s.z,levels=0,phase='down',sealed={},log={}}
@@ -75,12 +92,21 @@ if plan.phase=='down' then
    end
   end
  end
+ if plan.phase=='down' and plan.target_z and plan.bottom<=plan.target_z then
+  plan.phase='connect'
+ end
  if plan.phase=='down' then
   if plan.levels>=25 then plan.phase='blocked';plan.reason='no stone within 25 levels' out.status='blocked' emit(out) return end
   if plan.levels==0 and p.designate then designate(s,'DownStair') end
   local nxt={x=s.x,y=s.y,z=plan.bottom-1}
   local f=flags(nxt)
-  if not f.hidden and (f.flow_size>0 or (shape(nxt)~='WALL' and not OPEN[shape(nxt)])) then
+  if not f.hidden and f.flow_size>1 and OPEN[shape(nxt)] then
+   -- Water stands in the stair below: drain it into a side stair first.
+   plan.phase='flooded';plan.wet=xyz(nxt)
+   table.insert(plan.log,'water in the stair at level '..nxt.z)
+   out.status='needs_drain';out.wet=plan.wet emit(out) return
+  end
+  if not f.hidden and (f.flow_size>0 or (shape(nxt)~='WALL' and not OPEN[shape(nxt)])) and not OPEN[shape(nxt)] then
    plan.phase='blocked';plan.reason='open water or an odd tile below the shaft' out.status='blocked' emit(out) return
   end
   if p.designate then designate(nxt,'UpDownStair') end
@@ -126,6 +152,23 @@ if plan.phase=='sealing' then
   out.status='sealed'
  else
   out.status='sealing'
+ end
+ emit(out) return
+end
+
+if plan.phase=='flooded' then
+ local water=flags(plan.wet).flow_size
+ out.water=water
+ if water<=1 then plan.phase='down';out.status='drained' else out.status='needs_drain';out.wet=plan.wet end
+ emit(out) return
+end
+
+if plan.phase=='connect' then
+ local c=plan.connect
+ if OPEN[shape(c)] then plan.phase='done';out.status='connected'
+ else
+  if p.designate then designate(c,'Default') end
+  out.status='connecting'
  end
  emit(out) return
 end

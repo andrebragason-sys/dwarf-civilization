@@ -74,6 +74,14 @@ local function layout(s,fx,fy)
  L.office={x1=math.min(o1.x,o2.x),y1=math.min(o1.y,o2.y),x2=math.max(o1.x,o2.x),y2=math.max(o1.y,o2.y),z=z,
   door=at(6,0),table=at(8,0),chair=at(8,1)}
  L.chair_pos=at(8,1)
+ -- Dormitory behind the hall, beside the office: rows 7..9, columns 3..9,
+ -- entered through row 6 column 6. Beds on rows 7 and 9, every other column.
+ L.dorm={dig={},beds={}}
+ local dd=at(6,6);dd.dig='Default';table.insert(L.dorm.dig,dd)
+ for row=7,9 do for col=3,9 do local q=at(row,col);q.dig='Default';table.insert(L.dorm.dig,q) end end
+ for _,row in ipairs({7,9}) do for _,col in ipairs({3,5,7,9}) do table.insert(L.dorm.beds,at(row,col)) end end
+ local d1,d2=at(7,3),at(9,9)
+ L.dorm.zone={x=math.min(d1.x,d2.x),y=math.min(d1.y,d2.y),z=z,w=math.abs(d1.x-d2.x)+1,h=math.abs(d1.y-d2.y)+1}
  return L
 end
 
@@ -112,6 +120,10 @@ local plan=p.plan
 local DIG={Default=df.tile_dig_designation.Default,DownStair=df.tile_dig_designation.DownStair,
  UpStair=df.tile_dig_designation.UpStair}
 local DONE={Default=OPEN,DownStair={STAIR_DOWN=true,STAIR_UPDOWN=true},UpStair={STAIR_UP=true,STAIR_UPDOWN=true}}
+local function designate(t)
+ local f=flags(t)
+ if f.dig~=DIG[t.dig] then f.dig=DIG[t.dig];dfhack.maps.getTileBlock(xyz(t)).flags.designated=true end
+end
 local out={status='digging',remaining=0,flooded=0,placed={},needs={}}
 for _,t in ipairs(plan.dig) do
  local s=shape(t)
@@ -223,6 +235,50 @@ if office_dug then
     out.office[f.name]='missing';table.insert(out.needs,f.name)
    end
   end
+ end
+end
+-- Dormitory: dug once the core is done, then a zone and beds from any bed items.
+if p.dorm and out.remaining==0 then
+ local D=layout(plan.start,plan.dir[1],plan.dir[2]).dorm
+ local left,wetn=0,0
+ for _,t in ipairs(D.dig) do
+  if not DONE[t.dig][shape(t)] then
+   left=left+1
+   if wet(t) or seen_wet_near(t) then wetn=wetn+1
+   elseif p.designate then designate(t) end
+  end
+ end
+ out.dorm={left=left,wet=wetn,slots=#D.beds,placed=0,built=0}
+ if left==0 then
+  local z=D.zone
+  local zone
+  for _,b in ipairs(df.global.world.buildings.other.ACTIVITY_ZONE) do
+   if b.z==z.z and b:getSubtype()==df.civzone_type.Dormitory and b.x1==z.x and b.y1==z.y then zone=b end
+  end
+  if not zone and p.designate then
+   reqscript('quickfort').apply_blueprint{mode='zone',data='D('..z.w..'x'..z.h..')',pos={x=z.x,y=z.y,z=z.z}}
+  end
+  out.dorm.zone=zone and zone.id or nil
+  local free={}
+  for _,i in ipairs(df.global.world.items.other.BED) do
+   local f=i.flags
+   if not (f.in_job or f.in_building or f.forbid or f.dump or f.removed or f.garbage_collect or f.trader or f.owned or f.hostile or f.on_fire) then
+    table.insert(free,i)
+   end
+  end
+  for _,q in ipairs(D.beds) do
+   local b=dfhack.buildings.findAtTile(xyz(q))
+   if b and b:getType()==df.building_type.Bed then
+    out.dorm.placed=out.dorm.placed+1
+    if b:getBuildStage()==b:getMaxBuildStage() then out.dorm.built=out.dorm.built+1 end
+   elseif not b and #free>0 and p.designate then
+    local item=table.remove(free)
+    if dfhack.buildings.constructBuilding{type=df.building_type.Bed,pos=xyz(q),items={item}} then
+     out.dorm.placed=out.dorm.placed+1
+    end
+   end
+  end
+  out.dorm.free_beds=#free
  end
 end
 if out.remaining==0 then out.status='dug' end
