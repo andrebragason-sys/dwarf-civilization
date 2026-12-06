@@ -12,7 +12,7 @@ class StorytellerTests(unittest.TestCase):
         entry, chronicle = st.system_prompt('entry'), st.system_prompt('chronicle')
         for prompt in (entry, chronicle, st.system_prompt('dispatch')):
             self.assertIn('Tell the story of this fort', prompt)
-            self.assertIn('Rules that override everything above', prompt)
+            self.assertIn('Rules that override the storytelling guide', prompt)
             self.assertNotIn('name: fortress-storyteller', prompt)  # Front matter is dropped.
         self.assertIn('Boatmurdered', chronicle)  # The readings go to the chronicle only.
         self.assertNotIn('Boatmurdered', entry)
