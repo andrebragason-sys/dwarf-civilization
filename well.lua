@@ -106,6 +106,15 @@ if building and building.complete then
  state.status=(col.state=='water') and 'working' or 'built_dry'
 elseif building then
  state.status='planned'
+ -- What the construction still waits for, as the game lists it.
+ local b=df.building.find(building.id)
+ local job=b and b.jobs[0]
+ if job then
+  state.needs={}
+  for _,ji in ipairs(job.job_items) do
+   table.insert(state.needs,{item=df.item_type[ji.item_type],quantity=ji.quantity})
+  end
+ end
 elseif #todo==0 and col.state=='water' then
  state.status='ready_to_build'
 elseif #todo==0 then

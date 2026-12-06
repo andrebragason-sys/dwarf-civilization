@@ -349,6 +349,27 @@ class ControllerTests(unittest.TestCase):
         self.assertIsNone(well_step(self.c, {**self.s, 'tick': 9000}))
         self.assertEqual(len(modes), 7)
 
+    def test_brewing_and_well_blocks_are_ordered_by_rule(self):
+        from fortress_skills import brew_step, drink_target
+        self.assertEqual(drink_target({'tick': 0}, 10), 100)
+        self.assertEqual(drink_target({'tick': 250000}, 10), 200)
+        stock = {'plants': 30, 'growths': 0, 'drink': 4, 'empty_barrels': 0, 'blocks': 0, 'citizens': 7,
+                 'still': True, 'carpenter': True, 'pending': {}}
+        placed = []
+        def fake(steward, snapshot, orders=()):
+            placed.extend(orders)
+            return {**stock, 'placed': list(orders)}
+        self.c.a['skills'] = {'well': {'plan': {'aquifer_depth': 2}, 'status': 'digging'}}
+        with patch('fortress_skills.supply', side_effect=fake):
+            message = brew_step(self.c, self.s)
+            self.assertEqual([o['name'] for o in placed], ['barrels', 'brew_plants', 'wood_blocks'])
+            self.assertEqual(placed[1]['amount'], 10)
+            self.assertIn('drink 4 of 70', message)
+            placed.clear()
+            stock['pending'] = {'brew_plants': 10, 'barrels': 5, 'wood_blocks': 1}
+            self.assertIsNone(brew_step(self.c, {**self.s, 'tick': 1000}))
+            self.assertEqual(placed, [])
+
     def test_automation_runs_once_and_never_in_dry_run(self):
         self.c.dry_run = True
         self.assertIsNone(automation_step(self.c, self.s))

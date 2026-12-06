@@ -1,0 +1,55 @@
+-- Stocks for drink and the well, and fixed work orders to fill them.
+-- `p` comes from Python: save, site, orders (list of names from ORDERS below).
+if not dfhack.isMapLoaded() or not dfhack.world.isFortressMode() then error('No fortress loaded') end
+if df.global.world.cur_savegame.save_dir~=p.save or df.global.plotinfo.site_id~=p.site then
+ error('Different fortress loaded') end
+local json=require('json')
+local ORDERS={
+ brew_plants={job='CustomReaction',reaction='BREW_DRINK_FROM_PLANT'},
+ brew_growths={job='CustomReaction',reaction='BREW_DRINK_FROM_PLANT_GROWTH'},
+ barrels={job='MakeBarrel',material_category={'wood'}},
+ wood_blocks={job='ConstructBlocks',material_category={'wood'}},
+}
+local function usable(i)
+ local f=i.flags
+ return not (f.forbid or f.dump or f.removed or f.garbage_collect or f.trader or f.rotten or f.on_fire or f.in_job or f.owned or f.hostile)
+end
+local out={plants=0,growths=0,drink=0,empty_barrels=0,blocks=0,citizens=#dfhack.units.getCitizens(true,true),
+ still=false,carpenter=false,pending={}}
+for _,i in ipairs(df.global.world.items.all) do
+ local kind=df.item_type[i:getType()]
+ if usable(i) then
+  if kind=='PLANT' then out.plants=out.plants+i:getStackSize()
+  elseif kind=='PLANT_GROWTH' then out.growths=out.growths+i:getStackSize()
+  elseif kind=='DRINK' then out.drink=out.drink+i:getStackSize()
+  elseif kind=='BLOCKS' then out.blocks=out.blocks+i:getStackSize()
+  elseif (kind=='BARREL' or kind=='TOOL') and not i.flags.in_building and #dfhack.items.getContainedItems(i)==0 then
+   if kind=='BARREL' or (i.getSubtype and dfhack.items.getSubtypeDef(i:getType(),i:getSubtype()) and
+     dfhack.items.getSubtypeDef(i:getType(),i:getSubtype()).id=='ITEM_TOOL_LARGE_POT') then
+    out.empty_barrels=out.empty_barrels+1
+   end
+  end
+ end
+end
+for _,b in ipairs(df.global.world.buildings.all) do
+ if b:getType()==df.building_type.Workshop and b:getBuildStage()==b:getMaxBuildStage() then
+  if b:getSubtype()==df.workshop_type.Still then out.still=true end
+  if b:getSubtype()==df.workshop_type.Carpenters then out.carpenter=true end
+ end
+end
+for name,spec in pairs(ORDERS) do
+ for _,o in ipairs(df.global.world.manager_orders.all) do
+  if (o.amount_left>0 or o.amount_total==0) and df.job_type[o.job_type]==spec.job
+   and (not spec.reaction or o.reaction_name==spec.reaction) then out.pending[name]=(out.pending[name] or 0)+o.amount_left end
+ end
+end
+out.placed={}
+for _,want in ipairs(p.orders or {}) do
+ local spec=ORDERS[want.name]
+ if not spec then error('Unknown supply order') end
+ local amount=math.max(1,math.min(20,math.floor(tonumber(want.amount) or 1)))
+ local order={job=spec.job,amount_total=amount,reaction=spec.reaction,material_category=spec.material_category}
+ dfhack.run_command('workorder',json.encode(order))
+ table.insert(out.placed,{name=want.name,amount=amount})
+end
+print('SUPPLY_RESULT:'..json.encode(out))

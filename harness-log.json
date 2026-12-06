@@ -87,6 +87,14 @@
       "went_wrong": "Around the start of winter the dwarves stopped being able to drink. Stored drink had been at zero for weeks and the river, their only water, appears to have frozen. Over half a month fourteen of fifteen dwarves died of thirst; only Cerol, the newest expedition leader, survives. The harvest skill had gathered over a hundred plants, but none were brewed in time.",
       "learned": "Outdoor river water is not a winter plan. Drink must be stocked before winter, gathering is useless unless brewing follows, and rising thirst needs an emergency response, not just a warning. The overseer's own post-mortem recorded three lessons: secure a drink source before winter, keep drink stock from reaching zero, and put drink first when it is below five per dwarf. It did not spot the frozen river, because it was never shown the water's state.",
       "tweak": "The underground well over the aquifer is now the first rung of the ladder and its shaft was designated before the end came. The lessons are now shown to the strategist and diarist of every later fortress. Still to do: brew whenever plants are in stock, prepare drink before winter, and show the reviewer whether the water is frozen."
+    },
+    {
+      "date": "2026-12-06",
+      "fort": "Next fortress",
+      "title": "What the wiki says about wells that survive winter",
+      "went_wrong": "Archstone of Innocence relied on a river that froze, and gathered plants that were never brewed.",
+      "learned": "Water only freezes on above-ground tiles. An aquifer well dug from inside the fort never freezes and refills itself. A well needs open space down to water at least 3/7 deep, a bucket, a chain or rope, and a block; wooden blocks come from the carpenter's workshop.",
+      "tweak": "0.15.0: the well skill orders wooden blocks and records what the game says the well still needs; brewing and barrels are ordered by rule whenever drink is below ten per dwarf, twenty from autumn; the post-mortem is told which season deaths happened in and that surface water freezes."
     }
   ]
 }

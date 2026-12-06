@@ -56,7 +56,16 @@ def evidence(saga, diary, snapshot, hold_reason=None, year=None):
     beats = [b for b in saga.data['beats'] if year is None or b['year'] == year]
     deaths = [{'who': p.get('name'), 'profession': p.get('profession'), **p['death']}
               for p in saga.data['cast'].values() if p.get('death') and (year is None or p['death']['year'] == year)]
+    from fortress_story import season
+    by_season = {}
+    for death in deaths:
+        key = season(death['tick'])
+        by_season[key] = by_season.get(key, 0) + 1
     return {'fortress_name': saga.data['fort_name'], 'now': date(snapshot['year'], snapshot['tick']),
+            'deaths_by_season': by_season,
+            'water_sources': snapshot.get('water_sources'),
+            'game_rule': 'Water on above-ground tiles (rivers, ponds, channels open to the sky) freezes in winter; '
+                         'underground water and aquifers do not.',
             'citizens_now': snapshot.get('citizens'), 'peak_citizens': saga.data['peak_citizens'],
             'deaths': deaths[-30:],
             'events': [date(b['year'], b['tick']) + ': ' + b['text'] for b in beats[-40:]],

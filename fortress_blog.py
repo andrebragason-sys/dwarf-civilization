@@ -129,7 +129,9 @@ def harness_posts(log):
 
 
 def render():
-    directories = [ROOT / name for name in STATE_DIRS if (ROOT / name).is_dir()]
+    found = {p.parent for p in ROOT.glob('*-progress/saga.json')} | {ROOT / n for n in STATE_DIRS if (ROOT / n).is_dir()}
+    directories = sorted(found, key=lambda d: (d / 'progress.json').stat().st_mtime if (d / 'progress.json').exists() else 0,
+                         reverse=True)
     lessons = read_json(ROOT / 'lessons.json', {'lessons': []}).get('lessons', [])
     lesson_items = ''.join('<li>%s <span class="meta">(%s, year %s)</span></li>' % (
         esc(l.get('text')), esc(l.get('fortress')), esc(l.get('year'))) for l in reversed(lessons))

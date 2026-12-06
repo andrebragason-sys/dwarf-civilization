@@ -174,6 +174,8 @@ def well_step(controller, snapshot):
         elif state['status'] == 'ready_to_build':
             state = well(controller.steward, snapshot, 'build', memory['plan'])
         memory.update(status=state['status'], last=state)
+        if state.get('needs') is not None:
+            memory['needs'] = [n['item'] for n in state['needs']]
     controller.loop.save()
     if memory['status'] != previous:
         controller.loop.event('well_progress', status=memory['status'], detail=memory.get('last') or memory.get('plan'))
@@ -181,3 +183,63 @@ def well_step(controller, snapshot):
         if template:
             return template.format(**(memory.get('plan') or {}))
     return None
+
+
+SUPPLY_SOURCE = (ROOT / 'supply.lua').read_text(encoding='utf-8')
+# Drink to hold per dwarf: enough for about a season, raised before winter
+# because outdoor water freezes and shrubs stop growing.
+DRINK_PER_DWARF = 10
+WINTER_DRINK_PER_DWARF = 20
+
+
+def supply(steward, snapshot, orders=()):
+    import json
+    from fortress_autonomy import lua_string
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'orders': list(orders)}
+    output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SUPPLY_SOURCE)
+    if 'SUPPLY_RESULT:' not in output:
+        raise RuntimeError('No supply receipt')
+    result = json.JSONDecoder().raw_decode(output.split('SUPPLY_RESULT:', 1)[1].lstrip())[0]
+    if result.get('pending') == []:
+        result['pending'] = {}
+    return result
+
+
+def drink_target(snapshot, citizens):
+    autumn_or_winter = snapshot['tick'] >= SEASON * 2
+    return citizens * (WINTER_DRINK_PER_DWARF if autumn_or_winter else DRINK_PER_DWARF)
+
+
+def brew_step(controller, snapshot):
+    """Turn gathered plants into drink whenever drink is below target, and
+    order wooden blocks for the well. No model turn: these are fixed rules."""
+    memory = controller.a.setdefault('skills', {}).setdefault('supply', {})
+    if controller.dry_run or (ROOT / 'autonomy-runtime' / 'stop').exists():
+        return None
+    now = snapshot['year'] * 403200 + snapshot['tick']
+    if memory.get('checked_at') is not None and 0 <= now - memory['checked_at'] < 600:
+        return None
+    state = supply(controller.steward, snapshot)
+    memory.update(checked_at=now, last=state)
+    target = drink_target(snapshot, state['citizens'])
+    pending = state['pending']
+    orders = []
+    brewing = pending.get('brew_plants', 0) + pending.get('brew_growths', 0)
+    if state['still'] and state['drink'] + 5 * brewing < target:
+        if state['empty_barrels'] < 2 and state['carpenter'] and not pending.get('barrels'):
+            orders.append({'name': 'barrels', 'amount': 5})
+        for name, stock in (('brew_plants', state['plants']), ('brew_growths', state['growths'])):
+            if stock >= 1 and not pending.get(name):
+                orders.append({'name': name, 'amount': min(stock, 10)})
+    well = controller.a.get('skills', {}).get('well', {})
+    if (well.get('plan') and well.get('status') != 'working' and state['blocks'] < 1
+            and state['carpenter'] and not pending.get('wood_blocks')):
+        orders.append({'name': 'wood_blocks', 'amount': 1})
+    memory['target'] = target
+    controller.loop.save()
+    if not orders:
+        return None
+    placed = supply(controller.steward, snapshot, orders)['placed']
+    controller.loop.event('supply_orders', orders=placed, drink=state['drink'], target=target)
+    return 'Supply orders: ' + ', '.join('%s x%d' % (o['name'].replace('_', ' '), o['amount']) for o in placed) + \
+        ' (drink %d of %d wanted).' % (state['drink'], target)

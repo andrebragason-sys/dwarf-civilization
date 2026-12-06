@@ -2,6 +2,13 @@
 
 ## Runtime 0.14.0
 
+### Water, drink and the well (0.15.0)
+
+- **Underground well first.** The overseer finds an underground floor above an aquifer, digs a shaft from inside the fort, and places a well over it. Underground water and aquifers never freeze; outdoor rivers do. It orders wooden blocks for the well if there are none, and records what the game says the well still needs.
+- **Brewing by rule.** Whenever drink is below ten per dwarf (twenty from autumn on), the overseer orders brewing from gathered plants and fruit, and barrels if it has fewer than two empty ones.
+- **Seasonal harvest.** Eight brewable plants per dwarf are gathered each season.
+- **A ramp to the river** is dug when drink runs short, but it only helps until winter.
+
 ### The blog
 
 **Open Blog.cmd** opens `Dwarf Civilization Blog.html`, a page with the current fortress, the overseer's latest diary entries, the lessons it carries forward, post-mortems, every fortress watched, and the changes made to the overseer. The running overseer rewrites it every five minutes. Changes to the overseer are recorded by hand in `harness-log.json`.
