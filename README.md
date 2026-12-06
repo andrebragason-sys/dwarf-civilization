@@ -2,6 +2,12 @@
 
 ## Runtime 0.14.0
 
+### Sealing that keeps pace with the water (0.28.0)
+
+- The quarry's sealing now runs inside the game: `seal_watch.lua` is installed as a DFHack script and run every 30 ticks with DFHack's `repeat`, independent of the overseer's own (sometimes minutes-long) cycle.
+- It seals one ring tile at a time: dig one wet tile, place a wall on it the moment it is dug, and dig the next only when that wall stands. At most one ring tile is ever open to the aquifer.
+- A shaft whose bottom stays under deep water for two game days is abandoned (its rings forgotten) and a new shaft starts at the hall tile farthest from the flooded ones; a lesson is recorded.
+
 ### An underground farm (0.27.0)
 
 - Once the core is dug, a 7x3 farm room is dug on the other side of the office, on the core's soil, and a farm plot is laid over it. DFHack's autofarm (switched on at embark) chooses the crops; underground crops need no sun and do not freeze.

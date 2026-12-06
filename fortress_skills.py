@@ -662,11 +662,16 @@ QUARRY_MESSAGES = {
 }
 
 
-def quarry(steward, snapshot, mode, plan=None, start=None, designate=False):
+SEAL_WATCH = ROOT / 'seal_watch.lua'
+QUARRY_STUCK = 2400  # Two game days with deep water and no progress: try another place.
+MAX_SHAFTS = 3
+
+
+def quarry(steward, snapshot, mode, plan=None, start=None, designate=False, starts=()):
     import json
     from fortress_autonomy import lua_string
     payload = {'save': snapshot['save'], 'site': snapshot['site'], 'mode': mode, 'plan': plan, 'start': start,
-               'designate': designate}
+               'designate': designate, 'watch_source': SEAL_WATCH.read_text(encoding='utf-8'), 'starts': list(starts)}
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + QUARRY_SOURCE)
     if 'QUARRY_RESULT:' not in output:
         raise RuntimeError('No quarry receipt')
@@ -715,13 +720,49 @@ def quarry_step(controller, snapshot):
     previous = memory.get('status')
     if not memory.get('plan'):
         hall = [t for t in core['plan'].get('dig', []) if t.get('dig') == 'Default']
-        start = {k: hall[0][k] for k in ('x', 'y', 'z')}  # The hall's front corner.
+        used = memory.get('abandoned', [])
+        # The hall's front corner first; after a flooded shaft, the hall tile
+        # farthest from every abandoned one.
+        def distance(t):
+            return min([abs(t['x'] - u['x']) + abs(t['y'] - u['y']) for u in used] or [99])
+        pool = [t for t in hall if distance(t) >= 4] if used else hall[:1]
+        if not pool:
+            memory['status'] = 'blocked'
+            memory.setdefault('plan', {})['reason'] = 'no hall tile far from the flooded shafts'
+            controller.loop.save()
+            return 'Quarry: every place in the hall is too close to a flooded shaft.'
+        pick = max(pool, key=distance) if used else pool[0]
+        start = {k: pick[k] for k in ('x', 'y', 'z')}
         memory['plan'] = quarry(controller.steward, snapshot, 'start', start=start)['plan']
+        memory.pop('sump', None)
+        memory['stuck_since'] = None
         controller.loop.event('quarry_started', start=start)
     state = quarry(controller.steward, snapshot, 'advance', plan=memory['plan'], designate=True)
     memory['plan'] = state.pop('plan', memory['plan'])
     memory['status'] = state['status']
     memory['last'] = state
+    # Lost the race against the water: abandon this shaft and dig another elsewhere.
+    sump_state = (memory.get('sump') or {}).get('last') or {}
+    drowning = (state.get('status') == 'needs_drain' and (state.get('water') or 0) >= 4) or \
+        ((sump_state.get('ring') or {}).get('deep', 0) > 0) or ((state.get('ring') or {}).get('deep', 0) > 0)
+    if drowning:
+        memory['stuck_since'] = memory.get('stuck_since') or now
+        if now - memory['stuck_since'] >= QUARRY_STUCK:
+            starts = [memory['plan']['start']] + ([memory['sump']['plan']['start']]
+                                                  if (memory.get('sump') or {}).get('plan') else [])
+            quarry(controller.steward, snapshot, 'forget', starts=starts)
+            memory.setdefault('abandoned', []).extend(starts)
+            controller.loop.event('quarry_abandoned', starts=starts)
+            memory.pop('plan', None)
+            memory.pop('sump', None)
+            if len(memory['abandoned']) >= 2 * MAX_SHAFTS:
+                memory['status'] = 'blocked'
+            controller.loop.save()
+            controller.lessons.add(['A quarry shaft through the aquifer flooded; seal one ring tile at a time and keep blocks ready.'],
+                                   snapshot['save'], snapshot['year'], 'quarry')
+            return 'Quarry: water won the race in this shaft; starting a new one elsewhere in the hall.'
+    else:
+        memory['stuck_since'] = None
     # A side stair drains water standing in the main shaft.
     if state['status'] == 'needs_drain':
         sump = memory.get('sump')
@@ -737,6 +778,7 @@ def quarry_step(controller, snapshot):
             side = quarry(controller.steward, snapshot, 'advance', plan=sump['plan'], designate=True)
             sump['plan'] = side.pop('plan', sump['plan'])
             sump['status'] = side['status']
+            sump['last'] = side
     if state['status'] in ('digging', 'sealing', 'quarrying') and (memory.get('miners_checked_at') is None
                                                                   or not 0 <= now - memory['miners_checked_at'] < 1200):
         memory['miners_checked_at'] = now

@@ -38,6 +38,14 @@ local function constructed_wall(q)
 end
 
 local plan=p.plan
+if p.mode=='forget' then
+ -- An abandoned shaft: stop sealing its rings.
+ local rings=rawget(_G,'claude_seal') or {}
+ for _,st in ipairs(p.starts or {}) do
+  for key in pairs(rings) do if key:find('^'..st.x..','..st.y..',') then rings[key]=nil end end
+ end
+ emit({status='forgotten'}) return
+end
 if p.mode=='start' and p.sump then
  -- A side stair two tiles from the main shaft, down to two levels below the
  -- flooded stair, then one tile dug across at the wet level: the water runs off
@@ -118,33 +126,36 @@ end
 if plan.phase=='sealing' then
  local z=plan.seal_z
  local centre={x=s.x,y=s.y,z=z}
- local open,walled,waiting,refused=0,0,0,0
- out.water=flags(centre).flow_size
- for _,d in ipairs(RING) do
-  local q=at(centre,d[1],d[2],0)
-  local sh=shape(q)
-  if constructed_wall(q) then walled=walled+1
-  elseif sh=='WALL' and not aquifer(q) and not flags(q).hidden then walled=walled+1  -- Dry natural wall: no need.
-  elseif sh=='WALL' then
-   -- Aquifer (or still unknown) wall: dig it out so a sealing wall can replace it.
-   if p.designate then designate(q,'Default') end
-   waiting=waiting+1
-  else
-   open=open+1
-   if not construction_at(q) and p.designate then
-    local b,err=dfhack.buildings.constructBuilding{type=df.building_type.Construction,
-     subtype=df.construction_type.Wall,pos=xyz(q)}
-    if b then require('plugins.buildingplan').addPlannedBuilding(b) else out.wall_error=tostring(err);refused=refused+1 end
+ -- The sealing itself runs inside the game every 30 ticks (seal_watch.lua via
+ -- DFHack repeat), one tile at a time, so it never waits for the overseer.
+ local tiles={}
+ for _,d in ipairs(RING) do table.insert(tiles,at(centre,d[1],d[2],0)) end
+ if p.designate then
+  local rings=rawget(_G,'claude_seal') or {}
+  rawset(_G,'claude_seal',rings)
+  rings[s.x..','..s.y..','..z]={tiles=tiles}
+  if p.watch_source then
+   -- Install the watcher as a DFHack script (dfhack-config/scripts) and run it
+   -- every 30 ticks; a script name has no spaces to break the command line.
+   local path='dfhack-config/scripts/claude-seal-watch.lua'
+   local f=io.open(path,'r');local old=f and f:read('*a');if f then f:close() end
+   if old~=p.watch_source then
+    f=assert(io.open(path,'w'));f:write(p.watch_source);f:close()
    end
+   dfhack.run_command('repeat','--name','claude-seal','--time','30','--timeUnits','ticks',
+    '--command','[','claude-seal-watch',']')
   end
  end
- out.ring={walled=walled,open=open,digging=waiting,refused=refused}
- if refused>0 and p.designate then
-  -- Water too deep to build in: dig the next stair down so the water drains
-  -- into it, and wall the tile once it is shallow again.
-  local below={x=s.x,y=s.y,z=z-1}
-  if shape(below)=='WALL' then designate(below,'UpDownStair');out.draining=true end
+ local walled,open,waiting,deep=0,0,0,0
+ out.water=flags(centre).flow_size
+ for _,q in ipairs(tiles) do
+  local sh=shape(q)
+  if constructed_wall(q) then walled=walled+1
+  elseif sh=='WALL' and not aquifer(q) and not flags(q).hidden then walled=walled+1
+  elseif sh=='WALL' then waiting=waiting+1
+  else open=open+1; if flags(q).flow_size>=3 then deep=deep+1 end end
  end
+ out.ring={walled=walled,open=open,waiting=waiting,deep=deep}
  if walled==#RING then
   table.insert(plan.sealed,z)
   plan.phase='down';plan.seal_z=nil

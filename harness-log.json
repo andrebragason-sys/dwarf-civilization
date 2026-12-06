@@ -226,6 +226,15 @@
       "went_wrong": "Fourteen dwarves lived on raw fish, meat and gathered plants, with one surface farm plot on grassland that grows nothing in winter.",
       "learned": "The core is dug in soil, and soil underground can be farmed all year.",
       "tweak": "0.27.0: an underground farm room in the core with a farm plot; autofarm picks the crops."
+    },
+    {
+      "date": "2026-12-06",
+      "time": "19:30",
+      "fort": "Phantomstandard",
+      "title": "The water won the second race",
+      "went_wrong": "The side stair reached the aquifer and all its wet ring tiles were dug at once; by the time the overseer’s next cycle came round, three of them stood seven deep and no wall could be built. The overseer’s cycle can take minutes while the model writes, far slower than the water.",
+      "learned": "The race must be run inside the game, not by the overseer: one wet tile open at a time, walled the moment it is dug.",
+      "tweak": "0.28.0: an in-game watcher (DFHack repeat, every 30 ticks) seals ring tiles one at a time; a drowned shaft is abandoned for a fresh one elsewhere in the hall."
     }
   ]
 }
