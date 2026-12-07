@@ -687,15 +687,46 @@ CAUSE_COLORS = {'thirst': '#2f7fb8', 'struck down': '#9b2d20', 'bled out': '#c06
                 'drained of blood': '#5c1a14', 'hunger': '#b08a1e', 'missing': '#8a8378'}
 
 
+def history_beats(path):
+    """Every story beat the overseer logged for a fort (story_beat events in history.jsonl)."""
+    import json
+    found = []
+    try:
+        with open(path, encoding='utf-8', errors='replace') as handle:
+            for line in handle:
+                if '"story_beat"' not in line:
+                    continue
+                try:
+                    beat = json.loads(line).get('beat')
+                except ValueError:
+                    continue
+                if isinstance(beat, dict) and beat.get('n') is not None:
+                    found.append(beat)
+    except OSError:
+        pass
+    return found
+
+
 def tale(s):
     """Everything the tale charts need for one fort, from its saga.json."""
     from fortress_live import game_time, read_json
     saga = read_json(ROOT / s['folder'] / 'saga.json', {})
-    beats = [b for b in saga.get('beats') or [] if isinstance(b, dict)]
+    # The saga keeps only its newest 600 beats, and a busy fort (Phantomstandard: hundreds
+    # of lines of combat) pushes out its founding, arrivals and births. history.jsonl keeps
+    # every beat ever told, so the two together are the whole record.
+    beats = {b.get('n'): b for b in history_beats(ROOT / s['folder'] / 'history.jsonl')}
+    beats.update({b.get('n'): b for b in saga.get('beats') or [] if isinstance(b, dict)})
+    beats = sorted(beats.values(), key=lambda b: b.get('n') or 0)
     cast = {str(c.get('id')): c for c in (saga.get('cast') or {}).values()}
     founding = next((b for b in beats if b.get('kind') == 'founding'), None)
     start = game_time(founding.get('year'), founding.get('tick')) if founding else None
     founders = [cast.get(str(i)) for i in (founding or {}).get('who') or [] if cast.get(str(i))]
+    if start is None:  # No founding anywhere in the record: the first dwarves the overseer saw.
+        seen = [tuple(c['first_seen']) for c in cast.values() if isinstance(c.get('first_seen'), list) and len(c['first_seen']) == 2]
+        if seen:
+            first = min(seen)
+            start = game_time(*first)
+            founders = [c for c in cast.values() if tuple(c.get('first_seen') or ()) == first]
     dead = [c for c in cast.values() if not c.get('alive', True)]
     when = lambda b: game_time(b.get('year'), b.get('tick'))
     stock = [r for r in saga.get('stock_log') or [] if isinstance(r, dict)]
@@ -936,4 +967,15 @@ def tale_charts(summaries):
         out.append(line_chart(tre, 'Treasures', 'Artifacts and books made in each fort, piling up over the years since its founding.'))
     elif forts:
         out.append(svg_box('Treasures', 'No fort has made an artifact or a book yet.', '', 900, 10))
+    # Never again a fort silently missing from a chart: name any gap on the page and in the log.
+    gaps = []
+    for s, color, t in forts:
+        missing = [what for what, bad in (('its founding', t['start'] is None), ('its founders', not t['founders']),
+                                          ('its stores', not t['stock'])) if bad]
+        if missing:
+            gaps.append('%s (%s)' % (s['title'], ', '.join(missing)))
+    if gaps:
+        print('chart data missing: ' + '; '.join(gaps))
+        out.append('<p class="meta chartgap">Some of the record is missing, so these forts are left out of some charts: %s.</p>'
+                   % esc('; '.join(gaps)))
     return ''.join(x for x in out if x)

@@ -935,6 +935,17 @@
       "learned": "Abnormal behaviour is the heart of a fortress's story, and of its dangers. It must be noticed, remembered and followed, not left in the game's records.",
       "change": "once a game day the overseer looks for abnormal behaviour the fort can see (a child who has killed, a citizen who has killed one of the fort's people, a dwarf seen in a were-beast's shape, a dwarf berserk, insane, melancholy or raving) and follows that dwarf: up to twelve at a time, children first, kept in followed.json with every reason, the victims, and how they are each day, for the storytellers to tell mostly through the eyes of others. Why: the owner asked that such characters be followed and their stories told.",
       "during_run": true
+    },
+    {
+      "version": "0.82.0",
+      "date": "2026-12-07",
+      "time": "23:30",
+      "fort": "Phantomstandard",
+      "title": "Pictures for the story",
+      "what_went_wrong": "The blog told the fort's story in words alone: a forgotten beast in the cavern, a child who killed, the hall of the dead, with nothing to see.",
+      "learned": "A picture of the moment, with the parties in frame, carries a story further. Drawn from the game's own data, it never shows what the fort could not see.",
+      "change": "the overseer draws a picture of each important moment in a low-resolution pixel style (flat colour, blocky shading, black dwarf silhouettes; the owner chose it from examples): a great beast and the squads facing it, a siege at the gate, a dwarf newly followed (seen through the onlookers' eyes), the finished hall of the dead, the first bookcases, and the hold itself at each turn of the year. Colours are kept muted; only lava, blood, magic and a beast's eyes keep their full strength. Pictures go to pictures/ with an index (pictures.jsonl) for the blog. Why: the owner asked for pictures of important events beside the stories, and chose the style and the muted colours.",
+      "during_run": true
     }
   ]
 }

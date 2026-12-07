@@ -152,9 +152,17 @@ class Saga:
             if person:
                 person['beats'] = person.get('beats', 0) + 1
         if len(self.data['beats']) > MAX_BEATS:
-            # Drop the oldest minor beat; deaths, artifacts and threats are kept.
-            minor = next((i for i, b in enumerate(self.data['beats']) if b['kind'] not in MAJOR), 0)
-            self.data['beats'].pop(minor)
+            # Drop the oldest line of combat first, then the oldest minor beat, then the
+            # oldest major one; the founding is never dropped. (Once only major beats were
+            # left, index 0, the founding, went first, and with it the charts' start.)
+            beats = self.data['beats']
+            drop = next((i for i, b in enumerate(beats) if b['kind'] == 'threat' and blow(b.get('text') or '')), None)
+            if drop is None:
+                drop = next((i for i, b in enumerate(beats) if b['kind'] not in MAJOR), None)
+            if drop is None:
+                drop = next((i for i, b in enumerate(beats) if b['kind'] != 'founding'), None)
+            if drop is not None:
+                beats.pop(drop)
         return entry
 
     def update(self, cast, snapshot):
