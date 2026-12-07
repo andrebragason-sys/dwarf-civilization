@@ -315,6 +315,18 @@ local function seen(u)
 end
 local targets={}
 local near_gate,inside=false,false
+-- Shut out (0.78.0): a creature no dwarf can walk to (in the cavern behind the
+-- locked hatch, say) is watched, not fought: in 260 a forgotten beast in the
+-- cavern set the squads marching at a sealed stair. It is reported apart.
+local home
+for _,c in ipairs(citizens) do if not c.military.squad_id or c.military.squad_id<0 then home=c.pos break end end
+home=home or (citizens[1] and citizens[1].pos)
+out.shut_out={}
+local function reachable(u)
+ if not home then return true end
+ local ok,walk=pcall(dfhack.maps.canWalkBetween,home,u.pos)
+ return not ok or walk
+end
 for _,u in ipairs(df.global.world.units.active) do
  if dfhack.units.isActive(u) and dfhack.units.isAlive(u) and not dfhack.units.isCitizen(u)
    and not u.flags1.caged and seen(u) then
@@ -327,6 +339,10 @@ for _,u in ipairs(df.global.world.units.active) do
    -- year 257, killed a dwarf, and the squad was never sent).
    local ok,danger=pcall(dfhack.units.isDanger,u)
    if ok and danger then kind='night creature' end
+  end
+  if kind and not reachable(u) then
+   if #out.shut_out<10 then table.insert(out.shut_out,{name=name(u),kind=kind}) end
+   kind=nil
   end
   if kind then
    if p.gate then

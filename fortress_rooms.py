@@ -206,10 +206,13 @@ def deep_layout(quarry_plan):
                      'zones': [dict(area(21, 25, 1), code='m{location=hospital}', type='MeetingHall')],
                      'furniture': [piece('Bed', r, 6) for r in (21, 23, 25)] + [piece('Table', 23, 4), piece('Box', 21, 3)]},
         'temple': {'tiles': way + block(21, 25, -1),
-                   'zones': [dict(area(21, 25, -1), code='m{location=temple}', type='MeetingHall')]},
+                   'zones': [dict(area(21, 25, -1), code='m{location=temple}', type='MeetingHall')],
+                   'furniture': [piece('Box', 25, -6)]},  # For the temple's instruments (0.78.0).
         'tavern': {'tiles': way + block(27, 31, 1),
                    'zones': [dict(area(27, 31, 1), code='h{location=tavern}', type='DiningHall')],
-                   'furniture': [piece('Table', r, 4) for r in (27, 29, 31)] + [piece('Chair', r, c) for r in (27, 29, 31) for c in (3, 5)]},
+                   'furniture': [piece('Table', r, 4) for r in (27, 29, 31)] + [piece('Chair', r, c) for r in (27, 29, 31) for c in (3, 5)] +
+                                # Chests for the tavern's goblets and instruments (0.78.0): it kept none.
+                                [piece('Box', r, 6) for r in (27, 31)]},
         'library': {'tiles': way + block(27, 31, -1),
                     'zones': [dict(area(27, 31, -1), code='m{location=library}', type='MeetingHall')],
                     'furniture': [piece('Table', 28, -4), piece('Chair', 28, -5), piece('Table', 30, -4), piece('Chair', 30, -5),

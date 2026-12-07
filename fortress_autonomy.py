@@ -690,6 +690,8 @@ class AutonomousController:
         service('refuse', lambda: refuse_step(self, s))  # Refuse, bones and the gear of the dead may be carried away.
         from fortress_staff import step as staff_step
         service('staff', lambda: staff_step(self, s))  # Tavern keepers, performers, scholars, scribes, doctors.
+        from fortress_runner import step as runner_step
+        service('runner', lambda: runner_step(self))  # Claude's job runner, started again if it stops answering.
         from fortress_books import step as books_step
         service('books', lambda: books_step(self, s))  # Bookcases, paper and quires for the libraries and scholars.
         from fortress_petitions import step as petitions_step

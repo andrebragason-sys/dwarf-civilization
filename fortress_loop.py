@@ -388,9 +388,16 @@ def main():
         print('Goal:', goal['goal'], '\n' + mode + ' goal loop. Ctrl+C stops; progress is saved.', flush=True)
         failures = 0
         n = 0
+        restart_file = ROOT / 'autonomy-runtime' / 'restart'
         while args.cycles == 0 or n < args.cycles:
             if controller and stop_file.exists():
                 print('Dwarf Civilization stopped. Progress is saved.', flush=True)
+                break
+            # A restart asked for (0.78.0): the overseer exits and "Keep Dwarf Civilization
+            # Running" starts it again with the new code, no job runner needed.
+            if controller and restart_file.exists():
+                restart_file.unlink(missing_ok=True)
+                print('Dwarf Civilization restarting on request. Progress is saved.', flush=True)
                 break
             try:
                 print(controller.cycle() if controller else loop.cycle(), flush=True)

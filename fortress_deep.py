@@ -134,5 +134,7 @@ def entrance_open(skills):
     """The seal over the old mine stair is the one way into the cavern: open while
     monster slayers live here and nothing hostile is in sight."""
     from fortress_seasoncouncil import choice  # The season's council may keep it shut (0.75.0).
+    shut_out = ((skills.get('defence') or {}).get('last') or {}).get('shut_out') or []
     return (slayers_present(skills) and (skills.get('defence') or {}).get('status') != 'under_threat'
+            and not shut_out  # A beast waiting beyond the seal keeps it shut (0.78.0).
             and choice(skills, 'cavern', 'slayers') == 'slayers')

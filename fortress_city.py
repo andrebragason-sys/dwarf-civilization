@@ -263,7 +263,8 @@ def city_layout(found, chosen, centre):
     tables = [(t, a + d, b) for b in (3, 6, 9, 12) for a in (-4, 0, 4) for t, d in (('Table', 0), ('Chair', -1), ('Chair', 1))]
     wards = [('Bed', a, b) for b in (2, 5, 8, 11) for a in (-5, -2, 2, 5)] + [('Table', 0, 4), ('Table', 0, 9), ('Box', 0, 6)]
     desks = [(t, a + d, b) for b in (3, 7, 11) for a in (-3, 3) for t, d in (('Table', 0), ('Chair', 1))] + [('Box', 0, 2)]
-    public = {'tavern': ('h{location=tavern}', 'DiningHall', 'the grand dining hall and tavern', tables),
+    chests = [('Box', -6, 1), ('Box', 6, 1)]  # Goblets and instruments are kept in a hall's chests (0.78.0).
+    public = {'tavern': ('h{location=tavern}', 'DiningHall', 'the grand dining hall and tavern', tables + chests),
               'dining': ('h', 'DiningHall', 'the grand dining hall', tables),
               'hospital': ('m{location=hospital}', 'MeetingHall', 'the city hospital',
                            wards + ([('Bed', a, b) for b in (3, 6, 9, 12) for a in (-5, -2, 2, 5)] if chosen.get('hospital') == 'large' else [])),
@@ -271,7 +272,7 @@ def city_layout(found, chosen, centre):
               # Bookcases along both walls for the written works, chests for blank quires and scrolls (0.77.0).
               'library': ('m{location=library}', 'MeetingHall', 'the city library',
                           desks + [('Bookcase', a, b) for a in (-6, 6) for b in (2, 4, 6, 8, 10, 12)] + [('Box', a, 13) for a in (-2, 2)]),
-              'temple': ('m{location=temple}', 'MeetingHall', 'the city temple', ()),
+              'temple': ('m{location=temple}', 'MeetingHall', 'the city temple', chests),
               'guildhall': ('m', 'MeetingHall', 'a guildhall', desks)}
     heart = chosen.get('heart', 'dining')
     # Four wings: the heart, the hospital, then library and temple (a large

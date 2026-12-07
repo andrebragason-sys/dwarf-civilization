@@ -27,6 +27,13 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-07 22:46 - 0.78.0 live (phantom74): job runner can be stopped and started; restart on request (harness session)
+- Verified live: device tests 478 OK; `autonomy-runtime/restart` restarted the overseer in 15 s; `stop` in runner-control closed the runner, and with `run` the overseer started it again after 7 min (runner_started, heartbeat_age 426).
+- Owner: "make it so that you can stop and start the job runner". `!Claude Job.cmd` now writes a heartbeat (`_claude/runner.alive`, every 2 s), stops when `_claude/runner-control` says `stop`, and closes itself if another runner is alive. New service `runner` (`fortress_runner.py`): once a minute, if the control says `run` and the heartbeat is over 5 min old, the overseer starts the runner again (minimised). New `autonomy-runtime/restart` file: the overseer exits and "Keep Dwarf Civilization Running" restarts it with the new code (no runner needed for restarts).
+- Defence: creatures no dwarf can walk to (Ovus the forgotten beast, in the cavern beyond the locked hatch) are watched, not fought (`shut_out`, own message), and the cavern seal stays shut while one waits there.
+- Taverns and temples get chests: the game wants 10 goblets and 5 instruments kept in a tavern and held none.
+- harness-log.json / harness-changes.json have the 0.78.0 entry for the blue harness tab.
+
 ## 2026-12-07 22:15 - 0.77.0: books and scholars, guildhalls, a burial floor of its own (harness session)
 - Owner asked: rules for books and scholars; libraries get bookcases and chests; rules for guildhalls; the burial hall on its own floor, nothing else on it, shaped by the fort's character.
 - Found: 120 citizens, 117 bedrooms (104 citizens with their own, 16 in dormitories, 180 beds); 86 books, 81 written works, 6 scholars + 2 scribes, but 0 bookcases and 0 paper in either library.

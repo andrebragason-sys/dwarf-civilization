@@ -1176,6 +1176,14 @@ def defence_step(controller, snapshot):
             squad.get('members', 0), squad.get('wanted', size),
             (' (joined: %s)' % ', '.join(n.split(',')[0] for n in state['added'][:6]) +
              (' and %d more' % (len(state['added']) - 6) if len(state['added']) > 6 else '')) if state.get('added') else ''))
+    shut = state.get('shut_out') if isinstance(state.get('shut_out'), list) else []
+    shut_names = sorted(t.get('name', '') for t in shut)
+    if shut_names != memory.get('shut_out_names'):
+        memory['shut_out_names'] = shut_names
+        if shut:
+            controller.loop.event('threat_shut_out', threats=shut)
+            messages.append('Defence: %s seen where no dwarf can reach (beyond the locked hatch); the squads stay in '
+                            'and the seal stays shut.' % ', '.join('%s (%s)' % (t['name'], t['kind']) for t in shut[:4]))
     if state.get('threat_answer'):
         a = state['threat_answer']
         words = {'hold_inside': 'everyone stays inside behind the hatch', 'fight': 'the squads go out to meet them',

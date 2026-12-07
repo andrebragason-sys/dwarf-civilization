@@ -699,6 +699,15 @@
       "went_wrong": "The fort had 86 books and two libraries with scholars, but not one bookcase and no paper at all: the scholars had nothing to write on. Guildhalls were built only for guilds whose petitions the overseer could answer, and answering is off, so one guild got a hall and the stoneworkers' guild none. The dead lay in two small burial rooms sharing floors with dormitories and homes.",
       "learned": "A library is more than a room with a sign: bookcases for the works, chests of blank quires, and a paper trade to fill them. A hall should be built because a guild asks, not because the answer could be recorded. And the dead deserve a place apart.",
       "tweak": "0.77.0: every library gets stone bookcases and chests (made at the mason's when a library waits for them); a paper trade from pig tails (autofarm keeps 30, slurry at the quern, a new screw press beside it, quires at the craftsdwarf's), each library keeps two blank quires a scholar, and two dwarves each may make paper and bind books; a guildhall for every guild that asks (two on the civic floor, four more on a new guild floor), each furnished for its craft; a burial floor of its own three levels above the city, nothing else on it and no veins followed into it, its shape from the fort's character (round hall, shield, sunburst, long catacomb, spiral, ring or open book), every coffin its own tomb. Why: the owner asked for books, scholars, guildhalls and a burial floor apart."
+    },
+    {
+      "date": "2026-12-07",
+      "time": "22:40",
+      "fort": "Phantomstandard",
+      "title": "A beast behind the seal, empty tavern chests, and a runner that can be woken",
+      "went_wrong": "Ovus, a forgotten beast, appeared in the cavern below the locked hatch, and the squads were ordered to kill it: anything below the gate counted as inside the fort, though no dwarf could reach it. The taverns kept no goblets or instruments (the game wants ten and five), because they had no chests to keep them in. And Claude's job runner on the owner's computer stopped answering, so no new version could be tested or started.",
+      "learned": "Below is not the same as inside: what matters is whether a dwarf can walk to it. A hall keeps its things in chests. And the tools that keep the overseer improving must be able to restart themselves.",
+      "tweak": "0.78.0: creatures no dwarf can walk to are watched, not fought, reported apart, and the cavern seal stays shut while one waits beyond it; chests in every tavern and temple for goblets and instruments; the overseer restarts Claude's job runner when it stops answering (unless told to stop), and restarts itself when asked (autonomy-runtime/restart), so new versions need no one at the computer. Why: the owner asked that the job runner can be stopped and started."
     }
   ]
 }
