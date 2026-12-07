@@ -1,0 +1,48 @@
+<style id="month-bubbles">
+.month{display:inline-block;padding:0 .5em;margin:0 .05em;border-radius:99px;font-weight:700;font-size:.92em;line-height:1.5;color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.25);white-space:nowrap}
+.month.spring{background:#22b14c}.month.summer{background:#9c891f}.month.autumn{background:#c14e00}.month.winter{background:#9a9a9a;color:#1b1916;text-shadow:none}
+/* Year reports: the whole header in royal purple */
+article.story:has(>details>summary.yearly){border-left-color:#6b3fa0}
+article.story>details>summary.yearly{margin:-16px -20px 12px;padding:12px 20px;background:#6b3fa0;color:#fff;border-radius:6px 9px 0 0;font:700 1.08em Georgia,serif}
+article.story>details>summary.yearly{position:relative;list-style:none;cursor:pointer;padding-right:44px}
+article.story>details>summary.yearly::-webkit-details-marker{display:none}
+article.story>details>summary.yearly::after{content:"\25BE";position:absolute;right:20px;top:50%;margin-top:-.6em;font-size:16px;line-height:1.2;transition:transform .15s}
+article.story>details:not([open])>summary.yearly::after{transform:rotate(-90deg)}
+article.story>details:not([open])>summary.yearly{margin-bottom:0}
+article.story>details>summary.yearly .kind{display:block;color:#e7d9f7;font:600 11px system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase}
+article.story>details>summary.yearly .meta{color:#e7d9f7;font:400 12px system-ui,sans-serif}
+</style>
+<script id="month-bubbles-js">
+/* Month names in a coloured bubble, in the season colours of the game's calendar
+   (Dwarf Fortress Wiki, Calender_v50_preview.png). Only dates in HEADERS are touched
+   (entry headers, headings, the game-date tile), never the story text itself. */
+(function(){
+var SEASON={Granite:'spring',Slate:'spring',Felsite:'spring',Hematite:'summer',Malachite:'summer',Galena:'summer',
+  Limestone:'autumn',Sandstone:'autumn',Timber:'autumn',Moonstone:'winter',Opal:'winter',Obsidian:'winter'};
+var M='(Granite|Slate|Felsite|Hematite|Malachite|Galena|Limestone|Sandstone|Timber|Moonstone|Opal|Obsidian)';
+var RE=new RegExp('(\\b\\d{1,2} )'+M+'\\b|\\b'+M+'(?=,? year \\d)','g');
+var HEAD='summary,h1,h2,h3,h4,p.meta,.stat,.ev .top';
+var SKIP={SCRIPT:1,STYLE:1,TEXTAREA:1,INPUT:1,SELECT:1,OPTION:1,TITLE:1,CANVAS:1};
+function paintNode(t){
+  var s=t.nodeValue; RE.lastIndex=0; if(!RE.test(s)) return; RE.lastIndex=0;
+  var p=t.parentNode; if(!p||SKIP[p.nodeName]||(p.closest&&(p.closest('svg,.month,pre,[contenteditable]')||!p.closest(HEAD)))) return;
+  var frag=document.createDocumentFragment(), last=0, m;
+  while((m=RE.exec(s))){
+    var name=m[2]||m[3], start=m.index+(m[1]?m[1].length:0);
+    frag.appendChild(document.createTextNode(s.slice(last,start)));
+    var b=document.createElement('span'); b.className='month '+SEASON[name]; b.textContent=name; b.title=SEASON[name].charAt(0).toUpperCase()+SEASON[name].slice(1);
+    frag.appendChild(b); last=start+name.length; }
+  frag.appendChild(document.createTextNode(s.slice(last))); p.replaceChild(frag,t); }
+function paint(root){
+  if(!root) return;
+  if(root.nodeType===3){ paintNode(root); return; }
+  if(root.nodeType!==1||SKIP[root.nodeName]) return;
+  var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null), list=[], n;
+  while((n=w.nextNode())) list.push(n);
+  list.forEach(paintNode); }
+paint(document.body);
+new MutationObserver(function(muts){ muts.forEach(function(mu){ [].forEach.call(mu.addedNodes,function(n){
+  if(!(n.nodeType===1&&n.classList&&n.classList.contains('month'))) paint(n); }); }); })
+  .observe(document.body,{childList:true,subtree:true});
+})();
+</script>

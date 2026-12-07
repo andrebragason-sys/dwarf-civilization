@@ -203,6 +203,8 @@ class AutonomousController:
         self.use_ladder = False
         self.allow_automation = False
         self.writer_model = None
+        # Set by the command-line loop when Claude writes the stories (fortress_scribe).
+        self.scribe = None
         from fortress_story import Diary, Saga, WorldHistory
         from fortress_lessons import Lessons
         self.saga, self.diary = Saga(loop.directory), Diary(loop.directory)
@@ -518,24 +520,31 @@ class AutonomousController:
             return step(self, s)
 
         def chronicle_service():
+            if self.scribe:  # Claude writes: queue every chapter that is due.
+                from fortress_scribe import request_chapters
+                return request_chapters(self, s)
             if self._writing:
                 return None  # One story at a time.
             if (self.chronicle.data['pending'] and time.time() >= self.chronicle.data['retry_after']
                     and (self.background_writing or self.take_model_turn())):
                 extra = None
+                from fortress_chronicle import SEASON, SEASONS, chapter, spread
+                kind, year, season = chapter(self.chronicle.data['pending'][0])
                 if self.tell_story:
-                    from fortress_chronicle import spread
-                    year = self.chronicle.data['pending'][0]
-                    extra = {**self.saga.year_material(year),
-                             'overseer_diary': [e['date'] + ': ' + e['text'] for e in spread(self.diary.entries(year), 14)],
+                    diary = [e for e in self.diary.entries(year)
+                             if season is None or season * SEASON <= (e.get('tick') or 0) < (season + 1) * SEASON]
+                    extra = {**self.saga.year_material(year, season),
+                             'overseer_diary': [e['date'] + ': ' + e['text'] for e in spread(diary, 14 if season is None else 8)],
                              'earlier_fortresses_in_this_world': self.history.predecessors(s),
                              'lessons_learned_this_year': [l['text'] for l in self.lessons.data['lessons'] if l['year'] == year][:6]}
+                label = 'Annual chronicle' if kind == 'year' else 'Chapter for %s %d' % (SEASONS[season], year)
                 def saved(story):
                     if story:
-                        self.loop.event('annual_chronicle_written', path=str(story))
-                        if self.deliver_chronicle:
+                        self.loop.event('annual_chronicle_written' if kind == 'year' else 'season_chapter_written',
+                                        path=str(story))
+                        if self.deliver_chronicle and kind == 'year':
                             deliver(story)
-                        return 'Annual chronicle saved: ' + str(story)
+                        return label + ' saved: ' + str(story)
                 if not self.background_writing:
                     return saved(self.chronicle.generate_pending(self.steward.client(),
                                                                  self.writer_model or self.steward.model, extra))
@@ -543,7 +552,7 @@ class AutonomousController:
                 if job:
                     # A 1000-word chronicle takes several minutes on this CPU.
                     client, model = self.steward.client(timeout=1200), self.writer_model or self.steward.model
-                    return self.write('Annual chronicle', lambda: self.chronicle.compose(client, model, job),
+                    return self.write(label, lambda: self.chronicle.compose(client, model, job),
                                       lambda story: saved(self.chronicle.commit(job, story)), self.chronicle.failed)
 
         def story_service():
@@ -594,7 +603,7 @@ class AutonomousController:
         def diary_service():
             if not self.tell_story or not self.saga.data['cast']:
                 return None
-            if self._writing:
+            if self._writing and not self.scribe:
                 return None  # One story at a time.
             kind = self.diary.due(self.saga, s, self.a.get('plan_changed', False))
             if not kind or not (self.background_writing or self.take_model_turn()):
@@ -606,6 +615,14 @@ class AutonomousController:
                 'current_goal': goal_text(self.a.get('ladder', {})),
                 'lessons_from_fallen_fortresses': self.lessons.recent(3),
                 'earlier_fortresses_in_this_world': self.history.predecessors(s)[:3]}
+            if self.scribe:  # Claude writes: queue the entry and carry on.
+                from fortress_scribe import request_diary
+                try:
+                    from fortress_lore import story_extras
+                    context.update(story_extras(self, s, kind))
+                except Exception as exc:
+                    self.loop.event('story_extras_failed', error=str(exc))
+                return request_diary(self, self.diary.prepare(self.saga, s, kind, context))
 
             def written(entry):
                 self.a['plan_changed'] = False
@@ -625,18 +642,13 @@ class AutonomousController:
         from fortress_facilities import step as facility_step
         from fortress_survival import step as survival_step
         from fortress_farm_annex import step as farm_step
-        from fortress_administrators import step as administrator_step
         from fortress_workdetails import step as workdetail_step
         from fortress_expansion import step as expansion_step
         from fortress_bedrooms import step as bedroom_step
         from fortress_offices import step as office_step
-        from fortress_military import step as military_step
-        from fortress_command import step as command_step
-        from fortress_training import step as training_step
-        from fortress_barracks import step as barracks_step
-        from fortress_iron import step as iron_step
-        from fortress_uniforms import step as uniform_step
         service('writing', self.collect_writing)
+        from fortress_scribe import step as scribe_step
+        service('scribe', lambda: scribe_step(self, s))  # Stories Claude has written, and overdue ones.
         service('labor', labor_service)
         from fortress_skills import brew_step, harvest_step, nobles_step, water_step, well_step
         # Offices are filled through DFHack directly; the menu path is only a fallback.
@@ -645,18 +657,43 @@ class AutonomousController:
         service('nobles', lambda: nobles_step(self, s))
         from fortress_core import step as core_step
         service('core', lambda: core_step(self, s))
-        if self.allow_menus:
-            service('administrators', lambda: administrator_step(self, s))
+        # Nobles are appointed through DFHack data (nobles_step); the menu path is retired.
+        self.a['runtime']['services']['administrators'] = 'retired'
         if self.rules_first:
             self.a['runtime']['services']['survival'] = 'retired'
         else:
             service('survival', lambda: survival_step(self, s))
         service('water', lambda: water_step(self, s))
         service('well', lambda: well_step(self, s))
+        from fortress_lore import step as lore_step
+        service('lore', lambda: lore_step(self, s))  # Before priorities: the council's minutes feed the plan.
+        from fortress_priorities import step as priorities_step
+        service('priorities', lambda: priorities_step(self, s))  # The season's plan scales the stock table.
         service('supply', lambda: brew_step(self, s))
         service('harvest', lambda: harvest_step(self, s))
         from fortress_skills import quarry_step
         service('quarry', lambda: quarry_step(self, s))
+        from fortress_skills import defence_step, trade_step
+        service('trade', lambda: trade_step(self, s))
+        from fortress_rooms import step as rooms_step
+        service('rooms', lambda: rooms_step(self, s))  # Before defence: it supplies the hatch and barracks places.
+        service('defence', lambda: defence_step(self, s))
+        from fortress_moods import step as moods_step
+        service('moods', lambda: moods_step(self, s))  # How the fort feels, once a game day.
+        from fortress_institutions import step as institutions_step
+        service('institutions', lambda: institutions_step(self, s))  # Caps, petitions, offices, halls, justice.
+        from fortress_character import step as character_step
+        service('character', lambda: character_step(self, s))  # The fort's character (variety system).
+        from fortress_greatworks import step as greatworks_step
+        service('greatworks', lambda: greatworks_step(self, s))  # A great work a season, chosen by the council.
+        from fortress_refuse import step as refuse_step
+        service('refuse', lambda: refuse_step(self, s))  # Refuse, bones and the gear of the dead may be carried away.
+        from fortress_staff import step as staff_step
+        service('staff', lambda: staff_step(self, s))  # Tavern keepers, performers, scholars, scribes, doctors.
+        from fortress_petitions import step as petitions_step
+        service('petitions', lambda: petitions_step(self, s))  # Residency within the share; guildhalls and temples.
+        from fortress_seasoncouncil import step as seasoncouncil_step
+        service('seasoncouncil', lambda: seasoncouncil_step(self, s))  # One council a season for the many choices.
         if self.rules_first:
             self.a['runtime']['services']['workdetails'] = 'retired'  # It paused the game and asked the model.
         else:
@@ -668,6 +705,10 @@ class AutonomousController:
         service('diary', diary_service)
         from fortress_skills import checkup_step
         service('checkup', lambda: checkup_step(self, s))
+        from fortress_acceptance import step as acceptance_step
+        service('acceptance', lambda: acceptance_step(self, s))
+        from fortress_watchdog import step as watchdog_step
+        service('watchdog', lambda: watchdog_step(self, s))  # Last: it reads how the others did.
         discretionary = [('starter', starter_service),
                          ('excavation', lambda: excavation_step(self, s)),
                          ('farming', lambda: farm_step(self, s))]
@@ -680,16 +721,15 @@ class AutonomousController:
                 ('expansion', lambda: expansion_step(self, s)),
                 ('bedrooms', lambda: bedroom_step(self, s)),
                 ('offices', lambda: office_step(self, s)),
-                ('barracks', lambda: barracks_step(self, s)),
-                ('military', lambda: military_step(self, s)),
-                ('command', lambda: command_step(self, s)),
-                ('iron_equipment', lambda: iron_step(self, s)),
-                ('uniforms', lambda: uniform_step(self, s)),
-                ('training', lambda: training_step(self, s)),
                 ('production', None)]
+            # The old model-driven military services are retired (see retired/);
+            # defence will come back as fixed rules.
+            for name in ('barracks', 'military', 'command', 'iron_equipment', 'uniforms', 'training'):
+                self.a['runtime']['services'][name] = 'retired'
         if self.rules_first and self.a.get('skills', {}).get('core', {}).get('plan'):
             # The underground core replaces the old shelter dig and its furnishing.
-            retired = {'excavation', 'facilities', 'bedrooms', 'offices'}
+            # The stock table (fortress_stocks) replaces work-order production.
+            retired = {'excavation', 'facilities', 'bedrooms', 'offices', 'production'}
             for name in retired:
                 self.a['runtime']['services'][name] = 'retired'
             discretionary = [entry for entry in discretionary if entry[0] not in retired]
@@ -771,6 +811,11 @@ class AutonomousController:
             fresh = 0 <= age < 1200  # One game day.
             if (focus == 'wait' and fresh) or (focus in names and (fresh or focus not in memory['idle'])):
                 return focus
+            if fresh:
+                # 0.75.0: the model is asked once a game day, not each time its
+                # choice runs out of work (189 questions in six hours, 40% of its
+                # time). Until the day is out, the next service with work goes on.
+                return next((n for n in names if n not in memory['idle']), None)
         if self.model_budget <= 0:
             return None
         from fortress_planner import choose_focus

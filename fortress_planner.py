@@ -15,7 +15,9 @@ completed work. An area listed in recently_idle had nothing to do when last chos
 Your choice normally stands for the rest of the season, so choose what matters most.
 current_goal is the next rung the settlement must reach. Lessons come from earlier
 fortresses that suffered deaths; follow them unless the observations clearly make one
-irrelevant. Use only the supplied observations. Return focus and reason.'''
+irrelevant. season_plan is what the overseer resolved for this season and fortress_charter is
+this fortress's own ambition: favour them when survival allows. book_of_grudges is what the
+fallen fortresses taught. Use only the supplied observations. Return focus and reason.'''
 
 
 def summary(controller, snapshot, names):
@@ -24,7 +26,7 @@ def summary(controller, snapshot, names):
     from fortress_ladder import goal_text
     from fortress_story import MAJOR, season
     story = controller.tell_story
-    return {'year': snapshot.get('year'), 'tick_of_year': snapshot.get('tick'),
+    facts = {'year': snapshot.get('year'), 'tick_of_year': snapshot.get('tick'),
             'season': season(snapshot.get('tick', 0)),
             'current_goal': goal_text(a.get('ladder', {})),
             'lessons_from_fallen_fortresses': controller.lessons.recent(8) if story else [],
@@ -50,6 +52,13 @@ def summary(controller, snapshot, names):
             'offered': list(names),
             'recent_choices': a.get('planner', {}).get('history', [])[-6:],
             'recently_idle': a.get('planner', {}).get('idle', [])}
+    if story:
+        try:  # The charter, the season's plan and the book of grudges.
+            from fortress_lore import planning_facts
+            facts.update(planning_facts(controller, snapshot))
+        except Exception:
+            pass
+    return facts
 
 
 def choose_focus(controller, snapshot, names):

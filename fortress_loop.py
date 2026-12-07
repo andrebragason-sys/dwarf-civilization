@@ -24,10 +24,20 @@ if s.loaded and s.fort then
 end; print(require('json').encode(s))'''.replace('\n', ' ')
 
 
-def atomic_write(path, value):
+def atomic_write(path, value, tries=5):
     temp = path.with_suffix('.tmp')
     temp.write_text(json.dumps(value, indent=2), encoding='utf-8')
-    temp.replace(path)
+    # Windows refuses the rename while another process (the live-page syncer, a
+    # probe) has the file open; that cost a rule its cycle several times an hour.
+    for attempt in range(tries):
+        try:
+            temp.replace(path)
+            return
+        except PermissionError:
+            if attempt == tries - 1:
+                raise
+            import time
+            time.sleep(0.2 * (attempt + 1))
 
 
 @contextmanager
@@ -65,6 +75,11 @@ class GoalLoop:
         self.steward, self.goal, self.directory = steward, goal, directory
         directory.mkdir(parents=True, exist_ok=True)
         self.path = directory / 'progress.json'
+        try:  # Record every Ollama call for this fort's live history page.
+            import fortress_model
+            fortress_model.CALL_LOG = directory / 'ollama-calls.jsonl'
+        except Exception:
+            pass
         self.memory = json.loads(self.path.read_text(encoding='utf-8')) if self.path.exists() else {
             'goal': goal, 'fortress': None, 'completed': [], 'notes': [], 'pending': None,
             'uncertain': False, 'last_fingerprint': None, 'cycles': 0, 'status': 'ready'}
@@ -332,13 +347,16 @@ def main():
             controller.background_writing = True  # Stories never hold up the overseer.
             controller.rules_first = not args.cautious  # Survival by fixed rules, not model turns.
             controller.writer_model = config.get('writer_model')
+            if config.get('story_writer') == 'claude':  # Claude writes the stories; Ollama is the fallback.
+                from fortress_scribe import Scribe
+                controller.scribe = Scribe(loop.directory, config.get('story_fallback_minutes', 45))
             if controller.writer_model:
                 writer = loop.steward.client().show(controller.writer_model)
                 if getattr(writer, 'remote_host', None) or getattr(writer, 'remote_model', None):
                     raise RuntimeError('Select a local Ollama writer_model.')
             stop_file.unlink(missing_ok=True)
             if args.hold_time and not args.dry_run:
-                from fortress_administrators import pause_code
+                from fortress_management import pause_code
                 initial=controller.observation()
                 if 'ADMIN_PAUSED' not in loop.steward._run('lua',pause_code(initial)):
                     raise RuntimeError('Preparation pause not verified')

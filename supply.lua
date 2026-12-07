@@ -82,6 +82,23 @@ for _,i in ipairs(df.global.world.items.other.BUCKET) do
  if usable(i) and not i.flags.in_building then out.buckets=out.buckets+1 end
 end
 out.manager=#dfhack.units.getUnitsByNobleRole('MANAGER')>0
+-- Free items for the stock table: not placed, not claimed, not forbidden.
+-- `p.count` maps a stock name to item types; stacks count by size.
+out.free={}
+for name,types in pairs(p.count or {}) do
+ local n=0
+ for _,t in ipairs(types) do
+  local kind=df.items_other_id[t] and t or 'IN_PLAY'
+  for _,i in ipairs(df.global.world.items.other[kind]) do
+   if df.item_type[i:getType()]==t and usable(i) and not i.flags.in_building and not i.flags.construction then
+    n=n+i:getStackSize()
+   end
+  end
+ end
+ out.free[name]=n
+end
+out.logs=0
+for _,i in ipairs(df.global.world.items.other.WOOD) do if usable(i) then out.logs=out.logs+1 end end
 if p.recheck then dfhack.run_command('orders','recheck');out.rechecked=true end
 -- Fallback for orders the game never starts: switch them on directly.
 out.activated={}

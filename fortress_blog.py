@@ -5,6 +5,8 @@ The page gathers what the harness already records: fortresses watched
 diary, the ladder, and the changes made to the harness (harness-log.json).
 It is regenerated while the overseer runs and by Open Blog.cmd.
 """
+import re
+from fortress_readable import plain
 import html
 import json
 from pathlib import Path
@@ -39,6 +41,15 @@ article h3{margin:0 0 4px;font-size:19px}.meta{color:var(--muted);font-size:14px
 details.changes{width:88%;margin:0 0 14px auto;background:var(--diag);border:1px solid var(--line);border-right:4px solid var(--diag-edge);border-radius:10px;padding:10px 16px;font:15px system-ui,sans-serif;color:var(--diag-ink)}
 details.changes summary{cursor:pointer;font-weight:600}
 .story details summary{cursor:pointer;font-weight:600}
+.story h4{margin:.3em 0 .2em;font-size:1.05em}
+details.plan{margin-top:.6em}details.plan summary{cursor:pointer}
+.bar{height:8px;border-radius:4px;background:rgba(127,127,127,.25);margin:.5em 0;overflow:hidden}
+.bar span{display:block;height:100%;background:var(--story-edge)}
+ol.steps{list-style:none;padding-left:0;margin:.4em 0}ol.steps>li{margin:.25em 0}
+ol.steps .mark{display:inline-block;width:1.2em;text-align:center}
+li.step.done b{color:var(--story-edge)}li.step.not-built-yet,li.step.not-started{opacity:.6}
+ul.checks{list-style:none;margin:.1em 0 .3em 1.6em;padding:0;font-size:.92em}
+ul.checks li.yes{color:var(--story-edge)}ul.checks li.gap{opacity:.7}
 details.changes li{margin:6px 0}
 dl{margin:0}dt{font:600 12px system-ui,sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--accent);margin-top:10px}dd{margin:2px 0 0}
 .diag dt{color:var(--diag-edge)}
@@ -96,19 +107,53 @@ def status_card(directory):
     observation = autonomy.get('observation') or {}
     if not observation:
         return ''
-    ladder = autonomy.get('ladder', {})
-    from fortress_ladder import RUNGS
-    rungs = ''.join('<span class="tag">%s %s</span>' % ('&#10003;' if name in ladder.get('passed', {}) else '&#9675;', esc(text))
-                    for name, text in RUNGS)
     supplies = observation.get('supplies') or {}
-    strategy = (autonomy.get('planner') or {}).get('strategy') or {}
+    skills = autonomy.get('skills') or {}
+    priorities = skills.get('priorities') or {}
+    from fortress_priorities import STEPS as GOALS
+    goal = GOALS.get(priorities.get('goal'), 'none: every step of the season plan is done')
+    reason = (priorities.get('plan') or {}).get('reason')
+    squad = (skills.get('defence') or {}).get('squad') or {}
     name = (read_json(directory / 'saga.json', {}).get('fort_name') or {})
     title = name.get('english') or name.get('native') or observation.get('save')
-    return ('<article><h3>Now: %s</h3><p class="meta">Year %s · tick %s · state folder %s · updated ' + esc(stamp((directory / 'progress.json').stat().st_mtime)) + '</p>'
-            '<p>%s citizens · %s drinks · strategist focus: <b>%s</b>%s</p><p>%s</p></article>') % (
-        esc(title), esc(observation.get('year')), esc(observation.get('tick')), esc(directory.name),
-        esc(observation.get('citizens')), esc(supplies.get('DRINK', 0)), esc(strategy.get('focus', 'not chosen yet')),
-        ' (' + esc(strategy.get('reason')) + ')' if strategy.get('reason') else '', rungs)
+    tick = observation.get('tick') or 0
+    season = SEASON_NAMES[min(3, tick // 100800)]
+    stalls = sorted((autonomy.get('watchdog') or {}).get('stalls') or {})
+    watch = ('<p class="meta">Watchdog: %d open %s.</p>' % (len(stalls), 'stall' if len(stalls) == 1 else 'stalls')) if stalls \
+        else '<p class="meta">Watchdog: nothing is stuck.</p>'
+    return ('<article><h3>Now: %s</h3><p class="meta">%s of year %s · updated %s</p>'
+            '<p>%s dwarves · %s drinks in store · %s in the squad</p>'
+            '<p>Current goal: <b>%s</b>%s</p>%s%s</article>') % (
+        esc(title), esc(season), esc(observation.get('year')), esc(stamp((directory / 'progress.json').stat().st_mtime)),
+        esc(observation.get('citizens')), esc(supplies.get('DRINK', 0)), esc(squad.get('members', 0)),
+        esc(goal), (' <span class="meta">(%s)</span>' % esc(plain(reason))) if reason and reason != 'default' else '',
+        watch, plan_card(autonomy, directory))
+
+
+MARKS = {'done': '&#10003;', 'under way': '&#9680;', 'not started': '&#9675;', 'not built yet': '&#183;'}
+
+
+def plan_card(autonomy, directory):
+    """The 22 steps to a civilization, scored from recorded game facts."""
+    from fortress_plan import progress, summary
+    rows = progress(autonomy, directory)
+    total = summary(rows)
+    width = 100.0 * total['checks_done'] / max(1, sum(len(r['checks']) for r in rows) or 1)
+    items = []
+    for n, row in enumerate(rows, 1):
+        checks = ''.join('<li class="%s">%s %s</li>' % (
+            'yes' if value is True else 'no' if value is False else 'gap',
+            '&#10003;' if value is True else '&#9675;' if value is False else '&#183;',
+            esc(label) + ('' if value is not None else ' <span class="meta">(no rule for this yet)</span>'))
+            for label, value in row['checks'])
+        items.append('<li class="step %s"><span class="mark">%s</span> <b>%d. %s</b> <span class="meta">%s</span>%s</li>' % (
+            row['state'].replace(' ', '-'), MARKS[row['state']], n, esc(row['title']), esc(row['state']),
+            '<ul class="checks">%s</ul>' % checks if checks else ''))
+    return ('<details class="plan" open><summary>The road to a civilization: <b>%d of %d steps done</b>, %d under way</summary>'
+            '<div class="bar"><span style="width:%.0f%%"></span></div><ol class="steps">%s</ol>'
+            '<p class="meta">Scored only from what the overseer has seen in the game. '
+            'A dot marks something the overseer cannot build or measure yet.</p></details>') % (
+        total['done'], total['total'], total['under_way'], width, ''.join(items))
 
 
 def fort_title(fort):
@@ -174,19 +219,41 @@ def fort_directories(directories, title):
     return [d for d in directories if saga_title(d) == title]
 
 
+SEASON_NAMES = ['Spring', 'Summer', 'Autumn', 'Winter']
+
+
 def chronicle_cards(directories, title):
-    """Annual chronicles: long stories, folded so the timeline stays readable."""
+    """Story chapters on the game clock: a short chapter as each season ends
+    (shown open), and the long chronicle of the year at the new year (folded,
+    so the timeline stays readable). Returns (game time, card) pairs."""
     seen, cards = set(), []
     for directory in fort_directories(directories, title):
-        for path in sorted((directory / 'chronicles').glob('year-*.txt')):
+        folder = directory / 'chronicles'
+        for path in sorted(list(folder.glob('season-*.txt')) + list(folder.glob('year-*.txt'))):
             if path.name in seen:
                 continue
             seen.add(path.name)
-            text = path.read_text(encoding='utf-8').strip()
-            heading = text.splitlines()[0].strip('#* ') if text else path.stem
-            cards.append('<article class="story"><details><summary><span class="kind">Chronicle</span>%s '
-                         '<span class="meta">(%s · %s)</span></summary><p class="diary">%s</p></details></article>' % (
-                             esc(heading), esc(path.stem.replace('-', ' ')), esc(stamp(path.stat().st_mtime)), esc(text)))
+            text = plain(path.read_text(encoding='utf-8').strip())  # Older stories may hold code names.
+            lines = text.splitlines()
+            heading = re.sub(r'^title:\s*', '', lines[0].strip('#* '), flags=re.I).strip('#* ') if lines else path.stem
+            body = '\n'.join(lines[1:]).strip() if len(lines) > 1 else text
+            parts = path.stem.split('-')
+            try:
+                if parts[0] == 'season':
+                    year, season = int(parts[1]), int(parts[2])
+                    when = '%s of year %d' % (SEASON_NAMES[season], year)
+                    cards.append(((year, (season + 1) * 100800 - 1),
+                                  '<article class="story"><p class="meta"><span class="kind">Chapter</span>%s · %s</p>'
+                                  '<h4>%s</h4><p class="diary">%s</p></article>' % (
+                                      esc(when), esc(stamp(path.stat().st_mtime)), esc(heading), esc(body))))
+                    continue
+                year = int(parts[1])
+            except (IndexError, ValueError):
+                continue
+            cards.append(((year + 1, 0),
+                          '<article class="story"><details open><summary class="yearly"><span class="kind">Chronicle of year %d</span>%s '
+                          '<span class="meta">(%s)</span></summary><p class="diary">%s</p></details></article>' % (
+                              year, esc(heading), esc(stamp(path.stat().st_mtime)), esc(body))))
     return cards
 
 
@@ -206,6 +273,47 @@ def checkup_cards(directories, title):
             cards.append(((check.get('year', 0), check.get('tick', 0)),
                           '<article class="diag"><h3><span class="kind">Day %s check</span>%s</h3><p class="meta">%s</p><ul>%s</ul></article>' % (
                               esc(check.get('day')), esc(worry), esc(stamp(check.get('written_at'))), facts)))
+    return cards
+
+
+def stall_cards(directories, title):
+    """What the watchdog found stuck: nothing may stall silently."""
+    cards = []
+    for directory in fort_directories(directories, title):
+        path = directory / 'stalls.jsonl'
+        if not path.exists():
+            continue
+        for line in path.read_text(encoding='utf-8').splitlines():
+            try:
+                stall = json.loads(line)
+            except ValueError:
+                continue
+            remedy = '<p>%s</p>' % esc(stall['remedy']) if stall.get('remedy') else ''
+            cards.append(((stall.get('year', 0), stall.get('tick', 0)),
+                          '<article class="diag"><h3><span class="kind">Watchdog</span>%s</h3><p class="meta">%s</p>%s</article>' % (
+                              esc(plain(stall.get('text'))), esc(stamp(stall.get('written_at'))), remedy)))
+    return cards
+
+
+def acceptance_cards(directories, title):
+    """The yearly report card: did the fortress run that year by itself?"""
+    cards = []
+    for directory in fort_directories(directories, title):
+        path = directory / 'acceptance.jsonl'
+        if not path.exists():
+            continue
+        for line in path.read_text(encoding='utf-8').splitlines():
+            try:
+                card = json.loads(line)
+            except ValueError:
+                continue
+            verdict = 'ran by itself: passed' if card.get('passed') else 'did not pass'
+            reasons = ''.join('<li>%s</li>' % esc(r) for r in card.get('reasons') or [])
+            cards.append(((card.get('year', 0) + 1, 1),
+                          '<article class="diag"><h3><span class="kind">Year %s report card</span>%s</h3><p class="meta">%s · %s to %s dwarves</p>%s</article>' % (
+                              esc(card.get('year')), esc(verdict), esc(stamp(card.get('written_at'))),
+                              esc(card.get('citizens_start')), esc(card.get('citizens_end')),
+                              '<ul>%s</ul>' % reasons if reasons else '')))
     return cards
 
 
@@ -229,9 +337,11 @@ def changes_list(entries, heading):
     return '<details class="changes"><summary>%s (%d)</summary><ul>%s</ul></details>' % (esc(heading), len(entries), items)
 
 
-def timeline(history, log, directories):
+def timeline(history, log, directories, part='all'):
     """Every fortress, newest first: the changes made before it, then its story
-    (left, warm) interleaved with diagnostics (right, cool)."""
+    (left, warm) interleaved with diagnostics (right, cool).
+    part='front': only the newest fort (and the next one's waiting changes);
+    part='archive': every older fort, for the "Older forts" page."""
     forts = list(history.get('fortresses', {}).values())
     known = {fort_title(f) for f in forts}
     for directory in directories:  # A fort with a diary but no history record yet.
@@ -256,11 +366,13 @@ def timeline(history, log, directories):
         during[index].append(entry)
         before[index + 1].append(entry)
     sections = []
-    if (not forts or forts[-1].get('fallen')) and before[len(forts)]:
+    if part != 'archive' and (not forts or forts[-1].get('fallen')) and before[len(forts)]:
         sections.append('<article class="fort"><h3>The next fortress</h3><p class="meta">Not founded yet</p>'
                         '<p>These changes will be in place when it starts.</p></article>' +
                         changes_list(before[len(forts)], 'Changes waiting for the next fortress'))
     for i in reversed(range(len(forts))):
+        if (part == 'front' and i != len(forts) - 1) or (part == 'archive' and i == len(forts) - 1):
+            continue  # Older forts are archived on their own page.
         fort, title = forts[i], titles[i]
         status = '<span class="fallen">Fallen</span>' if fort.get('fallen') else '<span class="alive">Standing</span>'
         epitaph = '<p>%s</p>' % esc(fort['epitaph']) if fort.get('epitaph') else ''
@@ -270,19 +382,50 @@ def timeline(history, log, directories):
             esc(fort.get('citizens')), esc(fort.get('peak_citizens')), esc(fort.get('deaths')), epitaph)
         # Diary entries and day checks share the game clock, so they interleave.
         stream = [((e.get('year', 0), e.get('tick', 0)),
+                   # Grave tidings: a titan, a siege, the dead walking. A dark red header and a title of their own.
+                   '<article class="story" data-grave="%s"><p class="meta"><span class="kind">%s</span>%s%s</p><h4>%s</h4><p class="diary">%s</p></article>' % (
+                       esc(e.get('grave') or 'grave'), esc(e.get('heading') or 'Grave tidings'), esc(e.get('date')),
+                       written(e.get('written_at')), esc(e.get('title') or ''), esc(plain(e.get('text'))))
+                   if e.get('kind') == 'tidings' else
                    '<article class="story"><p class="meta"><span class="kind">%s</span>%s%s</p><p class="diary">%s</p></article>' % (
-                       'Dispatch' if e.get('kind') == 'dispatch' else 'Diary', esc(e.get('date')), written(e.get('written_at')),
-                       esc(e.get('text'))))
-                  for e in diary_entries(directories, title)] + checkup_cards(directories, title)
-        story = ''.join(card for _, card in sorted(stream, key=lambda pair: pair[0]))
-        story += ''.join(chronicle_cards(directories, title))
-        diag = ''.join(postmortem_cards(directories, title)) + ''.join(diagnosis_card(e) for e in during[i])
-        sections.append(head + changes_list(before[i], 'Changes to the overseer before this fortress') +
+                       'Dispatch' if e.get('kind') == 'dispatch' else
+                       esc('A page from %s' % e.get('author')) if e.get('kind') == 'voice' else 'Diary', esc(e.get('date')), written(e.get('written_at')),
+                       esc(plain(e.get('text')))))
+                  for e in diary_entries(directories, title)] + checkup_cards(directories, title) + \
+            chronicle_cards(directories, title) + stall_cards(directories, title) + \
+            acceptance_cards(directories, title)
+        cards = [card for _, card in sorted(stream, key=lambda pair: pair[0], reverse=True)]  # Newest first, like the forts.
+        diag_cards = list(postmortem_cards(directories, title)) + [diagnosis_card(e) for e in during[i]]
+        try:  # The story in front: runs of diagnostic cards fold into small expandables.
+            from fortress_blog_extras import fold_notes
+            story = fold_notes(cards)
+            diag = fold_notes(diag_cards, 'post-mortem and diagnosis notes')
+        except Exception as exc:
+            print('notes not folded: %s' % exc)
+            story, diag = ''.join(cards), ''.join(diag_cards)
+        # Every harness change made while this fort stood, newest first (each is also a note in the story).
+        sections.append(head + changes_list(list(reversed(during[i])), 'Changes to the overseer during this fortress') +
+                        changes_list(before[i], 'Changes to the overseer before this fortress') +
                         (story or '<article class="story"><p>No diary was kept.</p></article>') + diag)
     return ''.join(sections) or '<p>No fortress has been watched with story tracking yet.</p>'
 
 
 TIMES = {}
+
+
+def months(page):
+    """Month names in coloured bubbles, in the game calendar's season colours (fortress_live.with_months)."""
+    try:
+        from fortress_grave import fair
+        page = fair(page)  # Fair play: no killer named for a death by drained blood.
+    except ImportError:
+        pass
+    try:
+        from fortress_live import with_months
+        return with_months(page)
+    except Exception as exc:
+        print('month bubbles skipped: %s' % exc)
+        return page
 
 
 def render():
@@ -294,22 +437,94 @@ def render():
     lessons = read_json(ROOT / 'lessons.json', {'lessons': []}).get('lessons', [])
     lesson_items = ''.join('<li>%s <span class="meta">(%s, year %s)</span></li>' % (
         esc(l.get('text')), esc(l.get('fortress')), esc(l.get('year'))) for l in reversed(lessons))
+    # The live pages and comparison sections (fortress_live, fortress_blog_extras)
+    # are optional: the blog still renders if they are missing or fail.
+    extra = {'nav': '', 'now': '', 'cards': '', 'compare': '', 'lessons': None, 'style': ''}
+    try:
+        import fortress_blog_extras
+        extra = fortress_blog_extras.sections(directories, saga_title, lessons)
+    except Exception as exc:
+        print('blog extras skipped: %s' % exc)
+    if extra.get('lessons'):
+        lesson_items = extra['lessons']
+    # The story page holds the stories; charts and goals have their own page
+    # (CHARTS, written below), linked from the menu.
+    charts_body = '''<main><header><h1>Dwarf Civilization: charts and goals</h1>
+<p>Where the fortress stands against its goals, what needs a look, and how the forts compare.</p>
+%s</header>
+<h2 id="now">Right now</h2>%s%s
+<h2 id="compare">How the forts compare</h2>%s
+<footer>Written %s by fortress_blog.py.</footer></main>''' % (
+        extra.get('charts_nav') or '',
+        ''.join(status_card(d) for d in directories[:1]) or '<p>No run is recorded yet.</p>', extra.get('now') or '',
+        extra.get('compare') or '<p>Nothing to compare yet.</p>', time.strftime('%Y-%m-%d %H:%M'))
     body = '''<main><header><h1>Dwarf Civilization</h1>
-<p>The log of a local AI learning to run dwarf fortresses: what happened, what went wrong, and what changed.</p>
-<div class="legend"><span class="s">The overseer's diary and dispatches</span><span class="d">Diagnostics and changes to the code</span></div></header>
-<h2>Right now</h2>%s
-<h2>Fortresses</h2>%s
-<h2>Lessons the overseer carries forward</h2>%s
+<p>The logs of a local AI learning to run dwarf fortress.</p>
+<p>And most importantly the stories and chronicles of the dwarves who lived in these fortresses, and their attempts at civilization.</p>
+%s<div class="legend"><span class="s">The overseer's diary and dispatches</span><span class="d">Diagnostics and changes to the code</span></div></header>
+%s
+<h2 id="timeline">The story so far</h2>%s
+<h2 id="lessons">Lessons the overseer carries forward</h2>%s
 <footer>Written %s by fortress_blog.py. Regenerated while the overseer runs; Open Blog.cmd refreshes it.</footer></main>''' % (
-        ''.join(status_card(d) for d in directories[:1]) or '<p>No run is recorded yet.</p>',
-        timeline(read_json(ROOT / 'world-history.json', {}), read_json(ROOT / 'harness-log.json', {'entries': []}), directories),
+        extra.get('nav') or '',
+        ('<h2 id="forts">The fortress</h2>' + extra['cards']) if extra.get('cards') else '',
+        timeline(read_json(ROOT / 'world-history.json', {}), read_json(ROOT / 'harness-log.json', {'entries': []}), directories, 'front'),
         '<ul>%s</ul>' % lesson_items if lesson_items else '<p>No lessons yet.</p>',
         time.strftime('%Y-%m-%d %H:%M'))
     page = ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1">'
-            '<title>Dwarf Civilization Blog</title><style>%s</style></head><body>%s</body></html>') % (STYLE, body)
+            '<title>Dwarf Civilization Blog</title><style>%s</style></head><body>%s</body></html>') % (
+        STYLE + (extra.get('style') or '') + (extra.get('notes_style') or ''), body)
+    try:  # Keep the live pages current and their background syncer running.
+        import fortress_live
+        fortress_live.refresh(directories)
+        fortress_live.ensure_syncer()
+    except Exception as exc:
+        print('live pages skipped: %s' % exc)
+    try:  # A stable link and a share button on every entry (fortress_blog_extras.shareable).
+        import fortress_blog_extras
+        page = fortress_blog_extras.shareable(page)
+    except Exception as exc:
+        print('share buttons skipped: %s' % exc)
+    try:  # Older forts are archived on their own page once a newer fort exists.
+        archive_body = '''<main><header><h1>Dwarf Civilization: older forts</h1>
+<p>The archive: every fortress before the one being played now, with its whole story.</p>
+%s<div class="legend"><span class="s">The overseer's diary and dispatches</span><span class="d">Diagnostics and changes to the code</span></div></header>
+<h2 id="forts">The older forts</h2>%s
+<h2 id="timeline">Their stories</h2>%s
+<footer>Written %s by fortress_blog.py.</footer></main>''' % (
+            extra.get('archive_nav') or '', extra.get('archive_cards') or '',
+            timeline(read_json(ROOT / 'world-history.json', {}), read_json(ROOT / 'harness-log.json', {'entries': []}),
+                     directories, 'archive') or '<p>No older forts yet.</p>',
+            time.strftime('%Y-%m-%d %H:%M'))
+        archive = ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
+                   '<meta name="viewport" content="width=device-width,initial-scale=1">'
+                   '<title>Dwarf Civilization: older forts</title><style>%s</style></head><body>%s</body></html>') % (
+            STYLE + (extra.get('style') or '') + (extra.get('notes_style') or ''), archive_body)
+        try:
+            import fortress_blog_extras
+            archive = fortress_blog_extras.shareable(archive)
+        except Exception as exc:
+            print('archive share buttons skipped: %s' % exc)
+        archive_path = ROOT / 'Dwarf Civilization Older Forts.html'
+        archive_temp = archive_path.with_suffix('.tmp')
+        archive_temp.write_text(months(archive), encoding='utf-8')
+        archive_temp.replace(archive_path)
+    except Exception as exc:
+        print('older forts page skipped: %s' % exc)
+    try:  # The charts and goals page, written alongside the story page.
+        charts = ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
+                  '<meta name="viewport" content="width=device-width,initial-scale=1">'
+                  '<title>Dwarf Civilization: charts and goals</title><style>%s</style></head><body>%s</body></html>') % (
+            STYLE + (extra.get('style') or ''), charts_body)
+        charts_path = ROOT / 'Dwarf Civilization Charts.html'
+        charts_temp = charts_path.with_suffix('.tmp')
+        charts_temp.write_text(months(charts), encoding='utf-8')
+        charts_temp.replace(charts_path)
+    except Exception as exc:
+        print('charts page skipped: %s' % exc)
     temp = PAGE.with_suffix('.tmp')
-    temp.write_text(page, encoding='utf-8')
+    temp.write_text(months(page), encoding='utf-8')
     temp.replace(PAGE)
     return PAGE
 

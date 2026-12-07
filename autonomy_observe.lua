@@ -1,3 +1,5 @@
+-- v50 items have no isBag(): a box of cloth or leather is a bag.
+local function claude_is_bag(x) local ok,r=pcall(function() return x:isBag() end) if ok then return r end local mi=dfhack.matinfo.decode(x) local m=mi and mi.material return not (m and (m.flags.WOOD or m.flags.IS_STONE or m.flags.IS_METAL or m.flags.IS_GLASS)) end
 -- Fixed read-only diagnostics. Model text is never evaluated here.
 local function snapshot()
     local s = {loaded=dfhack.isMapLoaded(), fort=dfhack.world.isFortressMode()}
@@ -74,7 +76,7 @@ local function snapshot()
             if not (f.in_job or f.in_building or f.forbid or f.dump or f.garbage_collect
                 or f.removed or f.trader or f.owned or f.hostile or f.on_fire or f.artifact) then
                 -- BOX includes bags: only furniture boxes count as bedroom chests.
-                if t ~= 'BOX' or not it:isBag() then
+                if t ~= 'BOX' or not claude_is_bag(it) then
                     s.inventory[t]=(s.inventory[t] or 0)+1
                 end
             end

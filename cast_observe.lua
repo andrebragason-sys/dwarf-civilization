@@ -21,13 +21,27 @@ out.fort_name=try(function()
 local citizens=dfhack.units.getCitizens(true,true)
 local here={}
 for _,u in ipairs(citizens) do if u.hist_figure_id~=-1 then here[u.hist_figure_id]=u.id end end
-local KIN={SPOUSE=true,LOVER=true,CHILD=true,MOTHER=true,FATHER=true}
+local KIN={SPOUSE=true,DECEASED_SPOUSE=true,LOVER=true,CHILD=true,MOTHER=true,FATHER=true}
 for _,u in ipairs(citizens) do
  local person={id=u.id,name=native(u.name),profession=dfhack.units.getProfessionName(u,true)}
  person.name_english=field('name_english',english,u.name)
  person.age=field('age',function() return math.floor(dfhack.units.getAge(u)) end)
  person.sex=field('sex',function() return u.sex==0 and 'female' or u.sex==1 and 'male' or nil end)
- person.mood=field('mood',function() local m=df.mood_type[u.mood];if m~='None' then return m end end)
+ person.mood=field('mood',function() local m=df.mood_type[u.mood];if m~='None' and m~='Baby' then return m end end)
+ -- What a dwarf in a strange mood is working at, and what the job still waits for
+ -- (the same as the game shows the player on that dwarf's job).
+ if person.mood then
+  person.mood_work=field('mood_work',function()
+   local job=u.job.current_job
+   if not job then return {started=false,needs={}} end
+   local needs={}
+   for _,ji in ipairs(job.job_items) do
+    local m=dfhack.matinfo.decode(ji.mat_type,ji.mat_index)
+    table.insert(needs,{item=tostring(df.item_type[ji.item_type]),quantity=ji.quantity,material=m and m:toString() or nil})
+   end
+   return {started=true,job=df.job_type[job.job_type],gathered=#job.items,needs=needs}
+  end)
+ end
  person.in_squad=field('squad',function() return u.military.squad_id~=-1 end)
  local soul=u.status.current_soul
  if soul then
@@ -86,9 +100,13 @@ for _,id in ipairs(p.watch or {}) do
  if u and dfhack.units.isDead(u) then
   local entry={id=id,name=native(u.name)}
   entry.cause=try(function() return df.death_type[df.incident.find(u.counters.death_id).death_cause] end)
-  entry.killer=try(function()
-   local k=df.unit.find(df.incident.find(u.counters.death_id).criminal)
-   if k then return dfhack.units.getReadableName(k) end end)
+  -- Fair play: a dwarf drained of blood is found dead with nobody seen doing it. The game
+  -- knows the vampire; the dwarves do not, so the killer is not read for that death.
+  if entry.cause~='DRAIN_BLOOD' then
+   entry.killer=try(function()
+    local k=df.unit.find(df.incident.find(u.counters.death_id).criminal)
+    if k then return dfhack.df2utf(dfhack.units.getReadableName(k)) end end)
+  end
   table.insert(out.dead,entry)
  end
 end

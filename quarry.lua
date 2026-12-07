@@ -37,6 +37,27 @@ local function constructed_wall(q)
  return shape(q)=='WALL' and material(q)=='CONSTRUCTION'
 end
 
+-- Free building material within walking reach: blocks, logs, boulders or bars.
+-- Counting stops at `upto` so a big stockpile costs little.
+local function free_material(centre,upto)
+ local n=0
+ for _,kind in ipairs({'BLOCKS','WOOD','BOULDER','BAR'}) do
+  for _,i in ipairs(df.global.world.items.other[kind]) do
+   local f=i.flags
+   if not (f.in_job or f.in_building or f.forbid or f.dump or f.removed or f.garbage_collect or f.trader
+     or f.owned or f.hostile or f.on_fire or f.construction or f.in_inventory) then
+    local x,y,z=dfhack.items.getPosition(i)
+    if x and dfhack.maps.canWalkBetween({x=x,y=y,z=z},centre) then
+     n=n+1;if n>=upto then return n end
+    end
+   end
+  end
+ end
+ return n
+end
+-- Never dig a new level before there is material to wall a whole floor of it.
+local SEAL_NEED=8
+
 local plan=p.plan
 if p.mode=='forget' then
  -- An abandoned shaft: stop sealing its rings.
@@ -64,9 +85,27 @@ if p.mode=='start' and p.sump then
  emit({status='no_site'}) return
 end
 if p.mode=='start' then
- local s=p.start
- plan={start=xyz(s),bottom=s.z,levels=0,phase='down',sealed={},log={}}
- emit({status='started',plan=plan}) return
+ -- A shaft must go down through solid ground. Refuse a place where the dwarves
+ -- have already seen open space or water below or right beside the column
+ -- (an old tunnel, the well's pit): its stair cannot be carved, or it floods.
+ for _,s in ipairs(p.candidates or {p.start}) do
+  local bad
+  -- The stair down is dug from the start tile itself: it must be bare floor.
+  local f0,o0=flags(s)
+  if not f0 or o0.building~=0 or shape(s)~='FLOOR' then bad='the place is not bare floor (a workshop or furniture stands there)' end
+  for dz=1,6 do for dx=-2,2 do for dy=-2,2 do
+   local q={x=s.x+dx,y=s.y+dy,z=s.z-dz}
+   local f=flags(q)
+   if f and not f.hidden and (f.flow_size>0 or (math.abs(dx)<=1 and math.abs(dy)<=1 and shape(q)~='WALL')) then
+    bad=bad or ('open or wet ground seen at '..q.x..','..q.y..','..q.z)
+   end
+  end end end
+  if not bad then
+   plan={start=xyz(s),bottom=s.z,levels=0,phase='down',sealed={},log={}}
+   emit({status='started',plan=plan}) return
+  end
+ end
+ emit({status='no_site',reason='every hall place has open or wet ground seen below it'}) return
 end
 
 local s=plan.start
@@ -81,6 +120,16 @@ end
 
 if plan.phase=='down' then
  if plan.levels>0 and not stair_done(stair) then
+  local _,top=flags(s)
+  if not stair_done(s) and top.building~=0 then
+   plan.phase='blocked';plan.reason='the shaft cannot start: a building stands on its top tile'
+   out.status='blocked' emit(out) return
+  end
+  if shape(stair)~='WALL' and not flags(stair).hidden then
+   -- Already open ground (an old tunnel): no stair can be carved here.
+   plan.phase='blocked';plan.reason='the shaft met open ground at level '..stair.z
+   out.status='blocked' emit(out) return
+  end
   if p.designate then designate(stair,'UpDownStair') end
   out.status='digging' emit(out) return
  end
@@ -117,6 +166,12 @@ if plan.phase=='down' then
   if not f.hidden and (f.flow_size>0 or (shape(nxt)~='WALL' and not OPEN[shape(nxt)])) and not OPEN[shape(nxt)] then
    plan.phase='blocked';plan.reason='open water or an odd tile below the shaft' out.status='blocked' emit(out) return
   end
+  -- Any new level may open into an aquifer, and the ring must be walled the
+  -- moment it is dug: wait until a whole floor's walls are in hand.
+  local have=free_material(s,SEAL_NEED)
+  if have<SEAL_NEED then
+   out.status='waiting_material';out.material=have;out.need=SEAL_NEED emit(out) return
+  end
   if p.designate then designate(nxt,'UpDownStair') end
   plan.bottom=nxt.z;plan.levels=plan.levels+1
   out.status='digging' emit(out) return
@@ -127,13 +182,19 @@ if plan.phase=='sealing' then
  local z=plan.seal_z
  local centre={x=s.x,y=s.y,z=z}
  -- The sealing itself runs inside the game every 30 ticks (seal_watch.lua via
- -- DFHack repeat), one tile at a time, so it never waits for the overseer.
+ -- DFHack repeat), a whole floor at a time: it waits until there is building
+ -- material for every wall, digs the floor's wet tiles together and walls
+ -- each one the moment it is dug, so it never waits for the overseer.
  local tiles={}
  for _,d in ipairs(RING) do table.insert(tiles,at(centre,d[1],d[2],0)) end
  if p.designate then
   local rings=rawget(_G,'claude_seal') or {}
   rawset(_G,'claude_seal',rings)
-  rings[s.x..','..s.y..','..z]={tiles=tiles}
+  local key=s.x..','..s.y..','..z
+  -- Keep a ring already being sealed: it remembers that its floor was started.
+  if not rings[key] then rings[key]={tiles=tiles,centre=centre} end
+  out.material=rings[key].material
+  out.started=rings[key].started or false
   if p.watch_source then
    -- Install the watcher as a DFHack script (dfhack-config/scripts) and run it
    -- every 30 ticks; a script name has no spaces to break the command line.

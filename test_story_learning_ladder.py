@@ -72,7 +72,8 @@ class SagaTests(unittest.TestCase):
         self.assertTrue(sent['people_involved'])
         self.assertIn('already tired', (self.dir / 'dispatches.md').read_text(encoding='utf-8'))
         self.assertIsNone(diary.due(self.saga, {**SNAP, 'tick': 100}, True))
-        self.assertEqual(diary.due(self.saga, {**SNAP, 'tick': 8400}, True), 'entry')
+        self.assertIsNone(diary.due(self.saga, {**SNAP, 'tick': 8400}, True))  # A changed plan alone waits a fortnight.
+        self.assertEqual(diary.due(self.saga, {**SNAP, 'tick': 16800}, True), 'entry')
         self.assertIsNone(diary.due(self.saga, {**SNAP, 'tick': 8400}, False))
         self.assertEqual(diary.due(self.saga, {**SNAP, 'tick': 33600}, False), 'entry')
         client.chat.return_value.message.content = ''
@@ -243,8 +244,8 @@ class ControllerTests(unittest.TestCase):
 
     def run_cycle(self, snapshot, cast_result):
         from contextlib import ExitStack
-        names = ['administrators', 'survival', 'workdetails', 'starter', 'excavation', 'farm_annex', 'facilities',
-                 'expansion', 'bedrooms', 'offices', 'barracks', 'military', 'command', 'iron', 'uniforms', 'training']
+        names = ['survival', 'workdetails', 'starter', 'excavation', 'farm_annex', 'facilities',
+                 'expansion', 'bedrooms', 'offices']
         with ExitStack() as stack:
             steps = {n: stack.enter_context(patch('fortress_%s.step' % n, return_value=None)) for n in names}
             stack.enter_context(patch('fortress_autonomy.observe', return_value=snapshot))
@@ -265,7 +266,7 @@ class ControllerTests(unittest.TestCase):
         self.assertEqual(self.c.a['ladder']['current'], 'well')
         steps['facilities'].assert_called_once()
         steps['bedrooms'].assert_called_once()
-        for gated in ('expansion', 'military', 'uniforms'):
+        for gated in ('expansion',):
             steps[gated].assert_not_called()
         self.assertTrue(self.c.planner_memory()['review'])
         # A thirst death, then the new year: lessons are reviewed and no rung is claimed.
@@ -544,10 +545,11 @@ class ControllerTests(unittest.TestCase):
                               'core': {'status': 'ready', 'plan': {'dig': [{'x': 5, 'y': 5, 'z': 160, 'dig': 'DownStair'},
                                                                            {'x': 6, 'y': 5, 'z': 159, 'dig': 'Default'}]}}}
         calls = []
-        answers = iter([{'status': 'started', 'plan': {'phase': 'down'}}, {'status': 'digging', 'plan': {'phase': 'down'}},
+        answers = iter([{'status': 'started', 'plan': {'phase': 'down', 'start': {'x': 6, 'y': 5, 'z': 159}}},
+                        {'status': 'digging', 'plan': {'phase': 'down'}},
                         {'status': 'sealing', 'plan': {'phase': 'sealing'}}, {'status': 'sealed', 'plan': {'phase': 'down'}}])
-        def fake(steward, snapshot, mode, plan=None, start=None, designate=False):
-            calls.append((mode, start))
+        def fake(steward, snapshot, mode, plan=None, start=None, designate=False, candidates=None):
+            calls.append((mode, start or (candidates or [None])[0]))
             return next(answers)
         with patch('fortress_skills.quarry', side_effect=fake), \
                 patch('fortress_skills.miners', return_value={'miners': 2, 'added': []}):
@@ -557,6 +559,159 @@ class ControllerTests(unittest.TestCase):
             self.assertIsNone(quarry_step(self.c, {**self.s, 'tick': 500}))  # Too soon even while sealing.
             self.assertIn('sealed', quarry_step(self.c, {**self.s, 'tick': 560}))  # Sealing checks come quickly.
         self.assertTrue(quarry_active(self.c))
+
+    def test_quarry_waits_for_a_whole_floor_of_wall_material(self):
+        from fortress_skills import quarry_step
+        self.c.a['skills'] = {'supply': {'last': {'hard_boulders': 0}},
+                              'quarry': {'status': 'digging', 'plan': {'phase': 'down', 'start': {'x': 1, 'y': 1, 'z': 1}}}}
+        waiting = {'status': 'waiting_material', 'material': 3, 'need': 8, 'plan': {'phase': 'down', 'start': {'x': 1, 'y': 1, 'z': 1}}}
+        with patch('fortress_skills.quarry', return_value=waiting), \
+                patch('fortress_skills.miners', return_value={'miners': 2, 'added': []}):
+            message = quarry_step(self.c, {**self.s, 'tick': 0})
+        self.assertIn('3 of 8', message)
+        self.assertEqual(self.c.a['skills']['quarry']['last']['status'], 'waiting_material')
+
+    def test_seal_watch_walls_a_whole_floor_with_any_material(self):
+        from fortress_ai import ROOT
+        watch = (ROOT / 'seal_watch.lua').read_text(encoding='utf-8')
+        for kind in ('BLOCKS', 'WOOD', 'BOULDER', 'BAR'):
+            self.assertIn(kind, watch)
+        self.assertIn('#stock>=need', watch)  # The floor starts only with material for all of it.
+        self.assertNotIn('todo[1]', watch)  # No more one-tile-at-a-time.
+        quarry = (ROOT / 'quarry.lua').read_text(encoding='utf-8')
+        self.assertIn("waiting_material", quarry)  # No new level without a floor of walls in hand.
+
+    def test_trade_depot_then_caravan(self):
+        from fortress_skills import trade_step
+        self.c.a['skills'] = {'core': {'status': 'ready', 'plan': {'start': {'x': 1, 'y': 2, 'z': 3}}}}
+        answers = iter([
+            {'status': 'building', 'placed': {'x': 9, 'y': 9, 'z': 3}, 'caravans': [], 'active': False,
+             'depot': {'id': 1, 'built': False}},
+            {'status': 'ready', 'caravans': [], 'active': False, 'depot': {'id': 1, 'built': True, 'accessible': True},
+             'goods': {'owned': 0}},
+            {'status': 'caravan', 'caravans': [{'state': 'Approaching', 'race': 'ELF'}], 'active': True,
+             'depot': {'id': 1, 'built': True, 'accessible': True}, 'goods': {'owned': 4}}])
+        calls = []
+        def fake(steward, snapshot, designate=False, avoid=(), refused=(), mark=0):
+            calls.append(avoid)
+            return next(answers)
+        with patch('fortress_skills.trade', side_effect=fake):
+            self.assertIn('laid out', trade_step(self.c, {**self.s, 'tick': 0}))
+            self.assertIsNone(trade_step(self.c, {**self.s, 'tick': 100}))  # Not yet due.
+            self.assertIn('stands', trade_step(self.c, {**self.s, 'tick': 1300}))
+            self.assertIn('caravan (elf)', trade_step(self.c, {**self.s, 'tick': 2600}))
+        self.assertEqual(calls[0], [{'x': 1, 'y': 2, 'z': 3}])  # The core stair is kept clear.
+        self.assertTrue(self.c.a['skills']['trade']['active'])
+
+    def test_trade_screen_runs_once_merchants_broker_and_goods_are_at_the_depot(self):
+        import tempfile
+        from pathlib import Path
+        from fortress_skills import trade_step
+        self.c.a['skills'] = {'core': {'status': 'ready', 'plan': {}},
+                              'trade': {'depot': {'built': True}, 'active': True, 'status': 'caravan'}}
+        here = {'status': 'caravan', 'active': True, 'caravans': [{'state': 'AtDepot', 'race': 'DWARF'}],
+                'depot': {'id': 1, 'built': True}, 'broker_working': True, 'goods': {'depot_items': 6}}
+        screens = []
+        ours = iter([28, 28, 20])  # Refused once, accepted after asking for less.
+        def fake_screen(steward, snapshot, mode, **extra):
+            screens.append((mode, extra.get('min_y')))
+            return {'open': mode != 'scan' or len(screens) > 1, 'h': 60, 'status': {
+                'open': 'sheet_shown', 'click': 'clicked', 'select': 'selected', 'close': 'closed',
+                'reduce': 'reduced', 'confirm': 'confirmed'}.get(mode, 'ok'),
+                'bought': [{'name': 'mechanism', 'value': 30}, {'name': 'leather', 'value': 5}], 'offered': 3,
+                'dropped': 'leather', 'ours': next(ours) if mode == 'outcome' else None,
+                'focus': ['dwarfmode/Default']}
+        with tempfile.TemporaryDirectory() as folder, patch('fortress_skills.trade', return_value=here), \
+                patch('fortress_skills.trade_screen', side_effect=fake_screen), patch('time.sleep'):
+            self.c.loop.directory = Path(folder)
+            message = trade_step(self.c, {**self.s, 'tick': 0})
+            self.assertTrue((Path(folder) / 'trade-screens.jsonl').exists())
+            self.assertIsNone(trade_step(self.c, {**self.s, 'tick': 300}))  # Traded this visit: not again.
+        self.assertIn('accepted', message)
+        self.assertIn('mechanism', message)
+        self.assertNotIn('leather', message)  # Dropped from the request when refused.
+        self.assertEqual([m for m, _ in screens],
+                         ['scan', 'open', 'click', 'select', 'outcome', 'click', 'confirm', 'outcome', 'reduce',
+                          'click', 'confirm', 'outcome', 'close', 'scan'])
+        self.assertEqual(screens[5][1], 36)  # The second Trade button is searched low on the screen.
+
+    def test_a_shaft_that_meets_open_ground_or_stops_moving_is_moved(self):
+        from fortress_skills import QUARRY_STUCK, quarry_step
+        self.c.a['skills'] = {'supply': {'last': {'hard_boulders': 0}},
+                              'quarry': {'status': 'digging', 'plan': {'phase': 'down', 'bottom': 140,
+                                                                       'start': {'x': 1, 'y': 1, 'z': 141}}}}
+        calls = []
+        def fake(steward, snapshot, mode, plan=None, start=None, designate=False, starts=(), candidates=None):
+            calls.append(mode)
+            if mode == 'advance':
+                return {'status': 'digging', 'plan': dict(plan)}
+            return {'status': 'forgotten'}
+        with patch('fortress_skills.quarry', side_effect=fake), \
+                patch('fortress_skills.miners', return_value={'miners': 2, 'added': []}):
+            self.assertIsNone(quarry_step(self.c, {**self.s, 'tick': 0}))
+            self.assertIsNone(quarry_step(self.c, {**self.s, 'tick': QUARRY_STUCK}))
+            message = quarry_step(self.c, {**self.s, 'tick': 2 * QUARRY_STUCK + 10})
+        self.assertIn('nothing was dug', message)
+        self.assertEqual(self.c.a['skills']['quarry']['status'], 'abandoned')
+        self.assertIn('forget', calls)
+
+    def test_defence_forms_a_squad_and_answers_threats(self):
+        from fortress_skills import defence_step, squad_size
+        self.assertEqual([squad_size(n) for n in (7, 10, 18, 80)], [0, 2, 3, 10])
+        from fortress_skills import squad_count
+        self.assertEqual([squad_count(n) for n in (7, 20, 66, 138, 400)], [0, 1, 2, 4, 6])   # A squad for every 33, up to six.
+        answers = iter([
+            {'status': 'ready', 'appointed': 'Urist, Peasant', 'squad_made': True, 'added': ['Kol, Peasant'],
+             'squad': {'members': 2, 'wanted': 3}, 'threats': [], 'threat_count': 0},
+            {'status': 'under_threat', 'threats': [{'name': 'Snaga', 'kind': 'invader'}], 'threat_count': 1,
+             'order_given': 1, 'added': [], 'squad': {'members': 2, 'wanted': 3}},
+            {'status': 'ready', 'threats': [], 'threat_count': 0, 'added': [], 'squad': {'members': 2, 'wanted': 3}}])
+        calls = []
+        def fake(steward, snapshot, act=False, size=0, gate=None, barracks=None, iron=False, squads=1, count_kit=False):
+            calls.append((act, size))
+            return next(answers)
+        snap = {**self.s, 'citizens': 18}
+        with patch('fortress_skills.defence', side_effect=fake):
+            first = defence_step(self.c, {**snap, 'tick': 0})
+            self.assertIn('militia commander', first)
+            self.assertIn('2 of 3', first)
+            self.assertIsNone(defence_step(self.c, {**snap, 'tick': 300}))  # Twice a day while quiet.
+            self.assertIn('ordered to kill', defence_step(self.c, {**snap, 'tick': 700}))
+            self.assertIn('stands down', defence_step(self.c, {**snap, 'tick': 850}))  # Fast while under threat.
+        self.assertEqual(calls[0], (True, 3))
+
+    def test_squad_kit_is_counted_once_a_season(self):
+        from fortress_skills import defence_step
+        counted = []
+        def fake(steward, snapshot, act=False, size=0, gate=None, barracks=None, iron=False, squads=1, count_kit=False):
+            counted.append(count_kit)
+            state = {'status': 'ready', 'threats': [], 'threat_count': 0, 'added': [], 'squad': {'members': 10, 'wanted': 10}}
+            if count_kit:
+                state.update(in_iron=4, iron_ordered=10, kit_lacking={'iron_helm': 5}, kit_free={'iron_helm': 5})
+            return state
+        snap = {**self.s, 'citizens': 138}
+        with patch('fortress_skills.defence', side_effect=fake):
+            for tick in (0, 700, 1400, 100800 + 10):
+                defence_step(self.c, {**snap, 'tick': tick})
+        self.assertEqual(counted, [True, False, False, True])   # Once a season.
+        self.assertEqual(self.c.a['skills']['defence']['last']['in_iron'], 4)   # The count stands between counts.
+
+    def test_a_dwarf_bitten_by_a_werebeast_is_sent_away(self):
+        from fortress_skills import defence_step
+        base = {'status': 'ready', 'threats': [], 'threat_count': 0, 'added': [], 'squad': {'members': 2, 'wanted': 3}}
+        answers = iter([dict(base, cursed=[{'name': 'Deduk Athelbal, Blacksmith', 'id': 7, 'sent_away': True}]),
+                        dict(base, cursed=[{'name': 'Kol Rith, Miner', 'id': 8, 'sent_away': False, 'error': 'no'}]),
+                        dict(base, cursed=[{'name': 'Kol Rith, Miner', 'id': 8, 'sent_away': False, 'error': 'no'}])])
+        snap = {**self.s, 'citizens': 18}
+        with patch('fortress_skills.defence', side_effect=lambda *a, **k: next(answers)):
+            first = defence_step(self.c, {**snap, 'tick': 0})
+            second = defence_step(self.c, {**snap, 'tick': 700})
+            third = defence_step(self.c, {**snap, 'tick': 1400})
+        self.assertIn('Deduk Athelbal was bitten by a werebeast', first)
+        self.assertIn('sent away', first)
+        self.assertIn('could not be sent away', second)
+        self.assertIsNone(third)  # Said once, not every cycle.
+        self.assertEqual(self.c.a['skills']['defence']['sent_away'], ['Deduk Athelbal, Blacksmith'])
 
     def test_thirst_emergency_speeds_the_well_and_adds_miners(self):
         from fortress_skills import well_step

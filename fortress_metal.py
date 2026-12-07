@@ -1,0 +1,113 @@
+"""Metal and gems by rule: fuel, smelting, an iron kit for the squad, cut gems.
+
+The chain, as the game has it: logs burn to charcoal at a wood furnace; an ore
+boulder and one charcoal make four bars at a smelter; a forge (which needs an
+anvil to be built) turns bars and one charcoal into each piece. A full kit is a
+battle axe, shield, helm, mail shirt, breastplate, greaves, gauntlets and high
+boots: twelve bars and eight charcoal a dwarf. Rough gems are cut at a
+jeweller's. Jobs go straight into the furnaces and workshops (direct_jobs.lua),
+which also reports what there is to work with.
+"""
+KIT = [('iron_battle_axe', 1), ('iron_shield', 1), ('iron_helm', 1), ('iron_mail_shirt', 2),
+       ('iron_breastplate', 3), ('iron_greaves', 2), ('iron_gauntlets', 1), ('iron_high_boots', 1)]
+IRON_ORES = ('MAGNETITE', 'HEMATITE', 'LIMONITE')
+MIN_LOGS = 20  # Keep wood for furniture and walls.
+
+
+def members(controller):
+    return ((controller.a.get('skills', {}).get('defence') or {}).get('squad') or {}).get('members', 0)
+
+
+PAIRS = ('iron_gauntlets', 'iron_high_boots')  # One forging makes a pair: two items a dwarf.
+RESERVE = 10  # The owner's rule: ten spare pieces of each kind in store, beyond what the squads wear.
+
+
+def kit_missing(metal, squad, worn=None, reserve=RESERVE):
+    """(piece, bars a forging, forgings still needed) for every piece the squad lacks.
+
+    With `worn` (the defence rule's count of members lacking each piece and the
+    free pieces lying about), only what no member wears and nobody can pick up
+    is forged; otherwise every iron piece in the fort counts."""
+    if isinstance(worn, dict) and isinstance(worn.get('kit_lacking'), dict):
+        lacking, free = worn['kit_lacking'], worn.get('kit_free') if isinstance(worn.get('kit_free'), dict) else {}
+        missing = []
+        for name, bars in KIT:
+            each = 2 if name in PAIRS else 1
+            short_items = lacking.get(name, 0) * each + max(RESERVE, reserve) - free.get(name, 0)
+            forgings = -(-short_items // each)
+            if forgings > 0:
+                missing.append((name, bars, forgings))
+        return missing
+    kit = metal.get('kit') if isinstance(metal.get('kit'), dict) else {}
+    missing = []
+    for name, bars in KIT:
+        each = 2 if name in PAIRS else 1
+        short = squad * each - kit.get(name, 0)
+        if short > 0:
+            missing.append((name, bars, -(-short // each)))
+    return missing
+
+
+def kit_complete(controller):
+    metal = (controller.a.get('skills', {}).get('supply') or {}).get('metal') or {}
+    squad = members(controller)
+    return squad > 0 and bool(metal.get('kit')) and not kit_missing(metal, squad)  # Enough made to order the uniform.
+
+
+def miners_wanted(citizens):
+    """One miner for every twelve dwarves, never under three: the digging
+    (farms, bedrooms, new levels) has to keep pace with the dwarves."""
+    return max(3, (citizens or 0) // 12)
+
+
+def wants(controller, state):
+    """Jobs for the furnaces, forge and jeweller, from what direct_jobs last reported."""
+    skills = controller.a.get('skills', {})
+    if not ((skills.get('rooms') or {}).get('rooms') or {}).get('deep_hall'):
+        return {}  # Metal starts with the stone quarter.
+    metal = (skills.get('supply') or {}).get('metal')
+    if not isinstance(metal, dict):
+        return {'charcoal': 0}  # Ask once with nothing queued, to learn what there is.
+    want = {}
+    ores = metal.get('ores') if isinstance(metal.get('ores'), dict) else {}
+    fuel, bars = metal.get('fuel', 0), metal.get('iron_bars', 0)
+    # Forgings already waiting in the forge count as made, or the kit is made twice over.
+    queued = (controller.a.get('skills', {}).get('supply') or {}).get('jobs') or {}
+    defence = controller.a.get('skills', {}).get('defence') or {}
+    worn = defence.get('kit') or defence.get('last')
+    from fortress_variety import reserve  # Ten spare pieces at least; a martial fort keeps up to fifteen.
+    missing = [(name, cost, count - queued.get(name, 0)) for name, cost, count in kit_missing(metal, members(controller), worn,
+                                                                                           reserve(controller.a.get('skills', {})))
+               if count - queued.get(name, 0) > 0]
+    # A pick for each miner the fort should have, before the heavy armour.
+    if metal.get('picks') is not None:
+        picks = miners_wanted(state.get('citizens')) - metal['picks'] - queued.get('iron_pick', 0)
+        if picks > 0:
+            missing.insert(0, ('iron_pick', 1, picks))
+    bars_needed = sum(b * n for _, b, n in missing)
+    iron_ore = sum(ores.get(o, 0) for o in IRON_ORES)
+    work_ahead = (1 if ores else 0) + (1 if missing else 0)
+    # Fuel first: nothing else in the chain moves without it.
+    if work_ahead and fuel < 10 + 2 * len(missing) and (state.get('logs') or 0) > MIN_LOGS:
+        want['charcoal'] = 10 if (state.get('logs') or 0) > 50 else 5  # Spread over the wood furnaces.
+    # Every smelting and forging burns one charcoal: never queue more than there is fuel for.
+    budget = fuel
+    for ore in IRON_ORES:  # Iron while the kit needs bars; other ores one at a time, for trade.
+        if ores.get(ore) and bars < bars_needed and budget >= 1:
+            want['smelt_' + ore] = min(2, budget)
+            budget -= want['smelt_' + ore]
+    spend = bars
+    for name, cost, count in missing:  # In order: axe and shield before the heavy plate.
+        afford = min(count, 3, spend // cost, budget)  # Up to three a cycle: there are three forges.
+        if afford > 0:
+            want[name] = afford
+            spend -= cost * afford
+            budget -= afford
+    if not missing or not iron_ore:
+        for ore in sorted(ores):
+            if ore not in IRON_ORES and budget >= 4:
+                want['smelt_' + ore] = 1
+                budget -= 1
+    if metal.get('rough_gems'):
+        want['cut_gems'] = min(3, metal['rough_gems'])
+    return want

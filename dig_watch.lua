@@ -1,0 +1,140 @@
+-- Is digging moving? Counts dig designations on the map, dig jobs
+-- that exist for them, and dwarves actually working one. A designation the game
+-- never turned into a job is usually unreachable; one with a job nobody takes
+-- usually lacks a miner. `p`: save, site.
+if not dfhack.isMapLoaded() or not dfhack.world.isFortressMode() then error('No fortress loaded') end
+if df.global.world.cur_savegame.save_dir~=p.save or df.global.plotinfo.site_id~=p.site then
+ error('Different fortress loaded') end
+local utils=require('utils')
+local DIG={Dig=true,CarveUpwardStaircase=true,CarveDownwardStaircase=true,CarveUpDownStaircase=true,
+ CarveRamp=true,DigChannel=true,SmoothFloor=false}
+local out={designated=0,jobs=0,working=0,miners=0,unreached={}}
+local jobbed={}
+local link=df.global.world.jobs.list.next
+while link do
+ local j=link.item
+ if j and DIG[df.job_type[j.job_type]] then
+  out.jobs=out.jobs+1
+  jobbed[j.pos.x..','..j.pos.y..','..j.pos.z]=true
+  if dfhack.job.getWorker(j) then out.working=out.working+1 end
+ end
+ link=link.next
+end
+-- Dig jobs are made when a miner takes a designation, so a missing job alone
+-- means nothing. A designation no dwarf can walk next to is dead, though.
+local citizens=dfhack.units.getCitizens(true,true)
+local from=citizens[1] and citizens[1].pos
+local function shape(q) local t=dfhack.maps.getTileType(q) return t and df.tiletype_shape[df.tiletype.attrs[t].shape] end
+-- A miner digs from a walkable tile beside it on the same level, or from a
+-- stair straight above or below it; nothing else.
+local function reachable(q)
+ if not from then return true end
+ for dx=-1,1 do for dy=-1,1 do
+  if not (dx==0 and dy==0) then
+   local n={x=q.x+dx,y=q.y+dy,z=q.z}
+   if dfhack.maps.isValidTilePos(n) and dfhack.maps.canWalkBetween(from,n) then return true end
+  end
+ end end
+ local up,down={x=q.x,y=q.y,z=q.z+1},{x=q.x,y=q.y,z=q.z-1}
+ if dfhack.maps.isValidTilePos(up) and (shape(up)=='STAIR_DOWN' or shape(up)=='STAIR_UPDOWN') and dfhack.maps.canWalkBetween(from,up) then return true end
+ if dfhack.maps.isValidTilePos(down) and (shape(down)=='STAIR_UP' or shape(down)=='STAIR_UPDOWN') and dfhack.maps.canWalkBetween(from,down) then return true end
+ return false
+end
+out.unreached_count=0
+-- Marked tiles (the first 600), by place.
+local marked,order={},{}
+local function key(q) return q.x..','..q.y..','..q.z end
+for _,b in ipairs(df.global.world.map.map_blocks) do
+ if b.flags.designated then
+  for x=0,15 do for y=0,15 do
+   if b.designation[x][y].dig~=df.tile_dig_designation.No then
+    out.designated=out.designated+1
+    if #order<600 then
+     local q={x=b.map_pos.x+x,y=b.map_pos.y+y,z=b.map_pos.z,block=b,bx=x,by=y}
+     marked[key(q)]=q;order[#order+1]=q
+    end
+   end
+  end end
+ end
+end
+-- A marked tile can be dug if a miner can stand by it now, or will once the
+-- marked tile beside it is dug: the inside of a solid room is not dead ground.
+local reach,queue={},{}
+for _,q in ipairs(order) do if reachable(q) then reach[key(q)]=true;queue[#queue+1]=q end end
+local at=1
+while at<=#queue do
+ local q=queue[at];at=at+1
+ for dx=-1,1 do for dy=-1,1 do for dz=-1,1 do
+  if (dz==0 and not (dx==0 and dy==0)) or (dz~=0 and dx==0 and dy==0) then
+   local k=key({x=q.x+dx,y=q.y+dy,z=q.z+dz})
+   if marked[k] and not reach[k] then reach[k]=true;queue[#queue+1]=marked[k] end
+  end
+ end end end
+end
+for _,q in ipairs(order) do
+ local k=key(q)
+ if not reach[k] then
+  out.unreached_count=out.unreached_count+1
+  if #out.unreached<10 then table.insert(out.unreached,k) end
+  if p.clear and p.clear[k] then q.block.designation[q.bx][q.by].dig=df.tile_dig_designation.No;out.cleared=(out.cleared or 0)+1 end
+ end
+end
+-- A miner without a pick cannot dig. The game sometimes never sends one to
+-- fetch a pick that lies free; asking it to look at the dwarf's equipment
+-- again does (seen in play: two picks lay on the ground for hours).
+local is_pick,spare={},0
+for _,i in ipairs(df.global.world.items.other.WEAPON) do
+ local def=dfhack.items.getSubtypeDef(i:getType(),i:getSubtype())
+ if def and def.skill_melee==df.job_skill.MINING then
+  is_pick[i.id]=true
+  local f=i.flags
+  if not (f.forbid or f.in_job or f.trader or f.removed or f.garbage_collect) and not dfhack.items.getHolderUnit(i) then spare=spare+1 end
+ end
+end
+out.unequipped=0
+for _,u in ipairs(dfhack.units.getCitizens(true,true)) do
+ if u.status.labors.MINE then
+  out.miners=out.miners+1
+  local has=false
+  for _,inv in ipairs(u.inventory) do if is_pick[inv.item.id] then has=true end end
+  if not has then
+   out.unequipped=out.unequipped+1
+   if spare>0 then pcall(function() u.uniform.pickup_flags.update=true end) end
+  end
+ end
+end
+out.spare_picks=spare
+-- Building jobs the game suspended (a fight left bodies on the site, a dwarf
+-- stood in the way) are taken up again; DFHack's unsuspend leaves alone the
+-- ones that wait for materials or would wall a builder in.
+out.suspended=0
+for _,j in utils.listpairs(df.global.world.jobs.list) do
+ if j.job_type==df.job_type.ConstructBuilding and j.flags.suspend then out.suspended=out.suspended+1 end
+end
+if out.suspended>0 then pcall(dfhack.run_command_silent,'unsuspend') end
+-- A building whose job stays suspended a day later (the site was not clear:
+-- the carpenter's workshop sat so for two months) is taken up again directly;
+-- the builders then clear the site themselves.
+_G.claude_suspended=_G.claude_suspended or {}
+local now=df.global.cur_year*403200+df.global.cur_year_tick
+out.resumed=0
+for _,j in utils.listpairs(df.global.world.jobs.list) do
+ if j.job_type==df.job_type.ConstructBuilding and j.flags.suspend and #j.items>0 then
+  local since=_G.claude_suspended[j.id]
+  if not since then _G.claude_suspended[j.id]=now
+  elseif now-since>=1200 then j.flags.suspend=false;_G.claude_suspended[j.id]=nil;out.resumed=out.resumed+1 end
+ end
+end
+-- Dig jobs whose tile is no longer marked (a level sealed, a mark withdrawn)
+-- and that nobody works are dropped: they only crowd the job list.
+out.dropped=0
+local stale={}
+for _,j in utils.listpairs(df.global.world.jobs.list) do
+ if DIG[df.job_type[j.job_type]] and not dfhack.job.getWorker(j) then
+  local f=dfhack.maps.getTileFlags(j.pos)
+  if f and f.dig==df.tile_dig_designation.No then stale[#stale+1]=j end
+ end
+end
+for _,j in ipairs(stale) do if pcall(dfhack.job.removeJob,j) then out.dropped=out.dropped+1 end end
+out.tick=df.global.cur_year_tick;out.year=df.global.cur_year;out.paused=df.global.pause_state
+print('DIG_WATCH:'..require('json').encode(out))

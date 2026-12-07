@@ -34,7 +34,8 @@ local function shape(q) local a=attrs(q); return a and df.tiletype_shape[a.shape
 local function material(q) local a=attrs(q); return a and df.tiletype_material[a.material] end
 local function flags(q) return dfhack.maps.getTileFlags(xyz(q)) end
 local DIGGABLE={STONE=true,SOIL=true,MINERAL=true,LAVA_STONE=true}
-local OPEN={FLOOR=true,STAIR_UP=true,STAIR_DOWN=true,STAIR_UPDOWN=true,RAMP=true}
+-- A sapling or shrub that sprouts on a dug soil floor is still dug ground (seen in 259).
+local OPEN={FLOOR=true,STAIR_UP=true,STAIR_DOWN=true,STAIR_UPDOWN=true,RAMP=true,SAPLING=true,SHRUB=true}
 local function wet(q) local f=flags(q); return f and not f.hidden and (f.water_table or f.flow_size>0) end
 local function known_bad(q)
  if not inside(q) then return true end
@@ -193,7 +194,9 @@ end
 -- Office: zone as soon as it is dug, then wooden door, table and chair.
 local o=plan.office
 local office_dug=true
-for x=o.x1,o.x2 do for y=o.y1,o.y2 do if not floor({x=x,y=y,z=o.z}) then office_dug=false end end end
+-- Dug means open to walk on and dry; a stair someone carved in a corner still counts.
+local function dug(q) return OPEN[shape(q)] and not wet(q) end
+for x=o.x1,o.x2 do for y=o.y1,o.y2 do if not dug({x=x,y=y,z=o.z}) then office_dug=false end end end
 office_dug=office_dug and floor(o.door)
 out.office={dug=office_dug}
 if office_dug then

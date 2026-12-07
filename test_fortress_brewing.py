@@ -109,5 +109,14 @@ class BrewingDiagnosisTests(unittest.TestCase):
                 self.assertEqual(plant['pending_order_ids'], [order['id']])
 
 
+class BrewersWantedTests(unittest.TestCase):
+    def test_brewers_grow_with_the_fort_within_the_stills(self):
+        from fortress_skills import brewers_wanted
+        self.assertEqual(brewers_wanted(7, 1), 2)
+        self.assertEqual(brewers_wanted(130, 2), 5)
+        self.assertEqual(brewers_wanted(300, 2), 6)
+        self.assertEqual(brewers_wanted(60, 0), 2)
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -151,7 +151,7 @@ if p.unpause and not blocked and df.global.pause_state then
  local clear=true;
  if p.strict_safety then for _,f in ipairs(dfhack.gui.getCurFocus()) do if f~='dwarfmode/Default' then clear=false end end end;
  if clear then
-  df.global.pause_state=false; table.insert(changes,'Resumed game time');
+  df.global.pause_state=false; _G.claude_pause_hold=nil; table.insert(changes,'Resumed game time');
   if p.strict_safety and not p.continuous then
    -- A bounded simulation lease expires even if inference or the host stalls.
    local expected_site=p.site;
@@ -175,6 +175,12 @@ if emergency and safety then
   elseif r.elapsed_ticks>=16800 then hold_reason='Recovery reached its total time limit without restoring reserves.'
   else hold_reason='Recovery made no new progress within its time window.' end
  else hold_reason='Food or drink is below the safety reserve.' end;
+end;
+-- The in-game pause watcher's log and the words of turned-off popups.
+local watch=rawget(_G,'claude_pause');
+if watch then
+ for _,a in ipairs(watch.megas) do table.insert(announcements,a) end;watch.megas={};
+ for _,e in ipairs(watch.log) do table.insert(changes,'Pause watcher: '..e.acted..' after '..e.waited..' s ('..e.focus..')') end;watch.log={};
 end;
 print('MAINTENANCE_RESULT:'..require('json').encode({changes=changes,paused=df.global.pause_state,hold_reason=hold_reason,announcements=announcements,
  emergency_hold=blocked,danger=emergency,overridden=emergency and p.override or false,drink=drink,minimum_drink_reserve=reserve,survival_safety=safety,
@@ -216,12 +222,19 @@ class PlayMonitor:
         self.thread = threading.Thread(target=self.run, name='Dwarf-Civilization-play', daemon=True)
 
     def start(self):
+        if self.continuous:
+            install_pause_watch(self.steward)
         self.thread.start()
         return self
 
     def close(self):
         self.stop_event.set()
         self.thread.join(timeout=25)
+        if self.continuous:
+            try:
+                self.steward._run('lua', "dfhack.run_command('repeat','--cancel','claude-pause')")
+            except Exception:
+                pass  # The game may already be gone.
 
     def stopping(self):
         return self.stop_event.is_set() or (self.directory / 'stop').exists()
@@ -311,3 +324,30 @@ class PlayMonitor:
                     print('Play monitor waiting: ' + error, flush=True)
                     previous_error = error
             self.stop_event.wait(self.interval)
+
+
+def pause_code(snapshot):
+    payload=lua_string(json.dumps({'save':snapshot['save'],'site':snapshot['site']}))
+    return '''local p=require('json').decode('''+payload+''');
+if not dfhack.isMapLoaded() or not dfhack.world.isFortressMode()
+ or df.global.world.cur_savegame.save_dir~=p.save or df.global.plotinfo.site_id~=p.site then error('Fortress changed') end;
+df.global.pause_state=true;_G.claude_pause_hold=true;print('ADMIN_PAUSED');'''
+
+
+PAUSE_WATCH = Path(__file__).resolve().parent / 'pause_watch.lua'
+
+
+def install_pause_watch(steward):
+    """Install pause_watch.lua as a DFHack script and run it every 10 frames,
+    so a stray pause is undone within seconds even while the overseer is busy."""
+    from fortress_autonomy import lua_string
+    source = PAUSE_WATCH.read_text(encoding='utf-8')
+    code = ("local src=" + lua_string(source) + ";\n"
+            "local path='dfhack-config/scripts/claude-pause-watch.lua';\n"
+            "local f=io.open(path,'r');local old=f and f:read('*a');if f then f:close() end;\n"
+            "if old~=src then f=assert(io.open(path,'w'));f:write(src);f:close() end;\n"
+            "dfhack.run_command('repeat','--name','claude-pause','--time','10','--timeUnits','frames','--command','[','claude-pause-watch',']');\n"
+            "print('PAUSE_WATCH_INSTALLED')")
+    if 'PAUSE_WATCH_INSTALLED' not in steward._run('lua', code):
+        raise RuntimeError('Pause watcher not installed')
+

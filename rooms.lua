@@ -1,0 +1,320 @@
+-- Rooms the fortress grows into, from a list (the layout is data, after df-ai).
+-- `p`: save, site, designate, rooms = list of
+--   {name, tiles={{x,y,z},..}            ground to dig (room and its access)
+--    zones={{code,type,x,y,z,w,h},..}    activity zones (quickfort codes: D dormitory,
+--                                        h dining hall, B barracks, T tomb)
+--    stockpile={code,x,y,z,w,h}          a stockpile (quickfort codes: f food, u furniture)
+--    burrow={name,x,y,z,w,h}             a burrow the civilian alert calls dwarves into
+--    furniture={{type,x,y,z},..}         buildings placed as plans; the game fits
+--                                        each with the first free item made for it
+--    cells={{tiles,sides,zone,furniture},..}}  private bedrooms: each is used only
+--                                        where rock stands (or is unseen) on its
+--                                        sides and no water shows; one begun stays
+-- A furniture place where something else already stands (a farm plot, a
+-- stockpile) or that the game refuses is counted as taken, not waited for.
+-- For each room: dig, then zones, stockpile and furniture. Hidden ground is dug
+-- blind; ground seen to be wet stops that room (reported as flooded, its
+-- designations withdrawn) and the overseer leaves it.
+if not dfhack.isMapLoaded() or not dfhack.world.isFortressMode() then error('No fortress loaded') end
+if df.global.world.cur_savegame.save_dir~=p.save or df.global.plotinfo.site_id~=p.site then
+ error('Different fortress loaded') end
+local json=require('json')
+local function xyz(q) return {x=q.x,y=q.y,z=q.z} end
+local function attrs(q) local t=dfhack.maps.getTileType(xyz(q)); return t and df.tiletype.attrs[t] end
+local function shape(q) local a=attrs(q); return a and df.tiletype_shape[a.shape] end
+local function flags(q) return dfhack.maps.getTileFlags(xyz(q)) end
+local OPEN={FLOOR=true,STAIR_UP=true,STAIR_DOWN=true,STAIR_UPDOWN=true,RAMP=true,SAPLING=true,SHRUB=true}
+-- A tile may ask for a stair (t.dig): the way down to a new level.
+local STAIR={DownStair={STAIR_DOWN=true,STAIR_UPDOWN=true},UpStair={STAIR_UP=true,STAIR_UPDOWN=true},
+ UpDownStair={STAIR_UPDOWN=true}}
+local function dug(t)
+ if t.dig then return STAIR[t.dig][shape(t)] or false end
+ return OPEN[shape(t)] or false
+end
+local function wet(q) local f=flags(q); return f and not f.hidden and (f.water_table or f.flow_size>0) end
+local function wet_near(q)
+ for dx=-1,1 do for dy=-1,1 do
+  if wet({x=q.x+dx,y=q.y+dy,z=q.z}) then return true end
+ end end
+ return wet({x=q.x,y=q.y,z=q.z+1})
+end
+local quickfort
+local function blueprint(mode,data,pos)
+ quickfort=quickfort or reqscript('quickfort')
+ return pcall(quickfort.apply_blueprint,{mode=mode,data=data,pos=xyz(pos)})
+end
+local function zone_at(z)
+ for _,b in ipairs(df.global.world.buildings.other.ACTIVITY_ZONE) do
+  if b.z==z.z and b.x1==z.x and b.y1==z.y and df.civzone_type[b:getSubtype()]==z.type then return b end
+ end
+end
+local engraved
+local out={rooms={}}
+-- Building jobs the game suspended (a dwarf was in the way) are taken up again by DFHack.
+if p.designate then pcall(dfhack.run_command,'enable','suspendmanager') end
+for _,room in ipairs(p.rooms or {}) do
+ local cells
+ local walls=0
+ if room.cells then
+  cells=0
+  room.tiles=room.tiles or {};room.zones=room.zones or {};room.furniture=room.furniture or {}
+  for _,cell in ipairs(room.cells) do
+   local first=cell.furniture[1]
+   local b=dfhack.buildings.findAtTile(xyz(first))
+   local ok=b and df.building_type[b:getType()]==first.type
+   if not ok then
+    ok=true
+    for _,q in ipairs(cell.sides) do
+     local f=flags(q)
+     if not f or not (f.hidden or shape(q)=='WALL') then ok=false end
+    end
+    for _,t in ipairs(cell.tiles) do if wet(t) or wet_near(t) then ok=false end end
+   end
+   -- A bedroom whose walls were dug away (a vein followed, a passage cut) is
+   -- closed again: an open side gets a constructed wall (0.71.0). Only sides
+   -- that belong to no planned room (`wall_sides`), so no corridor is walled.
+   if b and ok and p.designate then
+    for _,q in ipairs(cell.wall_sides or {}) do
+     local f=flags(q)
+     if f and not f.hidden and shape(q)=='FLOOR' and not dfhack.buildings.findAtTile(xyz(q)) then
+      if f.dig~=df.tile_dig_designation.No then f.dig=df.tile_dig_designation.No end
+      local done,nb=pcall(dfhack.buildings.constructBuilding,
+       {type=df.building_type.Construction,subtype=df.construction_type.Wall,pos=xyz(q)})
+      if done and nb then
+       pcall(function() require('plugins.buildingplan').addPlannedBuilding(nb) end)
+       walls=walls+1
+      end
+     end
+    end
+   end
+   if ok then
+    cells=cells+1
+    for _,t in ipairs(cell.tiles) do table.insert(room.tiles,t) end
+    table.insert(room.zones,cell.zone)
+    for _,f in ipairs(cell.furniture) do table.insert(room.furniture,f) end
+   end
+  end
+ end
+-- The same for bedrooms of the older plan: the room's own `wall_sides`.
+ if room.wall_sides and p.designate then
+  for _,q in ipairs(room.wall_sides) do
+   local f=flags(q)
+   if f and not f.hidden and shape(q)=='FLOOR' and not dfhack.buildings.findAtTile(xyz(q)) then
+    if f.dig~=df.tile_dig_designation.No then f.dig=df.tile_dig_designation.No end
+    local done,nb=pcall(dfhack.buildings.constructBuilding,
+     {type=df.building_type.Construction,subtype=df.construction_type.Wall,pos=xyz(q)})
+    if done and nb then
+     pcall(function() require('plugins.buildingplan').addPlannedBuilding(nb) end)
+     walls=walls+1
+    end
+   end
+  end
+ end
+ local r={left=0,wet=0,placed=0,built=0,taken=0,slots=#(room.furniture or {}),cells=cells,walls=walls}
+ -- A mine digs blind into the deep. What the miners can see decides: open
+ -- ground that nobody dug (a cavern), growth, pools, magma or hot rock beside
+ -- the gallery stops it for good.
+ local breach
+ if room.mine then
+  local BAD_SHAPE={EMPTY=true,RAMP=true,RAMP_TOP=true,BROOK_BED=true,BROOK_TOP=true,SAPLING=true,SHRUB=true,
+   TWIG=true,BRANCH=true,TRUNK_BRANCH=true,BOULDER=true,PEBBLES=true}
+  local BAD_MAT={GRASS_LIGHT=true,GRASS_DARK=true,GRASS_DRY=true,GRASS_DEAD=true,PLANT=true,TREE=true,MUSHROOM=true,
+   ROOT=true,POOL=true,BROOK=true,RIVER=true,MAGMA=true,HFS=true,UNDERWORLD_GATE=true,FIRE=true,CAMPFIRE=true}
+  for _,t in ipairs(room.tiles or {}) do
+   for dx=-1,1 do for dy=-1,1 do
+    local q={x=t.x+dx,y=t.y+dy,z=t.z}
+    local a=attrs(q);local f=flags(q)
+    if a and f and not f.hidden then
+     local sh,mat=df.tiletype_shape[a.shape],df.tiletype_material[a.material]
+     local why
+     if BAD_SHAPE[sh] then why='open ground'
+     elseif BAD_MAT[mat] then why=(mat=='MAGMA' and 'magma') or 'a cavern'
+     elseif f.flow_size>0 and f.liquid_type==df.tile_liquid.Magma then why='magma'
+     else
+      local blk=dfhack.maps.getTileBlock(xyz(q))
+      if blk and blk.temperature_1[q.x%16][q.y%16]>=10100 then why='hot rock' end
+     end
+     if why and not breach then breach=why end
+    end
+   end end
+  end
+ end
+ for _,t in ipairs(room.tiles or {}) do
+  local f=flags(t)
+  if not f then r.wet=r.wet+1
+  elseif not dug(t) then
+   r.left=r.left+1
+   if wet(t) or wet_near(t) then r.wet=r.wet+1 end
+  elseif f.flow_size>1 then r.wet=r.wet+1 end
+ end
+ if breach then
+  r.status='breached';r.breach=breach
+  if p.designate then
+   for _,t in ipairs(room.tiles or {}) do
+    local f=flags(t)
+    if f and f.dig~=df.tile_dig_designation.No then f.dig=df.tile_dig_designation.No end
+   end
+  end
+ elseif cells==0 then
+  r.status='skipped'  -- No sound ground for any of its bedrooms.
+ elseif r.wet>0 then
+  -- Water seen: leave this room, and take back what was marked.
+  for _,t in ipairs(room.tiles or {}) do
+   local f=flags(t)
+   if f and not dug(t) and f.dig~=df.tile_dig_designation.No and p.designate then f.dig=df.tile_dig_designation.No end
+  end
+  r.status='flooded'
+ elseif r.left>0 then
+  if p.designate then
+   -- Stairs first, one at a time from the top: ground below an undug stair
+   -- cannot be reached, and marking it would only sit there.
+   local stair_pending=false
+   for _,t in ipairs(room.tiles) do if t.dig and not dug(t) then stair_pending=true end end
+   local first=true
+   for _,t in ipairs(room.tiles) do
+    local f=flags(t)
+    if t.dig then
+     -- A stair down is cut into the floor that is there; the others into rock.
+     local sh=shape(t)
+     if not dug(t) then
+      if first and f.dig==df.tile_dig_designation.No and (sh=='WALL' or (t.dig=='DownStair' and sh=='FLOOR')) then
+       f.dig=df.tile_dig_designation[t.dig];dfhack.maps.getTileBlock(xyz(t)).flags.designated=true
+      end
+      first=false
+     end
+    elseif stair_pending then  -- Wait for the stair.
+    elseif not OPEN[shape(t)] and shape(t)=='WALL' and f.dig==df.tile_dig_designation.No then
+     f.dig=df.tile_dig_designation.Default;dfhack.maps.getTileBlock(xyz(t)).flags.designated=true
+    end
+   end
+  end
+  r.status='digging'
+ else
+  r.zones=0
+  for _,z in ipairs(room.zones or {}) do
+   local zone=zone_at(z)
+   if not zone and p.designate then
+    blueprint('zone',z.code..'('..z.w..'x'..z.h..')',z);zone=zone_at(z)
+   end
+   if zone then r.zones=r.zones+1;r.zone=zone.id end
+  end
+  -- One stockpile, or several (a storage wing holds two kinds).
+  local piles=room.stockpiles or (room.stockpile and {room.stockpile}) or {}
+  local piled=0
+  for _,s in ipairs(piles) do
+   local b=dfhack.buildings.findAtTile(xyz(s))
+   if not (b and b:getType()==df.building_type.Stockpile) and p.designate then
+    blueprint('place',s.code..'('..s.w..'x'..s.h..')',s);b=dfhack.buildings.findAtTile(xyz(s))
+   end
+   if b and b:getType()==df.building_type.Stockpile then piled=piled+1;r.stockpile=r.stockpile or b.id end
+  end
+  -- Floors laid in block (the rulers' rooms): a construction on each tile, the
+  -- game fitting it with blocks. Furniture waits until its tile is laid.
+  local unlaid={}
+  if room.blocks then
+   r.blocks_left=0
+   for _,t in ipairs(room.blocks) do
+    local a=attrs(t)
+    if not (a and df.tiletype_material[a.material]=='CONSTRUCTION') then
+     r.blocks_left=r.blocks_left+1
+     unlaid[t.x..','..t.y..','..t.z]=true
+     if p.designate and not dfhack.buildings.findAtTile(xyz(t)) then
+      local ok,nb=pcall(dfhack.buildings.constructBuilding,{type=df.building_type.Construction,
+       subtype=df.construction_type.Floor,pos=xyz(t)})
+      if ok and nb then pcall(function() require('plugins.buildingplan').addPlannedBuilding(nb) end) end
+     end
+    end
+   end
+  end
+  if room.burrow then
+   local name=room.burrow.name
+   local found
+   for _,b in ipairs(df.global.plotinfo.burrows.list) do if b.name==name then found=b end end
+   if not found and p.designate then
+    local s=room.burrow
+    blueprint('burrow','a{name="'..name..'" create=true civalert=true}('..s.w..'x'..s.h..')',s)
+    for _,b in ipairs(df.global.plotinfo.burrows.list) do if b.name==name then found=b end end
+   end
+   r.burrow=found and found.id or nil
+  end
+  r.missing={}
+  for _,f in ipairs(room.furniture or {}) do
+   local b=dfhack.buildings.findAtTile(xyz(f))
+   local built,taken=false,false
+   if unlaid[f.x..','..f.y..','..f.z] then  -- Its floor is not laid yet: wait.
+   elseif b and df.building_type[b:getType()]==f.type and (not f.subtype or f.type~='Furnace' or df.furnace_type[b:getSubtype()]==f.subtype) then
+    r.placed=r.placed+1
+    built=b:getBuildStage()==b:getMaxBuildStage()
+    if built then r.built=r.built+1 end
+    -- A hatch that seals (room.lock) is kept locked; the hatch over a working mine is kept open.
+    if built and f.type=='Hatch' and p.designate then
+     if room.lock then b.door_flags.forbidden=true;r.locked=true
+     elseif room.unlock then b.door_flags.forbidden=false;r.locked=false  -- The cavern's one entrance, opened (0.74.0).
+     elseif room.mine then b.door_flags.forbidden=false end
+    end
+   elseif not b and p.designate then
+    -- A workshop names its kind (f.subtype) and is placed by its top-left corner.
+    local spec={type=df.building_type[f.type],pos=xyz(f)}
+    if f.w then spec.width=f.w;spec.height=f.h end  -- A farm plot has a size.
+    if f.subtype then spec.subtype=(f.type=='Furnace') and df.furnace_type[f.subtype] or df.workshop_type[f.subtype] end
+    local nb=dfhack.buildings.constructBuilding(spec)
+    if nb then
+     -- A farm plot takes no item: the planters lay it out themselves.
+     if f.type~='FarmPlot' then pcall(function() require('plugins.buildingplan').addPlannedBuilding(nb) end) end
+     r.placed=r.placed+1
+    else taken=true end
+   elseif b then taken=true
+   end
+   if taken then r.taken=r.taken+1
+   elseif not built then r.missing[f.type]=(r.missing[f.type] or 0)+1 end
+  end
+  -- Rooms in stone are finished the way dwarves like: floors and the walls
+  -- around them smoothed, then the walls and the floor tiles against them engraved.
+  if room.finish then
+   engraved=engraved or (function()
+    local set={}
+    local ok,list=pcall(function() return df.global.world.event.engravings end)
+    if not ok then ok,list=pcall(function() return df.global.world.engravings end) end
+    for _,e in ipairs(ok and list or {}) do set[e.pos.x..','..e.pos.y..','..e.pos.z]=true end
+    return set
+   end)()
+   local STONE={STONE=true,MINERAL=true,LAVA_STONE=true,FEATURE=true}
+   local seen={}
+   r.smoothing,r.engraving=0,0
+   local function finish(q,is_wall,by_wall)
+    local key=q.x..','..q.y..','..q.z
+    if seen[key] then return end
+    seen[key]=true
+    local a=attrs(q);local f=flags(q)
+    if not a or not f or f.hidden or not STONE[df.tiletype_material[a.material]] then return end
+    -- Only floors and walls: smoothing a stair turns it back into a floor
+    -- (seen in play: the stair to the new level was dug, then smoothed away).
+    local sh=df.tiletype_shape[a.shape]
+    if sh~='FLOOR' and sh~='WALL' then return end
+    if dfhack.buildings.findAtTile(xyz(q)) and not is_wall then by_wall=false end
+    local smooth=df.tiletype_special[a.special]=='SMOOTH'
+    if not smooth then
+     r.smoothing=r.smoothing+1
+     if f.smooth==0 and p.designate then f.smooth=1;dfhack.maps.getTileBlock(xyz(q)).flags.designated=true end
+    -- A room begun under a character of splendour (room.engrave_all) is engraved all over.
+    elseif (is_wall or by_wall or room.engrave_all) and not engraved[q.x..','..q.y..','..q.z] then
+     r.engraving=r.engraving+1
+     if f.smooth==0 and p.designate then f.smooth=2;dfhack.maps.getTileBlock(xyz(q)).flags.designated=true end
+    end
+   end
+   for _,t in ipairs(room.tiles or {}) do
+    local by_wall=false
+    for dx=-1,1 do for dy=-1,1 do
+     local n={x=t.x+dx,y=t.y+dy,z=t.z}
+     if shape(n)=='WALL' then by_wall=true;finish(n,true,false) end
+    end end
+    if not t.dig then finish(t,false,by_wall) end
+   end
+  end
+  local zones_ok=r.zones==#(room.zones or {})
+  local store_ok=piled==#piles
+  r.status=(zones_ok and store_ok and r.built==r.slots-r.taken and (r.blocks_left or 0)==0) and 'done' or 'furnishing'
+ end
+ out.rooms[room.name]=r
+end
+print('ROOMS_RESULT:'..json.encode(out))

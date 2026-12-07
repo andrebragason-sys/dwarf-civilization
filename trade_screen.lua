@@ -1,0 +1,207 @@
+-- The trade screen, driven through DFHack (short pauses are allowed here; the
+-- pause watcher closes the screen after 90 seconds whatever happens).
+-- `p`: save, site, mode:
+--   'scan'   : read-only: which screen is open, and where on screen the words
+--              in p.words are (to find buttons, which in v50 are mouse-only);
+--   'open'   : show the depot's sheet, then click its "Trade" button;
+--   'select' : choose what to buy (want-list, best first) and what to offer
+--              (enough value with a margin, ethics respected);
+--   'click'  : click a word on screen (p.word), the lowest match: buttons
+--              such as the depot's and the trade screen's "Trade";
+--   'close'  : leave the trade screen.
+-- Rules after df-ai: ask only for what our offer can cover; offer 10-25% more
+-- than we ask; never offer what the merchants' ethics forbid.
+if not dfhack.isMapLoaded() or not dfhack.world.isFortressMode() then error('No fortress loaded') end
+if df.global.world.cur_savegame.save_dir~=p.save or df.global.plotinfo.site_id~=p.site then
+ error('Different fortress loaded') end
+local json=require('json')
+local gui=require('gui')
+local out={mode=p.mode}
+local function emit() print('TRADE_SCREEN_RESULT:'..json.encode(out)) end
+local trade=df.global.game.main_interface.trade
+out.focus=dfhack.gui.getCurFocus()
+
+-- Words on screen, with the column of their middle.
+local function find_words(words)
+ local w,h=dfhack.screen.getWindowSize()
+ local found={}
+ for y=0,h-1 do
+  local row={}
+  for x=0,w-1 do local pen=dfhack.screen.readTile(x,y);local ch=pen and pen.ch or 32;row[#row+1]=(ch>=32 and ch<127) and string.char(ch) or ' ' end
+  local line=table.concat(row)
+  for _,word in ipairs(words) do
+   local start=1
+   while true do
+    local a,b=line:find(word,start,true)
+    if not a then break end
+    table.insert(found,{word=word,x=math.floor((a+b)/2)-1,y=y,line=line:sub(math.max(1,a-12),math.min(#line,b+12))})
+    start=b+1
+   end
+  end
+ end
+ return found,w,h
+end
+local function click(x,y)
+ local gps=df.global.gps;local mx,my=gps.mouse_x,gps.mouse_y
+ gps.mouse_x=x;gps.mouse_y=y
+ gui.simulateInput(dfhack.gui.getDFViewscreen(true),{_MOUSE_L=true})
+ gps.mouse_x=mx;gps.mouse_y=my
+end
+
+if p.mode=='scan' then
+ out.words,out.w,out.h=find_words(p.words or {'Trade','Offer','Seize','Request','Okay'})
+ out.open=trade.open
+ emit() return
+end
+
+local depots=df.global.world.buildings.other.TRADE_DEPOT
+local depot=(#depots>0) and depots[0] or nil
+
+if p.mode=='open' then
+ if trade.open then out.status='already_open' emit() return end
+ if not depot then out.status='no_depot' emit() return end
+ local vs=df.global.game.main_interface.view_sheets
+ vs.open=true;vs.active_sheet=df.view_sheet_type.BUILDING;vs.viewing_bldid=depot.id;vs.active_id=depot.id
+ out.status='sheet_shown'
+ emit() return
+end
+
+if p.mode=='click' then
+ -- Click the word p.word inside the rows p.rows (from a scan), once.
+ local found=find_words({p.word})
+ local hits={}
+ for _,f in ipairs(found) do if (not p.min_y or f.y>=p.min_y) and f.line:find(p.word,1,true) then table.insert(hits,f) end end
+ out.hits=hits
+ if #hits==0 then out.status='not_found' emit() return end
+ local pick=hits[#hits]  -- Buttons sit below titles: the lowest match.
+ click(pick.x,pick.y)
+ out.clicked=pick;out.status='clicked';out.open=trade.open
+ emit() return
+end
+
+if p.mode=='close' then
+ -- A DFHack question left open (e.g. "trade the selected goods?") is cancelled
+ -- first; then the trade screen is left.
+ local focus=table.concat(out.focus,' ')
+ if focus:find('dfhack/lua/MessageBox',1,true) then
+  gui.simulateInput(dfhack.gui.getCurViewscreen(true),'LEAVESCREEN')
+  out.cancelled_question=true
+ elseif trade.open or not focus:find('dwarfmode/Default',1,true) then
+  gui.simulateInput(dfhack.gui.getDFViewscreen(true),'LEAVESCREEN')
+ end
+ out.open=trade.open;out.status='closed'
+ emit() return
+end
+
+if not trade.open or trade.choosing_merchant then out.status='not_open' emit() return end
+local common=reqscript('internal/caravan/common')
+local mer=trade.mer
+local wood_ethics=common.is_tree_lover_caravan(mer)
+local animal_ethics=common.is_animal_lover_caravan(mer)
+local function value(item) return common.get_perceived_value(item,mer) end
+local function ethical(item)
+ if wood_ethics and common.has_wood(item) then return false end
+ if animal_ethics and item:isAnimalProduct() then return false end
+ for _,c in ipairs(dfhack.items.getContainedItems(item)) do if not ethical(c) then return false end end
+ return true
+end
+
+-- What the fortress wants, best first. Mechanisms and stone come first: the
+-- well needs a mechanism and the fort has no stone above the aquifer.
+local function want_score(item)
+ local t=df.item_type[item:getType()]
+ local mi=dfhack.matinfo.decode(item)
+ local stone=mi and mi.material and mi.material.flags.IS_STONE
+ if t=='TRAPPARTS' then return 100 end
+ if t=='BOULDER' and stone then return 90 end
+ if t=='BLOCKS' and stone then return 85 end
+ if t=='DRINK' then return 80 end
+ if t=='BARREL' then  -- A barrel counts for what is in it: drink, not venom or milk.
+  for _,c in ipairs(dfhack.items.getContainedItems(item)) do
+   if df.item_type[c:getType()]=='DRINK' then return 80 end
+  end
+ end
+ if t=='ANVIL' then return 75 end
+ if t=='BAR' then return 70 end
+ if t=='WEAPON' or t=='TOOL' then
+  local def=dfhack.items.getSubtypeDef(item:getType(),item:getSubtype())
+  if def and def.id and (def.id:find('PICK') or def.id:find('AXE')) then return 65 end
+ end
+ if t=='MEAT' or t=='FISH' or t=='CHEESE' or t=='PLANT' or t=='FOOD' or t=='EGG' then return 60 end
+ if t=='SEEDS' then return 55 end
+ if t=='CLOTH' or t=='THREAD' or t=='SKIN_TANNED' then return 30 end
+ return 0
+end
+
+if p.mode=='select' then
+ local ours,theirs=trade.good[1],trade.good[0]
+ -- Our side: everything ethical on offer, cheapest first.
+ local offer={}
+ local total=0
+ for i,item in ipairs(ours) do
+  trade.goodflag[1][i].selected=false
+  if ethical(item) then local v=value(item);table.insert(offer,{i=i,v=v});total=total+v end
+ end
+ table.sort(offer,function(a,b) return a.v<b.v end)
+ -- Their side: wanted goods, best first, while our offer covers them with a margin.
+ local wants={}
+ for i,item in ipairs(theirs) do
+  trade.goodflag[0][i].selected=false
+  local s=want_score(item)
+  if s>0 then table.insert(wants,{i=i,s=s,v=value(item),name=dfhack.items.getReadableDescription(item)}) end
+ end
+ table.sort(wants,function(a,b) if a.s~=b.s then return a.s>b.s end return a.v<b.v end)
+ local MARGIN=tonumber(p.margin) or 1.15
+ local asked=0;out.bought={}
+ for _,w in ipairs(wants) do
+  if (asked+w.v)*MARGIN<=total then
+   trade.goodflag[0][w.i].selected=true;asked=asked+w.v
+   table.insert(out.bought,{name=w.name,value=w.v})
+  end
+ end
+ local offered=0;out.offered=0
+ for _,o in ipairs(offer) do
+  if offered>=asked*MARGIN then break end
+  trade.goodflag[1][o.i].selected=true;offered=offered+o.v;out.offered=out.offered+1
+ end
+ out.asked,out.offer_value,out.available=asked,offered,total
+ out.ethics={wood=wood_ethics,animals=animal_ethics}
+ out.status=(#out.bought>0) and 'selected' or 'nothing_to_buy'
+ emit() return
+end
+if p.mode=='confirm' then
+ -- DFHack's confirm tool asks "Are you sure you want to trade the selected goods?":
+ -- answer yes, only for that question.
+ local found=find_words({'trade the selected'})
+ if #found>0 then gui.simulateInput(dfhack.gui.getCurViewscreen(true),'SELECT');out.status='confirmed'
+ else out.status='no_question' end
+ emit() return
+end
+
+if p.mode=='outcome' then
+ -- Did the merchants accept? Our offered goods leave our list when they do.
+ local n=0 for _ in ipairs(trade.good[1]) do n=n+1 end
+ out.ours=n
+ local said=find_words({"can't fathom",'not interested','insult','reconsider','pleasure','good doing business','deal'})
+ out.reply={} for _,w in ipairs(said) do table.insert(out.reply,w.line) end
+ emit() return
+end
+
+if p.mode=='reduce' then
+ -- Ask for less: drop the least wanted of the goods asked for (the most
+ -- valuable among equals), so the offer covers the rest with more margin.
+ local worst,wi,wv
+ for i,item in ipairs(trade.good[0]) do
+  if trade.goodflag[0][i].selected then
+   local s,v=want_score(item),value(item)
+   if not worst or s<worst or (s==worst and v>wv) then worst,wi,wv=s,i,v end
+  end
+ end
+ if wi then
+  trade.goodflag[0][wi].selected=false
+  out.dropped=dfhack.items.getReadableDescription(trade.good[0][wi]);out.status='reduced'
+ else out.status='nothing_left' end
+ emit() return
+end
+out.status='unknown_mode'
+emit()

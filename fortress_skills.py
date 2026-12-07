@@ -4,6 +4,7 @@ Only one skill exists so far: switching on DFHack's standard fortress
 automation once. It runs only when the loop was started with --automation.
 """
 from fortress_ai import ROOT, clean
+from fortress_rules import due, game_now, idle, stuck_for
 
 AUTOMATION = (('orders', 'import', 'library/basic'), ('enable', 'seedwatch'),
               ('enable', 'autofarm'), ('enable', 'autochop'))
@@ -51,9 +52,9 @@ def water_step(controller, snapshot):
     digs. Reachable water decides whether a cistern can be filled; the well is
     what keeps the dwarves alive."""
     memory = controller.a.setdefault('skills', {}).setdefault('water', {'status': 'unchecked'})
-    if controller.dry_run or (ROOT / 'autonomy-runtime' / 'stop').exists():
+    if idle(controller):
         return None
-    now = snapshot['year'] * 403200 + snapshot['tick']
+    now = game_now(snapshot)
     if memory.get('checked_at') is not None and 0 <= now - memory['checked_at'] < 1200:
         return None  # Once a game day: rivers freeze and thaw.
     memory['checked_at'] = now
@@ -96,10 +97,10 @@ def harvest(steward, snapshot, mode, count=0):
 def harvest_step(controller, snapshot):
     """Keep a season's worth of brewable plants: gather at each new season, top up when low."""
     memory = controller.a.setdefault('skills', {}).setdefault('harvest', {})
-    if controller.dry_run or (ROOT / 'autonomy-runtime' / 'stop').exists():
+    if idle(controller):
         return None
     season = [snapshot['year'], snapshot['tick'] // SEASON]
-    now = snapshot['year'] * 403200 + snapshot['tick']
+    now = game_now(snapshot)
     if memory.get('checked_at') is not None and 0 <= now - memory['checked_at'] < 1200 and memory.get('season') == season:
         return None  # Look again after a game day.
     state = harvest(controller.steward, snapshot, 'inspect')
@@ -171,6 +172,27 @@ def miners(steward, snapshot, want, assign):
     return json.JSONDecoder().raw_decode(output.split('MINERS_RESULT:', 1)[1].lstrip())[0]
 
 
+BREWERS_SOURCE = (ROOT / 'brewers.lua').read_text(encoding='utf-8')
+
+
+def brewers_wanted(citizens, stills):
+    """Dwarves allowed to brew: one for every 25 citizens, two at least, three a still at most."""
+    return max(2, min(3 * max(1, stills), citizens // 25))
+
+
+def brewers(steward, snapshot, want):
+    import json
+    from fortress_autonomy import lua_string
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'want': want}
+    output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + BREWERS_SOURCE)
+    if 'BREWERS_RESULT:' not in output:
+        raise RuntimeError('No brewers receipt')
+    result = json.JSONDecoder().raw_decode(output.split('BREWERS_RESULT:', 1)[1].lstrip())[0]
+    if result.get('added') == {}:
+        result['added'] = []
+    return result
+
+
 def thirst_emergency(controller, snapshot):
     """No drink in stock, no working well and no shore to drink from."""
     skills = controller.a.get('skills', {})
@@ -240,9 +262,9 @@ def well_step(controller, snapshot):
     filled from the river. An approach that has no working well after two
     seasons is abandoned, recorded as a lesson, and the other one is tried."""
     memory = controller.a.setdefault('skills', {}).setdefault('well', {'status': 'unplanned'})
-    if memory['status'] == 'working' or controller.dry_run or (ROOT / 'autonomy-runtime' / 'stop').exists():
+    if memory['status'] == 'working' or idle(controller):
         return None
-    now = snapshot['year'] * 403200 + snapshot['tick']
+    now = game_now(snapshot)
     emergency = thirst_emergency(controller, snapshot)
     if memory.get('emergency') != emergency:
         memory['emergency'] = emergency
@@ -348,8 +370,9 @@ WINTER_DRINK_PER_DWARF = 20
 def supply(steward, snapshot, orders=(), validate=False, recheck=False, activate=()):
     import json
     from fortress_autonomy import lua_string
+    from fortress_stocks import count_spec
     payload = {'save': snapshot['save'], 'site': snapshot['site'], 'orders': list(orders), 'validate': validate,
-               'recheck': recheck, 'activate': list(activate)}
+               'recheck': recheck, 'activate': list(activate), 'count': count_spec()}
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SUPPLY_SOURCE)
     if 'SUPPLY_RESULT:' not in output:
         raise RuntimeError('No supply receipt')
@@ -412,9 +435,9 @@ def brew_step(controller, snapshot):
        fallback, when drink falls below two per dwarf.
     3. A watchdog notices orders that never start."""
     memory = controller.a.setdefault('skills', {}).setdefault('supply', {})
-    if controller.dry_run or (ROOT / 'autonomy-runtime' / 'stop').exists():
+    if idle(controller):
         return None
-    now = snapshot['year'] * 403200 + snapshot['tick']
+    now = game_now(snapshot)
     if memory.get('checked_at') is not None and 0 <= now - memory['checked_at'] < 600:
         return None
     # The nobles skill appoints a manager; until one exists, approve work
@@ -446,9 +469,12 @@ def brew_step(controller, snapshot):
                 blocked.append('a mechanism needs hard stone and the fort has none above the aquifer')
         if 'CHAIN' in needs and state.get('chains', 0) < 1:
             want['rope'] = 1  # Rope from embark cloth at a clothier's.
-    # Blocks ready for sealing the quarry shaft's aquifer levels: eight a level.
+    # Blocks ready for sealing the quarry shaft's aquifer levels: a whole floor
+    # (eight walls) must be in hand before the shaft digs a new level.
     if quarry_active(controller) and state['blocks'] < 8:
-        want['wood_block'] = 2
+        last = controller.a.get('skills', {}).get('quarry', {}).get('last') or {}
+        waiting = last.get('status') == 'waiting_material' or (last.get('status') == 'sealing' and not last.get('started'))
+        want['wood_block'] = 5 if waiting else 2
     # Beds for the dormitory: one per dwarf, up to its eight places.
     dorm = controller.a.get('skills', {}).get('core', {}).get('dorm')
     if dorm is not None or controller.a.get('skills', {}).get('core', {}).get('status') in ('dug', 'ready'):
@@ -460,14 +486,60 @@ def brew_step(controller, snapshot):
     for name in (controller.a.get('skills', {}).get('core', {}).get('needs') or []):
         if name in ('door', 'table', 'chair'):
             want[name] = 1
+    # Everyday stocks from the stock table (furniture, barrels, bins, crafts for trade).
+    from fortress_stocks import wants as stock_wants
+    stock_want, stalled = stock_wants(controller, state, now)
+    for name, count in stock_want.items():
+        want[name] = max(want.get(name, 0), count)
+    if stalled:
+        controller.loop.event('stocks_stalled', stocks=stalled)
+        watchdog = ((watchdog + ' ') if watchdog else '') + \
+            'Stocks: jobs for %s have waited two days without a new item (labor or materials?).' % ', '.join(stalled)
+    # Metal and gems: fuel, smelting, the squad's iron kit, cut gems.
+    from fortress_metal import wants as metal_wants
+    for name, count in metal_wants(controller, state).items():
+        want[name] = max(want.get(name, 0), count)
     well_works = well.get('status') == 'working'
     fallback = state['drink'] < 2 * max(1, state['citizens'])
-    if state['still'] and (well_works or fallback) and state['drink'] < target:
+    # Food first: count it, keep the farms planting for this many dwarves, and
+    # do not brew the plants the dwarves need to eat.
+    from fortress_food import brewing_waits, step as food_step
+    try:
+        food_message = food_step(controller, snapshot)
+    except Exception as exc:
+        food_message = None
+        controller.loop.event('food_failed', error=str(exc))
+    hold = brewing_waits(controller, state['drink'], state['citizens'])
+    if hold != bool(memory.get('brewing_waits')):
+        memory['brewing_waits'] = hold
+        controller.loop.event('brewing_waits' if hold else 'brewing_resumes',
+                              food=(controller.a['skills'].get('food') or {}).get('food'), drink=state['drink'])
+        food_message = ((food_message + ' ') if food_message else '') + (
+            'Food: brewing waits while the store holds under four meals a dwarf; the plants are for eating.' if hold
+            else 'Food: the store is back above four meals a dwarf; brewing goes on.')
+    if food_message:
+        watchdog = ((watchdog + ' ') if watchdog else '') + food_message
+    if state['still'] and (well_works or fallback) and state['drink'] < target and not hold:
         if state['empty_barrels'] < 2:
             want['barrel'] = 2
+        stills = max(1, memory.get('stills') or 1)  # Three jobs to a still: each works one at a time.
         for name, stock in (('brew_plants', state['plants']), ('brew_growths', state['growths'])):
             if stock >= 1:
-                want[name] = min(stock, 3)
+                want[name] = min(stock, 3 * stills)
+        # Stills with full queues and nobody to work them: let more dwarves brew.
+        try:
+            from fortress_seasoncouncil import choice  # More or fewer brewers, as the season's council says (0.75.0).
+            crew_want = brewers_wanted(state['citizens'], stills) + {'more': 2, 'fewer': -2}.get(
+                choice(controller.a.get('skills', {}), 'brewers', 'normal'), 0)
+            crew = brewers(controller.steward, snapshot, max(2, min(3 * max(1, stills) + 2, crew_want)))
+        except Exception as exc:
+            crew = None
+            controller.loop.event('brewers_failed', error=str(exc))
+        if crew and crew.get('added'):
+            memory['brewers'] = crew['brewers'] + len(crew['added'])
+            controller.loop.event('brewers_added', added=crew['added'], brewers=memory['brewers'], stills=stills)
+            watchdog = ((watchdog + ' ') if watchdog else '') + \
+                'Brewing: %s may brew now (%d brewers for %d stills).' % (', '.join(crew['added']), memory['brewers'], stills)
     memory['target'] = target
     if blocked != memory.get('blocked'):
         memory['blocked'] = blocked
@@ -480,8 +552,14 @@ def brew_step(controller, snapshot):
         supply(controller.steward, snapshot, validate=recheck or no_manager, recheck=recheck, activate=activate)
     if not want:
         return watchdog
-    receipt = direct_jobs(controller.steward, snapshot, want)
+    from fortress_variety import favourite
+    stone = favourite(controller.a.get('skills', {}), 'stone_token')
+    receipt = direct_jobs(controller.steward, snapshot, want, **({'favourite_stone': stone} if stone else {}))
     memory['jobs'] = receipt.get('jobs')
+    if receipt.get('stills'):
+        memory['stills'] = receipt['stills']
+    if isinstance(receipt.get('metal'), dict):
+        memory['metal'] = receipt['metal']
     added = receipt.get('added') or {}
     if not added:
         return watchdog
@@ -494,10 +572,12 @@ def brew_step(controller, snapshot):
 DIRECT_SOURCE = (ROOT / 'direct_jobs.lua').read_text(encoding='utf-8')
 
 
-def direct_jobs(steward, snapshot, want):
+def direct_jobs(steward, snapshot, want, favourite_stone=None):
     import json
     from fortress_autonomy import lua_string
     payload = {'save': snapshot['save'], 'site': snapshot['site'], 'want': want}
+    if favourite_stone:
+        payload['favourite_stone'] = favourite_stone  # Statues and slabs of the leaders' favourite stone.
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + DIRECT_SOURCE)
     if 'DIRECT_RESULT:' not in output:
         raise RuntimeError('No direct jobs receipt')
@@ -512,7 +592,9 @@ NOBLES_SOURCE = (ROOT / 'nobles.lua').read_text(encoding='utf-8')
 # the fortress has this many citizens. The manager validates work orders; the
 # broker trades with caravans; the bookkeeper keeps stock counts exact; the
 # chief medical dwarf runs the hospital.
-OFFICES = (('MANAGER', 1), ('BROKER', 1), ('BOOKKEEPER', 1), ('CHIEF_MEDICAL_DWARF', 10))
+OFFICES = (('MANAGER', 1), ('BROKER', 1), ('BOOKKEEPER', 1), ('CHIEF_MEDICAL_DWARF', 10),
+           # Justice (0.67.0): 30 crimes stood on the record with nobody to judge them.
+           ('SHERIFF', 20), ('CAPTAIN_OF_THE_GUARD', 50))
 
 
 def nobles(steward, snapshot, mode, assign=None):
@@ -549,9 +631,9 @@ def choose_officers(state, citizens):
 def nobles_step(controller, snapshot):
     """Fill the fortress offices through DFHack: no noble screen, no pause."""
     memory = controller.a.setdefault('skills', {}).setdefault('nobles', {})
-    if controller.dry_run or (ROOT / 'autonomy-runtime' / 'stop').exists():
+    if idle(controller):
         return None
-    now = snapshot['year'] * 403200 + snapshot['tick']
+    now = game_now(snapshot)
     if memory.get('checked_at') is not None and 0 <= now - memory['checked_at'] < 1200:
         return None  # Once a game day: offices empty when a holder dies.
     memory['checked_at'] = now
@@ -612,7 +694,7 @@ def checkup_step(controller, snapshot):
     diagnostics: are the core, the well, the orders and the miners moving?"""
     import json
     memory = controller.a.setdefault('checkups', {})
-    now = snapshot['year'] * 403200 + snapshot['tick']
+    now = game_now(snapshot)
     memory.setdefault('start', now)
     done = memory.setdefault('done', [])
     day = (now - memory['start']) // 1200
@@ -652,7 +734,8 @@ def checkup_step(controller, snapshot):
 
 QUARRY_SOURCE = (ROOT / 'quarry.lua').read_text(encoding='utf-8')
 QUARRY_MESSAGES = {
-    'sealing': 'Quarry: the shaft reached an aquifer; digging out the ring around the stair and walling it with blocks before it floods.',
+    'sealing': 'Quarry: the shaft reached an aquifer; the whole ring around the stair is dug at once and walled with whatever material is at hand.',
+    'waiting_material': 'Quarry: the shaft waits for building material for a whole floor of walls ({material} of {need}) before it digs deeper.',
     'sealed': 'Quarry: the aquifer level is sealed with constructed walls; the shaft goes on down.',
     'quarrying': 'Quarry: the shaft reached stone; digging a small room for boulders.',
     'quarried': 'Quarry: stone dug; boulders for mechanisms and masonry.',
@@ -664,13 +747,14 @@ QUARRY_MESSAGES = {
 
 SEAL_WATCH = ROOT / 'seal_watch.lua'
 QUARRY_STUCK = 2400  # Two game days with deep water and no progress: try another place.
-MAX_SHAFTS = 3
+MAX_SHAFTS = 5  # Shaft attempts (each may add a side stair) before stone must come by trade.
 
 
-def quarry(steward, snapshot, mode, plan=None, start=None, designate=False, starts=()):
+def quarry(steward, snapshot, mode, plan=None, start=None, designate=False, starts=(), candidates=None):
     import json
     from fortress_autonomy import lua_string
     payload = {'save': snapshot['save'], 'site': snapshot['site'], 'mode': mode, 'plan': plan, 'start': start,
+               'candidates': candidates,
                'designate': designate, 'watch_source': SEAL_WATCH.read_text(encoding='utf-8'), 'starts': list(starts)}
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + QUARRY_SOURCE)
     if 'QUARRY_RESULT:' not in output:
@@ -698,7 +782,7 @@ def quarry_step(controller, snapshot):
     """Find stone when the fort has none: a stair shaft from the core hall, down
     through any aquifer (each wet level sealed with constructed walls) to stone."""
     memory = controller.a.setdefault('skills', {}).setdefault('quarry', {})
-    if controller.dry_run or (ROOT / 'autonomy-runtime' / 'stop').exists():
+    if idle(controller):
         return None
     skills = controller.a.get('skills', {})
     supply_state = skills.get('supply', {}).get('last') or {}
@@ -711,15 +795,20 @@ def quarry_step(controller, snapshot):
     if not memory.get('plan'):
         if supply_state.get('hard_boulders', 1) > 0 or core.get('status') not in ('dug', 'ready') or not core.get('plan'):
             return None  # Stone already, or nowhere to start from yet.
-    now = snapshot['year'] * 403200 + snapshot['tick']
+    now = game_now(snapshot)
     racing = memory.get('status') == 'sealing' or (memory.get('sump') or {}).get('status') == 'sealing'
     pace = 150 if racing else 400  # Sealing is a race against the water.
-    if memory.get('checked_at') is not None and 0 <= now - memory['checked_at'] < pace:
+    if not due(memory, now, pace):
         return None
-    memory['checked_at'] = now
     previous = memory.get('status')
     if not memory.get('plan'):
-        hall = [t for t in core['plan'].get('dig', []) if t.get('dig') == 'Default']
+        office = core['plan'].get('office') or {}
+        def in_office(t):
+            door = office.get('door') or {}
+            return (office and office['x1'] <= t['x'] <= office['x2'] and office['y1'] <= t['y'] <= office['y2']) \
+                or (t['x'], t['y']) == (door.get('x'), door.get('y'))
+        # The hall only: a shaft in the office or its doorway spoils the room.
+        hall = [t for t in core['plan'].get('dig', []) if t.get('dig') == 'Default' and not in_office(t)]
         used = memory.get('abandoned', [])
         # The hall's front corner first; after a flooded shaft, the hall tile
         # farthest from every abandoned one.
@@ -731,9 +820,16 @@ def quarry_step(controller, snapshot):
             memory.setdefault('plan', {})['reason'] = 'no hall tile far from the flooded shafts'
             controller.loop.save()
             return 'Quarry: every place in the hall is too close to a flooded shaft.'
-        pick = max(pool, key=distance) if used else pool[0]
-        start = {k: pick[k] for k in ('x', 'y', 'z')}
-        memory['plan'] = quarry(controller.steward, snapshot, 'start', start=start)['plan']
+        ordered = sorted(pool, key=distance, reverse=True) if used else pool
+        candidates = [{k: t[k] for k in ('x', 'y', 'z')} for t in ordered]
+        started = quarry(controller.steward, snapshot, 'start', candidates=candidates)
+        if not started.get('plan'):
+            memory['status'] = 'blocked'
+            memory.setdefault('plan', {})['reason'] = started.get('reason', 'no place for a shaft')
+            controller.loop.save()
+            return 'Quarry: %s; stone will have to come by trade.' % memory['plan']['reason']
+        start = started['plan']['start']
+        memory['plan'] = started['plan']
         memory.pop('sump', None)
         memory['stuck_since'] = None
         controller.loop.event('quarry_started', start=start)
@@ -745,24 +841,37 @@ def quarry_step(controller, snapshot):
     sump_state = (memory.get('sump') or {}).get('last') or {}
     drowning = (state.get('status') == 'needs_drain' and (state.get('water') or 0) >= 4) or \
         ((sump_state.get('ring') or {}).get('deep', 0) > 0) or ((state.get('ring') or {}).get('deep', 0) > 0)
-    if drowning:
-        memory['stuck_since'] = memory.get('stuck_since') or now
-        if now - memory['stuck_since'] >= QUARRY_STUCK:
-            starts = [memory['plan']['start']] + ([memory['sump']['plan']['start']]
-                                                  if (memory.get('sump') or {}).get('plan') else [])
-            quarry(controller.steward, snapshot, 'forget', starts=starts)
-            memory.setdefault('abandoned', []).extend(starts)
-            controller.loop.event('quarry_abandoned', starts=starts)
-            memory.pop('plan', None)
-            memory.pop('sump', None)
-            if len(memory['abandoned']) >= 2 * MAX_SHAFTS:
-                memory['status'] = 'blocked'
-            controller.loop.save()
-            controller.lessons.add(['A quarry shaft through the aquifer flooded; seal one ring tile at a time and keep blocks ready.'],
-                                   snapshot['save'], snapshot['year'], 'quarry')
-            return 'Quarry: water won the race in this shaft; starting a new one elsewhere in the hall.'
-    else:
-        memory['stuck_since'] = None
+    # Never wait silently: a shaft that makes no progress for days is given up too.
+    mark = [memory['plan'].get('bottom'), memory['plan'].get('phase'), state.get('status')]
+    if mark != memory.get('progress'):
+        memory['progress'], memory['progress_at'] = mark, now
+    idle_for = now - memory.get('progress_at', now) if state['status'] in ('digging', 'connecting', 'quarrying') else 0
+    reason = None
+    if stuck_for(memory, drowning, now) >= QUARRY_STUCK:
+        reason = 'water won the race in this shaft'
+        lesson = 'A quarry shaft through the aquifer flooded; dig only with a whole floor of wall material in hand and wall the ring all at once.'
+    elif state['status'] == 'blocked' and str(memory['plan'].get('reason', '')).startswith('the shaft'):
+        reason = memory['plan']['reason']
+        lesson = 'Start a quarry shaft only above solid ground: an old tunnel or the well pit below cannot take a stair.'
+    elif idle_for >= 2 * QUARRY_STUCK:
+        reason = 'nothing was dug in this shaft for four days'
+        lesson = 'A quarry shaft that stops moving must be noticed and moved, not waited on.'
+    if reason:
+        starts = [memory['plan']['start']] + ([memory['sump']['plan']['start']]
+                                              if (memory.get('sump') or {}).get('plan') else [])
+        quarry(controller.steward, snapshot, 'forget', starts=starts)
+        memory.setdefault('abandoned', []).extend(starts)
+        controller.loop.event('quarry_abandoned', starts=starts, reason=reason)
+        memory.pop('plan', None)
+        memory.pop('sump', None)
+        memory.pop('progress', None)
+        memory['status'] = 'abandoned'
+        if len(memory['abandoned']) >= 2 * MAX_SHAFTS:
+            memory['status'] = 'blocked'
+        controller.loop.save()
+        controller.lessons.add([lesson], snapshot['save'], snapshot['year'], 'quarry')
+        return 'Quarry: %s; %s.' % (reason, 'starting a new shaft elsewhere in the hall' if memory['status'] != 'blocked'
+                                     else 'out of places to try; stone will have to come by trade')
     # A side stair drains water standing in the main shaft.
     if state['status'] == 'needs_drain':
         sump = memory.get('sump')
@@ -788,5 +897,332 @@ def quarry_step(controller, snapshot):
         controller.loop.event('quarry_progress', status=state['status'], detail=state)
         template = QUARRY_MESSAGES.get(state['status'])
         if template:
-            return template.format(reason=memory['plan'].get('reason', ''))
+            return template.format(reason=memory['plan'].get('reason', ''), material=state.get('material', 0),
+                                   need=state.get('need', 8))
     return None
+
+
+TRADE_SOURCE = (ROOT / 'trade.lua').read_text(encoding='utf-8')
+TRADE_MESSAGES = {
+    'placed': 'Trade: a trade depot is laid out on the surface near the wagon.',
+    'built': 'Trade: the trade depot stands{access}.',
+    'arrived': 'Trade: a caravan ({race}) has come; the broker is called and goods are carried to the depot.',
+    'no_site': 'Trade: no dry, open, revealed 5x5 ground near the wagon for a depot yet.',
+}
+
+
+def trade(steward, snapshot, designate=False, avoid=(), refused=(), mark=0):
+    import json
+    from fortress_autonomy import lua_string
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'designate': designate,
+               'avoid': list(avoid), 'refused': list(refused), 'mark': mark}
+    output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + TRADE_SOURCE)
+    if 'TRADE_RESULT:' not in output:
+        raise RuntimeError('No trade receipt')
+    return json.JSONDecoder().raw_decode(output.split('TRADE_RESULT:', 1)[1].lstrip())[0]
+
+
+def trade_step(controller, snapshot):
+    """A trade depot once the core is dug, crafts to sell, and goods carried
+    over and the broker called when a caravan comes. The trade screen itself is
+    driven separately (short pauses allowed)."""
+    memory = controller.a.setdefault('skills', {}).setdefault('trade', {})
+    if idle(controller):
+        return None
+    core = controller.a.get('skills', {}).get('core', {})
+    if core.get('status') not in ('dug', 'ready'):
+        return None
+    now = game_now(snapshot)
+    pace = 200 if memory.get('active') else 1200
+    if not due(memory, now, pace):
+        return None
+    if memory.get('status') == 'no_site' and now - memory.get('surveyed_at', now) < 4800:
+        controller.loop.save()
+        return None
+    memory['surveyed_at'] = now
+    avoid = [core['plan']['start']] if (core.get('plan') or {}).get('start') else []
+    state = trade(controller.steward, snapshot, designate=True, avoid=avoid,
+                  refused=memory.get('refused', []), mark=20)
+    previous, was_active = memory.get('status'), memory.get('active')
+    built_before = (memory.get('depot') or {}).get('built')
+    memory.update(status=state['status'], last=state, active=state.get('active', False))
+    if state.get('depot'):
+        memory['depot'] = state['depot']
+    controller.loop.save()
+    message = None
+    if state.get('placed'):
+        controller.loop.event('trade_depot_placed', at=state['placed'])
+        message = TRADE_MESSAGES['placed']
+    elif (state.get('depot') or {}).get('built') and not built_before:
+        access = state['depot'].get('accessible')
+        controller.loop.event('trade_depot_built', accessible=access)
+        message = TRADE_MESSAGES['built'].format(access='' if access else ', but wagons cannot reach it yet')
+    elif state.get('active') and not was_active:
+        race = next((c['race'] for c in state['caravans'] if c['state'] in ('Approaching', 'AtDepot')), '?')
+        controller.loop.event('caravan_arrived', caravans=state['caravans'], goods=state.get('goods'))
+        message = TRADE_MESSAGES['arrived'].format(race=race.lower())
+    elif state['status'] == 'no_site' and previous != 'no_site':
+        message = TRADE_MESSAGES['no_site']
+    # The merchants are at the depot, the broker is there and so are our goods: trade.
+    at_depot = any(c['state'] == 'AtDepot' for c in state.get('caravans', []))
+    visit = '%d-%d' % (snapshot['year'], snapshot['tick'] // 100800)
+    tries = memory.setdefault('screen_tries', {})
+    if at_depot and state.get('broker_working') and ((state.get('goods') or {}).get('depot_items') or 0) > 0 \
+            and tries.get(visit, 0) < TRADE_TRIES and not memory.get('traded') == visit:
+        tries[visit] = tries.get(visit, 0) + 1
+        result = trade_on_screen(controller, snapshot)
+        controller.loop.event('trade_screen', result=result)
+        if result.get('traded'):
+            memory['traded'] = visit
+        controller.loop.save()
+        message = ((message + ' ') if message else '') + result['message']
+    return message
+
+
+TRADE_SCREEN_SOURCE = (ROOT / 'trade_screen.lua').read_text(encoding='utf-8')
+TRADE_TRIES = 2  # Screen attempts per caravan visit.
+TRADE_HAGGLES = 6  # Offers per attempt, asking for a little less each time.
+
+
+def trade_screen(steward, snapshot, mode, **extra):
+    import json
+    from fortress_autonomy import lua_string
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'mode': mode, **extra}
+    output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + TRADE_SCREEN_SOURCE)
+    if 'TRADE_SCREEN_RESULT:' not in output:
+        raise RuntimeError('No trade screen receipt')
+    return json.JSONDecoder().raw_decode(output.split('TRADE_SCREEN_RESULT:', 1)[1].lstrip())[0]
+
+
+def trade_on_screen(controller, snapshot):
+    """Open the depot's trade screen, choose goods by the want-list, press Trade
+    and close. In v50 the buttons are mouse-only, so they are found by their
+    words on screen. Every screen seen is logged (trade-screens.jsonl) so the
+    first real caravan also calibrates the driver."""
+    import json
+    import time
+    steward = controller.steward
+    log = []
+    def step(mode, **extra):
+        result = trade_screen(steward, snapshot, mode, **extra)
+        log.append(result)
+        time.sleep(1)  # Let the game draw the new screen.
+        return result
+    outcome = {'traded': False}
+    try:
+        step('scan')
+        if not step('open').get('status') in ('sheet_shown', 'already_open'):
+            outcome['message'] = 'Trade: no depot sheet to open.'
+            return outcome
+        opened = step('click', word='Trade')
+        if not opened.get('open') and not step('scan').get('open'):
+            outcome['message'] = 'Trade: the depot\'s Trade button was not found or not ready (logged for calibration).'
+            return outcome
+        chosen = step('select')
+        outcome['chosen'] = {k: chosen.get(k) for k in ('bought', 'asked', 'offer_value', 'available', 'ethics')}
+        if chosen.get('status') != 'selected':
+            outcome['message'] = 'Trade: the merchants have nothing the fort wants that our goods can pay for.'
+            return outcome
+        height = (log[0].get('h') or 60)
+        before = step('outcome').get('ours')
+        dropped = []
+        # Press Trade, answer DFHack's "are you sure", and see whether the
+        # merchants took our goods. Refused: ask for a little less, try again.
+        for attempt in range(TRADE_HAGGLES):
+            pressed = step('click', word='Trade', min_y=int(height * 0.6))
+            if pressed.get('status') != 'clicked':
+                outcome['message'] = 'Trade: goods chosen but the Trade button was not found (logged for calibration).'
+                return outcome
+            step('confirm')
+            result = step('outcome')
+            if before is not None and result.get('ours') is not None and result['ours'] < before:
+                outcome['traded'] = True
+                break
+            reduced = step('reduce')
+            if reduced.get('status') != 'reduced':
+                break
+            dropped.append(reduced.get('dropped'))
+        names = ', '.join(b['name'] for b in chosen.get('bought', []) if b['name'] not in dropped)
+        outcome['dropped'] = dropped
+        outcome['message'] = ('Trade: the merchants accepted; bought %s.' % names) if outcome['traded'] else \
+            'Trade: the merchants refused every offer (%d tries); logged for the next caravan.' % TRADE_HAGGLES
+        return outcome
+    except Exception as exc:
+        outcome['message'] = 'Trade: the screen driver failed (%s); the pause watcher closes the screen.' % exc
+        return outcome
+    finally:
+        try:
+            for _ in range(3):  # A leftover question, then the screen itself.
+                closed = trade_screen(steward, snapshot, 'close')
+                log.append(closed)
+                time.sleep(1)
+                if 'dwarfmode/Default' in (trade_screen(steward, snapshot, 'scan').get('focus') or []):
+                    break
+        except Exception:
+            pass
+        path = controller.loop.directory / 'trade-screens.jsonl' if hasattr(controller.loop, 'directory') else None
+        if path:
+            with open(path, 'a', encoding='utf-8') as handle:
+                handle.write(json.dumps({'year': snapshot['year'], 'tick': snapshot['tick'], 'log': log}) + '\n')
+
+
+DEFENCE_SOURCE = (ROOT / 'defence.lua').read_text(encoding='utf-8')
+
+
+def squad_size(citizens):
+    """One dwarf in five bears arms once the fort has ten, at most ten: the rest must keep it fed."""
+    return 0 if citizens < 10 else min(10, max(2, citizens // 5))
+
+
+def squad_count(citizens):
+    """The owner's rule: a full squad of ten for every thirty-three dwarves, up to six."""
+    return 0 if citizens < 10 else max(1, min(6, citizens // 33))
+
+
+def defence(steward, snapshot, act=False, size=0, gate=None, barracks=None, iron=False, squads=1, count_kit=False,
+            stance=None):
+    import json
+    from fortress_autonomy import lua_string
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act, 'size': size, 'squads': squads,
+               'count_kit': count_kit,
+               'gate': gate, 'barracks': barracks, 'iron': iron}
+    if stance:
+        payload['stance'] = stance  # The war council's answer to the threat in sight (0.75.0).
+    output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + DEFENCE_SOURCE)
+    if 'DEFENCE_RESULT:' not in output:
+        raise RuntimeError('No defence receipt')
+    result = json.JSONDecoder().raw_decode(output.split('DEFENCE_RESULT:', 1)[1].lstrip())[0]
+    for key in ('threats', 'added'):
+        if result.get(key) == {}:
+            result[key] = []
+    return result
+
+
+def defence_step(controller, snapshot):
+    """A militia commander, one squad of about a fifth of the adults, and an
+    order to kill hostile creatures the dwarves can see, withdrawn when they
+    are gone. Checked daily, and every 100 ticks while under threat."""
+    memory = controller.a.setdefault('skills', {}).setdefault('defence', {})
+    if idle(controller):
+        return None
+    citizens = snapshot.get('citizens', 0)
+    count = squad_count(citizens)
+    size = 10 if count > 1 else squad_size(citizens)
+    now = game_now(snapshot)
+    if not due(memory, now, 100 if memory.get('status') == 'under_threat' else 600):
+        return None
+    if size == 0 and not memory.get('squad'):
+        state = defence(controller.steward, snapshot, act=False)  # Too few dwarves to arm: only watch.
+    else:
+        from fortress_metal import kit_complete
+        places = controller.a.get('skills', {}).get('rooms') or {}
+        # What the squads wear is counted once a season, while they train in it
+        # (the owner's rule); the count stands until the next season's.
+        season = (snapshot.get('year', 0), snapshot.get('tick', 0) // (403200 // 4))
+        count_kit = memory.get('kit_counted') != list(season)
+        stance = (memory.get('threat_answer') or {}).get('stance') if memory.get('status') == 'under_threat' else None
+        call = dict(act=True, size=size, squads=count, gate=places.get('gate'), barracks=places.get('barracks'),
+                    iron=kit_complete(controller), count_kit=count_kit)
+        rule = lambda s: {} if s in (None, 'fight_if_strong') else {'stance': s}  # The rule needs no word.
+        state = defence(controller.steward, snapshot, **rule(stance), **call)
+        # Enemies newly seen outside (or grown by half): the game waits while the
+        # war council answers, swayed by the fort's character (0.75.0).
+        from fortress_threat import needs_answer, decide
+        if memory.get('status') != 'under_threat':
+            memory.pop('threat_answer', None)
+        if needs_answer(memory, state):
+            stance = decide(controller, snapshot, state)
+            if rule(stance):  # An answer other than the rule: carry it out now.
+                state = defence(controller.steward, snapshot, **rule(stance), **dict(call, count_kit=False))
+            state['threat_answer'] = memory['threat_answer']
+        if count_kit and isinstance(state.get('kit_lacking'), dict):
+            memory['kit_counted'] = list(season)
+            memory['kit'] = {k: state.get(k) for k in ('in_iron', 'iron_ordered', 'kit_lacking', 'kit_free')}
+            controller.loop.event('squad_kit_counted', **memory['kit'])
+        for k, v in (memory.get('kit') or {}).items():
+            state.setdefault(k, v)  # The season's count stands in the record between counts.
+    previous = memory.get('status')
+    previous_gate = (memory.get('last') or {}).get('gate')
+    memory['previous_last'] = {'outnumbered': bool((memory.get('last') or {}).get('outnumbered'))}
+    memory.update(status=state['status'], last=state, squad=state.get('squad') or memory.get('squad'))
+    controller.loop.save()
+    messages = []
+    if state.get('appointed'):
+        controller.loop.event('militia_commander_appointed', name=state['appointed'])
+        messages.append('Defence: %s is the militia commander.' % state['appointed'].split(',')[0])
+    if state.get('relieved'):
+        controller.loop.event('captains_relieved', names=state['relieved'])
+        messages.append('Defence: %s relieved of the captaincy and kept as soldier%s: captains were being called away '
+                        'to lead new settlements; the squads serve under the militia commander.' % (
+                            ', '.join(n.split(',')[0] for n in state['relieved']), '' if len(state['relieved']) == 1 else 's'))
+    if state.get('discharged'):
+        controller.loop.event('soldiers_discharged', names=state['discharged'])
+        messages.append('Defence: %s let go from the squad: miserable, and drill is no cure.' % (
+            ', '.join(n.split(',')[0] for n in state['discharged'])))
+    if state.get('squads_made'):
+        controller.loop.event('squads_made', count=state['squads_made'], squads=state.get('squads'))
+        messages.append('Defence: %d more squad%s formed under a captain: a squad of ten for every thirty-three dwarves.' % (
+            state['squads_made'], '' if state['squads_made'] == 1 else 's'))
+    if state.get('squad_made') or state.get('added'):
+        controller.loop.event('squad_changed', squad=state.get('squad'), added=state.get('added'))
+        squad = state.get('squad') or {}
+        squads = state.get('squads') if isinstance(state.get('squads'), list) else []
+        messages.append('Defence: %s %d of %d members%s.' % (
+            ('%d squads have' % len(squads)) if len(squads) > 1 else 'the squad has',
+            squad.get('members', 0), squad.get('wanted', size),
+            (' (joined: %s)' % ', '.join(n.split(',')[0] for n in state['added'][:6]) +
+             (' and %d more' % (len(state['added']) - 6) if len(state['added']) > 6 else '')) if state.get('added') else ''))
+    if state.get('threat_answer'):
+        a = state['threat_answer']
+        words = {'hold_inside': 'everyone stays inside behind the hatch', 'fight': 'the squads go out to meet them',
+                 'fight_if_strong': 'the squads fight unless outnumbered'}
+        messages.append('War council (%s%s): %s. %s' % (
+            'the game paused while it decided' if a.get('paused') else 'answered', '' if a.get('by') == 'council' else ', by the hold\'s character',
+            words.get(a.get('stance'), a.get('stance')), a.get('reason') or ''))
+    if state['status'] == 'under_threat' and previous != 'under_threat':
+        names = ', '.join('%s (%s)' % (t['name'], t['kind']) for t in state['threats'][:4])
+        controller.loop.event('threat_seen', threats=state['threats'], count=state.get('threat_count'))
+        messages.append('Defence: %d hostile creatures seen: %s. %s' % (
+            state.get('threat_count', 0), names,
+            'The squad is ordered to kill them.' if state.get('order_given') else
+            'Outnumbered (%d soldiers armed and in iron against %d): the squads stay inside and the alarm calls '
+            'everyone in.' % (state.get('ready', 0), state.get('threat_count', 0)) if state.get('outnumbered') else
+            'The alarm calls everyone inside.' if state.get('alarm') == 'sounded' else 'There is no squad to send.'))
+    was_outnumbered = bool((memory.get('previous_last') or {}).get('outnumbered'))
+    if state['status'] == 'under_threat' and previous == 'under_threat' and bool(state.get('outnumbered')) != was_outnumbered:
+        controller.loop.event('outnumbered' if state.get('outnumbered') else 'squads_sent',
+                              ready=state.get('ready'), threats=state.get('threat_count'))
+        messages.append(('Defence: now outnumbered (%d ready against %d); the squads are called back inside.' if state.get('outnumbered')
+                         else 'Defence: %d ready against %d; the squads go out to fight.') % (
+                            state.get('ready', 0), state.get('threat_count', 0)))
+    if state.get('gate') == 'locked' and previous_gate != 'locked':
+        controller.loop.event('gate_locked', outside=state.get('outside'))
+        messages.append('Defence: the hatch over the entrance is locked%s.' % (
+            '; %d dwarves are still outside' % state['outside'] if state.get('outside') else ''))
+    if state.get('training_started'):
+        controller.loop.event('squad_training_started')
+        messages.append('Defence: the squad has its barracks and trains in turns.')
+    if state.get('iron_issued'):
+        controller.loop.event('iron_uniform_issued', count=state['iron_issued'])
+        messages.append('Defence: the squad is ordered into full iron: battle axe, shield, helm, mail, breastplate, greaves, gauntlets and high boots.')
+    if state.get('uniforms_issued'):
+        controller.loop.event('uniforms_issued', count=state['uniforms_issued'])
+        messages.append('Defence: %d squad members are told to arm themselves with what the fort owns.' % state['uniforms_issued'])
+    cursed = state.get('cursed') if isinstance(state.get('cursed'), list) else []
+    for dwarf in cursed:
+        who = dwarf['name'].split(',')[0]
+        if dwarf.get('sent_away'):
+            memory['sent_away'] = (memory.get('sent_away') or []) + [dwarf['name']]
+            controller.loop.event('cursed_dwarf_sent_away', name=dwarf['name'])
+            messages.append('Defence: %s was bitten by a werebeast and carries its curse; sent away from the fortress '
+                            'before the moon turns.' % who)
+        elif dwarf['name'] not in (memory.get('cursed_reported') or []):
+            memory['cursed_reported'] = (memory.get('cursed_reported') or []) + [dwarf['name']]
+            controller.loop.event('cursed_dwarf_remains', name=dwarf['name'], error=dwarf.get('error'))
+            messages.append('Defence: %s was bitten by a werebeast and carries its curse, and could not be sent away%s.' % (
+                who, (' (%s)' % dwarf['error'][:120]) if dwarf.get('error') else ''))
+    if previous == 'under_threat' and state['status'] != 'under_threat':
+        memory['threats_survived'] = memory.get('threats_survived', 0) + 1
+        controller.loop.event('threat_over')
+        messages.append('Defence: no hostile creature in sight any more; the squad stands down.')
+    return ' '.join(messages) or None

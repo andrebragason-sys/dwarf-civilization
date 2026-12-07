@@ -14,18 +14,139 @@ local RECIPES={
  bucket={ws=W.Carpenters,job='MakeBucket',item='WOOD',category='wood'},
  barrel={ws=W.Carpenters,job='MakeBarrel',item='WOOD',category='wood'},
  wood_block={ws=W.Carpenters,job='ConstructBlocks',item='WOOD',category='wood'},
+ crafts={ws=W.Craftsdwarfs,job='MakeCrafts',item='WOOD',category='wood'},
+ -- Stone goblets: 121 dwarves at once were unhappy drinking without a cup (moods, year 260).
+ goblet={ws=W.Craftsdwarfs,job='MakeGoblet',item='BOULDER'},
+ -- Great works (0.69.0): statues, memorial slabs, weapon racks and armour stands of stone.
+ statue={ws=W.Masons,job='ConstructStatue',item='BOULDER',hard=true},
+ slab={ws=W.Masons,job='ConstructSlab',item='BOULDER',hard=true},
+ weaponrack={ws=W.Masons,job='ConstructWeaponRack',item='BOULDER',hard=true},
+ armorstand={ws=W.Masons,job='ConstructArmorStand',item='BOULDER',hard=true},
+ bin={ws=W.Carpenters,job='ConstructBin',item='WOOD',category='wood'},
+ chest={ws=W.Carpenters,job='ConstructChest',item='WOOD',category='wood'},
+ cabinet={ws=W.Carpenters,job='ConstructCabinet',item='WOOD',category='wood'},
+ hatch={ws=W.Carpenters,job='ConstructHatchCover',item='WOOD',category='wood'},
+ coffin={ws=W.Carpenters,job='ConstructCoffin',item='WOOD',category='wood'},
  mechanism={ws=W.Mechanics,job='ConstructMechanisms',item='BOULDER',hard=true},
+ quern={ws=W.Masons,job='ConstructQuern',item='BOULDER',hard=true},
+ -- Doors, chests and cabinets of stone: the carpenter alone cannot furnish forty bedrooms.
+ stone_door={ws=W.Masons,job='ConstructDoor',item='BOULDER',hard=true},
+ stone_chest={ws=W.Masons,job='ConstructChest',item='BOULDER',hard=true},
+ stone_cabinet={ws=W.Masons,job='ConstructCabinet',item='BOULDER',hard=true},
+ stone_coffin={ws=W.Masons,job='ConstructCoffin',item='BOULDER',hard=true},
  rope={ws=W.Clothiers,job='MakeChain',item='CLOTH',category='cloth'},
+ charcoal={furnace='WoodFurnace',job='MakeCharcoal',item='WOOD'},
  brew_plants={ws=W.Still,reaction='BREW_DRINK_FROM_PLANT'},
  brew_growths={ws=W.Still,reaction='BREW_DRINK_FROM_PLANT_GROWTH'},
 }
+-- Metal and gems. Iron: charcoal from logs, ore smelted to bars (one fuel
+-- each), then the forge (one fuel each): a battle axe, shield, helm, mail
+-- shirt, breastplate, greaves, gauntlets and high boots for each squad member.
+local function inorganic(id) local mi=dfhack.matinfo.find('INORGANIC:'..id) if mi then return mi.index,mi.inorganic end end
+local IRON=inorganic('IRON')
+local function subtype(list,id) for i,d in ipairs(list) do if d.id==id then return i end end end
+local defs=df.global.world.raws.itemdefs
+local KIT={
+ iron_battle_axe={job='MakeWeapon',sub=subtype(defs.weapons,'ITEM_WEAPON_AXE_BATTLE'),bars=1,kind='WEAPON'},
+ iron_shield={job='MakeShield',sub=subtype(defs.shields,'ITEM_SHIELD_SHIELD'),bars=1,kind='SHIELD'},
+ iron_helm={job='MakeHelm',sub=subtype(defs.helms,'ITEM_HELM_HELM'),bars=1,kind='HELM'},
+ iron_mail_shirt={job='MakeArmor',sub=subtype(defs.armor,'ITEM_ARMOR_MAIL_SHIRT'),bars=2,kind='ARMOR'},
+ iron_breastplate={job='MakeArmor',sub=subtype(defs.armor,'ITEM_ARMOR_BREASTPLATE'),bars=3,kind='ARMOR'},
+ iron_greaves={job='MakePants',sub=subtype(defs.pants,'ITEM_PANTS_GREAVES'),bars=2,kind='PANTS'},
+ iron_gauntlets={job='MakeGloves',sub=subtype(defs.gloves,'ITEM_GLOVES_GAUNTLETS'),bars=1,kind='GLOVES'},
+ iron_high_boots={job='MakeShoes',sub=subtype(defs.shoes,'ITEM_SHOES_BOOTS'),bars=1,kind='SHOES'},
+}
+for name,k in pairs(KIT) do
+ RECIPES[name]={ws=W.MetalsmithsForge,job=k.job,sub=k.sub,mat=IRON,fuel=true,
+  items={{item='BAR',mat_type=0,mat_index=IRON,quantity=150*k.bars,min_dimension=150}}}
+end
+-- Iron chains for the jail's restraints (0.70.0).
+RECIPES.iron_chain={ws=W.MetalsmithsForge,job='MakeChain',mat=IRON,fuel=true,
+ items={{item='BAR',mat_type=0,mat_index=IRON,quantity=150,min_dimension=150}}}
+-- An iron pick for each new miner: digging has to keep pace with the dwarves.
+local PICK=subtype(defs.weapons,'ITEM_WEAPON_PICK')
+RECIPES.iron_pick={ws=W.MetalsmithsForge,job='MakeWeapon',sub=PICK,mat=IRON,fuel=true,
+ items={{item='BAR',mat_type=0,mat_index=IRON,quantity=150,min_dimension=150}}}
+local function free(i)
+ local f=i.flags
+ return not (f.in_job or f.forbid or f.dump or f.removed or f.garbage_collect or f.trader or f.on_fire or f.hostile)
+end
+-- The leaders' favourite stone (the fort's character, 0.69.0): statues and
+-- memorial slabs are made of it while free boulders of it exist.
+if p.favourite_stone then
+ local found=dfhack.matinfo.find(p.favourite_stone)
+ if found and found.inorganic then
+  local n=0
+  for _,i in ipairs(df.global.world.items.other.BOULDER) do
+   if free(i) and not i.flags.in_building and i.mat_type==0 and i.mat_index==found.index then n=n+1 end
+  end
+  if n>0 then
+   for _,k in ipairs({'statue','slab'}) do
+    local r=RECIPES[k]
+    RECIPES[k]={ws=r.ws,job=r.job,mat=found.index,mat_type=0,max=n,
+     items={{item='BOULDER',mat_type=0,mat_index=found.index,quantity=1}}}
+   end
+  end
+ end
+end
+-- What the metal trade has to work with: ore by kind, fuel, bars, rough gems, the kit in hand.
+local metal={ores={},fuel=0,iron_bars=0,rough_gems=0,anvils=0,kit={}}
+for _,i in ipairs(df.global.world.items.other.BOULDER) do
+ if free(i) and not i.flags.in_building then
+  local mi=dfhack.matinfo.decode(i)
+  if mi and mi.inorganic and #mi.inorganic.metal_ore.mat_index>0 then metal.ores[mi.inorganic.id]=(metal.ores[mi.inorganic.id] or 0)+1 end
+ end
+end
+for _,i in ipairs(df.global.world.items.other.BAR) do
+ if free(i) and not i.flags.in_building then
+  if i.mat_type==df.builtin_mats.COAL then metal.fuel=metal.fuel+1
+  elseif i.mat_type==0 and i.mat_index==IRON then metal.iron_bars=metal.iron_bars+1 end
+ end
+end
+for _,i in ipairs(df.global.world.items.other.ROUGH) do if free(i) and not i.flags.in_building then metal.rough_gems=metal.rough_gems+1 end end
+for _,i in ipairs(df.global.world.items.other.ANVIL) do if not i.flags.trader then metal.anvils=metal.anvils+1 end end
+metal.picks=0
+for _,i in ipairs(df.global.world.items.other.WEAPON) do
+ if not i.flags.trader and not i.flags.forbid and i:getSubtype()==PICK then metal.picks=metal.picks+1 end
+end
+for name,k in pairs(KIT) do
+ local n=0
+ for _,i in ipairs(df.global.world.items.other[k.kind]) do
+  if not i.flags.trader and not i.flags.forbid and i.mat_type==0 and i.mat_index==IRON and i:getSubtype()==k.sub then n=n+1 end
+ end
+ metal.kit[name]=n
+end
+for id in pairs(metal.ores) do
+ local index=inorganic(id)
+ RECIPES['smelt_'..id]={furnace='Smelter',job='SmeltOre',mat=index,fuel=true,
+  items={{item='BOULDER',mat_type=0,mat_index=index,quantity=1}}}
+end
+-- A rough gem is cut as the stone it is: one job per gem at hand.
+local gem
+for _,i in ipairs(df.global.world.items.other.ROUGH) do if free(i) and not i.flags.in_building then gem=gem or i end end
+if gem then
+ local alike=0  -- No more cutting jobs than there are rough gems of this kind.
+ for _,i in ipairs(df.global.world.items.other.ROUGH) do
+  if free(i) and not i.flags.in_building and i.mat_type==gem.mat_type and i.mat_index==gem.mat_index then alike=alike+1 end
+ end
+ RECIPES.cut_gems={ws=W.Jewelers,job='CutGems',mat=gem.mat_index,mat_type=gem.mat_type,max=alike,
+  items={{item='ROUGH',mat_type=gem.mat_type,mat_index=gem.mat_index,quantity=1}}}
+end
+local function shop_of(r)
+ if r.furnace then return df.global.world.buildings.other.FURNACE_ANY,df.furnace_type[r.furnace] end
+ return df.global.world.buildings.other.WORKSHOP_ANY,r.ws
+end
 local function same(job,r)
  if r.reaction then return job.job_type==df.job_type.CustomReaction and job.reaction_name==r.reaction end
- return job.job_type==df.job_type[r.job]
+ if job.job_type~=df.job_type[r.job] then return false end
+ if r.sub and job.item_subtype~=r.sub then return false end
+ if r.mat and r.job=='SmeltOre' and job.mat_index~=r.mat then return false end
+ return true
 end
-local function workshop(kind)
+local function workshop(r)
  local best
- for _,w in ipairs(df.global.world.buildings.other.WORKSHOP_ANY) do
+ local list,kind=shop_of(r)
+ for _,w in ipairs(list) do
   if w:getSubtype()==kind and w:getBuildStage()==w:getMaxBuildStage() then
    if not best or #w.jobs<#best.jobs then best=w end
   end
@@ -50,22 +171,35 @@ local function job_items_from_reaction(job,reaction,index)
   end
  end
 end
-local out={jobs={},added={},missing={}}
+local out={jobs={},added={},missing={},metal=metal}
+-- A workshop works one job at a time: brewing is queued three jobs to a still.
+local function complete(r)
+ local n=0
+ local list,kind=shop_of(r)
+ for _,w in ipairs(list) do if w:getSubtype()==kind and w:getBuildStage()==w:getMaxBuildStage() then n=n+1 end end
+ return n
+end
+out.stills=complete(RECIPES.brew_plants)
 for name,r in pairs(RECIPES) do
  local n=0
- for _,w in ipairs(df.global.world.buildings.other.WORKSHOP_ANY) do
-  if w:getSubtype()==r.ws then for _,j in ipairs(w.jobs) do if same(j,r) then n=n+1 end end end
+ local list,kind=shop_of(r)
+ for _,w in ipairs(list) do
+  if w:getSubtype()==kind then for _,j in ipairs(w.jobs) do if same(j,r) then n=n+1 end end end
  end
  out.jobs[name]=n
 end
 for name,count in pairs(p.want or {}) do
  local r=RECIPES[name]
- if not r then error('Unknown direct job '..tostring(name)) end
- local ws=workshop(r.ws)
+ local ws=r and workshop(r)
  if not ws then table.insert(out.missing,name)
  else
-  local add=math.max(0,math.min(5,count)-out.jobs[name])
+  -- Up to three jobs a workshop (five for the first), each placed in the least
+  -- busy workshop of its kind, so an array of three carpenters all work.
+  local shops=complete(r)
+  local cap=r.reaction and 3*shops or math.max(5,3*shops)
+  local add=math.max(0,math.min(cap,count,r.max or cap)-out.jobs[name])
   for _=1,add do
+   ws=workshop(r) or ws
    local job=df.job:new()
    job.mat_type=-1;job.mat_index=-1
    job.pos:assign({x=ws.centerx,y=ws.centery,z=ws.z})
@@ -74,6 +208,21 @@ for name,count in pairs(p.want or {}) do
     if not reaction then job:delete();table.insert(out.missing,name);break end
     job.job_type=df.job_type.CustomReaction;job.reaction_name=r.reaction
     job_items_from_reaction(job,reaction,index)
+   elseif r.items then
+    -- A job with its material and exact ingredients (smelting, forging, gem cutting).
+    job.job_type=df.job_type[r.job]
+    if r.sub then job.item_subtype=r.sub end
+    if r.mat then job.mat_type=r.mat_type or 0;job.mat_index=r.mat end
+    local list={}
+    for _,it in ipairs(r.items) do table.insert(list,it) end
+    if r.fuel then table.insert(list,{item='BAR',mat_type=df.builtin_mats.COAL,mat_index=-1,quantity=150,min_dimension=150}) end
+    for _,it in ipairs(list) do
+     local ji=df.job_item:new()
+     ji.item_type=df.item_type[it.item];ji.item_subtype=-1;ji.mat_type=it.mat_type;ji.mat_index=it.mat_index
+     ji.quantity=it.quantity;ji.min_dimension=it.min_dimension or -1
+     ji.vector_id=df.job_item_vector_id[it.item]
+     job.job_items.elements:insert('#',ji)
+    end
    else
     job.job_type=df.job_type[r.job]
     if r.category then job.material_category[r.category]=true end
@@ -84,7 +233,13 @@ for name,count in pairs(p.want or {}) do
     job.job_items.elements:insert('#',ji)
    end
    dfhack.job.linkIntoWorld(job,true)
-   dfhack.job.assignToWorkshop(job,ws)
+   if r.furnace then
+    -- A furnace is not a workshop to DFHack's helper: attach the job the way the game records it.
+    local ref=df.general_ref_building_holderst:new();ref.building_id=ws.id
+    job.general_refs:insert('#',ref);ws.jobs:insert('#',job)
+   else
+    dfhack.job.assignToWorkshop(job,ws)
+   end
    out.jobs[name]=out.jobs[name]+1
    out.added[name]=(out.added[name] or 0)+1
   end

@@ -1,3 +1,5 @@
+-- v50 items have no isBag(): a box of cloth or leather is a bag.
+local function claude_is_bag(x) local ok,r=pcall(function() return x:isBag() end) if ok then return r end local mi=dfhack.matinfo.decode(x) local m=mi and mi.material return not (m and (m.flags.WOOD or m.flags.IS_STONE or m.flags.IS_METAL or m.flags.IS_GLASS)) end
 -- Fixed furniture/zone/stockpile executor; model selects task IDs, never Lua.
 if not dfhack.isMapLoaded() or not dfhack.world.isFortressMode()
  or df.global.world.cur_savegame.save_dir~=p.save or df.global.plotinfo.site_id~=p.site then error('Fortress changed') end
@@ -54,7 +56,7 @@ local function inspect_task(t)
    if df.item_type[i:getType()]==kinds[t.kind][2] then
     local f=i.flags
     if not (f.in_job or f.in_building or f.forbid or f.dump or f.removed or f.garbage_collect or f.trader or f.owned or f.hostile or f.on_fire or f.artifact)
-     and (t.kind~='chest' or not i:isBag()) then
+     and (t.kind~='chest' or not claude_is_bag(i)) then
      local x,y,z=dfhack.items.getPosition(i)
      if x and x>=0 and dfhack.maps.canWalkBetween(origin,{x=x,y=y,z=z}) then item=i; break end
     end

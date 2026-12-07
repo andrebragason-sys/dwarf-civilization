@@ -10,6 +10,7 @@ are allowed again, and that is reported, never silent."""
 import json
 
 from fortress_ai import ROOT
+from fortress_rules import due, game_now, idle
 
 SOURCE = (ROOT / 'core.lua').read_text(encoding='utf-8')
 # Placed as soon as the hall is dug. The still waits until the well works, or
@@ -45,6 +46,9 @@ def wanted_workshops(controller, snapshot):
     drink = (snapshot.get('supplies') or {}).get('DRINK', 0)
     if skills.get('well', {}).get('status') == 'working' or drink < 2 * max(1, snapshot.get('citizens', 0)):
         wanted.append('still')
+    # A craftsdwarf's workshop for trade goods, once the depot is placed.
+    if skills.get('trade', {}).get('depot'):
+        wanted.append('craftsdwarf')
     return wanted
 
 
@@ -57,12 +61,11 @@ def step(controller, snapshot):
     memory = controller.a.setdefault('skills', {}).setdefault('core', {'status': 'unplanned', 'sites': []})
     # Surface workshops only when there is no way underground.
     snapshot['surface_workshops'] = memory['status'] in ('no_site', 'given_up')
-    if controller.dry_run or (ROOT / 'autonomy-runtime' / 'stop').exists():
+    if idle(controller):
         return None
-    now = snapshot['year'] * 403200 + snapshot['tick']
-    if memory.get('checked_at') is not None and 0 <= now - memory['checked_at'] < 400:
+    now = game_now(snapshot)
+    if not due(memory, now, 400):
         return None
-    memory['checked_at'] = now
     previous = memory['status']
     message = None
     if not memory.get('plan'):

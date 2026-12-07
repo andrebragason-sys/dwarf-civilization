@@ -1,0 +1,80 @@
+-- Runs inside the game every 10 frames (DFHack "repeat"; frames keep coming
+-- while the game is paused). The fortress should almost never stand still:
+--   * big announcement popups ("mega" announcements) are turned off, so they
+--     no longer halt the game; their text is kept for the stories;
+--   * a pause with no allowed reason is undone after 10 seconds: a popup is
+--     acknowledged, a stray panel closed, and time resumes;
+--   * the trade screen is the one allowed pause, for up to 90 seconds.
+-- Every pause it ends is logged for the overseer, which reads the log.
+-- `_G.claude_pause_hold` (set by the overseer's own deliberate pauses) is respected.
+local s=rawget(_G,'claude_pause')
+if not s then s={log={},megas={},mega_types={},last_report=-1};rawset(_G,'claude_pause',s) end
+local WAIT,TRADE_WAIT=10000,90000
+
+-- Mega popups off, once per game session; remember which types they were.
+if not s.megas_off then
+ local flags=df.global.d_init.announcements.flags
+ for i=0,#flags-1 do
+  if flags[i].DO_MEGA then s.mega_types[i]=true;flags[i].DO_MEGA=false end
+ end
+ s.megas_off=true
+ local reps=df.global.world.status.reports
+ s.last_report=(#reps>0) and reps[#reps-1].id or -1
+end
+-- Keep the words of what would have been a popup: the stories want them.
+local reps=df.global.world.status.reports
+if #reps>0 and reps[#reps-1].id>s.last_report then
+ for i=#reps-1,math.max(0,#reps-40),-1 do
+  local r=reps[i]
+  if r.id<=s.last_report then break end
+  if s.mega_types[r.type] and #s.megas<50 then
+   table.insert(s.megas,{year=r.year,tick=r.time,text=dfhack.df2utf(r.text)})
+  end
+ end
+ s.last_report=reps[#reps-1].id
+end
+
+if rawget(_G,'claude_pause_hold') then s.since=nil return end
+local popups=df.global.world.status.popups
+if not df.global.pause_state and #popups==0 then s.since=nil return end
+local now=dfhack.getTickCount()
+local trade=df.global.game.main_interface.trade.open
+s.since=s.since or now
+if now-s.since<(trade and TRADE_WAIT or WAIT) then return end
+
+local focus=table.concat(dfhack.gui.getCurFocus(),' ')
+local acted={}
+if #popups>0 then
+ -- Press the popup's Okay button where the screen shows it.
+ local text=dfhack.df2utf(popups[0].text)
+ local w,h=dfhack.screen.getWindowSize();local target;local count=0
+ for y=0,h-1 do
+  local row=''
+  for x=0,w-1 do local pen=dfhack.screen.readTile(x,y);local ch=pen and pen.ch or 32;row=row..((ch>=32 and ch<127) and string.char(ch) or ' ') end
+  local start=row:find('Okay',1,true)
+  if start then count=count+1;target={x=start+1,y=y} end
+ end
+ if count==1 then
+  local gps=df.global.gps;local mx,my=gps.mouse_x,gps.mouse_y
+  gps.mouse_x=target.x;gps.mouse_y=target.y
+  require('gui').simulateInput(dfhack.gui.getDFViewscreen(true),{_MOUSE_L=true})
+  gps.mouse_x=mx;gps.mouse_y=my
+  table.insert(s.megas,{year=df.global.cur_year,tick=df.global.cur_year_tick,text=text})
+  table.insert(acted,'acknowledged a popup')
+ end
+end
+if focus:find('dfhack/lua/MessageBox',1,true) then
+ -- A DFHack question nobody answered: cancel it (the safe answer).
+ require('gui').simulateInput(dfhack.gui.getCurViewscreen(true),'LEAVESCREEN')
+ table.insert(acted,'cancelled an unanswered DFHack question')
+elseif not focus:find('dwarfmode/Default',1,true) and focus:find('dwarfmode/',1,true) then
+ require('gui').simulateInput(dfhack.gui.getDFViewscreen(true),'LEAVESCREEN')
+ table.insert(acted,trade and 'closed the trade screen after its time' or 'closed '..focus)
+end
+df.global.pause_state=false
+table.insert(acted,'resumed time')
+if #s.log<50 then
+ table.insert(s.log,{year=df.global.cur_year,tick=df.global.cur_year_tick,focus=focus,
+  waited=math.floor((now-s.since)/1000),acted=table.concat(acted,', ')})
+end
+s.since=nil

@@ -1,6 +1,8 @@
 """Local, approval-based DFHack steward. Defaults to read-only proposals."""
 import argparse
 import json
+import time
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -53,8 +55,92 @@ class Steward:
         self.uncertain = False
         self.inference_recovery = {}
         self.interface_lock = threading.RLock()
+        # A standing link inside the game (bridge.lua), off unless config.json says "bridge": true.
+        self.use_bridge = bool(config.get('bridge', False))
+        self._bridge = None       # None: not installed by this process; 'new': installed, unproven; 'ok': proven.
+        self._bridge_tried = 0
+        self._bridge_serial = 0
+
+    BRIDGE_PROVE = 3     # Seconds a newly installed bridge has to pick up its first request.
+    BRIDGE_WAIT = 90     # Seconds a proven bridge may take: the game's autosave freezes it for a while.
+
+    def _bridge_install(self):
+        """Install bridge.lua as a DFHack script and run it every frame (through dfhack-run, once)."""
+        self._bridge_tried = time.time()
+        source = (ROOT / 'bridge.lua').read_text(encoding='utf-8')
+        literal = '"' + ''.join('\\%03d' % b for b in source.encode('utf-8')) + '"'
+        code = ("local src=" + literal + ";"
+                "dfhack.filesystem.mkdir_recursive('dfhack-config/claude-bridge');"
+                "local path='dfhack-config/scripts/claude-bridge.lua';"
+                "local f=io.open(path,'r');local old=f and f:read('*a');if f then f:close() end;"
+                "if old~=src then f=assert(io.open(path,'w'));f:write(src);f:close() end;"
+                "dfhack.run_command('repeat','--name','claude-bridge','--time','1','--timeUnits','frames','--command','[','claude-bridge',']');"
+                "print('BRIDGE_INSTALLED')")
+        command_root = ROOT / 'autonomy-runtime' / 'commands'
+        command_root.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix='bridge-', dir=command_root) as directory:
+            script = Path(directory) / 'command.lua'
+            script.write_text(code, encoding='utf-8')
+            result = subprocess.run([str(self.exe), 'lua', '-f', str(script)], cwd=self.game, capture_output=True,
+                                    text=True, encoding='utf-8', errors='replace', timeout=20, shell=False)
+        if 'BRIDGE_INSTALLED' in result.stdout:
+            self._bridge = 'new'
+
+    def _bridge_run(self, source):
+        """Run Lua through the standing link. Returns its output, or None if the
+        request was never picked up (it is then withdrawn: nothing ran)."""
+        folder = self.game / 'dfhack-config' / 'claude-bridge'
+        command_root = ROOT / 'autonomy-runtime' / 'commands'
+        command_root.mkdir(parents=True, exist_ok=True)
+        self._bridge_serial += 1
+        ident = '%d-%d' % (os.getpid(), self._bridge_serial)
+        request, response = folder / 'request.txt', folder / ('response-%s.txt' % ident)
+        with tempfile.TemporaryDirectory(prefix='native-', dir=command_root) as directory:
+            script = Path(directory) / 'command.lua'
+            script.write_text(source, encoding='utf-8')
+            pending = folder / ('request-%s.tmp' % ident)
+            pending.write_text('%s\n%s\n' % (ident, str(script).replace('\\', '/')), encoding='utf-8')
+            os.replace(pending, request)
+            limit = self.BRIDGE_WAIT if self._bridge == 'ok' else self.BRIDGE_PROVE
+            started = time.time()
+            while True:
+                if response.exists():
+                    try:
+                        text = response.read_text(encoding='utf-8', errors='replace')
+                        response.unlink()
+                    except OSError:
+                        time.sleep(0.02)
+                        continue
+                    self._bridge = 'ok'
+                    return text.strip()
+                waited = time.time() - started
+                if waited >= limit and request.exists():
+                    try:
+                        request.unlink()  # Still there: the game never took it, so nothing ran.
+                    except OSError:
+                        continue
+                    was_proven = self._bridge == 'ok'
+                    self._bridge = None
+                    if was_proven:
+                        raise subprocess.TimeoutExpired('claude-bridge', limit)
+                    return None
+                if waited >= self.BRIDGE_WAIT + 30:
+                    self._bridge = None  # Taken but never answered: it may have run.
+                    raise subprocess.TimeoutExpired('claude-bridge', waited)
+                time.sleep(0.02)
 
     def _run(self, *args):
+        with self.interface_lock:
+            if self.use_bridge and len(args) == 2 and args[0] == 'lua':
+                if self._bridge is None and time.time() - self._bridge_tried > 60:
+                    try:
+                        self._bridge_install()
+                    except Exception:
+                        pass  # The old way still works.
+                if self._bridge:
+                    answer = self._bridge_run(args[1])
+                    if answer is not None:
+                        return answer
         with self.interface_lock:
             # Windows limits command-line size. DFHack's documented -f route
             # keeps large fixed Lua guards intact without splitting execution.

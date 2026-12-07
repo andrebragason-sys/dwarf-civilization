@@ -188,7 +188,6 @@ class AutonomyTests(unittest.TestCase):
         snapshot.update(versions={'df': 'test'}, labor_automation=None)
 
         with patch('fortress_autonomy.observe', return_value=snapshot), \
-             patch('fortress_administrators.step', return_value=None) as administrators, \
              patch('fortress_survival.step', return_value=None) as survival, \
              patch('fortress_workdetails.step', return_value=None) as workdetails, \
              patch('fortress_starter.step', return_value=None) as starter, \
@@ -197,24 +196,18 @@ class AutonomyTests(unittest.TestCase):
              patch('fortress_facilities.step') as facilities, \
              patch('fortress_expansion.step') as expansion, \
              patch('fortress_bedrooms.step') as bedrooms, \
-             patch('fortress_offices.step') as offices, \
-             patch('fortress_barracks.step') as barracks, \
-             patch('fortress_military.step') as military, \
-             patch('fortress_command.step') as command, \
-             patch('fortress_iron.step') as iron, \
-             patch('fortress_uniforms.step') as uniforms:
+             patch('fortress_offices.step') as offices:
             controller.cycle()
 
-        for operation in (administrators, survival, workdetails, starter, excavation, farming):
+        for operation in (survival, workdetails, starter, excavation, farming):
             operation.assert_called_once_with(controller, snapshot)
-        for operation in (facilities, expansion, bedrooms, offices, barracks,
-                          military, command, iron, uniforms):
+        for operation in (facilities, expansion, bedrooms, offices):
             operation.assert_not_called()
         controller.production_cycle.assert_not_called()
         self.assertEqual(controller.a['runtime']['focus_mode'], 'survival_only')
         self.assertEqual(self.loop.memory['focus_mode'], 'survival_only')
         self.assertEqual(set(controller.a['runtime']['services']),
-                         {'writing', 'labor', 'chronicle', 'story', 'review', 'diary', 'water', 'well', 'supply', 'harvest', 'quarry', 'publish', 'nobles', 'core', 'checkup', 'administrators', 'survival', 'workdetails',
+                         {'writing', 'scribe', 'lore', 'labor', 'chronicle', 'story', 'review', 'diary', 'water', 'well', 'supply', 'harvest', 'quarry', 'trade', 'rooms', 'defence', 'moods', 'institutions', 'character', 'greatworks', 'refuse', 'staff', 'petitions', 'seasoncouncil', 'priorities', 'watchdog', 'acceptance', 'publish', 'nobles', 'core', 'checkup', 'administrators', 'survival', 'workdetails',
                           'starter', 'excavation', 'farming'})
 
     def test_rules_first_retires_model_survival_and_old_shelter_services(self):
@@ -229,7 +222,8 @@ class AutonomyTests(unittest.TestCase):
             retired.assert_not_called()
         services = self.controller.a['runtime']['services']
         self.assertEqual({k for k, v in services.items() if v == 'retired'},
-                         {'survival', 'workdetails', 'excavation', 'facilities', 'bedrooms', 'offices'})
+                         {'survival', 'workdetails', 'excavation', 'facilities', 'bedrooms', 'offices', 'administrators', 'production',
+                          'barracks', 'military', 'command', 'iron_equipment', 'uniforms', 'training'})
 
     def test_default_controller_keeps_full_focus_mode(self):
         self.assertFalse(self.controller.survival_only)

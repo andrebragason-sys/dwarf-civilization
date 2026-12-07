@@ -1,0 +1,833 @@
+"""A fortress that grows with its dwarves: rooms as data, added as they are needed.
+
+Behind the core's stair a wing is laid out on the same level: two corridors with
+rooms between them. Each room is a small record (ground to dig, a zone, a
+stockpile, furniture) handed to rooms.lua; when a room is needed is a rule here.
+
+    corridor A (row -1)
+      dining hall | pantry | dormitory          rows -4..-2
+    corridor B (row -5)
+      tombs       | barracks | dormitory        rows -8..-6
+
+One room is dug at a time. A room whose ground turns out wet is left alone and
+the others go on. Furniture is placed as plans: the stock table makes the beds,
+tables, chairs, coffins and the hatch, and the game fits them.
+"""
+import json
+
+from fortress_ai import ROOT
+from fortress_rules import due, game_now, idle
+
+SOURCE = (ROOT / 'rooms.lua').read_text(encoding='utf-8')
+ARRAY = ('array1', 'array2', 'array3', 'array4')  # Three carpenters, masons, jewellers; then forges and furnaces.
+FARMS = ('farm2', 'farm3', 'farm4', 'farm5', 'farm6', 'farm7', 'farm8', 'farm9')
+LEVELS = (1, 2, 3)  # Levels of homes under the stone quarter, dug as the dwarves need them.
+MINES = tuple('mine%d' % n for n in range(1, 31))  # Deeper and deeper for ore and gems, a level at a time.
+MINE_PACE = 28 * 1200  # Game ticks between one mine level's start and the next.
+EXPLORE_PACE = 7 * 1200  # Faster while the mine is still looking for the grand city's site.
+ORDER = ['gate', 'dorm2', 'pantry'] + list(FARMS) + ['dining', 'barracks', 'tombs', 'dorm3', 'deep_hall', 'homes1',
+         # Soon after survival: metal and gems, and tunnels to look for them.
+         'hall2', 'hall3', 'foundry', 'smithy', 'prospect_a',
+         'homes2', 'hospital', 'tavern', 'temple', 'works', 'prospect_b', 'library', 'offices',
+         'kitchens', 'leather', 'cloth', 'farmwork', 'prospect_c', 'cross', 'ashery', 'bowyer', 'kilns', 'crafts',
+         'prospect_d', 'brewery',
+         # Private bedrooms for the dwarves who keep coming: terraces off the side streets.
+         'homes3', 'homes4', 'homes5', 'homes6', 'homes7', 'homes8'] + \
+        ['catacomb'] + list(ARRAY) + [name % n for n in LEVELS for name in ('lower%d', 'lower%da', 'lower%db')] + list(MINES)
+TERRACES = {'homes3': (20, 1), 'homes4': (20, -1), 'homes5': (26, 1), 'homes6': (26, -1),
+            'homes7': (32, 1), 'homes8': (32, -1)}
+LABELS = {'farm2': 'another farm plot beside the dormitory', 'farm3': 'a farm plot beside the third dormitory',
+          'farm4': 'a farm plot beyond the dining hall', 'farm5': 'a farm plot beyond the burial hall',
+          'farm6': 'a farm plot further along the dormitory corridor', 'farm7': 'a farm plot further along the far corridor',
+          'farm8': 'a farm plot further beyond the dining hall', 'farm9': 'a farm plot further beyond the burial hall',
+          'gate': 'a hatch over the entrance stair', 'dorm2': 'a second dormitory', 'pantry': 'a food store',
+          'dining': 'a dining hall', 'barracks': 'a barracks', 'tombs': 'a burial hall', 'dorm3': 'a third dormitory',
+          'deep_hall': 'a broad hall in the stone below the aquifer', 'homes1': 'eight private bedrooms in the stone',
+          'homes2': 'eight more private bedrooms', 'hall2': 'the great hall of the stone quarter',
+          'hospital': 'a hospital', 'tavern': 'a tavern with a great dining hall', 'temple': 'a temple',
+          'works': 'stone workshops below the aquifer', 'library': 'a library', 'offices': 'offices for the bookkeeper and broker',
+          'hall3': 'the workshop street', 'foundry': 'a wood furnace and a smelter', 'smithy': 'a forge and a jeweller\'s workshop',
+          'kitchens': 'a kitchen and a butcher\'s', 'leather': 'a tannery and a leatherworks', 'cloth': 'a loom and a clothier\'s',
+          'farmwork': 'a farmer\'s workshop and a quern', 'cross': 'a cross street off the great hall',
+          'ashery': 'an ashery and a dyer\'s', 'bowyer': 'a bowyer\'s and a siege workshop', 'kilns': 'a kiln and a glass furnace',
+          'crafts': 'a fishery and a second craftsdwarf\'s workshop', 'brewery': 'a brewery with two more stills',
+          'prospect_a': 'a prospecting tunnel', 'prospect_b': 'a second prospecting tunnel',
+          'prospect_c': 'a third prospecting tunnel', 'prospect_d': 'a fourth prospecting tunnel',
+          'homes3': 'a terrace of private bedrooms off the cross street',
+          'homes4': 'a second terrace of bedrooms across the great hall',
+          'homes5': 'a third terrace of private bedrooms', 'homes6': 'a fourth terrace of private bedrooms',
+          'homes7': 'a fifth terrace of private bedrooms', 'homes8': 'a sixth terrace of private bedrooms'}
+LABELS.update({name: 'a mine gallery %d levels below the stone quarter' % (n + 1) for n, name in enumerate(MINES)})
+LABELS['mine1'] = 'a mine stair from the workshop street and a first gallery below'
+LABELS.update({'array1': 'a row of three carpenter\'s workshops', 'array2': 'a row of three mason\'s workshops',
+               'array3': 'a row of three jeweller\'s workshops',
+               'array4': 'two more forges and a wood furnace, to arm the squads'})
+LABELS['catacomb'] = 'a catacomb of eighteen tombs below the stone quarter'
+LABELS['mine_seal'] = 'a locked hatch over the mine stair, a level above the cavern'
+LABELS.update({'lower%d' % n: 'a stair down and a hall on %s level below the stone quarter' % w for n, w in
+               zip(LEVELS, ('a new', 'a second new', 'a third new'))})
+LABELS.update({'lower%da' % n: 'eighteen private bedrooms on the %s lower level' % w for n, w in
+               zip(LEVELS, ('first', 'second', 'third'))})
+LABELS.update({'lower%db' % n: 'twenty more private bedrooms on the %s lower level' % w for n, w in
+               zip(LEVELS, ('first', 'second', 'third'))})
+
+
+def layout(plan):
+    """Room records in map coordinates, from the core's start tile and direction."""
+    s, (fx, fy) = plan['start'], plan['dir']
+    sx, sy = fy, fx
+    z = s['z'] - 1
+
+    def at(row, col):
+        return {'x': s['x'] + fx * row + sx * col, 'y': s['y'] + fy * row + sy * col, 'z': z}
+
+    def rect(r1, r2, c1, c2):
+        a, b = at(r1, c1), at(r2, c2)
+        return {'x': min(a['x'], b['x']), 'y': min(a['y'], b['y']), 'z': z,
+                'w': abs(a['x'] - b['x']) + 1, 'h': abs(a['y'] - b['y']) + 1}
+
+    def tiles(r1, r2, c1, c2):
+        return [at(r, c) for r in range(min(r1, r2), max(r1, r2) + 1) for c in range(min(c1, c2), max(c1, c2) + 1)]
+
+    corridor_a, corridor_b = tiles(-1, -1, -9, 9), tiles(-5, -5, -9, 9)
+    way_b = corridor_a + tiles(-4, -2, 0, 0) + corridor_b  # Through the pantry's middle to the far corridor.
+
+    def beds(rows, c1, c2):
+        return [dict(at(r, c), type='Bed') for r in rows for c in range(c1, c2 + 1)]
+
+    rooms = {
+        'gate': {'tiles': [], 'furniture': [dict(s, type='Hatch')],
+                 'burrow': dict(rect(-9, 9, -9, 9), name='Inside')},
+        'dorm2': {'tiles': corridor_a + tiles(-4, -2, 3, 9), 'zones': [dict(rect(-4, -2, 3, 9), code='D', type='Dormitory')],
+                  'furniture': beds((-4, -2), 3, 9)},
+        'pantry': {'tiles': corridor_a + tiles(-4, -2, -1, 1), 'stockpile': dict(rect(-4, -2, -1, 1), code='f')},
+        'dining': {'tiles': corridor_a + tiles(-4, -2, -9, -3),
+                   'zones': [dict(rect(-4, -2, -9, -3), code='h', type='DiningHall')],
+                   'furniture': [dict(at(-3, c), type='Table') for c in (-8, -6, -4)] +
+                                [dict(at(r, c), type='Chair') for r in (-4, -2) for c in (-8, -6, -4)]},
+        'barracks': {'tiles': way_b + tiles(-8, -6, -1, 1), 'zones': [dict(rect(-8, -6, -1, 1), code='B', type='Barracks')]},
+        'tombs': {'tiles': way_b + tiles(-8, -6, -9, -3),
+                  'zones': [dict(rect(r, r, c, c), code='T', type='Tomb') for r in (-8, -6) for c in (-9, -7, -5, -3)],
+                  'furniture': [dict(at(r, c), type='Coffin') for r in (-8, -6) for c in (-9, -7, -5, -3)]},
+        'dorm3': {'tiles': way_b + tiles(-8, -6, 3, 9), 'zones': [dict(rect(-8, -6, 3, 9), code='D', type='Dormitory')],
+                  'furniture': beds((-8, -6), 3, 9)},
+    }
+    # More farm plots as the dwarves multiply, three by seven, beyond the wing's ends.
+    for name, rows, corridor, way, cols in (('farm2', (-4, -2), -1, corridor_a, (11, 17)), ('farm3', (-8, -6), -5, way_b, (11, 17)),
+                                            ('farm4', (-4, -2), -1, corridor_a, (-17, -11)), ('farm5', (-8, -6), -5, way_b, (-17, -11)),
+                                            ('farm6', (-4, -2), -1, corridor_a, (19, 25)), ('farm7', (-8, -6), -5, way_b, (19, 25)),
+                                            ('farm8', (-4, -2), -1, corridor_a, (-25, -19)), ('farm9', (-8, -6), -5, way_b, (-25, -19))):
+        reach = tiles(corridor, corridor, 10, cols[1]) if cols[0] > 0 else tiles(corridor, corridor, cols[0], -10)
+        rooms[name] = {'tiles': way + reach + tiles(rows[0], rows[1], cols[0], cols[1]),
+                       'furniture': [dict(rect(rows[0], rows[1], cols[0], cols[1]), type='FarmPlot')]}
+    for name, room in rooms.items():
+        room['name'] = name
+    return rooms
+
+
+def deep_layout(quarry_plan):
+    """The stone quarter, at the level where the quarry shaft reached stone: a
+    hall three tiles wide running from the shaft, with private bedrooms off
+    both sides (a door, then a bed), walls left between them."""
+    s = {'x': quarry_plan['start']['x'], 'y': quarry_plan['start']['y'], 'z': quarry_plan['quarry_z'] + 1}
+    z = s['z'] - 1
+
+    def at(row, col):
+        return {'x': s['x'] + row, 'y': s['y'] + col, 'z': z}
+
+    hall = [at(r, c) for r in range(1, 19) for c in (-1, 0, 1)]
+
+    def homes(rows):
+        tiles, zones, furniture = list(hall), [], []
+        for row in rows:
+            for side in (-1, 1):
+                door, bed = at(row, 2 * side), at(row, 3 * side)
+                cabinet, chest = at(row, 4 * side), at(row, 5 * side)
+                tiles += [door, bed, cabinet, chest]
+                zones.append(dict(bed, w=1, h=1, code='b', type='Bedroom'))
+                furniture += [dict(door, type='Door'), dict(bed, type='Bed'),
+                              dict(cabinet, type='Cabinet'), dict(chest, type='Box')]
+        return {'tiles': tiles, 'zones': zones, 'furniture': furniture}
+
+    # Beyond the bedrooms the hall goes on, with the city's public rooms off both sides.
+    hall2 = [at(r, c) for r in range(19, 41) for c in (-1, 0, 1)]
+    way = hall + hall2
+
+    def block(r1, r2, side):
+        cols = range(2, 7) if side > 0 else range(-6, -1)
+        return [at(r, c) for r in range(r1, r2 + 1) for c in cols]
+
+    def area(r1, r2, side):
+        a, b = at(r1, 2 * side), at(r2, 6 * side)
+        return {'x': min(a['x'], b['x']), 'y': min(a['y'], b['y']), 'z': z,
+                'w': abs(a['x'] - b['x']) + 1, 'h': abs(a['y'] - b['y']) + 1}
+
+    def piece(kind, row, col, **more):
+        return dict(at(row, col), type=kind, **more)
+
+    cross = way + [at(r, c) for r in (19, 20) for c in list(range(2, 21)) + list(range(-20, -1))]
+
+    def side_shops(c1, first, second):
+        """A room off the cross street, five wide and seven long, between the
+        bedrooms' outer wall and the street: two workshops or furnaces."""
+        return {'tiles': cross + [at(r, c) for r in range(12, 19) for c in range(c1, c1 + 5)],
+                'furniture': [piece(first[0], 12, c1 + 1, subtype=first[1]), piece(second[0], 16, c1 + 1, subtype=second[1])]}
+
+    def shops(row, side, first, second, access=None):
+        """A room seven long with two workshops or furnaces (each three by three)."""
+        col = 3 if side > 0 else -5
+        if access is None:
+            access = way + [at(r, c) for r in range(41, min(row + 8, 65)) for c in (-1, 0, 1)]
+        return {'tiles': access + block(row, row + 6, side),
+                'furniture': [piece(first[0], row, col, subtype=first[1]), piece(second[0], row + 4, col, subtype=second[1])]}
+
+    def tunnel(row):
+        return {'tiles': way + [at(row, c) for c in range(2, 33)] + [at(row, -c) for c in range(2, 33)]}
+
+    def terrace(street, side):
+        """Thirteen private bedrooms in a row off a side street, a wall between
+        each: from the street a door, then a bed, a cabinet and a chest."""
+        cells = []
+        for col in range(8, 33, 2):
+            door, bed, cabinet, chest = (at(street + n, col * side) for n in (1, 2, 3, 4))
+            # A bedroom is dug only where rock still stands on both sides and at its end
+            # (the miners have followed ore through some of this ground).
+            sides = [at(street + n, (col + d) * side) for n in (1, 2, 3, 4) for d in (-1, 1)] + [at(street + 5, col * side)]
+            cells.append({'tiles': [door, bed, cabinet, chest], 'sides': sides,
+                          'zone': dict(bed, w=1, h=1, code='b', type='Bedroom'),
+                          'furniture': [dict(door, type='Door'), dict(bed, type='Bed'),
+                                        dict(cabinet, type='Cabinet'), dict(chest, type='Box')]})
+        return {'tiles': list(tunnel(street)['tiles']) + (cross if street == 20 else []), 'cells': cells}
+
+    rooms = {
+        'deep_hall': {'tiles': hall}, 'homes1': homes((3, 5, 7, 9)), 'homes2': homes((11, 13, 15, 17)),
+        'hall2': {'tiles': way},
+        'hospital': {'tiles': way + block(21, 25, 1),
+                     'zones': [dict(area(21, 25, 1), code='m{location=hospital}', type='MeetingHall')],
+                     'furniture': [piece('Bed', r, 6) for r in (21, 23, 25)] + [piece('Table', 23, 4), piece('Box', 21, 3)]},
+        'temple': {'tiles': way + block(21, 25, -1),
+                   'zones': [dict(area(21, 25, -1), code='m{location=temple}', type='MeetingHall')]},
+        'tavern': {'tiles': way + block(27, 31, 1),
+                   'zones': [dict(area(27, 31, 1), code='h{location=tavern}', type='DiningHall')],
+                   'furniture': [piece('Table', r, 4) for r in (27, 29, 31)] + [piece('Chair', r, c) for r in (27, 29, 31) for c in (3, 5)]},
+        'library': {'tiles': way + block(27, 31, -1),
+                    'zones': [dict(area(27, 31, -1), code='m{location=library}', type='MeetingHall')],
+                    'furniture': [piece('Table', 28, -4), piece('Chair', 28, -5), piece('Table', 30, -4), piece('Chair', 30, -5),
+                                  piece('Box', 27, -6)]},
+        'works': {'tiles': way + block(33, 39, 1),
+                  'furniture': [piece('Workshop', 33, 3, subtype='Masons'), piece('Workshop', 37, 3, subtype='Mechanics')]},
+        # The workshop street: every kind of workshop the fortress can use.
+        'hall3': {'tiles': way + [at(r, c) for r in range(41, 65) for c in (-1, 0, 1)]},
+        # A cross street off the great hall, both ways (the first street's far end met
+        # water, and so did the ground behind the shaft).
+        'cross': {'tiles': cross},
+        'foundry': shops(41, 1, ('Furnace', 'WoodFurnace'), ('Furnace', 'Smelter')),
+        'smithy': shops(41, -1, ('Workshop', 'MetalsmithsForge'), ('Workshop', 'Jewelers')),
+        'kitchens': shops(49, 1, ('Workshop', 'Kitchen'), ('Workshop', 'Butchers')),
+        'leather': shops(49, -1, ('Workshop', 'Tanners'), ('Workshop', 'Leatherworks')),
+        'cloth': shops(57, 1, ('Workshop', 'Loom'), ('Workshop', 'Clothiers')),
+        'farmwork': shops(57, -1, ('Workshop', 'Farmers'), ('Workshop', 'Quern')),
+        'ashery': side_shops(8, ('Workshop', 'Ashery'), ('Workshop', 'Dyers')),
+        'bowyer': side_shops(-12, ('Workshop', 'Bowyers'), ('Workshop', 'Siege')),
+        'kilns': side_shops(14, ('Furnace', 'Kiln'), ('Furnace', 'GlassFurnace')),
+        'crafts': side_shops(-18, ('Workshop', 'Fishery'), ('Workshop', 'Craftsdwarfs')),
+        # One still brews one barrel at a time: two more, where the cross street ends.
+        'brewery': side_shops(20, ('Workshop', 'Still'), ('Workshop', 'Still')),
+        # Prospecting tunnels run out from the hall between the rooms, both ways.
+        'prospect_a': tunnel(20), 'prospect_b': tunnel(26), 'prospect_c': tunnel(32),
+        'prospect_d': tunnel(40),
+        'offices': {'tiles': way + block(33, 39, -1),
+                    'zones': [dict(area(33, 35, -1), code='o', type='Office'), dict(area(37, 39, -1), code='o', type='Office')],
+                    'furniture': [piece('Table', 34, -4), piece('Chair', 34, -5), piece('Table', 38, -4), piece('Chair', 38, -5)]},
+    }
+    for name, (street, side) in TERRACES.items():
+        rooms[name] = terrace(street, side)
+
+    # New levels of homes under the stone quarter: a stair in the middle of the
+    # bedroom hall, and on each level a hall with private bedrooms off both sides.
+    def lower(n):
+        zz = z - n
+        low = lambda row, col: {'x': s['x'] + row, 'y': s['y'] + col, 'z': zz}
+        stairs = [dict(at(10, 0), z=z - k, dig='DownStair' if k == 0 else 'UpDownStair') for k in range(n + 1)]
+        hall_n = stairs + [low(r, c) for r in range(1, 41) for c in (-1, 0, 1) if (r, c) != (10, 0)]
+
+        def bedrooms(rows):
+            cells = []
+            for row in rows:
+                for side in (-1, 1):
+                    door, bed, cabinet, chest = (low(row, c * side) for c in (2, 3, 4, 5))
+                    sides = [low(row + d, c * side) for c in (2, 3, 4, 5) for d in (-1, 1)] + [low(row, 6 * side)]
+                    cells.append({'tiles': [door, bed, cabinet, chest], 'sides': sides,
+                                  'zone': dict(bed, w=1, h=1, code='b', type='Bedroom'),
+                                  'furniture': [dict(door, type='Door'), dict(bed, type='Bed'),
+                                                dict(cabinet, type='Cabinet'), dict(chest, type='Box')]})
+            return {'tiles': list(hall_n), 'cells': cells}
+        return {'lower%d' % n: {'tiles': hall_n}, 'lower%da' % n: bedrooms(range(3, 20, 2)),
+                'lower%db' % n: bedrooms(range(21, 40, 2))}
+    for n in LEVELS:
+        rooms.update(lower(n))
+    # A catacomb beyond the end of the first lower hall: eighteen tombs, each its own.
+    low = lambda row, col: {'x': s['x'] + row, 'y': s['y'] + col, 'z': z - 1}
+    graves = [low(r, c) for r in (43, 45, 47) for c in (-6, -4, -2, 2, 4, 6)]
+    # The workshop array: three carpenter's, three mason's and three jeweller's,
+    # for a fort past fifty to a hundred dwarves, in rows beside the third mine
+    # level's long gallery (the ground beyond the catacomb lies under old water).
+    def array_block(row, cols, kind):
+        zz = z - 3
+        at3 = lambda r, c: {'x': s['x'] + r, 'y': s['y'] + c, 'z': zz}
+        kinds = kind if isinstance(kind, tuple) else (('Workshop', kind),) * 3
+        return {'tiles': mine(3)['tiles'] + [at3(r, c) for r in range(row, row + 3) for c in cols],
+                'furniture': [dict(at3(row, c), type=t, subtype=k) for c, (t, k) in zip((cols[0], cols[0] + 4, cols[0] + 8), kinds)]}
+    rooms['catacomb'] = {'tiles': lower(1)['lower1']['tiles'] + [low(41, c) for c in (-1, 0, 1)] +
+                                  [low(r, c) for r in range(42, 49) for c in range(-6, 7)],
+                         'zones': [dict(g, w=1, h=1, code='T', type='Tomb') for g in graves],
+                         'furniture': [dict(g, type='Coffin') for g in graves]}
+
+    # The mine: a stair down from the middle of the workshop street (clear of the
+    # levels of homes), a hatch over it, and on each level a gallery in a cross.
+    # The miners follow whatever ore and gems the galleries uncover.
+    def mine(n):
+        zz = z - n
+        stairs = [dict(at(52, 0), z=z - k, dig='DownStair' if k == 0 else 'UpDownStair') for k in range(n + 1)]
+        gallery = [{'x': s['x'] + 52, 'y': s['y'] + c, 'z': zz} for c in range(-30, 31) if c] + \
+                  [{'x': s['x'] + r, 'y': s['y'], 'z': zz} for r in range(44, 61) if r != 52]
+        return {'tiles': stairs + gallery, 'furniture': [dict(at(52, 0), type='Hatch')], 'mine': True}
+    for n, name in enumerate(MINES, 1):
+        rooms[name] = mine(n)
+    rooms.update({'array1': array_block(53, range(3, 14), 'Carpenters'), 'array2': array_block(53, range(-13, -2), 'Masons'),
+                  'array3': array_block(49, range(3, 14), 'Jewelers'),
+                  'array4': array_block(49, range(-13, -2), (('Workshop', 'MetalsmithsForge'), ('Workshop', 'MetalsmithsForge'),
+                                                              ('Furnace', 'WoodFurnace')))})
+    for name, room in rooms.items():
+        room['name'] = name
+        room['finish'] = not room.get('mine')  # Stone rooms are smoothed and engraved; a mine is left rough.
+    return rooms
+
+
+def box(quarry_plan):
+    """The ground the stone quarter covers, for following veins."""
+    s = quarry_plan['start']
+    return {'x1': s['x'] - 3, 'x2': s['x'] + 66, 'y1': s['y'] - 34, 'y2': s['y'] + 34,
+            'z1': quarry_plan['quarry_z'], 'z2': quarry_plan['quarry_z']}
+
+
+PROSPECT = (ROOT / 'prospect.lua').read_text(encoding='utf-8')
+
+
+def bedroom_walls(plan):
+    """Every private bedroom's side tiles that belong to no planned room: these
+    stay rock (veins are not followed through them) and, if dug away, are walled
+    again (0.71.0). Sets `wall_sides` on each cell; returns the keys 'x,y,z'."""
+    key = lambda q: '%d,%d,%d' % (q['x'], q['y'], q['z'])
+    planned = set()
+    for room in plan.values():
+        for t in room.get('tiles') or []:
+            planned.add(key(t))
+        for cell in room.get('cells') or []:
+            for t in cell.get('tiles') or []:
+                planned.add(key(t))
+    keep = set()
+    for room in plan.values():
+        for cell in room.get('cells') or []:
+            sides = [s for s in cell.get('sides') or [] if key(s) not in planned]
+            cell['wall_sides'] = sides
+            keep.update(key(s) for s in sides)
+        # Bedrooms of the older plan (a door, a bed, a cabinet and a chest in a row
+        # off a hall): the bedroom is the furniture joined to its bed; its sides are
+        # every tile around it that no room plans.
+        beds = [z for z in room.get('zones') or [] if z.get('type') == 'Bedroom' and z.get('w', 1) == 1 and z.get('h', 1) == 1]
+        if beds and not room.get('cells'):
+            places = {(f['x'], f['y'], f['z']): f['type'] for f in room.get('furniture') or []}
+            sides = {}
+            for bed in beds:
+                start = (bed['x'], bed['y'], bed['z'])
+                seen, todo = {start}, [start]
+                while todo:
+                    x, y, zz = todo.pop()
+                    if places.get((x, y, zz)) == 'Door' and (x, y, zz) != start:
+                        continue  # The door closes the bedroom; the hall beyond is not part of it.
+                    for n in ((x + 1, y, zz), (x - 1, y, zz), (x, y + 1, zz), (x, y - 1, zz)):
+                        if n in places and n not in seen:
+                            seen.add(n)
+                            todo.append(n)
+                for x, y, zz in seen:
+                    for dx in (-1, 0, 1):
+                        for dy in (-1, 0, 1):
+                            q = {'x': x + dx, 'y': y + dy, 'z': zz}
+                            if key(q) not in planned:
+                                sides[key(q)] = q
+            room['wall_sides'] = list(sides.values())
+            keep.update(sides)
+    return sorted(keep)
+
+
+def prospect(steward, snapshot, area, keep=(), only=None):
+    from fortress_autonomy import lua_string
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'designate': True, 'box': area, 'keep': list(keep)}
+    if only in ('ores', 'gems'):
+        payload['only'] = only
+    output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + PROSPECT)
+    if 'PROSPECT_RESULT:' not in output:
+        raise RuntimeError('No prospecting receipt')
+    return json.JSONDecoder().raw_decode(output.split('PROSPECT_RESULT:', 1)[1].lstrip())[0]
+
+
+def _bedrooms(skills):
+    """(beds planned, beds still missing) for each private-bedroom room that is dug."""
+    records = (skills.get('rooms') or {}).get('rooms') or {}
+    for name, record in records.items():
+        if name.startswith(('homes', 'lower', 'city_homes')) and record.get('status') in ('furnishing', 'done'):
+            missing = record.get('missing')
+            yield record.get('slots', 0) // 4, (missing.get('Bed', 0) if isinstance(missing, dict) else 0)
+        elif name.startswith('city_rulers') and record.get('status') in ('furnishing', 'done'):
+            missing = record.get('missing')  # Two fine rooms, a bed in each.
+            yield 2, (missing.get('Bed', 0) if isinstance(missing, dict) else 0)
+
+
+def beds_built(skills):
+    records = (skills.get('rooms') or {}).get('rooms') or {}
+    dorms = sum((records.get(n) or {}).get('built', 0) for n in ('dorm2', 'dorm3'))
+    homes = sum(planned - missing for planned, missing in _bedrooms(skills))
+    return ((skills.get('core') or {}).get('dorm') or {}).get('placed', 0) + dorms + homes
+
+
+def beds_coming(skills):
+    """Beds built plus those planned in bedrooms already dug."""
+    return beds_built(skills) + sum(missing for _, missing in _bedrooms(skills))
+
+
+def wanted(controller, snapshot, memory):
+    """Which rooms the fort needs now, in building order."""
+    skills = controller.a.get('skills', {})
+    citizens = snapshot.get('citizens', 0)
+    core = skills.get('core') or {}
+    beds = beds_built(skills)
+    records = memory.get('rooms', {})
+    stone = (skills.get('quarry') or {}).get('status') in ('quarried', 'done') and \
+        bool(((skills.get('quarry') or {}).get('plan') or {}).get('quarry_z'))
+    started = lambda name: (records.get(name) or {}).get('status') in ('furnishing', 'done')
+    done = lambda name: (records.get(name) or {}).get('status') == 'done'
+    settled = lambda name: (records.get(name) or {}).get('status') in ('furnishing', 'done', 'flooded', 'skipped', 'breached')
+    status_of = lambda name: (records.get(name) or {}).get('status')
+    deaths = bool((controller.a.get('saga_deaths') or 0)) or citizens >= 15
+    need = {
+        'gate': core.get('status') == 'ready',
+        'dorm2': citizens > 8,
+        'pantry': core.get('status') in ('dug', 'ready'),
+        'dining': citizens >= 10,
+        'barracks': bool((skills.get('defence') or {}).get('squad')),
+        'tombs': deaths,
+        'dorm3': citizens > 22 and beds < citizens,
+        # The stone quarter: once stone is reached and the wing's dormitory is dug.
+        'deep_hall': stone and started('dorm2'),
+        'homes1': stone and done('deep_hall'),
+        'homes2': stone and done('homes1') and beds < citizens + 4,
+        # The city's public rooms, each once the one before it is dug.
+        'hall2': stone and started('homes1'),
+        'hospital': stone and done('hall2') and citizens >= 10,
+        'tavern': stone and started('hospital') and citizens >= 15,
+        'temple': stone and started('tavern'),
+        'works': stone and started('temple'),
+        'library': stone and started('works') and citizens >= 20,
+        'offices': stone and started('works') and citizens >= 20,
+        # Metal and gems come soon after survival: straight after the first bedrooms.
+        'hall3': stone and done('hall2'),
+        'foundry': stone and done('hall3'),
+        'smithy': stone and started('foundry'),
+        'prospect_a': stone and started('smithy'),
+        'prospect_b': stone and started('works'),
+        'kitchens': stone and started('works'),
+        'leather': stone and started('kitchens'),
+        'cloth': stone and started('leather'),
+        'farmwork': stone and started('cloth'),
+        'prospect_c': stone and started('farmwork'),
+        'cross': stone and started('farmwork'),
+        'ashery': stone and done('cross'),
+        'bowyer': stone and started('ashery'),
+        'kilns': stone and started('bowyer'),
+        'crafts': stone and started('kilns'),
+        'prospect_d': stone and started('crafts'),
+        'brewery': stone and done('cross') and citizens >= 40,
+    }
+    # More bedrooms whenever the dwarves outnumber the beds built and coming; each
+    # terrace needs its street, and the one before it dug.
+    room_for = beds_coming(skills)
+    before = 'homes2'
+    for name in ('homes3', 'homes4', 'homes5', 'homes6', 'homes7', 'homes8'):
+        street = {20: 'prospect_a', 26: 'prospect_b', 32: 'prospect_c'}[TERRACES[name][0]]
+        need[name] = stone and done('cross') and done(street) and settled(before) and \
+            (started(name) or room_for < citizens + 4)
+        before = name
+    # Then new levels below: a stair and a hall, and bedrooms off it, eighteen and twenty at a time.
+    for n in LEVELS:
+        hall, first, second = 'lower%d' % n, 'lower%da' % n, 'lower%db' % n
+        short = room_for < citizens + 4
+        need[hall] = stone and settled(before) and (status_of(hall) is not None or short)
+        need[first] = stone and done(hall) and (started(first) or short)
+        need[second] = stone and done(hall) and settled(first) and (started(second) or short)
+        before = second
+    # The dead need more than the first eight tombs once the fort is large.
+    need['catacomb'] = stone and done('lower1') and done('tombs') and citizens >= 40
+    # The workshop array, once the fort is as large as the overseer's optimism asks.
+    from fortress_city import array_threshold
+    traits = (skills.get('city') or {}).get('traits') or {}
+    at = array_threshold(traits)[0]
+    before = 'mine3'
+    for name in ARRAY:
+        need[name] = stone and settled(before) and (status_of(name) is not None or citizens >= at)
+        before = name
+    # The mine goes a level deeper once the level above is dug, no faster than one a month.
+    began = memory.get('mine_at') or {}
+    now = (snapshot['year'] * 403200 + snapshot['tick']) if 'year' in snapshot and 'tick' in snapshot else None
+    before = None
+    for name in MINES:
+        if before is None:
+            need[name] = stone and done('hall3') and done('smithy')
+        else:
+            from fortress_city import exploring
+            surface = ((core.get('plan') or {}).get('start') or {}).get('z')
+            quarry_z = ((skills.get('quarry') or {}).get('plan') or {}).get('quarry_z')
+            from fortress_variety import mine_pace  # A delver's fort digs faster, a builder's slower.
+            pace = EXPLORE_PACE if surface and quarry_z and exploring(records, surface, quarry_z) else mine_pace(skills, MINE_PACE)
+            paced = now is None or now - began.get(before, now) >= pace
+            need[name] = stone and started(before) and (status_of(name) is not None or paced)
+        before = name
+    # More farm plots under the shallow fort while the plots are too few for the dwarves.
+    from fortress_food import farms_short
+    status = lambda name: (records.get(name) or {}).get('status')
+    growing = sum(21 for name in FARMS if status(name) in ('digging', 'furnishing'))
+    before = None
+    for name in FARMS:
+        need[name] = core.get('status') == 'ready' and (before is None or settled(before)) and \
+            (status(name) in ('digging', 'furnishing', 'done') or farms_short(skills, citizens, growing))
+        before = name
+    order = list(ORDER)
+    if breached_level(records):
+        need['mine_seal'] = True
+        order.append('mine_seal')
+        # Deeper past the cavern (0.74.0): a second shaft beside it, a level at a time.
+        from fortress_deep import current, rooms_of
+        quarry_plan = (skills.get('quarry') or {}).get('plan') or {}
+        if quarry_plan.get('start'):
+            from fortress_variety import mine_pace
+            deep_safe = survival(skills, snapshot, beds=False)
+            before = None
+            for name in rooms_of(current(skills, quarry_plan, breached_level(records))):
+                if before is None:
+                    need[name] = stone and (status_of(name) is not None or deep_safe)
+                else:
+                    paced = now is None or now - began.get(before, now) >= mine_pace(skills, MINE_PACE)
+                    need[name] = stone and started(before) and (status_of(name) is not None or paced)
+                order.append(name)
+                before = name
+    # The civic floor (0.70.0): the jail and the refuse dump, in the institutions
+    # council's order, before the rest of the city: they cost little and are overdue.
+    from fortress_civic import layout as civic_layout, wanted_order as civic_order
+    civic = civic_layout(skills)
+    if civic:
+        civic_safe = survival(skills, snapshot, beds=False)
+        for name in civic_order(skills):
+            if name not in civic:
+                continue
+            dep = None if name == 'civic_streets' else 'civic_streets'
+            need[name] = stone and (dep is None or settled(dep)) and (status_of(name) is not None or civic_safe)
+            order.append(name)
+    # The grand city, once it has a site and a style: slowly, one room at a time,
+    # a floor's streets before its wings, and only while the fort is safe.
+    city = city_rooms(skills)
+    if city:
+        # 0.72.0: the city is built as a big fort builds, several rooms at once.
+        # A wing waits only for its own floor's streets (a floor's streets for the
+        # floor above, which carries the stair), not for every room before it.
+        # Storage comes early (the fort had no stockpile but food), homes too
+        # while beds are short; only the rulers' rooms wait for a bed for everyone.
+        beds_ok = survival(skills, snapshot)
+        safe = survival(skills, snapshot, beds=False)
+        from fortress_seasoncouncil import choice
+        names = city_order(list(city), beds_coming(skills) < citizens, choice(skills, 'wings'))
+        dep = city_dependency(names, city)
+        for name in names:
+            gate = beds_ok if name.startswith('city_rulers') else safe
+            need[name] = stone and (dep.get(name) is None or settled(dep[name])) and (status_of(name) is not None or gate)
+        order += names
+    # Great works (0.69.0) and the civic floor (0.70.0): each wing waits only for its floor's streets.
+    from fortress_greatworks import layout as great_layout
+    great = great_layout(skills, (skills.get('greatworks') or {}).get('chosen') or [])
+    if great:
+        great_safe = survival(skills, snapshot, beds=False)
+        for name in great:
+            dep = None if name == 'great_streets' else 'great_streets'
+            need[name] = stone and (dep is None or settled(dep)) and (status_of(name) is not None or great_safe)
+        order += list(great)
+    return [name for name in order if need[name]]
+
+
+def breached_level(records):
+    """The first mine level that met a cavern (or magma, or hot rock), or None."""
+    for level, name in enumerate(MINES, 1):
+        if (records.get(name) or {}).get('status') == 'breached':
+            return level
+    return None
+
+
+def city_rooms(skills):
+    """The grand city's rooms, in building order, once its site and style are known."""
+    city = skills.get('city') or {}
+    start = ((skills.get('quarry') or {}).get('plan') or {}).get('start')
+    if not (city.get('site') and city.get('style') and start):
+        return {}
+    from fortress_city import city_layout
+    return city_layout(city['site'], city['style'], {'x': start['x'] + 52, 'y': start['y']})
+
+
+def survival(skills, snapshot, beds=True):
+    """The city waits for survival: a working well, four meals and four drinks a
+    dwarf in store, a bed for everyone (unless `beds` is False), and a squad
+    ready to fight: ten soldiers (or the whole squad, if smaller) armed and in
+    iron armour. Until 0.67.0 this asked for every soldier of every squad in
+    all eight iron pieces, which forty soldiers never reached, and the city
+    stopped after its first floor."""
+    citizens = max(snapshot.get('citizens') or 0, 1)
+    drink = (snapshot.get('supplies') or {}).get('DRINK', 0)
+    food = (skills.get('food') or {}).get('food') or 0
+    defence = skills.get('defence') or {}
+    members = (defence.get('squad') or {}).get('members', 0)
+    last = defence.get('last') or {}
+    ready = last.get('ready', last.get('in_iron', 0)) or 0
+    return ((skills.get('well') or {}).get('status') == 'working' and food >= 4 * citizens and drink >= 4 * citizens
+            and (not beds or beds_built(skills) >= citizens) and members > 0 and ready >= min(members, 10))
+
+
+CITY_KIND = (('city_streets', 0), ('city_store', 2), ('city_homes', 3), ('city_shops', 4), ('city_rulers', 5))
+
+
+def city_order(names, beds_short, wings=None):
+    """The city's rooms by what the fort needs first: every floor's streets (the
+    stair), the public halls, storage, homes (before storage while beds are
+    short), workshops, and the rulers' rooms last."""
+    def rank(name):
+        if name.startswith('city_streets'):
+            return (0, int(name[len('city_streets'):] or 0))
+        if name.startswith('city_homes'):
+            return (1 if beds_short else (2 + list(wings).index('homes') if wings else 3), 0)
+        if wings and name.startswith('city_store'):
+            return (2 + list(wings).index('storage'), 0)
+        if wings and name.startswith('city_shops'):
+            return (2 + list(wings).index('workshops'), 0)
+        for prefix, r in CITY_KIND:
+            if name.startswith(prefix):
+                return (r, 0)
+        return (1, 0)  # The public halls.
+    return sorted(names, key=lambda n: (rank(n), names.index(n)))
+
+
+def city_dependency(names, city):
+    """What each city room waits for: a floor's streets wait for the floor above's
+    streets (the stair runs through them); a wing waits for its own floor's streets."""
+    streets = sorted((n for n in names if n.startswith('city_streets')), key=lambda n: int(n[len('city_streets'):] or 0))
+    dep, by_z, prev = {}, {}, None
+    for s in streets:
+        dep[s] = prev
+        prev = s
+        tiles = city[s].get('tiles') or []
+        if tiles:
+            by_z[tiles[0]['z']] = s
+    for n in names:
+        if n in dep:
+            continue
+        room = city[n]
+        tiles = room.get('tiles') or [t for cell in room.get('cells') or [] for t in cell.get('tiles') or []]
+        dep[n] = by_z.get(tiles[0]['z']) if tiles else None
+    return dep
+
+
+def crews(citizens):
+    """How many rooms may be dug at once: one for a small fort, one more for every
+    thirty dwarves, five at most (owner, 2026-12-07: enough dwarves to work on more
+    than one thing at a time)."""
+    return max(1, min(5, 1 + (citizens or 0) // 30))
+
+
+def BEDS_FIRST(names):
+    """The homes floor: its streets (and the stairs above it) and its bedrooms."""
+    return [n for n in names if n.startswith('city_homes') or n in ('city_streets2', 'city_streets3', 'city_streets4')]
+
+
+def city_beds_first(names, records):
+    """The city's building order with the homes floor brought forward, after
+    whatever is already begun. Each floor's streets carry the central stair, so
+    the streets of the floors above the homes come with it."""
+    begun = [n for n in names if (records.get(n) or {}).get('status') is not None]
+    first = [n for n in BEDS_FIRST(names) if n not in begun]
+    rest = [n for n in names if n not in begun and n not in first]
+    return begun + first + rest
+
+
+def label(name, plan=None):
+    return LABELS.get(name) or ((plan or {}).get(name) or {}).get('label') or name.replace('_', ' ')
+
+
+def rooms(steward, snapshot, specs, designate):
+    from fortress_autonomy import lua_string
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'designate': designate, 'rooms': specs}
+    output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
+    if 'ROOMS_RESULT:' not in output:
+        raise RuntimeError('No rooms receipt')
+    result = json.JSONDecoder().raw_decode(output.split('ROOMS_RESULT:', 1)[1].lstrip())[0]
+    if not isinstance(result.get('rooms'), dict):
+        result['rooms'] = {}
+    return result
+
+
+def step(controller, snapshot):
+    skills = controller.a.setdefault('skills', {})
+    memory = skills.setdefault('rooms', {'rooms': {}})
+    if idle(controller):
+        return None
+    core = skills.get('core') or {}
+    # Once the core has been dug the rooms go on, whatever later happens to it
+    # (a sapling sprouting in the hall once froze every room for two months).
+    if core.get('status') in ('dug', 'ready'):
+        memory['core_dug'] = True
+    if not core.get('plan') or not memory.get('core_dug'):
+        if not (core.get('plan') and memory.get('rooms')):
+            return None
+    if not due(memory, game_now(snapshot), 600):
+        return None
+    plan = layout(core['plan'])
+    quarry_plan = (skills.get('quarry') or {}).get('plan') or {}
+    if quarry_plan.get('quarry_z') and quarry_plan.get('start'):
+        plan.update(deep_layout(quarry_plan))
+        plan.update(city_rooms(skills))
+        from fortress_greatworks import layout as great_layout
+        plan.update(great_layout(skills, (skills.get('greatworks') or {}).get('chosen') or []))
+        from fortress_civic import layout as civic_layout
+        plan.update(civic_layout(skills))
+    keep = bedroom_walls(plan)  # Bedroom walls: never dug for ore, and walled again if dug away.
+    records = memory.setdefault('rooms', {})
+    # A mine level that met a cavern: the stair is shut with a locked hatch one level above it.
+    met = breached_level(records)
+    if met and met >= 2 and 'mine1' in plan:
+        top = plan['mine1']['tiles'][0]
+        plan['mine_seal'] = {'name': 'mine_seal', 'tiles': [], 'lock': True,
+                             'furniture': [dict(top, z=top['z'] - (met - 1), type='Hatch')]}
+        plan['mine_seal']['furniture'][0].pop('dig', None)
+        # The seal is the one way into the cavern: opened while monster slayers live here (0.74.0).
+        from fortress_deep import entrance_open, layout as deep_rooms
+        if entrance_open(skills):
+            plan['mine_seal'].update(lock=False, unlock=True)
+        plan.update(deep_rooms(skills, records, (skills.get('quarry') or {}).get('plan') or {}, met))
+    want = [n for n in wanted(controller, snapshot, memory)
+            if (records.get(n) or {}).get('status') not in ('flooded', 'skipped', 'breached')]
+    # Everything already started goes on; new rooms are dug several at a time in a
+    # big fort (crews: one, and one more for every thirty dwarves, five at most).
+    active, digging = [], 0
+    limit = crews(snapshot.get('citizens', 0))
+    from fortress_seasoncouncil import choice  # The season's council may hold the crews back (0.75.0).
+    if choice(skills, 'focus') != 'building':
+        limit = max(1, min(limit, int(choice(skills, 'crews', limit) or limit)))
+    for name in want:
+        status = (records.get(name) or {}).get('status')
+        if status in ('furnishing', 'done'):
+            active.append(name)
+        elif digging < limit:
+            active.append(name)
+            digging += 1
+    if not active:
+        return None
+    # Each room is decorated after the character it was begun under (fortress_variety).
+    from fortress_variety import dress
+    specs = dress(skills, [plan[n] for n in active], records, memory, game_now(snapshot))
+    state = rooms(controller.steward, snapshot, specs, designate=True)
+    messages = []
+    if met:  # A shaft beside the cavern that met it in turn: the next attempt, further off (0.74.0).
+        from fortress_deep import advance, column
+        for name in active:
+            if __import__('fortress_deep').is_shaft(name) and (state['rooms'].get(name) or {}).get('status') == 'breached':
+                records[name] = state['rooms'][name]
+        new = advance(skills, records, quarry_plan, met)
+        if new:
+            controller.loop.event('deep_shaft_moved', attempt=new)
+            messages.append('the shaft beside the cavern met open ground; a new one is begun %d levels down, further off' % (
+                new.get('depth_before', 0)))
+    walled = {n: (state['rooms'].get(n) or {}).get('walls', 0) for n in active}
+    walled = {n: w for n, w in walled.items() if w}
+    if walled:
+        controller.loop.event('bedroom_walls', rooms=walled)
+        messages.append('%d open sides of bedrooms are walled again (%s)' % (
+            sum(walled.values()), ', '.join(label(n, plan) for n in sorted(walled))))
+    for name in active:
+        new = state['rooms'].get(name)
+        if not new:
+            continue
+        old = (records.get(name) or {}).get('status')
+        records[name] = new
+        if (name in MINES or __import__('fortress_deep').is_shaft(name)) and name not in memory.setdefault('mine_at', {}):
+            memory['mine_at'][name] = game_now(snapshot)
+        if new['status'] != old:
+            controller.loop.event('room_progress', room=name, status=new['status'], detail=new)
+            called = label(name, plan)
+            text = {'digging': 'digging %s' % called, 'furnishing': '%s is dug and being fitted out' % called,
+                    'done': '%s is finished' % called,
+                    'flooded': 'water was found where %s was planned; it is left alone' % called,
+                    'skipped': 'the ground for %s is already dug open; it is left as it is' % called,
+                    'breached': 'the miners met %s at %s; the mine stops there and a hatch will be locked over the stair above it' % (
+                        new.get('breach') or 'open ground', called)}[new['status']]
+            messages.append(text)
+    from fortress_seasoncouncil import choice as season_choice
+    veins = season_choice(skills, 'veins', 'all')  # The season's council: which veins to follow (0.75.0).
+    if quarry_plan.get('quarry_z') and quarry_plan.get('start') and records.get('deep_hall') and veins != 'none':
+        try:  # Follow the ore and gems the digging has uncovered.
+            found = prospect(controller.steward, snapshot, box(quarry_plan), keep, veins)
+            deepest = max([i for i, name in enumerate(MINES, 1) if name in records] or [0])
+            if met:  # Nothing is followed on the cavern's level or the sealed one above it.
+                deepest = min(deepest, met - 2)
+            if deepest:  # The mine's levels, under the workshop street only (the homes below keep their walls).
+                area = dict(box(quarry_plan), x1=quarry_plan['start']['x'] + 41,
+                            z1=quarry_plan['quarry_z'] - deepest, z2=quarry_plan['quarry_z'] - 1)
+                below = prospect(controller.steward, snapshot, area, keep, veins)
+                kinds = dict(found.get('kinds') if isinstance(found.get('kinds'), dict) else {})
+                kinds.update(below.get('kinds') if isinstance(below.get('kinds'), dict) else {})
+                found = {'ore': found.get('ore', 0) + below.get('ore', 0), 'gems': found.get('gems', 0) + below.get('gems', 0),
+                         'marked': found.get('marked', 0) + below.get('marked', 0), 'kinds': kinds}
+            if found.get('marked'):
+                controller.loop.event('veins_followed', found=found)
+                kinds = found.get('kinds') if isinstance(found.get('kinds'), dict) else {}
+                messages.append('the miners follow %d newly seen tiles of ore and gems (%s)' % (
+                    found['marked'], ', '.join(sorted(k.lower().replace('_', ' ') for k in kinds)[:5])))
+            memory['veins'] = found
+        except Exception as exc:
+            controller.loop.event('prospect_failed', error=str(exc))
+    try:  # The grand city: its style after the leader, its site once the mine has found one.
+        from fortress_city import step as city_step
+        said = city_step(controller, snapshot)
+        if said:
+            messages.append(said[0].lower() + said[1:] if not said.startswith('City') else said)
+    except Exception as exc:
+        controller.loop.event('city_failed', error=str(exc))
+    memory['wanted'] = want
+    memory['gate'] = plan['gate']['furniture'][0]
+    barracks = plan['barracks']['zones'][0]
+    memory['barracks'] = {k: barracks[k] for k in ('x', 'y', 'z')}
+    controller.loop.save()
+    return ('Rooms: ' + '; '.join(messages) + '.') if messages else None
+
+
+def furniture_needed(controller):
+    """Furniture the planned rooms still wait for, by stock name, for the stock table."""
+    records = ((controller.a.get('skills') or {}).get('rooms') or {}).get('rooms') or {}
+    stock = {'Bed': 'bed', 'Table': 'table', 'Chair': 'chair', 'Door': 'door', 'Box': 'chest',
+             'Cabinet': 'cabinet', 'Coffin': 'coffin', 'Hatch': 'hatch',
+             'Statue': 'statue', 'Slab': 'slab', 'Weaponrack': 'weaponrack', 'Armorstand': 'armorstand',
+             'Chain': 'chain'}
+    need = {}
+    for name, record in records.items():
+        if record.get('status') != 'furnishing':
+            continue
+        missing = record.get('missing')
+        if name == 'farmwork' and isinstance(missing, dict) and missing.get('Workshop'):
+            need['quern'] = 1  # The quern is built from a quern, which the stoneworker makes.
+        for kind, count in (missing.items() if isinstance(missing, dict) else []):
+            if kind in stock:
+                need[stock[kind]] = need.get(stock[kind], 0) + count
+    return need

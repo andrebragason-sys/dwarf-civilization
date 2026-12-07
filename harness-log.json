@@ -235,6 +235,452 @@
       "went_wrong": "The side stair reached the aquifer and all its wet ring tiles were dug at once; by the time the overseer’s next cycle came round, three of them stood seven deep and no wall could be built. The overseer’s cycle can take minutes while the model writes, far slower than the water.",
       "learned": "The race must be run inside the game, not by the overseer: one wet tile open at a time, walled the moment it is dug.",
       "tweak": "0.28.0: an in-game watcher (DFHack repeat, every 30 ticks) seals ring tiles one at a time; a drowned shaft is abandoned for a fresh one elsewhere in the hall."
+    },
+    {
+      "date": "2026-12-06",
+      "time": "19:55",
+      "fort": "Phantomstandard",
+      "title": "A whole floor at a time",
+      "went_wrong": "One wet tile at a time was slow, and the shaft could still dig into an aquifer with no material ready to wall it.",
+      "learned": "Seal an aquifer level as a whole floor, and only dig a new level when the walls for a whole floor are already in hand.",
+      "tweak": "0.29.0: the shaft waits for eight items of any building material before each new level; the watcher digs a wet floor's ring together and walls every tile the moment it is dug."
+    },
+    {
+      "date": "2026-12-06",
+      "time": "20:20",
+      "fort": "Phantomstandard",
+      "title": "Opening the gates to trade",
+      "went_wrong": "The fort has no stone, no mechanism for its well and little drink, and no way to buy any: there was no trade depot and nothing to sell.",
+      "learned": "Logs are the fort's wealth; wooden crafts are cheap to make and caravans buy them.",
+      "tweak": "0.30.0: a surface trade depot near the wagon, a craftsdwarf's workshop making wooden crafts, and goods carried to the depot with the broker called when a caravan comes."
+    },
+    {
+      "date": "2026-12-06",
+      "time": "21:30",
+      "fort": "Phantomstandard",
+      "title": "Learning from an older dwarf AI",
+      "went_wrong": "Half the code still worked the old way: furniture through work orders and model turns, a military built on menus, and tests for code that no longer ran. Pauses were caught only by the overseer, every few seconds from outside the game.",
+      "learned": "df-ai (BenLubar) has played whole fortresses for years with a stock table, an in-game pause handler and a priority ladder. Those carry over; its hidden-tile planning and aquifer-free embarks do not, and we keep both rules: no peeking, and we solve aquifers.",
+      "tweak": "0.31.0: retired the old code; a shared skeleton for rule services; an in-game pause watcher; a stock table with direct jobs; trade rules with ethics and a want-list; a priority ladder the model re-plans each season."
+    },
+    {
+      "date": "2026-12-06",
+      "time": "21:25",
+      "fort": "Phantomstandard",
+      "title": "A chapter every season",
+      "went_wrong": "The story reached the blog only once a year, so most of a fortress's life was told only in short diary notes.",
+      "learned": "Readers follow a fortress better in seasonal chapters, with one long tale at the turn of the year.",
+      "tweak": "0.32.0: a short chapter as each season ends; the long chronicle at the new year."
+    },
+    {
+      "date": "2026-12-06",
+      "time": "21:40",
+      "fort": "Phantomstandard",
+      "title": "Plain words for readers",
+      "went_wrong": "The first season chapter said the well was waiting for 'TRAPPARTS', the game's code for a mechanism. The stories were fed the overseer's records as they are, codes and all.",
+      "learned": "A storyteller repeats the words it is given. Translate the records before the model sees them, not after.",
+      "tweak": "0.33.0: game codes become everyday words in every story prompt and every story; the blog cleans older entries the same way."
+    },
+    {
+      "date": "2026-12-06",
+      "time": "21:50",
+      "fort": "Phantomstandard",
+      "title": "The shaft that waited",
+      "went_wrong": "The fifth quarry shaft was started right above the well's exploration tunnel. Its next level was already open floor, the game cancelled the stair designation, and the quarry kept reporting 'digging' for game days with three miners idle.",
+      "learned": "Every rule needs a progress check, not only a failure check. And a shaft should start above ground already seen to be solid.",
+      "tweak": "0.33.1: shafts that meet open ground or stop moving for four days are moved; new shafts only above seen-solid, dry ground; five attempts before trading for stone."
+    },
+    {
+      "date": "2026-12-06",
+      "time": "22:00",
+      "fort": "Phantomstandard",
+      "title": "A watchdog for silence",
+      "went_wrong": "Each rule checked for its own failures, but none checked whether anything was happening at all. The quarry proved a rule can sit still for days without a single error.",
+      "learned": "Watch progress, not only errors: every unfinished task must keep changing, or someone must say why it is not.",
+      "tweak": "0.34.0: a watchdog over the rule services, the game clock, digging and the overseer itself; every stall is reported, shown on the blog and repeated weekly while it lasts."
+    },
+    {
+      "date": "2026-12-06",
+      "time": "22:30",
+      "fort": "Phantomstandard",
+      "title": "The first trade",
+      "went_wrong": "A dwarven caravan sat at the depot with nothing brought to it: the goods check refused items not yet at a depot, the broker was never given a trading job, and the first offer was refused by the merchants.",
+      "learned": "Each step of a trade has to be checked by its result: goods at the depot, a dwarf trading, our goods leaving our list. Merchants want a margin; ask for less rather than give up.",
+      "tweak": "0.35.0: goods marked directly, the trading job placed on the depot, DFHack's confirmation answered, and up to six offers asking for a little less each time. 28 crafts bought five barrels of drink, stone blocks, metal and an axe."
+    },
+    {
+      "date": "2026-12-06",
+      "time": "22:55",
+      "fort": "Phantomstandard",
+      "title": "A squad, and an honest scoreboard",
+      "went_wrong": "Eighteen dwarves had no one to defend them. The 22-step city plan marked every step as blocked because it looked for evidence from retired code. The watchdog flagged the manager's office as never dug: an abandoned shaft had carved a stair into its corner.",
+      "learned": "Progress must be scored from the same facts the rules act on, with gaps shown as gaps. A check for 'floor' is too narrow when dwarves can walk on a stair.",
+      "tweak": "0.36.0: a militia commander and squad with kill orders against visible threats; the 22 steps scored from recorded facts on the blog; shafts kept out of the office; fewer false alarms."
+    },
+    {
+      "date": "2026-12-06",
+      "time": "23:30",
+      "fort": "Phantomstandard",
+      "title": "Room to grow",
+      "went_wrong": "Eighteen dwarves shared eight beds, ate where they stood, had nowhere to store food or bury their dead, and no door to shut. Each command to the game started a helper program that timed out whenever the game saved.",
+      "learned": "A layout written as data can grow by rule, the way df-ai's does. Requests left as files survive a frozen game.",
+      "tweak": "0.37.0: a wing of rooms added by need (hatch, dormitories, food store, dining hall, barracks, burial hall); lockdown and alarm under threat; training in turns; a standing link to the game; a yearly report card."
+    },
+    {
+      "date": "2026-12-06",
+      "time": "23:45",
+      "fort": "Phantomstandard",
+      "title": "Below the aquifer, a place to live",
+      "went_wrong": "The fortress survived but stopped growing: once the wing's rooms were dug there was no rule for anything further, and the stone the quarry had reached was left as a hole.",
+      "learned": "Surviving is not the goal. Expansion needs a next rule the moment the last one finishes.",
+      "tweak": "0.38.0: a stone quarter at the foot of the quarry shaft: a broad hall and private bedrooms, eight at a time; the alarm burrow fixed."
+    },
+    {
+      "date": "2026-12-07",
+      "time": "00:20",
+      "fort": "Phantomstandard",
+      "title": "A town in the stone",
+      "went_wrong": "Most steps on the road to a civilization had no rule behind them, so the board could only show them as gaps.",
+      "learned": "Rooms written as data make new kinds of room cheap: a hospital, tavern, temple or library is one more record.",
+      "tweak": "0.39.0: the stone quarter grows a great hall with a hospital, tavern, temple, workshops, library and offices; squad members arm themselves; the board scores them all."
+    },
+    {
+      "date": "2026-12-07",
+      "time": "00:25",
+      "fort": "Phantomstandard",
+      "title": "Claude takes the pen; the fort gets a book",
+      "went_wrong": "Stories took half of all model time on the CPU (about 7 minutes a chapter), every decision timeout happened while one was being written, and the chapters drifted from the facts.",
+      "learned": "The local model should play, not write. A queue of files lets a better writer tell the story without the overseer ever waiting for it.",
+      "tweak": "0.40.0: Claude writes every story through a queue (Ollama only as fallback after 45 minutes); a charter, a prophecy, a council with graded season plans, followed dwarves, pages from dwarves, epitaphs, the civilization's history, engravings, a book page per fort and a map time-lapse."
+    },
+    {
+      "date": "2026-12-07",
+      "time": "00:45",
+      "fort": "Phantomstandard",
+      "title": "Iron in the walls",
+      "went_wrong": "The miners had already dug fifteen boulders of magnetite and five rough gems out of the stone quarter, and the fort owned an anvil, but there was no furnace, smelter, forge or jeweller, and nothing to follow the veins.",
+      "learned": "The iron chain is fuel, ore, bars, forge: twelve bars and eight charcoal put one dwarf in full iron. Veins can be followed fairly, one uncovered tile at a time.",
+      "tweak": "0.41.0: the workshop street (furnace, smelter, forge, jeweller, then every other workshop), prospecting tunnels and vein following, an iron kit and uniform for the squad, smoothing and engraving of the stone rooms."
+    },
+    {
+      "date": "2026-12-07",
+      "time": "02:40",
+      "fort": "Phantomstandard",
+      "title": "After the first night alone",
+      "went_wrong": "The workshop street's far end met water and the four rooms beyond it could never start. A bed and a workshop sat suspended. The watchdog raised false alarms for slow digging and for the game's own save at each season's turn, and one of them could never close.",
+      "learned": "A plan that depends on one corridor needs a second way. A watchdog's own failures need the same care as the things it watches.",
+      "tweak": "0.42.0: a second workshop street behind the shaft; suspended building jobs resumed; quieter, self-closing watchdog reports; no double iron kit."
+    },
+    {
+      "date": "2026-12-07",
+      "time": "03:45",
+      "fort": "Phantomstandard",
+      "title": "Forty-six dwarves, forty-four beds",
+      "went_wrong": "Migrants kept arriving and the fort had no rule for more bedrooms after its first sixteen. Finished bedrooms were counted as no beds. Eight dormitory beds were planned where a farm plot and a stockpile stand, so two rooms could never finish. The quern waited for a quern nobody made. Two of three miners had no pick while two picks lay free on the ground.",
+      "learned": "Every rule that builds for a fixed number needs a rule for the next number. A plan drawn before the ground was dug must look at what stands there now. When the game does not act on a labor, asking it to look again is cheap.",
+      "tweak": "0.43.0: terraces of private bedrooms that follow the population, dug only where rock stands; beds counted right; taken furniture places skipped; the stoneworker makes the quern; miners re-equipped each cycle."
+    },
+    {
+      "date": "2026-12-07",
+      "time": "04:40",
+      "fort": "Phantomstandard",
+      "title": "The farms were feeding seven",
+      "went_wrong": "Food fell from 219 to about 100 in one season with 47 dwarves. The farms' planting limit was still 90 plump helmets, set for the first seven dwarves, so the plots lay idle whenever the store reached it, and the still kept brewing the same plants into drink.",
+      "learned": "A number that was right for seven is a fault at forty-seven: every fixed amount in a rule should be written per dwarf. Watch the stock that falls, not only the one a rule is aiming at.",
+      "tweak": "0.44.0: the planting limit and the farm plots follow the population; brewing waits while food is under four meals a dwarf."
+    },
+    {
+      "date": "2026-12-07",
+      "time": "05:25",
+      "fort": "Phantomstandard",
+      "title": "Twenty-one migrants in one season",
+      "went_wrong": "The fort went from 47 to 69 dwarves. Two new farm plots were dug and planted within the season, yet food stayed near 100 and drink fell to three a head: the plots yield far less than assumed with unskilled planters, and brewing took what they grew. Every bed was taken, with no rock left in the stone quarter for more.",
+      "learned": "Measure the yield before trusting a ratio: three tiles for four dwarves only broke even. Growth arrives in waves, so every per-dwarf rule needs headroom, and somewhere new to dig when the first plan is full.",
+      "tweak": "0.45.0: three farm tiles for every two dwarves and room for eight more plots; brewing waits until drink is under two a head; new levels of homes below the stone quarter, reached by a stair."
+    },
+    {
+      "date": "2026-12-07",
+      "time": "06:10",
+      "fort": "Phantomstandard",
+      "title": "Seventy-two idle dwarves",
+      "went_wrong": "With 80 dwarves, 72 had nothing to do while drink fell to a drink and a half a head and the watchdog kept flagging slow digging. The fort still had the one still and the three picks it started with: a workshop works one job at a time, and only a dwarf with a pick can dig.",
+      "learned": "Hands were never the shortage; workshops and tools were. Count the bottleneck per dwarf as well: stills, picks, plots, beds.",
+      "tweak": "0.46.0: a brewery with two more stills and three brewing jobs to a still; iron picks and a miner for every twelve dwarves; brewing holds drink above three a head."
+    },
+    {
+      "date": "2026-12-07",
+      "time": "07:12",
+      "fort": "Phantomstandard",
+      "title": "Now you will know why you fear the night",
+      "went_wrong": "A werechinchilla came, killed the woodcrafter Zuglar Shigóslokum and left. The defence rule did not count a night creature as a threat, so ten dwarves in full iron were never sent. The blacksmith Deduk Athelbal was bitten and carries the curse. Separately, the bedrooms on the new level waited on one carpenter for 84 pieces of furniture.",
+      "learned": "A list of known enemies misses the one not on it: ask the game what is dangerous. The first death by violence came from a gap in a rule, not from weakness. One workshop for forty rooms is the still again.",
+      "tweak": "0.47.0: every dangerous creature in sight is a threat; a bitten dwarf is sent away before the moon turns; stone doors, chests and cabinets from the stoneworkers."
+    },
+    {
+      "date": "2026-12-07",
+      "time": "08:15",
+      "fort": "Phantomstandard",
+      "title": "Seven miners and nothing to dig",
+      "went_wrong": "Nothing broke: every planned room was dug, seven miners stood idle, and the fort's ore came only from one level. The first siege was won (47 invaders dead, three dwarves lost).",
+      "learned": "A fort that has finished its plan needs a plan without an end. Digging blind is fair as long as what the miners then see is allowed to stop it.",
+      "tweak": "0.48.0: a mine that goes a level deeper each month, follows the ore and gems it uncovers, and stops and shuts its hatch at open ground, magma, hot rock or water."
+    },
+    {
+      "date": "2026-12-07",
+      "time": "08:35",
+      "fort": "Phantomstandard",
+      "title": "A city after its leader",
+      "went_wrong": "Nothing: the user asked for a grand city deep below, in floors, different for every fort after its expedition leader's temperament.",
+      "learned": "A big build starts with two small decisions that everything else hangs on: where, and in what manner.",
+      "tweak": "0.49.0: the mine hurries down to find five sound levels twenty below ground for the city; the leader's traits choose the city's plan, heart and manner, once per fort."
+    },
+    {
+      "date": "2026-12-07",
+      "time": "09:40",
+      "fort": "Phantomstandard",
+      "title": "Five floors on paper",
+      "went_wrong": "Nothing broke. The mine reached thirteen levels in a season and will find the city's site within the hour; the city had a style but no plan to dig.",
+      "learned": "Generate the plan as data and prove it with tests (no room shares a tile, every wing touches a street) before a single tile is marked.",
+      "tweak": "0.50.0: the city's five floors as room records; city rooms wait for survival and go one at a time; several stockpiles a room and block floors in rooms.lua."
+    },
+    {
+      "date": "2026-12-07",
+      "time": "10:20",
+      "fort": "Phantomstandard",
+      "title": "The stair hangs over a cavern",
+      "went_wrong": "Mine level 15 opened into a great cavern twenty levels down. The rule stopped the mine but shut the hatch at the very top, locking the miners out of fourteen sound levels, and the city had no site because five clean levels at twenty or deeper no longer existed.",
+      "learned": "A stop rule should close the smallest door that makes things safe. A requirement the ground cannot meet needs a stated fallback, not a silent wait.",
+      "tweak": "0.51.0: a locked hatch one level above the cavern; the city takes the five sound levels above it; a suspended depot job is resumed."
+    },
+    {
+      "date": "2026-12-07",
+      "fort": "Phantomstandard",
+      "title": "A killer named in the record",
+      "went_wrong": "Dwarves were being killed by creatures from outside, but the defence rule only answered enemies it could see on the surface, so the killer was never treated as a threat.",
+      "learned": "The game's own record of a death names the killer; that is fair knowledge, unlike guessing a hidden vampire from drained bodies.",
+      "tweak": "0.52.0: anyone outside our civilisation who killed one of our dwarves in the last week is a threat to the militia. Drained-blood deaths are left alone, because acting on them would use hidden knowledge."
+    },
+    {
+      "date": "2026-12-07",
+      "fort": "Phantomstandard",
+      "title": "Digging that waited forever",
+      "went_wrong": "Dig and build jobs sat suspended for days and the mine stopped; prospecting also kept trying to work below the sealed cavern hatch.",
+      "learned": "The game suspends jobs for small reasons and never wakes them on its own.",
+      "tweak": "0.53.0: the dig watcher runs DFHack's unsuspend each cycle, and nothing is prospected at or below the cavern seal, so no dwarf is sent past it."
+    },
+    {
+      "date": "2026-12-07",
+      "fort": "Phantomstandard",
+      "title": "A place for the dead",
+      "went_wrong": "The dead had nowhere to rest, and unburied bodies upset the living.",
+      "learned": "A growing fort needs tombs before it needs them badly.",
+      "tweak": "0.54.0: a catacomb of eighteen tombs below the halls, with stone coffins made for it, so the dead are buried and the living are spared their ghosts and grief."
+    },
+    {
+      "date": "2026-12-07",
+      "fort": "Phantomstandard",
+      "title": "A sapling stops a room",
+      "went_wrong": "A sapling that grew on a dug soil floor made a room look undug, so the room never finished. Nearly a thousand stale dig orders clogged the job list, and suspended builds stayed suspended.",
+      "learned": "Plants grow on whatever floor you open; a room is dug when its tiles are open, whatever grows there.",
+      "tweak": "0.55.0: saplings and shrubs count as open floor; rooms remember they are dug; builds suspended over a day are resumed; 982 orphan dig jobs dropped, so the mine and the city could move again."
+    },
+    {
+      "date": "2026-12-07",
+      "time": "12:15",
+      "fort": "Phantomstandard",
+      "title": "Enough food; more hands at the bench",
+      "went_wrong": "Nothing broke. The farms kept growing with every migrant long after the store was full, while the fort's single carpenter's workshop held up every bed, door and chest.",
+      "learned": "A rule that only ever adds is a rule without a stop: food needs a line where it hands the fort over to other work, and a way back.",
+      "tweak": "0.56.0: a food focus that switches off above 500 and back on for a season when the store falls; three carpenter's, mason's and jeweller's workshops once the fort is as large as the overseer's optimism asks; jobs spread across workshops of a kind."
+    },
+    {
+      "date": "2026-12-07",
+      "time": "12:55",
+      "fort": "Phantomstandard",
+      "title": "Ordered is not worn",
+      "went_wrong": "The board said ten in full iron; four were. The rule counted the uniform order, and the forge counted iron pieces anywhere in the fort, including those lost with the dead and the departed, so replacements were never made.",
+      "learned": "Measure the outcome (what a dwarf wears), not the instruction (what it was told to wear).",
+      "tweak": "0.57.0: worn kit counted per member; only missing pieces nobody can pick up are forged; members short of a piece re-equip each cycle."
+    },
+    {
+      "date": "2026-12-07",
+      "time": "13:00",
+      "fort": "Phantomstandard",
+      "title": "Defence is important",
+      "went_wrong": "One squad of ten guarded 138 dwarves; a fight indoors in 258 killed seven and a siege three.",
+      "learned": "Defence should grow with the fort as food and beds do, and the gear behind it needs a reserve, not just a count.",
+      "tweak": "0.58.0: a squad of ten for every 33 dwarves (up to six), captains appointed; ten spare of every iron piece; the kit counted once a season while training."
+    },
+    {
+      "date": "2026-12-07",
+      "time": "13:30",
+      "fort": "Phantomstandard",
+      "title": "A captain leaves to found a town",
+      "went_wrong": "A newly appointed captain left the fort to lead a new settlement, leaving his squad leaderless. Forty soldiers need far more iron than one forge can make.",
+      "learned": "Offices empty themselves in a living world: every appointment needs a rule that fills it again. Capacity must follow the order book.",
+      "tweak": "0.59.0: vacant captaincies refilled from the squad; two more forges and a wood furnace."
+    },
+    {
+      "date": "2026-12-07",
+      "time": "14:05",
+      "fort": "Phantomstandard",
+      "title": "The world takes our captains",
+      "went_wrong": "Every militia captain the overseer appointed was soon called away by the world to lead or police a new settlement: eight in a month. The fix of 0.59.0 (appoint another) fed the loss.",
+      "learned": "A fix that refills what is being taken can make the leak faster. Find the cause first; in a living world, offices have consequences beyond the fort.",
+      "tweak": "0.60.0: squads without captains; captains relieved; more charcoal and three forgings a cycle."
+    },
+    {
+      "date": "2026-12-07",
+      "time": "14:40",
+      "fort": "Phantomstandard",
+      "title": "Nine is not ten",
+      "went_wrong": "Squads without a captain could hold only nine; forty soldiers had become thirty-two. Saves of the overseer's memory failed when another program held the file.",
+      "learned": "When removing a role, check what the role's slot held.",
+      "tweak": "0.61.0: a captainless squad's first place filled as the game does; saves retried."
+    },
+    {
+      "date": "2026-12-07",
+      "time": "15:30",
+      "fort": "Phantomstandard",
+      "title": "Two brewers for a hundred and thirty",
+      "went_wrong": "Drink fell month by month while both stills sat with full queues and nobody at them. Only two dwarves were allowed to brew: a work detail made when the fort was seven dwarves still chose its two members.",
+      "learned": "A choice that was right for seven dwarves can be wrong for a hundred and thirty. Every fixed number in the fort needs to grow with it.",
+      "tweak": "0.62.0: more dwarves may brew as the fort grows (one in 25, two to three a still), chosen from those with brewing skill or few other skills, never nobles, soldiers, miners or smiths; why: drink was below four a dwarf, the survival line, with plants to spare."
+    },
+    {
+      "date": "2026-12-07",
+      "time": "16:10",
+      "fort": "Phantomstandard",
+      "title": "Twenty-four at the gate",
+      "went_wrong": "A goblin siege of twenty-four arrived in Opal 259. Every squad was ordered out at once, though fewer than half the soldiers wore iron; three recruits bled to death in two days. Three dwarves just made brewers had been drafted into the squads, and one of them was among the dead.",
+      "learned": "Courage is not a count. Behind a locked hatch, a fort can wait out a force it cannot beat in the field.",
+      "tweak": "0.63.0: while enemies outside outnumber the soldiers who are armed and in iron, the squads stay in, the alarm calls everyone inside and the hatch is locked; inside the walls they always fight. Brewers are no longer drafted. Why: to stop losing untrained recruits to sieges they could not win."
+    },
+    {
+      "date": "2026-12-07",
+      "time": "17:20",
+      "fort": "Phantomstandard",
+      "title": "A hundred and twenty-one without a cup",
+      "went_wrong": "Nobody was watching how the dwarves felt. The first count found two miserable and five unhappy, and the commonest complaint was simple: 121 dwarves had drunk without a goblet.",
+      "learned": "Moods are made of small things the overseer can see and fix: a cup, a different drink, a seat at a table that is not crowded.",
+      "tweak": "0.64.0: every citizen's stress, unmet needs and recent feelings are recorded once a game day (moods.jsonl), with a weekly word in the log; stone goblets are made, half a goblet a dwarf. Why: the owner asked for moods to be tracked and improved, and this is the first and cheapest fix the record points to."
+    },
+    {
+      "date": "2026-12-07",
+      "time": "17:55",
+      "fort": "Phantomstandard",
+      "title": "The titan nobody accounted for",
+      "went_wrong": "A swamp titan walked into the hold, swung at the siege operator and a miner, and then was never mentioned again. Five citizens were found drained of blood and each was one line among hundreds of combat lines. Sieges, werebeasts and the necromancer's night got the same weight as a new bed. One old record even named the killer of a drained dwarf, which the dwarves could never know.",
+      "learned": "The great moments of a fort need to be named, followed and told on their own, and the questions they leave open have to stay open on the page instead of being quietly dropped.",
+      "tweak": "Grave moments: a titan or great beast, something from the depths, a siege or ambush, werebeasts, the dead walking, snatchers, a body drained of blood, a dark mood. Each now gets its own story, 'grave tidings', with a dark red header on the blog and a 'Grave moments' filter. The great beasts are followed after they arrive (read only, fair play: 'not seen since' when out of sight). A 'Shadows over the hold' panel keeps the open questions on the front page. Combat spam can no longer push these out of dispatches and chronicles, and no story or page ever names who drains the blood. Why: the owner asked that moments which deserve it get importance and gravity."
+    },
+    {
+      "date": "2026-12-07",
+      "time": "18:05",
+      "fort": "Phantomstandard",
+      "title": "Drill is no cure",
+      "went_wrong": "The squads were filled with whoever was free, the unhappy among them, and a soldier stayed a soldier however miserable he became. Our mood record showed unhappy soldiers among the forty.",
+      "learned": "A squad is only as steady as its unhappiest member: a miserable dwarf with an axe is a danger to the hall.",
+      "tweak": "0.65.0: no unhappy dwarf is drafted, and a soldier who becomes miserable is let go in quiet times, two at a time, the squad refilled from calmer dwarves. Why: to lower stress (owner's request to improve moods) and keep tantrums out of the barracks."
+    },
+    {
+      "date": "2026-12-07",
+      "time": "18:45",
+      "fort": "Phantomstandard",
+      "title": "Eight halls and nobody to keep them",
+      "went_wrong": "The fort had built two taverns, two temples, two libraries and two hospitals, and not one keeper, priest, performer or scholar worked in them. Thirty crimes were on the record with no sheriff and no jail, and eight petitions had waited all year. The game's own population cap of 300 would have stopped the fort long before the owner's thousand.",
+      "learned": "A hall is not an institution until someone serves in it, and a law is not a law until someone keeps it.",
+      "tweak": "0.66.0: the owner's population policy in force (immigrants welcome to 1000; performers and monster slayers to 10% of citizens, the council may move it 5 points); a daily record of petitions, offices, halls and staff, and justice; a seasonal council of the local model that orders the institution projects. Why: the owner asked for the missing institutions to be built so the model can decide on them."
+    },
+    {
+      "date": "2026-12-07",
+      "time": "18:55",
+      "fort": "Phantomstandard",
+      "title": "A city waiting for the impossible",
+      "went_wrong": "The grand city stopped after its first floor and stayed stopped all afternoon. Its safety check wanted all forty soldiers in every piece of iron (none were) and a bed for every dwarf, while the bedrooms that would have given the beds were on a floor the check would not let it build.",
+      "learned": "A safety check must ask for safety, not perfection, and must never wait on the very thing it blocks.",
+      "tweak": "0.67.0: the city needs ten soldiers armed and armoured, not forty in full kit; when beds are short the homes floor is built first. A sheriff and a captain of the guard are appointed (the council put justice first). Why: to get the city and the beds moving again, and to give the thirty recorded crimes a judge."
+    },
+    {
+      "date": "2026-12-07",
+      "time": "19:15",
+      "fort": "Phantomstandard",
+      "title": "Every hold its own",
+      "went_wrong": "Every fort the overseer ran grew from the same rules into the same shape; only the grand city's plan listened to the mayor.",
+      "learned": "A hold is its leaders and its land: a gregarious mayor, a brave commander, sandstone hills and a hunting god should leave their mark on the stone.",
+      "tweak": "0.68.0: the fort's character is worked out every game day from its leaders, its gods, its land and its losses: seven leanings, favourite materials, a motif and a chief god, kept in fortCharacter.json. It changes nothing yet; the next versions let it choose materials, decoration, build order and great works. Why: the owner approved the variety system so each fort is different, for reasons the stories can tell."
+    },
+    {
+      "date": "2026-12-07",
+      "time": "19:45",
+      "fort": "Phantomstandard",
+      "title": "Statues of sandstone for a hunting god",
+      "went_wrong": "The fort's character was written down but nothing heeded it: every hall was engraved the same, every stock kept the same, and nothing was built to be remembered by.",
+      "learned": "A character must have hands: small, bounded nudges in many places, and now and then one great work the council chooses.",
+      "tweak": "0.69.0: the character now chooses materials (statues and slabs of the favourite stone), decoration (rooms begun under splendour are engraved all over), stock levels, the spare iron kept, the mining pace and the order of the institutions; and once a season the council picks a great work from eighteen, built on its own floor above the city. Why: the owner asked for the whole variety system to be built."
+    },
+    {
+      "date": "2026-12-07",
+      "time": "19:35",
+      "fort": "Phantomstandard",
+      "title": "Chains for the sheriff",
+      "went_wrong": "The fort had a sheriff and a captain of the guard but nowhere to hold anyone they convicted, and no place for its refuse but wherever it was dropped.",
+      "learned": "An office needs its room: a judge without a jail can only watch.",
+      "tweak": "0.70.0: a civic floor above the great works, with a jail (a dungeon zone with six iron chains made at the forge) and a refuse dump far from the halls, built in the order the council set. Why: justice and refuse were missing institutions the owner asked to have built."
+    },
+    {
+      "date": "2026-12-07",
+      "time": "19:50",
+      "fort": "Phantomstandard",
+      "title": "Open walls and forbidden bones",
+      "went_wrong": "The owner opened the game and saw bedrooms with their walls dug away and refuse and bones everywhere that the dwarves were not allowed to touch. The miners following ore had cut through the bedrooms; the game's standing orders forbade the gear of the dead and spent bolts, refuse outside was never gathered, and the fort had no refuse stockpile at all.",
+      "learned": "Rules that work alone can undo each other: the vein-follower never knew where the bedrooms were. And the overseer must look at what it cannot count: the state of the halls.",
+      "tweak": "0.71.0: bedroom walls are never mined for ore, and any dug open are walled again; forbidden refuse, bones and gear the dwarves can reach are released, the standing orders no longer forbid them, and the civic floor's first room is a refuse stockpile. Why: the owner saw it in the game and asked for it."
+    },
+    {
+      "date": "2026-12-07",
+      "time": "20:05",
+      "fort": "Phantomstandard",
+      "title": "A hundred and thirty dwarves in one line",
+      "went_wrong": "The owner asked why so large a fort still had no storage floor. Every room waited in a single line, one new room at a time, each city wing behind the one before it: the habits of a fort of seven, kept by a fort of a hundred and thirty.",
+      "learned": "Survival comes first, but a big fort has the hands to do several things at once. The rules must grow with the fort, or the fort grows around them.",
+      "tweak": "0.72.0: up to five rooms dug at once (one more crew for every thirty dwarves); each city wing waits only for its own floor's streets; storage comes right after the public halls, the rulers' rooms last. Why: the owner saw the fort working on one thing at a time and asked for it to work on several."
+    },
+    {
+      "date": "2026-12-07",
+      "time": "20:20",
+      "fort": "Phantomstandard",
+      "title": "Somebody to pour the ale",
+      "went_wrong": "Two taverns, two libraries and two hospitals stood finished with nobody to keep them: no tavern keeper, no performer, no scholar, no doctor.",
+      "learned": "The game asks the player to name a hall's staff; nothing happens until someone is named.",
+      "tweak": "0.73.0: every day the halls are staffed: tavern keepers and performers, scholars and scribes, doctors, chosen by skill, never from the soldiers, nobles, miners, brewers or smiths, never the unhappy. Why: hall staff was the council's next institution project, and performances are the fort's commonest happy thought."
+    },
+    {
+      "date": "2026-12-07",
+      "time": "20:40",
+      "fort": "Phantomstandard",
+      "title": "Around the dark, and an open door for slayers",
+      "went_wrong": "The mine stopped for good at the first cavern, twenty levels down, and the fort went no deeper. Eight petitions waited unanswered: performers and monster slayers asking to live here, and woodworkers asking for a guildhall.",
+      "learned": "A cavern is not the bottom: dig down beside it. And a door kept for those who came to fight what lives there.",
+      "tweak": "0.74.0: a second shaft goes down beside the cavern, moving further off whenever it meets open ground; the sealed hatch over the old stair opens for monster slayers in peaceful times; petitions are answered: performers and slayers up to the visitor share, other residents welcome, guildhalls built for the guilds. Why: the owner asked to keep mining deeper around caves and to accept residents up to the allowed amount."
+    },
+    {
+      "date": "2026-12-07",
+      "time": "21:05",
+      "fort": "Phantomstandard",
+      "title": "The game holds its breath",
+      "went_wrong": "The local model was asked the same small question every few minutes while the rules decided everything that mattered alone, and when enemies came the squads were sent or held by a count, without anyone weighing it.",
+      "learned": "A council is for the questions that need weighing: the course of a season, and what to do when the enemy is at the gate. Asked less often, it can be asked about more.",
+      "tweak": "0.75.0: once a season the local model sets the course (focus, crews, the city's order, mining, veins, decoration, stocks, brewers, the cavern, visitors, and a little drift of the fort's character); when enemies appear the game pauses while it chooses to hold, fight or fight if strong; both swayed by the fort's character, with the character deciding when the model gives no answer. The everyday focus question is asked once a day instead of every few minutes. Why: the owner asked for the model to make these decisions, paused for threats, and swayed by the fort's character."
+    },
+    {
+      "date": "2026-12-07",
+      "time": "21:15",
+      "fort": "Phantomstandard",
+      "title": "The petitions that came back",
+      "went_wrong": "The overseer answered eighteen petitions by changing the game's records, but the same visitors and the same guild asked again a few days later: the game had not taken those answers as its own. And the first season's council lost its whole answer for naming one wing twice.",
+      "learned": "An answer the game does not recognise is no answer. Check that a change holds before trusting it, and say so when it does not.",
+      "tweak": "0.75.1: petitions are read and reported but no longer answered until the game's own way is found; monster slayers (who ask 'to eradicate beasts') count against the visitor share; a council answer with a small slip is mended, not thrown away. Why: honesty about what works, and the owner's councils deserve to be heard."
     }
   ]
 }

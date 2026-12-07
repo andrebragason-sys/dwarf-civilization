@@ -1,4 +1,6 @@
-"""An evidence journal and one bounded narrative per completed observed game year."""
+"""An evidence journal and bounded narratives: a short chapter for each season
+(spring, summer, autumn) as it ends, and the year's long chronicle at the new
+year, which also tells the winter."""
 import hashlib
 import json
 import re
@@ -25,6 +27,9 @@ write less if evidence is sparse. Never exceed 1000 words. Do not pad a quiet ye
 
 
 MAX_SAMPLES = 120
+SEASON = 100800
+SEASONS = ['spring', 'summer', 'autumn', 'winter']
+LIMITS = {'year': 1000, 'season': 500}
 PROMPT_SAMPLES = 12
 PROMPT_EVENTS = 150
 NOTABLE = re.compile(r'found dead|slain|struck down|died|bled to death|starved|dehydrat|suffocat|drowned|'
@@ -63,6 +68,14 @@ def compact(sample, with_people):
     return {k: sample.get(k) for k in keys}
 
 
+def chapter(key):
+    """A pending entry: a year (int, the long chronicle) or 'YEAR-SEASON' (a chapter)."""
+    if isinstance(key, str) and '-' in key:
+        year, season = key.split('-')
+        return 'season', int(year), int(season)
+    return 'year', int(key), None
+
+
 class Chronicle:
     def __init__(self, directory):
         self.directory = directory / 'chronicles'
@@ -84,6 +97,12 @@ class Chronicle:
         if previous is not None and s['year'] > previous and previous not in self.data['pending']:
             if not (self.directory / f'year-{previous}.txt').exists():
                 self.data['pending'].append(previous)
+        # A season ended within the year: its chapter (winter's is the new year's chronicle).
+        if previous == s['year']:
+            for season in range(self.data['last_tick'] // SEASON, min(s['tick'] // SEASON, 3)):
+                key = '%d-%d' % (s['year'], season)
+                if key not in self.data['pending'] and not (self.directory / f'season-{key}.txt').exists():
+                    self.data['pending'].append(key)
         year = self.data['years'].setdefault(str(s['year']), {'first_tick': s['tick'],
             'last_tick': s['tick'], 'samples': [], 'events': [], 'omitted_samples': 0})
         year['last_tick'] = s['tick']
@@ -112,37 +131,47 @@ class Chronicle:
         """The next year's chronicle request, or None. Safe to hand to another thread."""
         if not self.data['pending'] or time.time() < self.data['retry_after']:
             return None
-        year = self.data['pending'][0]
-        path = self.directory / f'year-{year}.txt'
-        if path.exists():
+        key = self.data['pending'][0]
+        kind, year, season = chapter(key)
+        path = self.directory / (f'year-{year}.txt' if kind == 'year' else f'season-{key}.txt')
+        if path.exists() or str(year) not in self.data['years']:
             self.data['pending'].pop(0)
             atomic_write(self.path, self.data)
             return None
         evidence = self.data['years'][str(year)]
+        samples, events = evidence['samples'], evidence['events']
+        if kind == 'season':
+            low, high = season * SEASON, (season + 1) * SEASON
+            samples = [x for x in samples if low <= (x.get('tick') or 0) < high]
+            events = [e for e in events if low <= (e.get('tick') or e.get('time') or 0) < high] or events[-20:]
         # Bound model context while retaining the full local evidence journal.
-        samples = evidence['samples']
         picked = spread(samples, PROMPT_SAMPLES)
         selected = [compact(x, i in (0, len(picked) - 1)) for i, x in enumerate(picked)]
         payload = {'year': year, 'fortress': self.data['fortress'],
             'coverage': {'first_tick': evidence['first_tick'], 'last_tick': evidence['last_tick'],
                          'samples_recorded': len(samples), 'samples_omitted': evidence['omitted_samples'],
                          'warning': 'Periodic observations, not a complete event history. Only selected samples/events are supplied.'},
-            'samples': selected, 'events': select_events(evidence['events'])}
+            'samples': selected, 'events': select_events(events)}
+        if kind == 'season':
+            payload['season'] = SEASONS[season]
         if extra:
             payload.update(extra)
-        return {'year': year, 'path': str(path), 'payload': json.loads(json.dumps(payload))}
+        return {'year': year, 'key': key, 'kind': kind, 'path': str(path), 'payload': json.loads(json.dumps(payload))}
 
     @staticmethod
     def compose(client, model, job):
+        from fortress_readable import plain, readable
         from fortress_storyteller import system_prompt
-        response = client.chat(model=model, messages=[{'role': 'system', 'content': system_prompt('chronicle')},
-            {'role': 'user', 'content': json.dumps(job['payload'])}], think=False,
-            options={'temperature': 0.5, 'num_predict': 1800})
+        kind = job.get('kind', 'year')
+        response = client.chat(model=model, messages=[
+            {'role': 'system', 'content': system_prompt('chronicle' if kind == 'year' else 'season')},
+            {'role': 'user', 'content': json.dumps(readable(job['payload']), ensure_ascii=False)}], think=False,
+            options={'temperature': 0.5, 'num_predict': 1800 if kind == 'year' else 900})
         story = response.message.content.strip()
         words = re.findall(r'\S+', story)
-        if not story or len(words) > 1000:
-            raise ValueError('Chronicle empty or over the 1000-word limit; retry queued')
-        return story
+        if not story or len(words) > LIMITS[kind]:
+            raise ValueError('Chronicle empty or over the %d-word limit; retry queued' % LIMITS[kind])
+        return plain(story)  # Any code name that still slipped through.
 
     def commit(self, job, story):
         from pathlib import Path
@@ -150,7 +179,7 @@ class Chronicle:
         temp = path.with_suffix('.tmp')
         temp.write_text(story, encoding='utf-8')
         temp.replace(path)
-        if self.data['pending'] and self.data['pending'][0] == job['year']:
+        if self.data['pending'] and self.data['pending'][0] == job.get('key', job['year']):
             self.data['pending'].pop(0)
         self.data['retry_after'] = 0
         atomic_write(self.path, self.data)

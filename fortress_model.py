@@ -1,5 +1,70 @@
 """Bounded local inference recovery; never retries a game action."""
+import hashlib
+import inspect
+import json
+from pathlib import Path
+import threading
 import time
+
+# Every chat call is recorded here (prompt, full reply, timing) for the live
+# history page. fortress_loop sets it to <state folder>/ollama-calls.jsonl.
+# Recording can never make a call fail.
+CALL_LOG = None
+_LOG_LOCK = threading.Lock()
+_SEEN = set()  # (log, prompt id) pairs already written in full.
+
+
+def _caller():
+    for frame in inspect.stack()[2:8]:
+        name = Path(frame.filename).stem
+        if name != 'fortress_model':
+            return '%s.%s' % (name, frame.function)
+    return 'unknown'
+
+
+def _text(content):
+    return content if isinstance(content, str) else json.dumps(content, default=str)
+
+
+def record_call(kwargs, started, response=None, error=None, caller='unknown'):
+    if CALL_LOG is None:
+        return
+    try:
+        messages = []
+        for m in kwargs.get('messages') or []:
+            role = m.get('role') if isinstance(m, dict) else getattr(m, 'role', '')
+            content = _text(m.get('content') if isinstance(m, dict) else getattr(m, 'content', ''))
+            # Long fixed system prompts are stored once by hash; see dfPrompt in history.
+            if role == 'system' and len(content) > 400:
+                key = hashlib.sha1(content.encode('utf-8')).hexdigest()[:12]
+                entry = {'role': role, 'prompt_id': key}
+                if (str(CALL_LOG), key) not in _SEEN:
+                    entry['text'] = content
+                    _SEEN.add((str(CALL_LOG), key))
+                messages.append(entry)
+            else:
+                messages.append({'role': role, 'content': content})
+        record = {'start': started, 'end': time.time(), 'seconds': round(time.time() - started, 2),
+                  'caller': caller, 'model': kwargs.get('model'), 'options': kwargs.get('options'),
+                  'format': 'schema' if isinstance(kwargs.get('format'), dict) else kwargs.get('format'),
+                  'messages': messages}
+        if response is not None:
+            message = getattr(response, 'message', None)
+            record['reply'] = _text(getattr(message, 'content', '') or '')
+            thinking = getattr(message, 'thinking', None)
+            if thinking:
+                record['thinking'] = thinking
+            for key in ('prompt_eval_count', 'eval_count', 'total_duration', 'load_duration', 'eval_duration'):
+                value = getattr(response, key, None)
+                if value is not None:
+                    record[key] = value
+        if error is not None:
+            record['error'] = str(error)[:2000]
+            record['timeout'] = 'timed out' in str(error).lower() or 'timeout' in type(error).__name__.lower()
+        with _LOG_LOCK, Path(CALL_LOG).open('a', encoding='utf-8') as f:
+            f.write(json.dumps(record, default=str) + '\n')
+    except Exception:
+        pass
 
 
 # Large enough for the annual chronicle, the biggest prompt.
@@ -15,6 +80,16 @@ class ResilientLocalClient:
         return self.client.show(*args, **kwargs)
 
     def chat(self, **kwargs):
+        started, caller = time.time(), _caller()
+        try:
+            response = self._chat(**kwargs)
+        except Exception as exc:
+            record_call(kwargs, started, error=exc, caller=caller)
+            raise
+        record_call(kwargs, started, response=response, caller=caller)
+        return response
+
+    def _chat(self, **kwargs):
         options = dict(kwargs.get('options') or {})
         # One context size for every call: Ollama reloads the whole model (30-45 s
         # on this laptop) whenever num_ctx changes between requests. And keep the

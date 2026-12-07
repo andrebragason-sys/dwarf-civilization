@@ -1,0 +1,138 @@
+"""Deeper past the cavern (owner, 2026-12-07 20:16): "when the dwarves hit a cave,
+they must dig down around it to continue downwards, and ideally make one
+entrance to the ground floor of the cave so that those who have moved to the
+fort to eradicate monsters can access it."
+
+The mine (mine1..mine30) stops for good at the first level that meets a
+cavern, and a locked hatch seals its stair one level above (mine_seal). From
+then on a second shaft goes down beside the cavern instead of through it:
+
+  - an attempt starts from an origin (first the last sound mine level, at the
+    mine stair), digs a tunnel along its level to a column some way off, and
+    from that column a stair goes down a level at a time (`deep<L><k>`), each
+    with a small cross of tunnels to see the rock (and the veins) around it;
+  - every level is checked like a mine level: open ground nobody dug, water,
+    magma or hot rock beside it stops that attempt (status 'breached');
+  - the next attempt starts from the deepest sound level of the one before,
+    and tries the next column in turn, further from the cavern's edge.
+
+The entrance: the existing seal over the old mine stair is that one way into
+the cavern. It stays locked, and is opened only while monster slayers live in
+the fort (residents who came to slay monsters, or anyone holding the monster
+slayer occupation) and no threat is in sight.
+"""
+# Columns beyond the old mine's cross gallery (it reached 30 tiles along y and 8 along x).
+OFFSETS = [(0, 40), (0, -40), (24, 0), (-24, 0), (0, 56), (0, -56), (40, 0), (-40, 0)]
+LETTERS = 'ABCDEFGH'
+DEPTH = 30  # Levels a shaft may go down.
+REACH = 4   # The cross of tunnels around each level's stair.
+
+
+def is_shaft(name):
+    return name.startswith('deep') and name[4:5] in LETTERS and name[5:].isdigit()
+
+
+def attempts(skills):
+    return ((skills.get('rooms') or {}).get('deep') or {}).get('attempts') or []
+
+
+def start(skills, records, quarry_plan, met):
+    """The first attempt: from the last sound mine level, at the mine stair."""
+    s = quarry_plan['start']
+    z = quarry_plan['quarry_z'] - (met - 1)
+    return {'letter': 'A', 'origin': {'x': s['x'] + 52, 'y': s['y'], 'z': z}, 'offset': 0}
+
+
+def column(attempt):
+    dx, dy = OFFSETS[attempt['offset'] % len(OFFSETS)]
+    o = attempt['origin']
+    return {'x': o['x'] + dx, 'y': o['y'] + dy}
+
+
+def rooms_of(attempt):
+    """The tunnel and the shaft's levels for one attempt, in digging order."""
+    o, c, letter = attempt['origin'], column(attempt), attempt['letter']
+    z = o['z']
+    tunnel = []
+    step = 1 if c['y'] >= o['y'] else -1
+    for y in range(o['y'], c['y'] + step, step):
+        tunnel.append({'x': o['x'], 'y': y, 'z': z})
+    step = 1 if c['x'] >= o['x'] else -1
+    for x in range(o['x'], c['x'] + step, step):
+        tunnel.append({'x': x, 'y': c['y'], 'z': z})
+    seen, path = set(), []
+    for t in tunnel:
+        k = (t['x'], t['y'])
+        if k not in seen and k != (o['x'], o['y']):  # The origin is the old stair: never re-dug.
+            seen.add(k)
+            path.append(t)
+    rooms = {'deep%s0' % letter: {'name': 'deep%s0' % letter, 'tiles': path, 'mine': True, 'finish': False,
+                                  'label': 'a tunnel to a new shaft beside the cavern'}}
+    for k in range(1, DEPTH + 1):
+        zz = z - k
+        stairs = [{'x': c['x'], 'y': c['y'], 'z': z - j, 'dig': 'DownStair' if j == 0 else 'UpDownStair'} for j in range(k + 1)]
+        cross = [{'x': c['x'] + d, 'y': c['y'], 'z': zz} for d in range(-REACH, REACH + 1) if d] + \
+                [{'x': c['x'], 'y': c['y'] + d, 'z': zz} for d in range(-REACH, REACH + 1) if d]
+        rooms['deep%s%d' % (letter, k)] = {'name': 'deep%s%d' % (letter, k), 'tiles': stairs + cross, 'mine': True,
+                                           'finish': False,
+                                           'label': 'the shaft beside the cavern, %d levels down' % (
+                                               attempt.get('depth_before', 0) + k)}
+    return rooms
+
+
+def layout(skills, records, quarry_plan, met):
+    """Every attempt's rooms (old ones keep their records); empty before a cavern is met."""
+    if not met or not quarry_plan.get('start'):
+        return {}
+    out = {}
+    for attempt in attempts(skills) or [start(skills, records, quarry_plan, met)]:
+        out.update(rooms_of(attempt))
+    return out
+
+
+def current(skills, quarry_plan, met):
+    return (attempts(skills) or [start(skills, {}, quarry_plan, met)])[-1]
+
+
+def advance(skills, records, quarry_plan, met):
+    """After a breach in the current attempt, begin the next one from its deepest
+    sound level, at the next column. Returns the new attempt or None."""
+    memory = skills.setdefault('rooms', {}).setdefault('deep', {})
+    if not memory.get('attempts'):
+        memory['attempts'] = [start(skills, records, quarry_plan, met)]
+    att = memory['attempts'][-1]
+    letter = att['letter']
+    names = ['deep%s%d' % (letter, k) for k in range(0, DEPTH + 1)]
+    breached = [n for n in names if (records.get(n) or {}).get('status') == 'breached']
+    if not breached:
+        return None
+    level = int(breached[0][len('deep' + letter):])
+    if len(memory['attempts']) >= len(LETTERS):
+        return None
+    if level <= 1:
+        # The tunnel or the first level met it: try the next column from the same origin.
+        origin, before = att['origin'], att.get('depth_before', 0)
+    else:
+        c = column(att)
+        origin = {'x': c['x'], 'y': c['y'], 'z': att['origin']['z'] - (level - 1)}
+        before = att.get('depth_before', 0) + level - 1
+    new = {'letter': LETTERS[len(memory['attempts'])], 'origin': origin, 'offset': att['offset'] + 1,
+           'depth_before': before}
+    memory['attempts'].append(new)
+    return new
+
+
+def slayers_present(skills):
+    inst = skills.get('institutions') or {}
+    residents = ((inst.get('last') or {}).get('residents') or {}).get('by_reason') or {}
+    staff = ((skills.get('staff') or {}).get('last') or {}).get('staffed') or {}
+    return residents.get('make_a_living_as_a_warrior', 0) + residents.get('eradicate_beasts', 0) > 0 or any(
+        k.endswith(':MONSTER_SLAYER') and v for k, v in staff.items())
+
+
+def entrance_open(skills):
+    """The seal over the old mine stair is the one way into the cavern: open while
+    monster slayers live here and nothing hostile is in sight."""
+    from fortress_seasoncouncil import choice  # The season's council may keep it shut (0.75.0).
+    return (slayers_present(skills) and (skills.get('defence') or {}).get('status') != 'under_threat'
+            and choice(skills, 'cavern', 'slayers') == 'slayers')

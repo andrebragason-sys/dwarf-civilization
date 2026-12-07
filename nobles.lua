@@ -15,6 +15,9 @@ local SKILLS={
  BOOKKEEPER={'RECORD_KEEPING','ORGANIZATION','APPRAISAL'},
  BROKER={'APPRAISAL','NEGOTIATION','JUDGING_INTENT'},
  CHIEF_MEDICAL_DWARF={'DIAGNOSE','SURGERY','SET_BONE'},
+ -- Justice (0.67.0): who reads a liar, keeps order and can hold a fight.
+ SHERIFF={'JUDGING_INTENT','DISCIPLINE','MELEE_COMBAT'},
+ CAPTAIN_OF_THE_GUARD={'DISCIPLINE','JUDGING_INTENT','MELEE_COMBAT'},
 }
 local function name(u) return dfhack.units.getReadableName(u) end
 local positions={}

@@ -1,0 +1,450 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>__TITLE__</title>
+<style>
+:root{--bg:#f6f1e7;--card:#fffdf8;--ink:#2b2622;--muted:#6f655c;--line:#e4dccd;--accent:#8a4b1f;--good:#2f6b3a;--bad:#9b2d20;--warn:#8a6100;--warn-bg:#fdf5dc;
+--ollama:#6b4fa3;--ollama-bg:#f3effa;--bad-bg:#fbeeec;--story:#a2611c;--story-bg:#fff6e6;--harness:#4f7396;--harness-bg:#edf2f7;
+--drink:#2f7fb8;--food:#5d8a3a;--cit:#a2611c}
+@media (prefers-color-scheme:dark){:root{--bg:#1b1916;--card:#24211d;--ink:#ece6dc;--muted:#a79d90;--line:#3a352f;--accent:#e09a5b;--good:#7fbf8a;--bad:#e5806f;--warn:#e7c25c;--warn-bg:#2e2816;
+--ollama:#b9a2ea;--ollama-bg:#26212f;--bad-bg:#30201d;--story:#d39a55;--story-bg:#2b241b;--harness:#7fa6cc;--harness-bg:#1e2630;
+--drink:#6fb3e6;--food:#9ccc72;--cit:#e0a35e}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main{max-width:980px;margin:0 auto;padding:20px 16px 64px}
+a{color:var(--accent)}.toplinks{font-size:13px;display:flex;gap:16px}
+header{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:10px;padding:18px 22px;margin:10px 0 12px}
+h1{font:700 32px/1.15 Georgia,"Iowan Old Style",serif;margin:0}.native{font:italic 18px Georgia,serif;color:var(--muted);margin:2px 0 10px}
+h2{font:700 20px Georgia,serif;margin:22px 0 10px}h3{margin:0 0 6px;font-size:16px}
+.facts{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--muted);font-size:14px;margin:0 0 12px}.facts b{color:var(--ink);font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px}
+.stat{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 12px}.stat small{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+.stat span{font-size:17px;font-weight:600}.focus{margin:12px 0 0;padding:10px 14px;background:var(--ollama-bg);border-left:4px solid var(--ollama);border-radius:6px}
+.focus b{color:var(--ollama)}details.focus summary{color:var(--ink);font-size:15px}.fallen{color:var(--bad);font-weight:600}.alive{color:var(--good);font-weight:600}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);float:right}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--muted)}.dot.on{background:#3aa55d;animation:p 2s infinite}
+@keyframes p{0%{box-shadow:0 0 0 0 rgba(58,165,93,.6)}70%{box-shadow:0 0 0 8px rgba(58,165,93,0)}100%{box-shadow:0 0 0 0 rgba(58,165,93,0)}}
+.epitaph{margin:10px 0 0;font:italic 15px Georgia,serif}
+.alerts{margin:0 0 12px}.alert{border-radius:8px;padding:9px 14px;margin:0 0 6px;border-left:4px solid var(--warn);background:var(--warn-bg)}
+.alert.bad{border-left-color:var(--bad);background:var(--bad-bg)}.alert b{font-size:11px;text-transform:uppercase;letter-spacing:.06em;margin-right:8px;color:var(--warn)}.alert.bad b{color:var(--bad)}
+nav.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:4px 0 0;flex-wrap:wrap}
+nav.tabs a{padding:8px 14px;text-decoration:none;color:var(--muted);border:1px solid transparent;border-bottom:none;border-radius:8px 8px 0 0;font-weight:600;font-size:14px}
+nav.tabs a.on{color:var(--ink);background:var(--card);border-color:var(--line);margin-bottom:-1px}
+.tab{display:none;padding-top:12px}.tab.on{display:block}
+.bar{position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-bottom:1px solid var(--line);margin-bottom:12px}
+button,.btn{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:4px 12px;cursor:pointer}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.bar input{font:inherit;font-size:13px;flex:1;min-width:150px;padding:5px 10px;border:1px solid var(--line);border-radius:99px;background:var(--card);color:var(--ink)}
+.ev{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--harness);border-radius:8px;padding:9px 14px;margin:0 0 8px}
+.ev.ollama{border-left-color:var(--ollama);background:var(--ollama-bg)}.ev.problem{border-left-color:var(--bad);background:var(--bad-bg)}
+.ev.story{border-left-color:var(--story);background:var(--story-bg)}
+.ev.grave{border-left:6px solid #7a1515;background:#fbecea}.ev.grave .kind{color:#7a1515}.ev.grave .sum{font-weight:600}
+@media (prefers-color-scheme:dark){.ev.grave{background:#3a1b19}.ev.grave .kind{color:#f0a49a}}
+.top{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.kind{font:700 11px system-ui,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--harness)}
+.ev.ollama .kind{color:var(--ollama)}.ev.problem .kind{color:var(--bad)}.ev.story .kind{color:var(--story)}
+.name{font-weight:600}.when{margin-left:auto;color:var(--muted);font-size:12px;white-space:nowrap}
+.sum{margin:4px 0 0;white-space:pre-wrap;word-break:break-word}.choice{font-weight:700;color:var(--ollama)}
+.badge{display:inline-block;font:600 11px system-ui,sans-serif;padding:1px 8px;border-radius:99px;border:1px solid var(--line);background:var(--card)}
+.badge.ok{color:var(--good);border-color:var(--good)}.badge.fail{color:var(--bad);border-color:var(--bad)}.badge.none{color:var(--muted)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
+details{margin-top:4px}summary{cursor:pointer;color:var(--muted);font-size:12px}
+pre{font:12px/1.45 ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-word;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px;margin:6px 0 0;max-height:460px;overflow:auto}
+.ev.new{animation:f 2.5s}@keyframes f{from{box-shadow:0 0 0 3px var(--accent)}to{box-shadow:0 0 0 3px transparent}}
+.mark{box-shadow:0 0 0 3px var(--accent)!important}.empty{color:var(--muted);padding:20px;text-align:center}
+table{border-collapse:collapse;width:100%;font-size:13px;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line)}th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--bg)}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.call{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--ollama);border-radius:8px;padding:9px 14px;margin:0 0 8px}
+.call.err{border-left-color:var(--bad)}.msg{margin-top:8px}.msg .role{font:700 11px system-ui;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.chart{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 14px}
+.chart svg{width:100%;height:auto;display:block}.chart-part{margin:18px 0 10px}.chart .note{margin:0 0 6px}.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:4px 0 0}
+.legend i{display:inline-block;width:12px;height:3px;vertical-align:middle;margin-right:5px;border-radius:2px}
+.cast{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.person{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}.person.dead{opacity:.92;border-top:3px solid var(--bad)}
+.person h3{font:700 18px Georgia,serif;margin:0}.person .sub{color:var(--muted);font-size:13px;margin:0 0 6px}
+.tags span{display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;border:1px solid var(--line);margin:0 4px 4px 0}
+.person ul{margin:4px 0;padding-left:18px;font-size:13px}.quote{font:italic 14px Georgia,serif;color:var(--ink);border-left:3px solid var(--story);padding-left:8px;margin:6px 0}
+.mapwrap{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;overflow:auto}
+canvas{image-rendering:pixelated;display:block;margin:8px auto}.keys{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted)}
+.keys i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:4px;vertical-align:-1px;border:1px solid var(--line)}
+.note{color:var(--muted);font-size:13px}
+.lapsebar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 10px;padding:10px 12px;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+button.lapse{font:700 15px system-ui,sans-serif;padding:8px 18px;border-radius:99px;border:none;background:var(--accent);color:var(--card);cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+button.lapse:hover{filter:brightness(1.1)}button.lapse.on{background:var(--bad)}
+label.speed{font:600 13px system-ui,sans-serif;color:var(--ink)}label.speed select{font:inherit;margin-left:6px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+
+</style></head><body><main>
+<div class="toplinks"><a href="__BLOG__">&larr; Back to the blog</a><a href="../Dwarf Civilization Live.html">Live dashboard</a><a href="book.html">The fort&rsquo;s book</a></div>
+<header id="head"></header>
+<div class="alerts" id="alerts"></div>
+<nav class="tabs" id="tabs">
+ <a href="#events" data-tab="events">Events</a><a href="#calls" data-tab="calls">Ollama</a>
+ <a href="#charts" data-tab="charts">Charts</a><a href="#cast" data-tab="cast">Cast</a><a href="#map" data-tab="map">Map</a>
+</nav>
+
+<section class="tab" id="tab-events">
+<div class="bar" id="bar">
+ <button data-f="all" class="on">All <b id="c-all"></b></button>
+ <button data-f="ollama">Ollama decisions <b id="c-ollama"></b></button>
+ <button data-f="problem">Problems <b id="c-problem"></b></button>
+ <button data-f="story">Story <b id="c-story"></b></button>
+ <button data-f="harness">Harness actions <b id="c-harness"></b></button>
+ <input id="q" placeholder="Search events...">
+ <button id="pause" title="Stop refreshing while you read">Pause updates</button>
+</div>
+<div id="list"><p class="empty">Loading history...</p></div>
+</section>
+
+<section class="tab" id="tab-calls">
+ <h2>How Ollama is doing</h2><div id="health"></div>
+ <h2>Did its decisions work?</h2><p class="note">Each decision is matched with the result the harness recorded after it (within 15 minutes, before the next decision of the same kind).</p><div id="outcomes"></div>
+ <h2>Every call: what it was asked and what it said</h2>
+ <div class="bar"><input id="cq" placeholder="Search prompts and replies..."><button id="cerr">Only errors and timeouts</button></div>
+ <div id="calllist"><p class="empty">No Ollama calls recorded yet. Calls are recorded once the overseer restarts with the new code.</p></div>
+ <p style="text-align:center"><button id="more" style="display:none">Show older calls</button></p>
+</section>
+
+<section class="tab" id="tab-charts">
+ <h2 class="chart-part">The fort's tale <span class="note">· as the dwarves would know it</span></h2>
+ <div class="chart"><h3>Stores and souls over the years</h3><div id="chart1"></div>
+ <div class="legend"><span><i style="background:var(--drink)"></i>Drink</span><span><i style="background:var(--food)"></i>Food</span>
+ <span><i style="background:var(--cit)"></i>Dwarves (right axis)</span><span><i style="background:var(--bad);height:9px;width:9px;border-radius:50%"></i>A death</span>
+ <span><i style="background:var(--good);height:9px;width:9px;border-radius:50%"></i>A birth</span></div></div>
+ <div class="chart"><h3>The bookkeeper's ledger</h3><p class="note">Each season the council makes its promises; each square is one, kept or broken. Hover a square to read it.</p><div id="chart-ledger"></div>
+ <div class="legend"><span><i style="background:var(--good);height:9px"></i>Kept</span><span><i style="background:var(--bad);height:9px"></i>Broken</span></div></div>
+ <div class="chart"><h3>The mood of the fort</h3><div id="chart-mood"></div>
+ <div class="legend"><span><i style="background:var(--good);height:9px"></i>Content</span><span><i style="background:var(--muted);height:9px"></i>Getting by</span><span><i style="background:var(--warn);height:9px"></i>Unhappy</span><span><i style="background:var(--bad);height:9px"></i>Miserable</span></div></div>
+ <h2 class="chart-part">How the overseer AI is doing <span class="note">· behind the curtain</span></h2>
+ <div class="chart"><h3>Where Ollama's attention went</h3><p class="note">The focus Ollama chose for the fort, over game time.</p><div id="chart-focus"></div></div>
+ <div class="chart"><h3>Did its decisions work?</h3><p class="note">Ollama's decisions each day, by the result the harness recorded after them (focus choices not counted).</p><div id="chart-decisions"></div>
+ <div class="legend"><span><i style="background:var(--good);height:9px"></i>Worked</span><span><i style="background:var(--muted);height:9px"></i>No clear result</span><span><i style="background:var(--bad);height:9px"></i>Failed</span></div></div>
+ <div class="chart"><h3>How long each Ollama call took</h3><div id="chart2"></div>
+ <div class="legend"><span><i style="background:var(--ollama);height:8px;width:8px;border-radius:50%"></i>Answered</span><span><i style="background:var(--bad);height:8px;width:8px;border-radius:50%"></i>Timed out or failed</span></div></div>
+</section>
+
+<section class="tab" id="tab-cast"><div id="castlist"><p class="empty">No cast recorded.</p></div></section>
+
+<section class="tab" id="tab-map">
+ <div class="mapwrap">
+  <div id="snaps"></div><div class="row" id="levels"></div>
+  <canvas id="canvas"></canvas>
+  <div class="keys" id="keys"></div>
+  <p class="note">A read-only snapshot taken once a game season. Fair play: tiles the dwarves have not uncovered stay hidden (grey), so the map never shows aquifers or caverns before they are dug into.</p>
+ </div>
+</section>
+</main><script>
+var INFO=__INFO__;
+var REFRESH=3000, events=[], batch=null, shown=0, filter='all', paused=false, mark=null;
+var calls=[], callBatch=null, prompts={}, callLimit=50, onlyErr=false;
+var SERIES=null, CAST=null, MAPS=[], MAP=null, mapLevel=0, outcomes={};
+var OLLAMA=/^ollama_|^season_plan$|^autonomy_(diagnosis|intent)$|_chosen$|^goal_changed$|^starter_intent$/;
+var PROBLEM=/stall|fail|error|unavailable|blocked|stalled|emergency|abandon|retry|timeout|stuck|danger|died|death/;
+var STORY=/^diary_entry$|^story_beat$|^writing_|chronicle|chapter|^fortress_checkup$|^grave_tidings$/;
+/* Grave moments (fortress_grave.py GRAVE): a titan, a siege, the dead walking, a body drained of blood. */
+var GRAVE=/died of drain(?:ed)? blood|\btitan\b[^.!]*has come|forgotten beast[^.!]*has come|\b(?:dragon|hydra|roc|colossus|cyclops|ettin|giant|minotaur|demon|behemoth)\b[^.!]*has come|\bwere\w+\b[^.!]*has come|vile force of darkness|an ambush!|snatcher|necromancer gestures|the dead walk/i;
+function grave(e){ return e.event==='grave_tidings'||(e.event==='story_beat'&&e.beat&&GRAVE.test(e.beat.text||'')); }
+var OK=/^(verified|complete|completed|designated|done|placed|observed|ok|built|working|assigned|orders_verified)$/;
+function dfEvent(e){ if(batch) batch.push(e); }
+function dfStatus(s){ INFO=s; }
+function dfCall(c){ if(callBatch) callBatch.push(c); }
+function dfPrompt(id,t){ prompts[id]=t; }
+function dfSeries(s){ SERIES=s; }
+function dfCast(c){ CAST=c; }
+function dfMaps(m){ MAPS=m||[]; }
+function dfMap(m){ MAP=m; }
+function $(id){ return document.getElementById(id); }
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function kind(e){ var n=e.event||'';
+  if(n==='thirst_emergency'&&!e.active) return 'harness';
+  if(OLLAMA.test(n)) return 'ollama';
+  if(e.error||PROBLEM.test(n)||e.ok===false) return 'problem';
+  if(STORY.test(n)) return 'story'; return 'harness'; }
+var LABEL={ollama:'Ollama',problem:'Problem',story:'Story',harness:'Harness'};
+function human(n){ n=(n||'').replace(/^ollama_/,'').replace(/_/g,' '); return n.charAt(0).toUpperCase()+n.slice(1); }
+function short(v){ if(v==null) return ''; if(typeof v!=='object') return String(v);
+  if(Array.isArray(v)) return v.map(function(x){return typeof x==='object'?(x.name||JSON.stringify(x)):x;}).join(', ');
+  return Object.keys(v).slice(0,8).map(function(k){return k.replace(/_/g,' ')+' '+(typeof v[k]==='object'?JSON.stringify(v[k]):v[k]);}).join(' · '); }
+function choice(d){ if(!d) return ''; return d.focus||d.action||d.approach||d.task_id||d.choice||(d.order&&d.order.join(' → '))||(d.unit_ids&&('units '+d.unit_ids.join(', ')))||''; }
+function summary(e){
+  var d=e.decision||e.plan;
+  if(d){ var out='', c=choice(d);
+    if(c) out+='<span class="choice">'+esc(c)+'</span>'+(d.plan_id?' (plan '+esc(d.plan_id)+')':'')+'\n';
+    if(d.diagnosis) out+=esc(d.diagnosis)+'\n'; if(d.expected) out+='Expects: '+esc(d.expected)+'\n';
+    if(d.reason) out+=esc(d.reason); if(e.dry_run) out+='\n(dry run: not carried out)'; return out; }
+  if(e.approach) return '<span class="choice">'+esc(e.approach)+'</span>\n'+esc(e.reason||'');
+  if(e.beat) return esc(e.beat.text||short(e.beat));
+  if(e.error) return (e.service?'<b>'+esc(e.service)+'</b>: ':'')+esc(String(e.error).slice(0,400));
+  var parts=[]; for(var k in e){ if(k!=='time'&&k!=='event') parts.push(k.replace(/_/g,' ')+': '+short(e[k])); }
+  return esc(parts.join('\n').slice(0,600)); }
+function clock(t){ var d=new Date(t*1000); return d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})+' '+d.toLocaleTimeString(); }
+function ago(t){ var s=Math.max(0,Date.now()/1000-t); if(s<60) return Math.round(s)+'s ago'; if(s<3600) return Math.round(s/60)+' min ago';
+  if(s<86400) return (s/3600).toFixed(1)+' h ago'; return Math.round(s/86400)+' days ago'; }
+
+/* ---------- decisions and their results ---------- */
+function family(n){ return n.replace(/^ollama_/,'').replace(/_decision$/,''); }
+function computeOutcomes(){
+  outcomes={}; var pending={};
+  events.forEach(function(e,i){ var n=e.event||'';
+    if(/^ollama_.*_decision$/.test(n)){ var f=family(n);
+      if(pending[f]!=null&&!outcomes[pending[f]]) outcomes[pending[f]]={s:'none',t:'no result recorded before the next decision'};
+      pending[f]=i;
+      if(f==='priority'){ var prev=null; for(var j=i-1;j>=0;j--){ if(events[j].event===n){prev=events[j];break;} }
+        outcomes[i]= prev&&choice(prev.decision)===choice(e.decision)?{s:'none',t:'same focus as before'}:{s:'ok',t:prev?'changed focus':'first focus'}; pending[f]=null; }
+      if(e.dry_run){ outcomes[i]={s:'none',t:'dry run'}; pending[f]=null; }
+      return; }
+    var m=/^(.*)_receipt$/.exec(n); if(!m) return; var f2=m[1];
+    if(pending[f2]==null) return; var d=events[pending[f2]];
+    if(e.time-d.time>900){ outcomes[pending[f2]]={s:'none',t:'no result within 15 minutes'}; pending[f2]=null; return; }
+    var r=e.receipt||{}, st=r.status||e.status||'';
+    outcomes[pending[f2]]= (e.error||/fail|error|blocked|reject|invalid/.test(st))?{s:'fail',t:'result: '+(st||e.error),r:i}:
+      OK.test(st)?{s:'ok',t:'result: '+st,r:i}:{s:'none',t:'result: '+(st||'unclear'),r:i};
+    pending[f2]=null; });
+  var now=Date.now()/1000; for(var f in pending){ var i=pending[f]; if(i!=null&&!outcomes[i]) outcomes[i]=now-events[i].time<900?{s:'pending',t:'waiting for a result'}:{s:'none',t:'no result recorded'}; } }
+function callFor(e){ var best=null; for(var i=calls.length-1;i>=0;i--){ var c=calls[i]; if(c.end<=e.time+2&&e.time-c.end<120){best=i;break;} if(c.end<e.time-120) break; } return best; }
+
+/* ---------- header and alerts ---------- */
+function stat(label,v){ return '<div class="stat"><small>'+label+'</small><span>'+esc(v==null||v===''?'—':v)+'</span></div>'; }
+function header(){ var s=INFO||{}, last=s.last_event||(events.length?events[events.length-1].time:null);
+  var fresh=last&&(Date.now()/1000-last<600)&&!s.fallen;
+  document.title=(s.fort||'Fortress')+' · live history';
+  var facts=[['World',s.world],['Site',s.site],['Civilisation',s.civ],['Save',s.save],['Founded',s.founded?'year '+s.founded:''],['State folder',s.folder]]
+    .filter(function(f){return f[1]!=null&&f[1]!=='';}).map(function(f){return '<span>'+f[0]+' <b>'+esc(f[1])+'</b></span>';}).join('');
+  var h=s.health||{};
+  var ol=h.logged?(h.avg+' s per call · '+(h.hour_calls||0)+' calls, '+(h.hour_timeouts||0)+' timeouts this hour'):(h.history_timeouts?h.history_timeouts+' timeouts logged':'not logged yet');
+  $('head').innerHTML='<span class="live"><span class="dot'+(fresh&&!paused?' on':'')+'"></span>'+
+    (paused?'Updates paused':last?'Last event '+ago(last):'No events yet')+'</span><h1>'+esc(s.fort||'Unnamed fortress')+'</h1>'+
+    '<p class="native">'+esc(s.native||'')+'</p><p class="facts"><span class="'+(s.fallen?'fallen':'alive')+'">'+(s.fallen?'Fallen':'Standing')+'</span>'+facts+'</p>'+
+    '<div class="stats">'+stat('Game date',s.date)+stat('Citizens',s.citizens)+stat('Drinks',s.drink)+
+    stat('Peak / deaths',(s.peak==null?'—':s.peak)+' / '+(s.deaths==null?'—':s.deaths))+
+    stat('Game',s.fallen||s.paused==null?'':s.paused?'Paused':'Running')+stat('Ollama',ol)+'</div>'+
+    (s.focus&&!s.fallen?'<details class="focus"><summary>Ollama\'s current focus: <b>'+esc(s.focus)+'</b> <span class="note">(why?)</span></summary>'+esc(s.focus_reason||'')+'</details>':'')+
+    (s.fallen&&s.epitaph?'<p class="epitaph">'+esc(s.epitaph)+'</p>':'');
+  $('alerts').innerHTML=(s.stuck||[]).map(function(w){ return '<div class="alert '+(w.level==='bad'?'bad':'')+'"><b>'+(w.level==='bad'?'Needs attention':'Stuck?')+'</b>'+esc(w.text)+'</div>'; }).join(''); }
+
+/* ---------- events tab ---------- */
+function card(e,i,fresh){ var k=kind(e), o=outcomes[i], extra='';
+  if(o) extra+='<span class="badge '+(o.s==='ok'?'ok':o.s==='fail'?'fail':'none')+'">'+esc(o.t)+'</span>';
+  if(k==='ollama'){ var c=callFor(e); if(c!=null) extra+='<a class="btn" href="#call-'+c+'">Prompt and reply</a>'; }
+  return '<div class="ev '+k+(grave(e)?' grave':'')+(fresh?' new':'')+'" data-i="'+i+'" id="ev-'+i+'"><div class="top"><span class="kind">'+LABEL[k]+'</span><span class="name">'+esc(human(e.event))+
+    '</span><span class="when">'+esc(clock(e.time))+'</span></div><div class="sum">'+summary(e)+'</div>'+(extra?'<div class="row">'+extra+'</div>':'')+
+    '<details><summary>Full record</summary><pre>'+esc(JSON.stringify(e,null,2))+'</pre></details></div>'; }
+function visible(e){ if(filter!=='all'&&kind(e)!==filter) return false; var q=$('q').value.toLowerCase();
+  return !q||JSON.stringify(e).toLowerCase().indexOf(q)>=0; }
+function counts(){ var c={all:events.length,ollama:0,problem:0,story:0,harness:0}; events.forEach(function(e){c[kind(e)]++;});
+  for(var k in c) $('c-'+k).textContent=c[k]; }
+function draw(){ computeOutcomes(); var out=[]; for(var i=events.length-1;i>=0;i--) if(visible(events[i])) out.push(card(events[i],i,false));
+  $('list').innerHTML=out.join('')||'<p class="empty">Nothing here yet.</p>'; shown=events.length; counts(); jump(); }
+function addNew(){ computeOutcomes(); var list=$('list'), out='';
+  for(var i=shown;i<events.length;i++) if(visible(events[i])) out=card(events[i],i,true)+out;
+  if(out){ if(list.querySelector('.empty')) list.innerHTML=''; list.insertAdjacentHTML('afterbegin',out); }
+  shown=events.length; counts(); }
+function jump(){ var m=/t=([\d.]+)/.exec(location.hash); if(!m||mark!==null||!events.length) return; var t=+m[1], best=-1, gap=1e18;
+  events.forEach(function(e,i){ var g=Math.abs(e.time-t); if(g<gap){gap=g;best=i;} });
+  mark=best; var el=$('ev-'+best); if(el){ el.classList.add('mark'); el.scrollIntoView({block:'center'}); } }
+
+/* ---------- Ollama tab ---------- */
+function drawHealth(){ var h=(INFO||{}).health||{}, rows=h.by_caller||[];
+  if(!rows.length){ $('health').innerHTML='<p class="note">No calls recorded yet. From the history: '+(h.history_timeouts||0)+' Ollama timeouts logged ('+(h.history_timeouts_hour||0)+' in the last hour). Every call is recorded once the overseer restarts with the new code.</p>'; return; }
+  $('health').innerHTML='<p class="note">'+h.calls+' calls · '+h.avg+' s average · '+h.timeouts+' timeouts · '+h.errors+' other errors · model '+esc((h.models||[]).join(', '))+
+   ' · last call '+(h.last_call?ago(h.last_call):'never')+'</p><table><tr><th>Asked by</th><th class="n">Calls</th><th class="n">Avg s</th><th class="n">Slowest s</th><th class="n">Timeouts</th><th class="n">Errors</th><th class="n">Tokens/s</th></tr>'+
+   rows.map(function(r){ return '<tr><td>'+esc(r.caller)+'</td><td class="n">'+r.calls+'</td><td class="n">'+r.avg+'</td><td class="n">'+r.max+'</td><td class="n">'+r.timeouts+'</td><td class="n">'+r.errors+'</td><td class="n">'+(r.tokens_per_s==null?'—':r.tokens_per_s)+'</td></tr>'; }).join('')+'</table>'; }
+function drawOutcomes(){ var by={};
+  events.forEach(function(e,i){ if(!/^ollama_.*_decision$/.test(e.event||'')) return; var f=family(e.event), o=outcomes[i]||{s:'none'};
+    var b=by[f]=by[f]||{n:0,ok:0,fail:0,none:0,pending:0}; b.n++; b[o.s]=(b[o.s]||0)+1; });
+  var keys=Object.keys(by).sort(function(a,b){return by[b].n-by[a].n;});
+  $('outcomes').innerHTML=keys.length?'<table><tr><th>Decision</th><th class="n">Made</th><th class="n">Worked</th><th class="n">Failed</th><th class="n">No clear result</th><th class="n">Success</th></tr>'+
+   keys.map(function(k){ var b=by[k], judged=b.ok+b.fail; return '<tr><td>'+esc(human(k))+(k==='priority'?' <span class="note">(worked = focus changed)</span>':'')+'</td><td class="n">'+b.n+'</td><td class="n">'+b.ok+'</td><td class="n">'+b.fail+'</td><td class="n">'+(b.none+(b.pending||0))+'</td><td class="n">'+(judged&&k!=='priority'?Math.round(100*b.ok/judged)+'%':'—')+'</td></tr>'; }).join('')+'</table>':'<p class="note">No decisions yet.</p>'; }
+function pretty(t){ try{ return JSON.stringify(JSON.parse(t),null,2); }catch(x){ return t; } }
+function callCard(c,i){ var msgs=(c.messages||[]).map(function(m){ var t=m.prompt_id?(prompts[m.prompt_id]||'(fixed prompt '+m.prompt_id+')'):m.content;
+    return '<div class="msg"><span class="role">'+esc(m.role)+(m.prompt_id?' · fixed prompt':'')+'</span><pre>'+esc(pretty(t))+'</pre></div>'; }).join('');
+  var err=c.error?'<div class="row"><span class="badge fail">'+(c.timeout?'Timed out':'Failed')+'</span> '+esc(c.error)+'</div>':'';
+  var toks=c.eval_count?(' · '+c.eval_count+' tokens'+(c.eval_duration?' at '+(c.eval_count/(c.eval_duration/1e9)).toFixed(1)+'/s':'')):'';
+  return '<div class="call'+(c.error?' err':'')+'" id="call-'+i+'"><div class="top"><span class="kind" style="color:var(--ollama)">'+esc(c.caller)+'</span><span class="name">'+esc(c.model||'')+'</span>'+
+   '<span class="when">'+esc(clock(c.start))+' · '+c.seconds+' s'+toks+'</span></div>'+err+
+   (c.reply!=null?'<div class="msg"><span class="role">Reply</span><pre>'+esc(pretty(c.reply))+'</pre></div>':'')+
+   (c.thinking?'<details><summary>Thinking</summary><pre>'+esc(c.thinking)+'</pre></details>':'')+
+   '<details'+(location.hash==='#call-'+i?' open':'')+'><summary>What Ollama was asked</summary>'+msgs+'</details></div>'; }
+function drawCalls(){ var q=$('cq').value.toLowerCase(), out=[], n=0;
+  for(var i=calls.length-1;i>=0&&n<callLimit;i--){ var c=calls[i]; if(onlyErr&&!c.error) continue;
+    if(q&&JSON.stringify(c).toLowerCase().indexOf(q)<0&&!(c.messages||[]).some(function(m){return m.prompt_id&&(prompts[m.prompt_id]||'').toLowerCase().indexOf(q)>=0;})) continue;
+    out.push(callCard(c,i)); n++; }
+  if(calls.length) $('calllist').innerHTML=out.join('')||'<p class="empty">No calls match.</p>';
+  $('more').style.display=calls.length>callLimit?'':'none';
+  var m=/^#call-(\d+)$/.exec(location.hash); if(m){ var el=$('call-'+m[1]); if(el){ el.classList.add('mark'); el.scrollIntoView({block:'start'}); } } }
+
+/* ---------- charts ---------- */
+function svgEl(w,h,body){ return '<svg viewBox="0 0 '+w+' '+h+'" role="img">'+body+'</svg>'; }
+function niceMax(v){ if(v<=0) return 1; var p=Math.pow(10,Math.floor(Math.log10(v))), n=v/p; return (n<=1?1:n<=2?2:n<=5?5:10)*p; }
+var SEASON=['Spring','Summer','Autumn','Winter'];
+function chart1(){ var el=$('chart1'); if(!SERIES||!SERIES.points.length){ el.innerHTML='<p class="note">No stock history yet.</p>'; return; }
+  var P=SERIES.points, W=900, H=320, L=46, R=40, T=14, B=34;
+  var g0=P[0].g, g1=P[P.length-1].g; (SERIES.deaths||[]).forEach(function(x){ g0=Math.min(g0,x.g); g1=Math.max(g1,x.g); });
+  if(g1-g0<0.02) g1=g0+0.02;
+  var yMax=niceMax(Math.max.apply(null,P.map(function(p){return Math.max(p.drink||0,p.food||0);}))), cMax=niceMax(Math.max(5,Math.max.apply(null,P.map(function(p){return p.citizens||0;}))));
+  var x=function(g){return L+(g-g0)/(g1-g0)*(W-L-R);}, y=function(v){return H-B-(v/yMax)*(H-T-B);}, yc=function(v){return H-B-(v/cMax)*(H-T-B);};
+  var s='', css=getComputedStyle(document.documentElement);
+  for(var k=0;k<=4;k++){ var v=yMax*k/4; s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)"/><text x="'+(L-6)+'" y="'+(y(v)+4)+'" text-anchor="end" font-size="11" fill="var(--muted)">'+Math.round(v)+'</text>'+
+    '<text x="'+(W-R+6)+'" y="'+(yc(cMax*k/4)+4)+'" font-size="11" fill="var(--cit)">'+Math.round(cMax*k/4)+'</text>'; }
+  var step=(g1-g0)>3?1:0.25;
+  for(var t=Math.ceil(g0/step)*step;t<=g1+1e-9;t+=step){ var yr=Math.floor(t+1e-9), se=Math.round((t-yr)*4)%4;
+    s+='<line x1="'+x(t)+'" x2="'+x(t)+'" y1="'+T+'" y2="'+(H-B)+'" stroke="var(--line)" stroke-dasharray="'+(se?'2 4':'')+'"/>'+
+      '<text x="'+x(t)+'" y="'+(H-B+16)+'" text-anchor="middle" font-size="11" fill="var(--muted)">'+(se?SEASON[se]:'Year '+yr)+'</text>'; }
+  function line(key,col,sc){ var d=''; P.forEach(function(p){ if(p[key]==null) return; d+=(d?'L':'M')+x(p.g).toFixed(1)+' '+sc(p[key]).toFixed(1); });
+    return d?'<path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="2" stroke-linejoin="round"/>':''; }
+  s+=line('food','var(--food)',y)+line('drink','var(--drink)',y)+line('citizens','var(--cit)',yc);
+  P.forEach(function(p){ s+='<circle cx="'+x(p.g)+'" cy="'+y(p.drink||0)+'" r="6" fill="transparent"><title>'+esc(p.drink+' drinks, '+p.food+' food, '+p.citizens+' citizens')+'</title></circle>'; });
+  var stack={}; (SERIES.deaths||[]).forEach(function(d){ var k=Math.round(x(d.g)); stack[k]=(stack[k]||0)+1;
+    s+='<circle cx="'+x(d.g)+'" cy="'+(H-B-6-(stack[k]-1)*7)+'" r="4" fill="var(--bad)"><title>'+esc(d.name+' ('+(d.profession||'')+') died: '+d.cause)+'</title></circle>'; });
+  (SERIES.births||[]).forEach(function(b){ s+='<circle cx="'+x(b.g)+'" cy="'+(T+4)+'" r="4" fill="var(--good)"><title>'+esc(b.text)+'</title></circle>'; });
+  el.innerHTML=svgEl(W,H,s); }
+function chart2(){ var el=$('chart2'); if(!calls.length){ el.innerHTML='<p class="note">No calls recorded yet.</p>'; return; }
+  var W=900,H=200,L=46,R=12,T=10,B=30, t0=calls[0].start, t1=calls[calls.length-1].end||Date.now()/1000; if(t1-t0<60) t1=t0+60;
+  var m=niceMax(Math.max.apply(null,calls.map(function(c){return c.seconds||0;})));
+  var x=function(t){return L+(t-t0)/(t1-t0)*(W-L-R);}, y=function(v){return H-B-(v/m)*(H-T-B);}, s='';
+  for(var k=0;k<=4;k++){ s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(m*k/4)+'" y2="'+y(m*k/4)+'" stroke="var(--line)"/><text x="'+(L-6)+'" y="'+(y(m*k/4)+4)+'" text-anchor="end" font-size="11" fill="var(--muted)">'+Math.round(m*k/4)+'s</text>'; }
+  for(var k2=0;k2<=4;k2++){ var t=t0+(t1-t0)*k2/4; s+='<text x="'+x(t)+'" y="'+(H-8)+'" text-anchor="middle" font-size="11" fill="var(--muted)">'+new Date(t*1000).toLocaleString(undefined,{weekday:'short',hour:'2-digit',minute:'2-digit'})+'</text>'; }
+  calls.forEach(function(c,i){ s+='<a href="#call-'+i+'"><circle cx="'+x(c.start)+'" cy="'+y(c.seconds||0)+'" r="3.5" fill="'+(c.error?'var(--bad)':'var(--ollama)')+'" opacity=".8"><title>'+esc(c.caller+': '+c.seconds+' s'+(c.error?' ('+c.error.slice(0,80)+')':''))+'</title></circle></a>'; });
+  el.innerHTML=svgEl(W,H,s); }
+
+/* ---------- more charts (fortress_live: ledger, mood; overseer focus and decisions) ---------- */
+var MOOD_KEYS=[['content','Content','var(--good)'],['getting_by','Getting by','var(--muted)'],['unhappy','Unhappy','var(--warn)'],['miserable','Miserable','var(--bad)']];
+function chartLedger(){ var el=$('chart-ledger'), L=(SERIES&&SERIES.ledger)||[];
+  if(!L.length){ el.innerHTML='<p class="note">No season plans reckoned yet.</p>'; return; }
+  var W=900, row=26, H=L.length*row+30, left=110, max=Math.max.apply(null,L.map(function(r){return r.kept+r.broken;})), cell=Math.min(70,(W-left-20)/max), s='';
+  L.forEach(function(r,i){ var y=10+i*row;
+    s+='<text x="'+(left-10)+'" y="'+(y+15)+'" text-anchor="end" font-size="12" fill="var(--ink)">'+esc(r.label)+'</text>';
+    r.promises.forEach(function(p,j){ s+='<rect x="'+(left+j*cell)+'" y="'+y+'" width="'+(cell-4)+'" height="'+(row-6)+'" rx="4" fill="'+(p.kept?'var(--good)':'var(--bad)')+'" opacity="'+(p.kept?'.85':'.75')+'"><title>'+esc(r.label+': '+p.promise+' ('+(p.kept?'kept':'broken')+')')+'</title></rect>'; });
+    s+='<text x="'+(left+r.promises.length*cell+6)+'" y="'+(y+15)+'" font-size="12" fill="var(--muted)">'+r.kept+' of '+(r.kept+r.broken)+' kept</text>'; });
+  el.innerHTML=svgEl(W,H,s); }
+function chartMood(){ var el=$('chart-mood'), M=(SERIES&&SERIES.mood)||[], now=SERIES&&SERIES.mood_now;
+  if(M.length<2){ if(!now){ el.innerHTML='<p class="note">No mood recorded yet.</p>'; return; }
+    var tot=MOOD_KEYS.reduce(function(a,k){return a+(now[k[0]]||0);},0), x=0, s='';
+    MOOD_KEYS.forEach(function(k){ var w=(now[k[0]]||0)/tot*860; if(w>0){ s+='<rect x="'+(20+x)+'" y="10" width="'+w+'" height="34" fill="'+k[2]+'"><title>'+k[1]+': '+now[k[0]]+'</title></rect>'+(w>60?'<text x="'+(20+x+6)+'" y="32" font-size="12" fill="#fff">'+k[1]+' '+now[k[0]]+'</text>':''); x+=w; } });
+    el.innerHTML=svgEl(900,56,s)+'<p class="note">How the dwarves feel today. The chart over time builds up from now on, one reading per game day.</p>'; return; }
+  var W=900,H=230,L=40,R=12,T=10,B=28, g0=M[0].g, g1=M[M.length-1].g; if(g1-g0<0.01) g1=g0+0.01;
+  var x=function(g){return L+(g-g0)/(g1-g0)*(W-L-R);}, y=function(v){return H-B-v*(H-T-B);}, s='';
+  var base=M.map(function(){return 0;});
+  MOOD_KEYS.forEach(function(k){ var top=M.map(function(m,i){ var tot=MOOD_KEYS.reduce(function(a,q){return a+(m[q[0]]||0);},0)||1; return base[i]+(m[k[0]]||0)/tot; });
+    var d='M'+M.map(function(m,i){return x(m.g).toFixed(1)+' '+y(top[i]).toFixed(1);}).join('L');
+    for(var i=M.length-1;i>=0;i--) d+='L'+x(M[i].g).toFixed(1)+' '+y(base[i]).toFixed(1);
+    s+='<path d="'+d+'Z" fill="'+k[2]+'" opacity=".8"><title>'+k[1]+'</title></path>'; base=top; });
+  for(var q=0;q<=4;q++) s+='<text x="'+(L-6)+'" y="'+(y(q/4)+4)+'" text-anchor="end" font-size="11" fill="var(--muted)">'+(q*25)+'%</text>';
+  s+='<text x="'+L+'" y="'+(H-8)+'" font-size="11" fill="var(--muted)">'+esc(dateOf(g0))+'</text><text x="'+(W-R)+'" y="'+(H-8)+'" text-anchor="end" font-size="11" fill="var(--muted)">'+esc(dateOf(g1))+'</text>';
+  el.innerHTML=svgEl(W,H,s); }
+var MONTHS=['Granite','Slate','Felsite','Hematite','Malachite','Galena','Limestone','Sandstone','Timber','Moonstone','Opal','Obsidian'];
+function dateOf(g){ var yr=Math.floor(g), t=Math.round((g-yr)*403200); return (Math.floor(t%33600/1200)+1)+' '+MONTHS[Math.min(11,Math.floor(t/33600))]+', year '+yr; }
+var FOCUS_COLORS=['#6b4fa3','#2f7fb8','#a2611c','#2f6b3a','#9b2d20','#3a8f8f','#b08a1e','#7c4a8a'];
+function chartFocus(){ var el=$('chart-focus'), F=(SERIES&&SERIES.focus)||[], P=(SERIES&&SERIES.points)||[];
+  if(!F.length){ el.innerHTML='<p class="note">No focus decisions yet.</p>'; return; }
+  var g0=F[0].g, g1=Math.max(F[F.length-1].g, P.length?P[P.length-1].g:F[F.length-1].g); if(g1-g0<0.01) g1=g0+0.01;
+  var W=900,H=90,L=10,R=10, x=function(g){return L+(g-g0)/(g1-g0)*(W-L-R);}, names=[], s='';
+  F.forEach(function(f){ if(names.indexOf(f.focus)<0) names.push(f.focus); });
+  F.forEach(function(f,i){ var end=i+1<F.length?F[i+1].g:g1, c=FOCUS_COLORS[names.indexOf(f.focus)%FOCUS_COLORS.length];
+    s+='<rect x="'+x(f.g)+'" y="10" width="'+Math.max(1,x(end)-x(f.g))+'" height="40" fill="'+c+'" opacity=".85"><title>'+esc(f.focus+' from '+dateOf(f.g))+'</title></rect>'; });
+  s+='<text x="'+L+'" y="70" font-size="11" fill="var(--muted)">'+esc(dateOf(g0))+'</text><text x="'+(W-R)+'" y="70" text-anchor="end" font-size="11" fill="var(--muted)">'+esc(dateOf(g1))+'</text>';
+  el.innerHTML=svgEl(W,H,s)+'<div class="legend">'+names.map(function(n,i){return '<span><i style="background:'+FOCUS_COLORS[i%FOCUS_COLORS.length]+';height:9px"></i>'+esc(n)+'</span>';}).join('')+'</div>'; }
+function chartDecisions(){ var el=$('chart-decisions'); computeOutcomes(); var days={}, order=[];
+  events.forEach(function(e,i){ if(!/^ollama_.*_decision$/.test(e.event||'')||/priority/.test(e.event)) return; var o=outcomes[i]||{s:'none'};
+    var k=new Date(e.time*1000).toLocaleDateString(undefined,{day:'numeric',month:'short'}); if(!days[k]){ days[k]={ok:0,fail:0,none:0}; order.push(k); }
+    days[k][o.s==='ok'?'ok':o.s==='fail'?'fail':'none']++; });
+  if(!order.length){ el.innerHTML='<p class="note">No decisions with recorded results yet.</p>'; return; }
+  var W=900,H=200,L=36,B=28,T=10, bw=Math.min(60,(W-L-10)/order.length), max=Math.max.apply(null,order.map(function(k){var d=days[k];return d.ok+d.fail+d.none;})), s='';
+  var y=function(v){return H-B-v/max*(H-T-B);};
+  order.forEach(function(k,i){ var d=days[k], x=L+i*bw, b=0;
+    [['ok','var(--good)','worked'],['none','var(--muted)','no clear result'],['fail','var(--bad)','failed']].forEach(function(p){ var v=d[p[0]]; if(!v) return;
+      s+='<rect x="'+(x+2)+'" y="'+y(b+v)+'" width="'+(bw-4)+'" height="'+(y(b)-y(b+v))+'" fill="'+p[1]+'" opacity=".85"><title>'+esc(k+': '+v+' '+p[2])+'</title></rect>'; b+=v; });
+    s+='<text x="'+(x+bw/2)+'" y="'+(H-10)+'" text-anchor="middle" font-size="11" fill="var(--muted)">'+esc(k)+'</text>'; });
+  s+='<text x="'+(L-6)+'" y="'+(y(max)+4)+'" text-anchor="end" font-size="11" fill="var(--muted)">'+max+'</text>';
+  el.innerHTML=svgEl(W,H,s); }
+function charts(){ chart1(); chartLedger(); chartMood(); chartFocus(); chartDecisions(); chart2(); }
+
+/* ---------- cast ---------- */
+function person(p){ var d=p.death||{};
+  var skills=(p.skills||[]).slice(0,4).map(function(s){return '<span>'+esc(human(s.name.toLowerCase()))+' '+s.rating+'</span>';}).join('');
+  var traits=(p.traits||[]).slice(0,4).map(function(t){return '<span>'+esc(human(t.name.toLowerCase()))+'</span>';}).join('');
+  var kin=(p.kin||[]).map(function(k){return esc(human(k.relation.toLowerCase()))+' of <a href="#cast-'+k.unit_id+'">'+esc(k.name)+'</a>';}).join(', ');
+  var beats=(p.beats||[]).map(function(b){return '<li><span class="note">'+esc(b.date)+'</span> '+esc(b.text)+'</li>';}).join('');
+  var mentions=(p.mentions||[]).map(function(m){return '<p class="quote">'+esc(m.text)+' <span class="note">('+esc(m.date)+')</span></p>';}).join('');
+  var feel=(p.feelings||[]).map(function(f){return esc(human((f.emotion||'').toLowerCase()))+' ('+esc(human((f.about||'').replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase()))+')';}).join(', ');
+  return '<div class="person'+(p.alive?'':' dead')+'" id="cast-'+p.id+'"><h3>'+esc(p.name)+'</h3><p class="sub">'+esc(p.english||'')+' · '+esc(p.profession||'')+(p.age!=null?' · age '+p.age:'')+(p.in_squad?' · soldier':'')+'</p>'+
+   (p.alive?'<p class="note">Arrived '+esc(p.first_date||'?')+'</p>':'<p><b class="fallen">Died</b> '+esc(p.death_date||'')+(d.cause?' of '+esc(d.cause.replace(/_/g,' ').toLowerCase()):'')+'</p>')+
+   (skills?'<div class="tags">'+skills+'</div>':'')+(traits?'<div class="tags">'+traits+'</div>':'')+(kin?'<p class="note">'+kin+'</p>':'')+
+   (feel?'<p class="note">Lately: '+feel+'</p>':'')+(beats?'<details open><summary>Their story</summary><ul>'+beats+'</ul></details>':'')+
+   (mentions?'<details><summary>In the overseer\'s diary ('+p.mentions.length+')</summary>'+mentions+'</details>':'')+'</div>'; }
+function drawCast(){ if(!CAST||!CAST.length) return; var alive=CAST.filter(function(p){return p.alive;}), dead=CAST.filter(function(p){return !p.alive;});
+  $('castlist').innerHTML=(alive.length?'<h2>The living ('+alive.length+')</h2><div class="cast">'+alive.map(person).join('')+'</div>':'')+
+    (dead.length?'<h2>In memoriam ('+dead.length+')</h2><div class="cast">'+dead.map(person).join('')+'</div>':'');
+  var m=/^#cast-(\d+)$/.exec(location.hash); if(m){ var el=$('cast-'+m[1]); if(el){ el.classList.add('mark'); el.scrollIntoView({block:'start'}); } } }
+
+/* ---------- map ---------- */
+var COLORS={'?':['#9c9488','#4a453f','Not uncovered'],' ':['#e8edf2','#16191d','Open air'],'#':['#7a6d5c','#5c5246','Rock'],'%':['#9a7b55','#6e5839','Soil'],
+ '=':['#3d3a36','#cfc6b8','Built wall'],'.':['#e9dfcc','#3c362f','Floor'],',':['#b9d49a','#3a5a2a','Grass'],'+':['#d8cdb8','#57504a','Built floor'],
+ '<':['#c58a3a','#d39a55','Stairs'],'>':['#c58a3a','#d39a55',''],'X':['#c58a3a','#d39a55',''],'^':['#b59a72','#7d6a4e','Ramp'],'v':['#b59a72','#7d6a4e',''],
+ 'T':['#4f7a3a','#5f8f48','Tree'],'"':['#8db36a','#4f6d3a','Shrub'],'~':['#3d8bd0','#4d9be0','Water'],'!':['#e0561f','#ff6a2a','Magma'],'|':['#5c5246','#9a8f80','Fortification'],
+ 'W':['#8a4b1f','#e09a5b','Workshop'],'F':['#8a4b1f','#e09a5b',''],'b':['#6b4fa3','#b9a2ea','Bed'],'t':['#a2611c','#d39a55','Table/chair'],'c':['#a2611c','#d39a55',''],
+ 'd':['#2f6b3a','#7fbf8a','Door'],'O':['#1f5f9b','#6fb3e6','Well'],'D':['#9b2d20','#e5806f','Trade depot'],'f':['#7c9a3a','#9ccc72','Farm plot'],'s':['#c9b48a','#6d6148','Stockpile'],
+ 'h':['#2f6b3a','#7fbf8a',''],'k':['#a2611c','#d39a55','Furniture'],'C':['#555','#999',''],'S':['#555','#999',''],'g':['#1f5f9b','#6fb3e6',''],'r':['#555','#999','']};
+function dark(){ return window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches; }
+var mapZ=null;  // The level you are looking at, kept when the snapshot changes.
+function pickLevel(){ var lv=(MAP&&MAP.levels)||[]; mapLevel=0; if(!lv.length) return;
+  var want=mapZ==null?MAP.z:mapZ, best=0, gap=1e9;
+  for(var k=0;k<lv.length;k++){ var g=Math.abs(lv[k].z-want); if(g<gap){ gap=g; best=k; } }
+  mapLevel=best; }
+var lapse=null, lapseAt=0, lapseSpeed=1400;
+function drawMapControls(){ if(!MAPS.length){ $('snaps').innerHTML='<p class="note">No snapshots yet. The background syncer takes one each game season while the fort is loaded.</p>'; return; }
+  var bar=MAPS.length>1?'<div class="lapsebar"><button id="lapse" class="lapse'+(lapse?' on':'')+'">'+(lapse?'&#9632; Stop the time-lapse':'&#9654; Play time-lapse')+'</button>'+
+    '<label class="speed">Speed <select id="lapsespeed">'+[[2800,'Slow'],[1400,'Normal'],[700,'Fast'],[300,'Very fast']].map(function(o){
+      return '<option value="'+o[0]+'"'+(o[0]===lapseSpeed?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></label>'+
+    '<span class="note">'+MAPS.length+' snapshots, one per season</span></div>':'';
+  $('snaps').innerHTML=bar+'<div class="row"><span class="note">Snapshot:</span>'+MAPS.map(function(m,i){return '<button data-snap="'+i+'"'+(MAP&&MAP.label===m.label?' class="on"':'')+'>'+esc(m.label)+'</button>';}).join('')+'</div>'; }
+function lapseStep(){ var i=lapseAt%MAPS.length; lapseAt++;
+  MAP=null; load(MAPS[i].file.replace(/\.js$/,''),function(){ pickLevel(); drawMapControls(); drawMap(); }); }
+function toggleLapse(){ if(lapse){ clearInterval(lapse); lapse=null; drawMapControls(); return; }
+  lapseAt=0; lapseStep(); lapse=setInterval(lapseStep,lapseSpeed); drawMapControls(); }
+document.addEventListener('click',function(ev){ var t=ev.target&&ev.target.closest&&ev.target.closest('#lapse'); if(t){ ev.stopPropagation(); toggleLapse(); } },true);
+document.addEventListener('change',function(ev){ if(ev.target&&ev.target.id==='lapsespeed'){ lapseSpeed=+ev.target.value;
+  if(lapse){ clearInterval(lapse); lapse=setInterval(lapseStep,lapseSpeed); } } });
+function loadMap(i){ if(lapse){ clearInterval(lapse); lapse=null; } MAP=null; load(MAPS[i].file.replace(/\.js$/,''),function(){ pickLevel(); drawMapControls(); drawMap(); }); }
+function drawMap(){ var c=$('canvas'), ctx=c.getContext('2d'); if(!MAP||!(MAP.levels||[]).length){ $('levels').innerHTML=''; c.width=0; return; }
+  $('levels').innerHTML='<span class="note">Level:</span>'+MAP.levels.map(function(l,i){ var rel=l.z-MAP.z; return '<button data-level="'+i+'"'+(i===mapLevel?' class="on"':'')+'>'+(rel===0?'surface':rel>0?'+'+rel:rel)+'</button>'; }).join('');
+  var lv=MAP.levels[mapLevel], rows=lv.rows, n=rows.length, size=Math.max(4,Math.min(9,Math.floor(Math.min(920,$('tab-map').clientWidth-40)/n))), dk=dark()?1:0;
+  c.width=rows[0].length*size; c.height=n*size;
+  rows.forEach(function(r,y){ for(var x=0;x<r.length;x++){ var col=(COLORS[r[x]]||['#f0f','#f0f'])[dk]; ctx.fillStyle=col; ctx.fillRect(x*size,y*size,size,size);
+    if('<>X'.indexOf(r[x])>=0&&size>=6){ ctx.fillStyle=dk?'#1b1916':'#fff'; ctx.font=(size+1)+'px monospace'; ctx.fillText(r[x],x*size+1,y*size+size-1); } } });
+  ctx.fillStyle='#e0302a'; (lv.citizens||[]).forEach(function(p){ ctx.beginPath(); ctx.arc(p[0]*size+size/2,p[1]*size+size/2,size/2+1,0,7); ctx.fill(); });
+  var seen={}; $('keys').innerHTML=Object.keys(COLORS).filter(function(k){ return COLORS[k][2]&&!seen[COLORS[k][2]]&&(seen[COLORS[k][2]]=1); }).map(function(k){ return '<span><i style="background:'+COLORS[k][dk]+'"></i>'+COLORS[k][2]+'</span>'; }).join('')+
+    '<span><i style="background:#e0302a;border-radius:50%"></i>Dwarf</span><span class="note">Taken '+esc(MAP.label)+' · centre '+MAP.x+','+MAP.y+','+MAP.z+'</span>'; }
+
+/* ---------- loading ---------- */
+function load(name,done){ var id='js-'+name.replace(/\W/g,'_'), old=$(id); if(old) old.remove();
+  var s=document.createElement('script'); s.id=id; s.src=name+'.js?t='+Date.now();
+  s.onload=function(){done(true);}; s.onerror=function(){done(false);}; document.body.appendChild(s); }
+var tick=0;
+function poll(){ if(paused){ header(); return setTimeout(poll,REFRESH); }
+  batch=[]; load('history',function(ok){ var got=batch; batch=null;
+    if(ok){ if(!events.length||got.length<events.length){ events=got; draw(); } else if(got.length>events.length){ events=got; addNew(); } }
+    else if(!events.length) $('list').innerHTML='<p class="empty">history.js is missing. Run Open Blog.cmd once to create it.</p>';
+    load('status',function(){ header(); if(tab==='calls') drawHealth();
+      var next=function(){ setTimeout(poll,REFRESH); };
+      if(tick++%4===0||!calls.length&&tick<3){ callBatch=[]; load('calls',function(){ if(callBatch.length!==calls.length){ calls=callBatch; computeOutcomes(); if(tab==='calls'){ drawCalls(); drawOutcomes(); } if(tab==='charts') chart2(); if(tab==='events') draw(); } callBatch=null;
+        if(tick%10===1){ load('series',function(){ load('cast',function(){ load('maps',function(){ if(tab==='charts') charts(); if(tab==='cast'&&!document.querySelector('.person')) drawCast(); if(tab==='map'){ drawMapControls(); if(!MAP&&MAPS.length) loadMap(MAPS.length-1); } next(); }); }); }); } else next(); }); }
+      else next(); }); }); }
+var tab='events';
+function route(){ var h=location.hash||'#events', t='events';
+  if(/^#calls|^#call-/.test(h)) t='calls'; else if(/^#charts/.test(h)) t='charts'; else if(/^#cast/.test(h)) t='cast'; else if(/^#map/.test(h)) t='map';
+  tab=t; [].forEach.call(document.querySelectorAll('nav.tabs a'),function(a){a.classList.toggle('on',a.dataset.tab===t);});
+  [].forEach.call(document.querySelectorAll('.tab'),function(s){s.classList.toggle('on',s.id==='tab-'+t);});
+  if(t==='events'&&/t=/.test(h)){ mark=null; filter='all'; $('q').value=''; [].forEach.call(document.querySelectorAll('button[data-f]'),function(x){x.classList.toggle('on',x.dataset.f==='all');}); draw(); }
+  if(t==='calls'){ drawHealth(); drawOutcomes(); drawCalls(); }
+  if(t==='charts') charts();
+  if(t==='cast') drawCast();
+  if(t==='map'){ drawMapControls(); if(MAP) drawMap(); else if(MAPS.length) loadMap(MAPS.length-1); } }
+window.addEventListener('hashchange',route);
+$('bar').addEventListener('click',function(ev){ var b=ev.target.closest('button'); if(!b) return;
+  if(b.id==='pause'){ paused=!paused; b.textContent=paused?'Resume updates':'Pause updates'; b.classList.toggle('on',paused); header(); return; }
+  filter=b.dataset.f; [].forEach.call(this.querySelectorAll('button[data-f]'),function(x){x.classList.toggle('on',x===b);}); draw(); });
+$('q').addEventListener('input',draw); $('cq').addEventListener('input',drawCalls);
+$('cerr').addEventListener('click',function(){ onlyErr=!onlyErr; this.classList.toggle('on',onlyErr); drawCalls(); });
+$('more').addEventListener('click',function(){ callLimit+=100; drawCalls(); });
+$('tab-map').addEventListener('click',function(ev){ var b=ev.target.closest('button'); if(!b) return;
+  if(b.dataset.snap!=null) loadMap(+b.dataset.snap); if(b.dataset.level!=null){ mapLevel=+b.dataset.level; mapZ=MAP.levels[mapLevel].z; drawMap(); } });
+header(); route();
+batch=[]; load('history',function(){ events=batch; batch=null; callBatch=[]; load('calls',function(){ calls=callBatch||[]; callBatch=null;
+  load('series',function(){ load('cast',function(){ load('maps',function(){ draw(); route(); setTimeout(poll,REFRESH); }); }); }); }); });
+</script></body></html>

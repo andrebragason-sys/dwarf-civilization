@@ -128,7 +128,7 @@ def step(controller,snapshot):
         if not ids or state['mode']!=1:return None
         if not controller.take_model_turn():return None
         if not state['paused'] and not controller.dry_run:
-            from fortress_administrators import pause_code
+            from fortress_management import pause_code
             if 'ADMIN_PAUSED' not in steward._run('lua',pause_code(snapshot)):
                 raise RuntimeError('Could not verify management pause')
         schema={'type':'object','additionalProperties':False,'required':['unit_ids','reason'],

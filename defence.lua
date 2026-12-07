@@ -1,0 +1,522 @@
+-- Defence by fixed rules, through DFHack data: no menus, no pause.
+-- `p`: save, site, act (false = look only), size (members a squad), squads (how many).
+--   1. A militia commander is appointed and leads the first squad; captains lead the rest.
+--   2. The squad is filled to `size` from adults who hold no office and are
+--      not miners; the best fighters first, the least skilled workers next.
+--   3. When hostile creatures are seen on the map (invaders, great beasts, the
+--      undead), the squad gets an order to kill them; when they are gone or
+--      dead the order is withdrawn.
+-- Fair play: only creatures the dwarves can see count (not hidden, on a
+-- revealed tile). Rules after df-ai: never draft the manager, bookkeeper or
+-- broker; cancel kill orders once the target has left.
+if not dfhack.isMapLoaded() or not dfhack.world.isFortressMode() then error('No fortress loaded') end
+if df.global.world.cur_savegame.save_dir~=p.save or df.global.plotinfo.site_id~=p.site then
+ error('Different fortress loaded') end
+local json=require('json')
+local out={threats={},added={}}
+local function emit() print('DEFENCE_RESULT:'..json.encode(out)) end
+local ent=df.historical_entity.find(df.global.plotinfo.group_id)
+if not ent then out.status='no_government' emit() return end
+local function name(u) return dfhack.units.getReadableName(u) end
+
+-- Who holds an office, and who is already in a squad.
+local positions={}
+for _,pos in ipairs(ent.positions.own) do positions[pos.id]=pos end
+local officers,commander_assignment,commander_index={},nil,nil
+for idx,a in ipairs(ent.positions.assignments) do
+ local pos=positions[a.position_id]
+ if pos then
+  if pos.code=='MILITIA_COMMANDER' then commander_assignment,commander_index=a,idx
+  elseif a.histfig>=0 then officers[a.histfig]=pos.code end
+ end
+end
+if not commander_assignment then out.status='no_commander_office' emit() return end
+
+local FIGHT={'MELEE_COMBAT','AXE','SWORD','MACE','HAMMER','SPEAR','DODGING','SHIELD','ARMOR','WRESTLING','MILITARY_TACTICS'}
+local function fighting(u)
+ local n=0
+ for _,s in ipairs(FIGHT) do n=n+dfhack.units.getNominalSkill(u,df.job_skill[s],true) end
+ return n
+end
+local function working(u)
+ local n=0
+ if u.status.current_soul then for _,s in ipairs(u.status.current_soul.skills) do n=n+s.rating end end
+ return n
+end
+local candidates={}
+local citizens=dfhack.units.getCitizens(true,true)
+for _,u in ipairs(citizens) do
+ if dfhack.units.isAdult(u) and u.hist_figure_id>=0 and not officers[u.hist_figure_id]
+   and not u.status.labors.MINE and not u.status.labors.BREWER and u.military.squad_id<0
+   -- Not a dwarf already unhappy (stress 50000 and over): the wiki's advice, and our moods record.
+   and not (u.status.current_soul and u.status.current_soul.personality.stress>=50000) then
+  local f=fighting(u)
+  table.insert(candidates,{u=u,fight=f,work=working(u)-f})
+ end
+end
+table.sort(candidates,function(a,b) if a.fight~=b.fight then return a.fight>b.fight end return a.work<b.work end)
+
+-- 1. The commander.
+local commander
+if commander_assignment.histfig>=0 then
+ for _,u in ipairs(citizens) do if u.hist_figure_id==commander_assignment.histfig then commander=u end end
+ if not commander then
+  -- Dead or gone: the office is vacated so someone else can lead.
+  if p.act then
+   local old=df.historical_figure.find(commander_assignment.histfig)
+   if old then for k,v in ipairs(old.entity_links) do
+    if df.histfig_entity_link_positionst:is_instance(v) and v.assignment_id==commander_assignment.id and v.entity_id==ent.id then
+     old.entity_links:erase(k) break end end end
+   commander_assignment.histfig=-1
+  end
+ end
+end
+if not commander and p.act and #candidates>0 then
+ local pick=table.remove(candidates,1).u
+ local fig=df.historical_figure.find(pick.hist_figure_id)
+ commander_assignment.histfig=fig.id
+ fig.entity_links:insert('#',{new=df.histfig_entity_link_positionst,entity_id=ent.id,link_strength=100,
+  assignment_id=commander_assignment.id,assignment_vector_idx=commander_index,start_year=df.global.cur_year})
+ commander=pick
+ out.appointed=name(pick)
+end
+out.commander=commander and name(commander) or nil
+
+-- 2. The squads: the commander's first, then one more under a captain for every
+-- `p.squads` asked (a full squad of ten for every thirty-three dwarves, up to six).
+local squads={}
+for _,id in ipairs(ent.squads) do local s=df.squad.find(id) if s then table.insert(squads,s) end end
+if #squads==0 and commander and p.act then
+ local ok,made=pcall(dfhack.military.makeSquad,commander_assignment.id)
+ if ok and made then table.insert(squads,made);out.squad_made=true else out.squad_error=tostring(made) end
+end
+-- A captain for each further squad: a new captain's office when none is free.
+local captain_pos,captain_index
+for i,pos in ipairs(ent.positions.own) do if pos.code=='MILITIA_CAPTAIN' then captain_pos,captain_index=pos,i end end
+local function appoint(a,idx,u)
+ local fig=df.historical_figure.find(u.hist_figure_id)
+ a.histfig=fig.id
+ fig.entity_links:insert('#',{new=df.histfig_entity_link_positionst,entity_id=ent.id,link_strength=100,
+  assignment_id=a.id,assignment_vector_idx=idx,start_year=df.global.cur_year})
+end
+while p.act and commander and captain_pos and #squads>0 and #squads<math.min(6,tonumber(p.squads) or 1) do
+ local a,idx
+ for i,x in ipairs(ent.positions.assignments) do
+  if x.position_id==captain_pos.id and x.squad_id<0 and x.histfig<0 then a,idx=x,i end
+ end
+ if not a then
+  a=df.entity_position_assignment:new()
+  a.id=ent.positions.next_assignment_id;ent.positions.next_assignment_id=a.id+1
+  a.histfig=-1;a.histfig2=-1;a.position_id=captain_pos.id;a.position_vector_idx=captain_index;a.squad_id=-1
+  pcall(function() a.flags:assign(commander_assignment.flags) end)
+  ent.positions.assignments:insert('#',a);idx=#ent.positions.assignments-1
+ end
+ local ok,made=pcall(dfhack.military.makeSquad,a.id)
+ if not (ok and made) then out.squad_error=tostring(made) break end
+ table.insert(squads,made);out.squads_made=(out.squads_made or 0)+1
+end
+-- No captains. In 259 eight dwarves appointed militia captain left the fort
+-- within weeks, picked by the world to lead or police new settlements; only
+-- one other dwarf left in that time. So the squads beyond the commander's run
+-- without a captain (a squad works without its leader), and any captain still
+-- in office is relieved of it and stays in the squad as a soldier.
+if p.act then
+ for i,a in ipairs(ent.positions.assignments) do
+  if captain_pos and a.position_id==captain_pos.id and a.histfig>=0 then
+   local fig=df.historical_figure.find(a.histfig)
+   if fig then
+    for k=#fig.entity_links-1,0,-1 do
+     local v=fig.entity_links[k]
+     if df.histfig_entity_link_positionst:is_instance(v) and v.assignment_id==a.id and v.entity_id==ent.id then
+      fig.entity_links:erase(k)
+     end
+    end
+    local u=df.unit.find(fig.unit_id)
+    out.relieved=out.relieved or {};table.insert(out.relieved,u and name(u) or tostring(fig.id))
+   end
+   a.histfig=-1
+  end
+ end
+end
+out.squads={}
+for n,squad in ipairs(squads) do
+ local function count() local c=0 for _,pos in ipairs(squad.positions) do if pos.occupant>=0 then c=c+1 end end return c end
+ -- Join a unit at the first free place from `from`; the API wants an explicit place.
+ local function join(u,from)
+  for i=from,#squad.positions-1 do
+   if squad.positions[i].occupant<0 then
+    local ok,done=pcall(dfhack.military.addToSquad,u.id,squad.id,i)
+    return ok and done==true
+   end
+  end
+  return false
+ end
+ local want=math.min(tonumber(p.size) or 0,#squad.positions)
+ if p.act then
+  -- The commander leads the first squad from its first place. The API refuses
+  -- that place, so it is written the way the game records it.
+  if n==1 and commander and commander.military.squad_id<0 and squad.positions[0].occupant<0 then
+   squad.positions[0].occupant=commander.hist_figure_id
+   commander.military.squad_id=squad.id;commander.military.squad_position=0
+   table.insert(out.added,name(commander))
+  end
+  while count()<want and #candidates>0 do
+   local c=table.remove(candidates,1)
+   if c.u~=commander then
+    local ok=join(c.u,1)
+    -- A squad without a captain: its first place is filled as the game records
+    -- a leader's (the API refuses that place), so the squad is a full ten.
+    if not ok and n>1 and squad.positions[0].occupant<0 and c.u.military.squad_id<0 then
+     squad.positions[0].occupant=c.u.hist_figure_id
+     c.u.military.squad_id=squad.id;c.u.military.squad_position=0
+     ok=true
+    end
+    if ok then table.insert(out.added,name(c.u)) end
+   end
+  end
+ end
+ local rec={id=squad.id,name=dfhack.military.getSquadName(squad.id),members=count(),wanted=want}
+ table.insert(out.squads,rec)
+ out.squad=out.squad and {id=out.squad.id,name=out.squad.name,members=out.squad.members+rec.members,wanted=out.squad.wanted+want} or rec
+end
+local squad=squads[1]
+
+-- 2b. Arms: each squad member with no uniform is told to carry a weapon of their
+-- own choosing, a shield, body armour and a helm, of any material the fort
+-- owns or later buys; the game hands out what there is.
+for _,squad in ipairs(squads) do if p.act then
+ local WEAR={{'weapon','WEAPON',true},{'shield','SHIELD'},{'body','ARMOR'},{'head','HELM'}}
+ local issued=0
+ for _,pos in ipairs(squad.positions) do
+  if pos.occupant>=0 then
+   local empty=true
+   for _,w in ipairs(WEAR) do if #pos.equipment.uniform[w[1]]>0 then empty=false end end
+   if empty then
+    local ok=pcall(function()
+     for _,w in ipairs(WEAR) do
+      local spec=df.squad_uniform_spec:new()
+      spec.item=-1;spec.item_type=df.item_type[w[2]];spec.item_subtype=-1;spec.material_class=-1
+      spec.mattype=-1;spec.matindex=-1;spec.color=-1;spec.indiv_choice.whole=0
+      if w[3] then spec.indiv_choice.melee=true end
+      pos.equipment.uniform[w[1]]:insert('#',spec)
+     end
+     pos.equipment.flags.replace_clothing=false;pos.equipment.flags.exact_matches=false
+    end)
+    if ok then issued=issued+1 end
+   end
+  end
+ end
+ if issued>0 then
+  pcall(function() for k in pairs(squad.ammo.update) do squad.ammo.update[k]=true end end)
+  pcall(function() for k in pairs(df.global.plotinfo.equipment.update) do df.global.plotinfo.equipment.update[k]=true end end)
+  for _,u in ipairs(citizens) do if u.military.squad_id==squad.id then pcall(function() u.uniform.pickup_flags.update=true end) end end
+  out.uniforms_issued=(out.uniforms_issued or 0)+issued
+ end
+ local armed=0
+ for _,pos in ipairs(squad.positions) do if pos.occupant>=0 and #pos.equipment.uniform.weapon>0 then armed=armed+1 end end
+ out.armed=(out.armed or 0)+armed
+end
+end
+
+-- 2c. Iron. Once the forge has made a full kit for every member, each is ordered
+-- into exactly that: iron battle axe, shield, helm, mail shirt and breastplate,
+-- greaves, gauntlets and high boots.
+for _,squad in ipairs(squads) do if p.act and p.iron then
+ local found=dfhack.matinfo.find('INORGANIC:IRON')
+ local iron=found and found.index or -1
+ local defs=df.global.world.raws.itemdefs
+ local function sub(list,id) for i,d in ipairs(list) do if d.id==id then return i end end return -1 end
+ local IRON_KIT={
+  {'weapon','WEAPON',sub(defs.weapons,'ITEM_WEAPON_AXE_BATTLE')},{'shield','SHIELD',sub(defs.shields,'ITEM_SHIELD_SHIELD')},
+  {'head','HELM',sub(defs.helms,'ITEM_HELM_HELM')},{'body','ARMOR',sub(defs.armor,'ITEM_ARMOR_MAIL_SHIRT')},
+  {'body','ARMOR',sub(defs.armor,'ITEM_ARMOR_BREASTPLATE')},{'pants','PANTS',sub(defs.pants,'ITEM_PANTS_GREAVES')},
+  {'gloves','GLOVES',sub(defs.gloves,'ITEM_GLOVES_GAUNTLETS')},{'shoes','SHOES',sub(defs.shoes,'ITEM_SHOES_BOOTS')}}
+ local issued=0
+ for _,pos in ipairs(squad.positions) do
+  if pos.occupant>=0 and pos.equipment.nickname~='Overseer: full iron' then
+   local ok=pcall(function()
+    for _,cat in ipairs({'weapon','shield','head','body','pants','gloves','shoes'}) do
+     local v=pos.equipment.uniform[cat]
+     for i=#v-1,0,-1 do local old=v[i];v:erase(i);old:delete() end
+    end
+    for _,w in ipairs(IRON_KIT) do
+     local spec=df.squad_uniform_spec:new()
+     spec.item=-1;spec.item_type=df.item_type[w[2]];spec.item_subtype=w[3];spec.material_class=-1
+     spec.mattype=0;spec.matindex=iron;spec.color=-1;spec.indiv_choice.whole=0
+     pos.equipment.uniform[w[1]]:insert('#',spec)
+    end
+    pos.equipment.nickname='Overseer: full iron'
+    pos.equipment.flags.replace_clothing=false;pos.equipment.flags.exact_matches=true
+   end)
+   if ok then issued=issued+1 end
+  end
+ end
+ if issued>0 then
+  pcall(function() for k in pairs(squad.ammo.update) do squad.ammo.update[k]=true end end)
+  pcall(function() for k in pairs(df.global.plotinfo.equipment.update) do df.global.plotinfo.equipment.update[k]=true end end)
+  for _,u in ipairs(citizens) do if u.military.squad_id==squad.id then pcall(function() u.uniform.pickup_flags.update=true end) end end
+  out.iron_issued=(out.iron_issued or 0)+issued
+ end
+end
+end
+for _,squad in ipairs(squads) do do
+ local n=0
+ for _,pos in ipairs(squad.positions) do if pos.occupant>=0 and pos.equipment.nickname=='Overseer: full iron' then n=n+1 end end
+ out.iron_ordered=(out.iron_ordered or 0)+n
+ if p.count_kit then
+ -- What the members actually wear, piece by piece (the order alone is not the
+ -- kit: in 259 ten were ordered into iron and four wore all of it).
+ local found=dfhack.matinfo.find('INORGANIC:IRON')
+ local iron=found and found.index or -1
+ local defs=df.global.world.raws.itemdefs
+ local function sub(list,id) for i,d in ipairs(list) do if d.id==id then return i end end return -1 end
+ local PIECES={{'iron_battle_axe','WEAPON',sub(defs.weapons,'ITEM_WEAPON_AXE_BATTLE')},
+  {'iron_shield','SHIELD',sub(defs.shields,'ITEM_SHIELD_SHIELD')},{'iron_helm','HELM',sub(defs.helms,'ITEM_HELM_HELM')},
+  {'iron_mail_shirt','ARMOR',sub(defs.armor,'ITEM_ARMOR_MAIL_SHIRT')},{'iron_breastplate','ARMOR',sub(defs.armor,'ITEM_ARMOR_BREASTPLATE')},
+  {'iron_greaves','PANTS',sub(defs.pants,'ITEM_PANTS_GREAVES')},{'iron_gauntlets','GLOVES',sub(defs.gloves,'ITEM_GLOVES_GAUNTLETS')},
+  {'iron_high_boots','SHOES',sub(defs.shoes,'ITEM_SHOES_BOOTS')}}
+ local function is(it,piece) return it:getType()==df.item_type[piece[2]] and it:getSubtype()==piece[3] and it.mat_type==0 and it.mat_index==iron end
+ local lacking,worn=out.kit_lacking or {}, 0
+ for _,piece in ipairs(PIECES) do lacking[piece[1]]=lacking[piece[1]] or 0 end
+ for _,u in ipairs(citizens) do
+  if u.military.squad_id==squad.id then
+   local all=true
+   for _,piece in ipairs(PIECES) do
+    local has=false
+    for _,inv in ipairs(u.inventory) do if is(inv.item,piece) then has=true end end
+    if not has then lacking[piece[1]]=lacking[piece[1]]+1;all=false end
+   end
+   if all then worn=worn+1 elseif p.act then pcall(function() u.uniform.pickup_flags.update=true end) end
+  end
+ end
+ -- Pieces lying free (nobody holds them) can still be picked up; only the rest need forging.
+ local free={}
+ for _,piece in ipairs(PIECES) do
+  local c=0
+  for _,it in ipairs(df.global.world.items.other[piece[2]]) do
+   if is(it,piece) and not dfhack.items.getHolderUnit(it) and not (it.flags.forbid or it.flags.trader or it.flags.removed or it.flags.garbage_collect) then c=c+1 end
+  end
+  free[piece[1]]=c
+ end
+ out.in_iron=(out.in_iron or 0)+worn
+ out.kit_lacking=lacking;out.kit_free=free
+ end
+end
+end
+
+-- 3. Threats the dwarves can see.
+local function seen(u)
+ if dfhack.units.isHidden(u) then return false end
+ local pos=u.pos
+ local f=dfhack.maps.getTileFlags(pos.x,pos.y,pos.z)
+ return f and not f.hidden
+end
+local targets={}
+local near_gate,inside=false,false
+for _,u in ipairs(df.global.world.units.active) do
+ if dfhack.units.isActive(u) and dfhack.units.isAlive(u) and not dfhack.units.isCitizen(u)
+   and not u.flags1.caged and seen(u) then
+  local kind
+  if dfhack.units.isGreatDanger(u) then kind='great beast'
+  elseif dfhack.units.isInvader(u) then kind='invader'
+  elseif dfhack.units.isUndead(u) then kind='undead'
+  else
+   -- A werebeast or other night creature, crazed for blood (one came in
+   -- year 257, killed a dwarf, and the squad was never sent).
+   local ok,danger=pcall(dfhack.units.isDanger,u)
+   if ok and danger then kind='night creature' end
+  end
+  if kind then
+   if p.gate then
+    if u.pos.z<p.gate.z then inside=true end
+    if math.abs(u.pos.x-p.gate.x)<=12 and math.abs(u.pos.y-p.gate.y)<=12 then near_gate=true end
+   end
+   table.insert(targets,u.id)
+   if #out.threats<10 then table.insert(out.threats,{name=name(u),kind=kind}) end
+  end
+ end
+end
+-- Whoever killed one of ours within the last week and still walks the halls:
+-- a visitor turned on the dwarves, or something a necromancer raised (in 258 a
+-- fight indoors killed seven and the squad was never sent, because none of the
+-- killers was an invader or a beast). Never one of our own civilization (that
+-- way lies a war of dwarf against dwarf), and never a death by drained blood:
+-- the dwarves find that body, not the killer.
+local wanted_ids={}
+for _,id in ipairs(targets) do wanted_ids[id]=true end
+pcall(function()
+ local all=df.global.world.incidents.all
+ local now=df.global.cur_year_tick
+ for i=#all-1,math.max(0,#all-400),-1 do
+  local inc=all[i]
+  if inc.event_year~=df.global.cur_year or now-inc.event_time>8400 then break end
+  if inc.type==df.incident_type.Death and inc.death_cause~=df.death_type.DRAIN_BLOOD and inc.criminal>=0 then
+   local victim,killer=df.unit.find(inc.victim),df.unit.find(inc.criminal)
+   if victim and killer and dfhack.units.isOwnCiv(victim) and not wanted_ids[killer.id]
+     and dfhack.units.isActive(killer) and dfhack.units.isAlive(killer) and not dfhack.units.isCitizen(killer)
+     and not dfhack.units.isOwnCiv(killer) and not killer.flags1.caged and seen(killer) then
+    wanted_ids[killer.id]=true
+    table.insert(targets,killer.id)
+    if p.gate and killer.pos.z<p.gate.z then inside=true end
+    if #out.threats<10 then table.insert(out.threats,{name=name(killer),kind='killed one of ours'}) end
+   end
+  end
+ end
+end)
+out.threat_count=#targets
+
+-- 3b. Outnumbered. Soldiers ready to fight (a weapon in hand and iron on the
+-- body) against the enemies in sight. In 259 twenty-four goblins came; the
+-- squads were mostly new recruits without armour, were sent out and died one a
+-- day. Against enemies still outside, outnumbered squads stay in and the hatch
+-- keeps the enemy out; inside the fort they always fight.
+local ready=0
+do
+ local found=dfhack.matinfo.find('INORGANIC:IRON')
+ local iron=found and found.index or -1
+ for _,u in ipairs(citizens) do
+  if u.military.squad_id>=0 then
+   local weapon,armour=false,false
+   for _,inv in ipairs(u.inventory) do
+    local it=inv.item
+    if it:getType()==df.item_type.WEAPON then weapon=true end
+    if it:getType()==df.item_type.ARMOR and it.mat_type==0 and it.mat_index==iron then armour=true end
+   end
+   if weapon and armour then ready=ready+1 end
+  end
+ end
+end
+out.ready=ready
+out.outnumbered=#targets>0 and not inside and ready<#targets
+-- The council's answer to this threat (0.75.0; the game is paused while it is
+-- asked): hold inside behind the hatch, or go out and fight. Inside the fort
+-- the squads always fight.
+out.inside=inside
+if #targets>0 and not inside then
+ if p.stance=='hold_inside' then out.outnumbered=true
+ elseif p.stance=='fight' then out.outnumbered=false end
+end
+out.stance=p.stance
+
+-- 3c. A soldier who has become miserable (stress 90000 and over) is let go
+-- from the squad in quiet times, two a check at most, so drill and danger do
+-- not break him; the squad is filled again from calmer dwarves.
+out.discharged={}
+if p.act and #targets==0 then
+ for _,u in ipairs(citizens) do
+  local soul=u.status.current_soul
+  if #out.discharged<2 and u.military.squad_id>=0 and soul and soul.personality.stress>=90000
+    and not (commander and u.id==commander.id) then
+   local sq=df.squad.find(u.military.squad_id)
+   local ok=pcall(dfhack.military.removeFromSquad,u.id)
+   if ok and u.military.squad_id>=0 and sq then
+    -- The leader's place was filled by hand: empty it by hand.
+    for _,pos in ipairs(sq.positions) do if pos.occupant==u.hist_figure_id then pos.occupant=-1 end end
+    u.military.squad_id=-1;u.military.squad_position=-1
+   end
+   if u.military.squad_id<0 then table.insert(out.discharged,name(u)) end
+  end
+ end
+end
+
+-- 4. The hatch over the entrance stair and the civilian alert. Under threat the
+-- alert calls everyone into the "Inside" burrow; the hatch is locked once nobody
+-- is left above ground or the enemy is close, and unlocked when the threat is gone.
+local locked=false
+if p.gate then
+ local hatch=dfhack.buildings.findAtTile(p.gate.x,p.gate.y,p.gate.z)
+ if hatch and hatch:getType()==df.building_type.Hatch and hatch:getBuildStage()==hatch:getMaxBuildStage() then
+  local outside=0
+  for _,u in ipairs(citizens) do if u.pos.z>=p.gate.z then outside=outside+1 end end
+  out.outside=outside
+  local ok,alert=pcall(reqscript,'gui/civ-alert')
+  if #targets>0 and not inside then
+   if p.act then
+    if ok and alert.can_sound_alarm() then alert.sound_alarm();out.alarm='sounded' end
+    if p.stance=='fight' then hatch.door_flags.forbidden=false  -- The squads go out through it.
+    elseif outside==0 or near_gate then hatch.door_flags.forbidden=true end
+   end
+  elseif p.act then
+   hatch.door_flags.forbidden=false
+   if ok and alert.can_clear_alarm() then alert.clear_alarm();out.alarm='cleared' end
+  end
+  locked=hatch.door_flags.forbidden
+  out.gate=locked and 'locked' or 'open'
+ end
+end
+
+-- 5. A barracks to train in: the squad is given the room and a staggered
+-- training routine, so most of its members keep working.
+for _,squad in ipairs(squads) do if p.barracks then
+ local zone
+ for _,b in ipairs(df.global.world.buildings.other.ACTIVITY_ZONE) do
+  if b.z==p.barracks.z and b.x1==p.barracks.x and b.y1==p.barracks.y and b:getSubtype()==df.civzone_type.Barracks then zone=b end
+ end
+ if zone then
+  local assigned=false
+  for _,info in ipairs(zone.squad_room_info) do if info.squad_id==squad.id then assigned=true end end
+  if not assigned and p.act then
+   local done=pcall(dfhack.military.updateRoomAssignments,squad.id,zone.id,{train=true})
+   if not done then done=pcall(dfhack.military.updateRoomAssignments,squad.id,zone.id,2) end
+   for _,info in ipairs(zone.squad_room_info) do if info.squad_id==squad.id then assigned=true end end
+   out.barracks_assigned=assigned
+  end
+  if assigned and p.act then
+   for i,r in ipairs(df.global.plotinfo.alerts.routines) do
+    if r.name=='Staggered training' and squad.cur_routine_idx~=i then squad.cur_routine_idx=i;out.training_started=true end
+   end
+  end
+  out.training=(out.training~=false) and assigned
+ end
+end
+end
+
+for _,squad in ipairs(squads) do if p.act then
+ -- Withdraw our earlier kill orders; give a fresh one if there is anything to kill
+ -- that the squad can reach (not while the hatch is locked against it).
+ for i=#squad.orders-1,0,-1 do
+  local o=squad.orders[i]
+  if df.squad_order_kill_listst:is_instance(o) and o.title=='Overseer: defend the fortress' then
+   squad.orders:erase(i);o:delete();out.order_withdrawn=true
+  end
+ end
+ if #targets>0 and (inside or (not locked and not out.outnumbered)) then
+  local o=df.squad_order_kill_listst:new()
+  o.year=df.global.cur_year;o.year_tick=df.global.cur_year_tick
+  o.title='Overseer: defend the fortress'
+  for _,id in ipairs(targets) do o.units:insert('#',id) end
+  squad.orders:insert('#',o)
+  out.order_given=#targets
+ end
+end
+end
+-- 6. A dwarf bitten by a werebeast carries its curse and turns on the others
+-- at the full moon, and every bite makes another. The game lets a fortress
+-- expel a citizen; DFHack's emigration tool sends one away the same way.
+out.cursed={}
+for _,u in ipairs(citizens) do
+ local turns=false
+ for _,s in ipairs(u.syndromes.active) do
+  local syn=df.syndrome.find(s.type)
+  if syn then
+   for _,ce in ipairs(syn.ce) do
+    if df.creature_interaction_effect_body_transformationst:is_instance(ce) then turns=true end
+   end
+  end
+ end
+ if turns then
+  local rec={name=name(u),id=u.id}
+  if p.act then
+   local ok,err=pcall(function()
+    if u.military.squad_id>=0 then pcall(dfhack.military.removeFromSquad,u.id) end
+    local civ=df.global.plotinfo.main.fortress_entity.entity_links[0].target
+    reqscript('emigration').desert(u,'wild',civ)
+   end)
+   rec.sent_away=ok and not dfhack.units.isCitizen(u)
+   if not ok then rec.error=tostring(err) end
+  end
+  table.insert(out.cursed,rec)
+ end
+end
+out.status=(#targets>0) and 'under_threat' or (squad and 'ready' or 'forming')
+emit()

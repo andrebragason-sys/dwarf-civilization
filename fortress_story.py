@@ -15,12 +15,41 @@ YEAR = 403200
 MONTHS = ('Granite', 'Slate', 'Felsite', 'Hematite', 'Malachite', 'Galena',
           'Limestone', 'Sandstone', 'Timber', 'Moonstone', 'Opal', 'Obsidian')
 SEASONS = ('spring', 'summer', 'autumn', 'winter')
-MAJOR = {'death', 'missing', 'artifact', 'mood', 'threat', 'founding', 'announcement'}
+MAJOR = {'death', 'missing', 'returned', 'artifact', 'mood', 'threat', 'founding', 'announcement'}
 THREAT = re.compile(r'siege|ambush|vile force|forgotten beast|titan|megabeast|dragon|werebeast|'
                     r'undead|necromancer|snatcher|thief', re.I)
+# The combat log: one line a blow, and a speaker's line a thought. A fight with
+# a necromancer wrote hundreds of them, each naming a threat.
+COMBAT = re.compile(r'^(The |An? )?.{0,60}?\b(punch|kick|bit|scratch|strik|slap|grab|bend|shak|hack|stab|slash|miss|attack|'
+                    r'charg|collid|jump|block|gore|releas|break|struggl|bounc|gestur|latch|lock|throw|tackl|'
+                    r'looks sick|gives in to pain|become enraged|no longer stunned|knocked|collaps)\w*\b', re.I)
+SPEECH = re.compile(r'^[^:]{3,80}: (I |This |That |It |How |Death |Begone )')
 NEED_DEATHS = {'THIRST', 'HUNGER'}
+DAY = 1200
+
+
+def blow(text):
+    """True for a line of the combat log or a fighter's remark."""
+    if re.search(r'has (come|arrived)|ambush|siege', text, re.I):
+        return False  # An arrival is news, whatever verbs its warning uses.
+    return bool(COMBAT.search(text) or SPEECH.search(text))
 MAX_BEATS = 600
 WEEK, MONTH = 8400, 33600
+KIN_ORDER = {'SPOUSE': 0, 'DECEASED_SPOUSE': 0, 'LOVER': 1, 'MOTHER': 2, 'FATHER': 3, 'CHILD': 4}
+KIN_WORDS = {'DECEASED_SPOUSE': 'late spouse'}
+# Scrolls and bound books are written by scholars and visitors by the dozen. They
+# are told in the next diary entry; only a true artifact is worth a dispatch.
+WRITTEN = re.compile(r'scroll|codex|quire|\bbook\b', re.I)
+
+
+def artifact_beat(artifact):
+    """(kind, sentence) for a newly seen artifact."""
+    name = clean(str(artifact.get('name_english') or artifact.get('name') or 'an artifact'))
+    detail = artifact.get('description')
+    described = name + (' (' + clean(str(detail)) + ')' if detail else '')
+    if WRITTEN.search(str(detail or '')):
+        return 'book', 'A new written work appeared: %s.' % described
+    return 'artifact', 'A new artifact appeared: %s.' % described
 
 
 def date(year, tick):
@@ -47,10 +76,48 @@ def observe_cast(steward, snapshot, watch):
     return result
 
 
+MOOD_JOBS = {'StrangeMoodForge': 'at a forge', 'StrangeMoodCrafter': "at a craftsdwarf's workshop",
+             'StrangeMoodJeweller': "at a jeweler's workshop", 'StrangeMoodTanner': "at a tanner's",
+             'StrangeMoodCarpenter': "at a carpenter's workshop", 'StrangeMoodMason': "at a mason's workshop",
+             'StrangeMoodWeaver': 'at a loom', 'StrangeMoodClothier': "at a clothier's shop",
+             'StrangeMoodGlassmaker': 'at a glass furnace', 'StrangeMoodMechanics': "at a mechanic's workshop",
+             'StrangeMoodBrooding': 'brooding', 'StrangeMoodFell': 'in a fell mood', 'StrangeMoodBowyer': "at a bowyer's",
+             'StrangeMoodBoneCarver': 'carving bone'}
+
+
+def mood_words(person):
+    """A moody dwarf's work in plain words: where, and what is still missing."""
+    work = person.get('mood_work')
+    if not isinstance(work, dict):
+        return 'not known'
+    if not work.get('started'):
+        return 'has not yet claimed a workshop'
+    where = MOOD_JOBS.get(work.get('job'), 'at work')
+    needs = [n for n in work.get('needs') or [] if isinstance(n, dict)]
+    if not needs:
+        return 'working %s, with everything gathered' % where
+    from fortress_readable import plain
+    wants = ', '.join('%s%s' % ((str(n.get('material')).lower() + ' ') if n.get('material') else '', plain(str(n.get('item') or 'something')))
+                      for n in needs)
+    return 'working %s; still waiting for: %s' % (where, wants)
+
+
 def label(person):
     name = clean(str(person.get('name') or 'An unnamed dwarf'))
     profession = clean(str(person.get('profession') or '')).strip()
     return name + (' the ' + profession.lower() if profession else '')
+
+
+def distinct(texts):
+    """The game often repeats an announcement (once with [B] breaks, once without, or
+    several cries of the same ambush). Tell each line once, in order."""
+    seen, out = set(), []
+    for text in texts:
+        key = ' '.join(str(text).replace('[B]', ' ').split())
+        if key not in seen:
+            seen.add(key)
+            out.append(key)
+    return out
 
 
 class Saga:
@@ -61,6 +128,14 @@ class Saga:
         self.data = json.loads(self.path.read_text(encoding='utf-8')) if self.path.exists() else {
             'fort_name': None, 'cast': {}, 'artifacts': {}, 'beats': [], 'stock_log': [],
             'report_mark': [0, -1], 'diary_cursor': 0, 'last_entry_at': None, 'peak_citizens': 0}
+        # Fair play for old records: a death by drained blood never names a killer.
+        from fortress_grave import fair
+        for beat in self.data.get('beats') or []:
+            beat['text'] = fair(beat.get('text'))
+        for person in (self.data.get('cast') or {}).values():
+            death = person.get('death') or {}
+            if str(death.get('cause') or '').upper() == 'DRAIN_BLOOD':
+                death['killer'] = None
 
     def save(self):
         atomic_write(self.path, self.data)
@@ -95,12 +170,18 @@ class Saga:
             seen.add(key)
             old = data['cast'].get(key)
             record = {**(old or {'first_seen': [year, tick], 'beats': 0}), **person,
-                      'alive': True, 'last_seen': [year, tick]}
+                      'alive': True, 'last_seen': [year, tick],
+                      # Lua leaves an empty field out: a mood that has ended must not linger.
+                      'mood': person.get('mood'), 'mood_work': person.get('mood_work')}
             data['cast'][key] = record
             if old is None and not first:
                 born = person.get('age') == 0
                 new.append(self.beat('birth' if born else 'arrival', year, tick,
                                      label(person) + (' was born.' if born else ' joined the fortress.'), [person['id']]))
+            if old and not old.get('alive') and not old.get('death') and not first:
+                # Marked missing earlier, now on the roll again: say so, or the stories keep them gone.
+                new.append(self.beat('returned', year, tick,
+                                     label(person) + ' is among the citizens again.', [person['id']]))
             if old and person.get('mood') and person.get('mood') != old.get('mood'):
                 new.append(self.beat('mood', year, tick,
                                      '%s entered a %s mood.' % (label(person), str(person['mood']).lower()), [person['id']]))
@@ -132,15 +213,21 @@ class Saga:
             if key not in data['artifacts']:
                 data['artifacts'][key] = {**artifact, 'first_seen': [year, tick]}
                 if not first:
-                    name = artifact.get('name_english') or artifact.get('name') or 'an artifact'
-                    detail = artifact.get('description')
-                    new.append(self.beat('artifact', year, tick, 'A new artifact appeared: %s%s.' % (
-                        clean(str(name)), ' (' + clean(str(detail)) + ')' if detail else '')))
+                    kind, text = artifact_beat(artifact)
+                    new.append(self.beat(kind, year, tick, text))
         mark = tuple(data['report_mark'])
         for report in snapshot.get('reports', []):
             stamp = (report['year'], report['id'])
-            if stamp > mark and THREAT.search(str(report.get('text', ''))):
-                new.append(self.beat('threat', report['year'], report.get('tick') or tick, str(report['text'])))
+            text = str(report.get('text', ''))
+            if stamp > mark and THREAT.search(text):
+                when = report['year'] * YEAR + (report.get('tick') or tick)
+                if not blow(text):
+                    new.append(self.beat('threat', report['year'], report.get('tick') or tick, text))
+                elif when - data.get('fight_at', -DAY) >= DAY:
+                    # A fight is told once a day, by its first line; the blows stay in the game's log.
+                    data['fight_at'] = when
+                    new.append(self.beat('threat', report['year'], report.get('tick') or tick,
+                                         'Fighting in the fortress. The first report: ' + text))
             mark = max(mark, stamp)
         data['report_mark'] = list(mark)
         data['peak_citizens'] = max(data['peak_citizens'], len(cast['people']))
@@ -180,26 +267,45 @@ class Saga:
                 'traits': [t['name'].replace('_', ' ').lower() + (' (high)' if t['value'] > 50 else ' (low)')
                            for t in person.get('traits') or []],
                 'best_skills': [s['name'].replace('_', ' ').lower() for s in person.get('skills') or []],
-                'kin': [k['relation'].lower() + ': ' + k['name'] for k in (person.get('kin') or [])[:4]],
-                'recent_feelings': [str(f.get('emotion')).lower() + ' about ' + str(f.get('about')).replace('_', ' ').lower()
+                'kin': [KIN_WORDS.get(k['relation'], k['relation'].lower()) + ': ' + k['name'] + self.died_note(k['name'])
+                        # Spouse and lovers first, then parents, then children: six in all.
+                        for k in sorted(person.get('kin') or [], key=lambda k: KIN_ORDER.get(k.get('relation'), 9))[:6]],
+                # AdmireBuilding -> "admire building": words the writer can read.
+                'recent_feelings': [str(f.get('emotion')).replace('_', ' ').lower() + ' about '
+                                    + re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', str(f.get('about'))).replace('_', ' ').lower()
                                     for f in person.get('feelings') or []],
-                'alive': person.get('alive'), 'death': person.get('death')}
+                'alive': person.get('alive'), 'death': person.get('death'),
+                **({'mood_work': mood_words(person)} if person.get('mood') else {})}
+
+    def died_note(self, name):
+        """' (died 10 Granite, year 258)' for kin who lived and died here, so a
+        dwarf's facts carry their losses."""
+        for other in self.data['cast'].values():
+            death = other.get('death')
+            if death and other.get('name') == name:
+                return ' (died %s)' % date(death.get('year', 0), death.get('tick', 0))
+        return ''
 
     def main_cast(self, count=8):
         ranked = sorted(self.data['cast'].values(), key=lambda p: -p.get('beats', 0))
         return [self.profile(p['id']) for p in ranked[:count]]
 
-    def year_material(self, year):
-        from fortress_chronicle import spread
-        beats = [b for b in self.data['beats'] if b['year'] == year]
+    def year_material(self, year, season=None):
+        from fortress_chronicle import SEASON, spread
+        def within(row):
+            return row['year'] == year and (season is None or season * SEASON <= (row.get('tick') or 0) < (season + 1) * SEASON)
+        beats = [b for b in self.data['beats'] if within(b)]
         major = [b for b in beats if b['kind'] in MAJOR]
         minor = spread([b for b in beats if b['kind'] not in MAJOR], max(0, 60 - len(major)))
-        chosen = sorted(major[-60:] + minor, key=lambda b: b['n'])
+        from fortress_grave import grave_key
+        grave = [b for b in major if grave_key(b)][-30:]  # Never crowded out by a hundred lines of combat.
+        rest = [b for b in major if b not in grave][-(60 - len(grave)):]
+        chosen = sorted(grave + rest + minor, key=lambda b: b['n'])
         return {'fortress_name': self.data['fort_name'],
-                'what_happened': [date(b['year'], b['tick']) + ': ' + b['text'] for b in chosen],
+                'what_happened': distinct(date(b['year'], b['tick']) + ': ' + b['text'] for b in chosen),
                 'main_characters': self.main_cast(),
                 'artifacts': [a.get('name_english') or a.get('name') for a in self.data['artifacts'].values()][:20],
-                'stocks_over_time': [s for s in self.data['stock_log'] if s['year'] == year][::4]}
+                'stocks_over_time': [s for s in self.data['stock_log'] if within(s)][::4 if season is None else 1]}
 
 
 DIARY_PROMPT = '''You are the overseer of a dwarven fortress, writing your private diary.
@@ -218,22 +324,26 @@ COMMON = set('''I The A An And But So Then When While After Before Today Tonight
 My We Our It Its He She They Their His Her No Not Yet Still Now Only One Two Three Four Five Six Seven Eight
 Nine Ten Spring Summer Autumn Winter Year Overseer Fortress Dwarves Dwarf Granite Slate Felsite Hematite
 Malachite Galena Limestone Sandstone Timber Moonstone Opal Obsidian If As In On At Of For With From By To
-Let Even Every Each Some Many Much More Most Few Little Another Other Here There Where Why How What Who'''.split())
-
-
-def story_problems(text, source):
-    """Cheap checks a small model often fails: first person, and capitalised names
-    that appear nowhere in the supplied facts."""
-    problems = []
-    if not re.search(r"\b(I|my|me|I.m|I.ve)\b", text, re.I):
-        problems.append('write in the first person, as the overseer')
-    unknown = sorted({w for w in re.findall(r"(?<![.!?]\s)(?<!^)\b[A-Z][a-z\u00c0-\u024f]{2,}", text)
-                      if w not in COMMON and w.lower() not in source.lower()})
-    if unknown:
-        problems.append('these names or words are not in the facts: ' + ', '.join(unknown[:6]))
-    return problems
-
-
+Let Even Every Each Some Many Much More Most Few Little Another Other Here There Where Why How What Who'''.split())
+
+
+def story_problems(text, source):
+    """Cheap checks a small model often fails: first person, and capitalised names
+    that appear nowhere in the supplied facts."""
+    problems = []
+    if not re.search(r"\b(I|my|me|I.m|I.ve)\b", text, re.I):
+        problems.append('write in the first person, as the overseer')
+    unknown = sorted({w for w in re.findall(r"(?<![.!?]\s)(?<!^)\b[A-Z][a-z\u00c0-\u024f]{2,}", text)
+                      if w not in COMMON and w.lower() not in source.lower()})
+    if unknown:
+        problems.append('these names or words are not in the facts: ' + ', '.join(unknown[:6]))
+    from fortress_readable import codes_in
+    codes = codes_in(text)
+    if codes:
+        problems.append('use everyday words instead of the code names ' + ', '.join(codes[:6]))
+    return problems
+
+
 class Diary:
     def __init__(self, directory):
         self.directory = directory
@@ -247,7 +357,8 @@ class Diary:
             return 'dispatch'
         now = snapshot['year'] * YEAR + snapshot['tick']
         since = now - data['last_entry_at'] if data['last_entry_at'] is not None else MONTH
-        if since >= MONTH or ((pending or plan_changed) and since >= WEEK):
+        # News earns an entry a week; a changed plan with no news, one a fortnight.
+        if since >= MONTH or (pending and since >= WEEK) or (plan_changed and since >= 2 * WEEK):
             return 'entry'
         return None
 
@@ -256,18 +367,27 @@ class Diary:
         data = saga.data
         pending = [b for b in data['beats'] if b['n'] > data['diary_cursor']]
         major = [b for b in pending if b['kind'] in MAJOR]
-        chosen = sorted(major[-10:] + [b for b in pending if b['kind'] not in MAJOR][-6:], key=lambda b: b['n'])
+        # Every death and disappearance is told, however much else happened at once.
+        losses = [b for b in major if b['kind'] in ('death', 'missing')][-24:]
+        # Grave moments (a titan, a siege, the dead walking) are always told, however long the fight.
+        from fortress_grave import grave_key
+        grave = [b for b in major if b['kind'] not in ('death', 'missing') and grave_key(b)][-10:]
+        room = 10 - len(grave)  # Ten in all, as before, but the grave ones are never pushed out.
+        other = [b for b in major if b['kind'] not in ('death', 'missing') and b not in grave][-room:] if room else []
+        chosen = sorted(losses + grave + other + [b for b in pending if b['kind'] not in MAJOR][-12:], key=lambda b: b['n'])
         involved = []
         for beat in chosen:
             for unit_id in beat['who'][:2]:
                 profile = saga.profile(unit_id)
-                if profile and profile not in involved and len(involved) < 5:
+                # Room for everyone a loss or a wave of migrants brings into the entry.
+                crowd = losses or any(b['kind'] in ('arrival', 'birth') for b in chosen)
+                if profile and profile not in involved and len(involved) < (12 if crowd else 5):
                     involved.append(profile)
         supplies = snapshot.get('supplies') or {}
         payload = {'date': date(snapshot['year'], snapshot['tick']), 'season': season(snapshot['tick']),
                    'fortress_name': data['fort_name'], 'citizens': snapshot.get('citizens'),
                    'drink': supplies.get('DRINK', 0),
-                   'events_since_last_entry': [b['text'] for b in chosen],
+                   'events_since_last_entry': distinct(b['text'] for b in chosen),
                    'people_involved': involved, **context}
         return {'kind': kind, 'payload': json.loads(json.dumps(payload)), 'year': snapshot['year'],
                 'tick': snapshot['tick'], 'cursor': pending[-1]['n'] if pending else None}
@@ -275,8 +395,9 @@ class Diary:
     @staticmethod
     def compose(client, model, job):
         """The model call alone; touches no shared state."""
+        from fortress_readable import plain, readable
         prompt = story_prompt('dispatch' if job['kind'] == 'dispatch' else 'entry')
-        source = json.dumps(job['payload'])
+        source = json.dumps(readable(job['payload']), ensure_ascii=False)
         text, problems = '', ['not written']
         # One retry, cooler, with the problems named: small models drift from the record.
         for temperature in (0.4, 0.2):
@@ -292,7 +413,7 @@ class Diary:
                 break
         if not text or len(text.split()) > 260:
             raise ValueError('Diary entry empty or too long; will retry')
-        return text
+        return plain(text)  # Any code name that still slipped through.
 
     def commit(self, saga, job, text):
         payload = job['payload']
