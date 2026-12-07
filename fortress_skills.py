@@ -503,6 +503,10 @@ def brew_step(controller, snapshot):
     from fortress_books import wants as book_wants
     for name, count in book_wants(controller).items():
         want[name] = max(want.get(name, 0), count)
+    # The hospital (0.80.0): crutches and splints for the wounded who wait for them.
+    from fortress_medical import wants as medical_wants
+    for name, count in medical_wants(controller).items():
+        want[name] = max(want.get(name, 0), count)
     well_works = well.get('status') == 'working'
     fallback = state['drink'] < 2 * max(1, state['citizens'])
     # Food first: count it, keep the farms planting for this many dwarves, and

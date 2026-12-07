@@ -32,6 +32,9 @@ local RECIPES={
  -- Books (0.77.0): stone bookcases for the libraries; paper from pig tails (slurry at the
  -- quern, pressed at the screw press), quires at the craftsdwarf's for the scholars to write on.
  bookcase={ws=W.Masons,job='MakeTool',tool='ITEM_TOOL_BOOKCASE',item='BOULDER',hard=true},
+ -- The hospital (0.80.0): crutches and splints of wood, for the wounded who wait for them.
+ crutch={ws=W.Carpenters,job='ConstructCrutch',item='WOOD',category='wood'},
+ splint={ws=W.Carpenters,job='ConstructSplint',item='WOOD',category='wood'},
  slurry={ws=W.Quern,reaction='MAKE_SLURRY_FROM_PLANT'},
  paper={ws=W.Custom,custom='SCREW_PRESS',reaction='PRESS_PLANT_PAPER'},  -- The screw press is a custom workshop.
  quire={ws=W.Craftsdwarfs,reaction='MAKE_QUIRE'},

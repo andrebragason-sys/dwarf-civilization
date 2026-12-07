@@ -1,0 +1,114 @@
+-- The hospital's work (0.80.0). `p`: save, site, act, want (dwarves who may
+-- diagnose, at least).
+-- In 260 the fort had two hospitals, four doctors posted to them and a chief
+-- medical dwarf, yet no dwarf had the diagnosis, surgery or bone-setting labors:
+-- 96 wounded waited to be diagnosed and nothing else could follow. Every doctor
+-- posted to a hospital, and the chief medical dwarf, may now do all the
+-- hospital's work; more dwarves (the most skilled diagnosers, not soldiers,
+-- nobles or miners) may diagnose until `want` can. A work detail that lets only
+-- its chosen members do a medical labor takes them as members too.
+-- Reads: who needs what (diagnosis, crutches, ...), the hospital supplies held
+-- and wanted, crutches, splints and traction benches in the fort.
+if not dfhack.isMapLoaded() or not dfhack.world.isFortressMode() then error('No fortress loaded') end
+if df.global.world.cur_savegame.save_dir~=p.save or df.global.plotinfo.site_id~=p.site then
+ error('Different fortress loaded') end
+local json=require('json')
+local site_id=df.global.plotinfo.site_id
+local LABORS={'DIAGNOSE','SURGERY','BONE_SETTING','SUTURING','DRESSING_WOUNDS'}
+local out={added={},needs={},labors={},hospitals={},wounded=0}
+local citizens=dfhack.units.getCitizens(true,true)
+local function name(u) return dfhack.df2utf(dfhack.units.getReadableName(u)) end
+-- Work details that keep a medical labor to their own members.
+local details,miners={},{}
+for _,d in ipairs(df.global.plotinfo.labor_info.work_details) do
+ if d.allowed_labors.MINE then for _,id in ipairs(d.assigned_units) do miners[id]=true end end
+ for _,l in ipairs(LABORS) do
+  if d.allowed_labors[l] and d.flags.mode==df.work_detail_mode.OnlySelectedDoesThis and not d.flags.no_modify then
+   details[l]=details[l] or d
+  end
+ end
+end
+local function enable(u,labors)
+ local any=false
+ for _,l in ipairs(labors) do
+  if not u.status.labors[l] then
+   u.status.labors[l]=true;any=true
+   local d=details[l]
+   if d then
+    local found=false
+    for _,id in ipairs(d.assigned_units) do if id==u.id then found=true end end
+    if not found then d.assigned_units:insert('#',u.id) end
+   end
+  end
+ end
+ return any
+end
+-- Doctors posted to a hospital, and the chief medical dwarf.
+local doctors={}
+for _,o in ipairs(df.global.world.occupations.all) do
+ if o.site_id==site_id and o.unit_id>=0 and df.occupation_type[o.type]=='DOCTOR' then doctors[o.unit_id]=true end
+end
+for _,u in ipairs(dfhack.units.getUnitsByNobleRole('CHIEF_MEDICAL_DWARF') or {}) do doctors[u.id]=true end
+for _,u in ipairs(citizens) do
+ if doctors[u.id] and p.act and enable(u,LABORS) then table.insert(out.added,{name=name(u),role='doctor'}) end
+end
+-- More who may diagnose, until enough can.
+local diagnosers=0
+for _,u in ipairs(citizens) do if u.status.labors.DIAGNOSE then diagnosers=diagnosers+1 end end
+local others={}
+for _,u in ipairs(citizens) do
+ if not u.status.labors.DIAGNOSE and dfhack.units.isAdult(u) and u.military.squad_id==-1
+   and #(dfhack.units.getNoblePositions(u) or {})==0 and not miners[u.id] then
+  table.insert(others,u)
+ end
+end
+local sk=df.job_skill.DIAGNOSE
+table.sort(others,function(a,b)
+ local sa,sb=dfhack.units.getEffectiveSkill(a,sk),dfhack.units.getEffectiveSkill(b,sk)
+ if sa~=sb then return sa>sb end
+ return a.id<b.id
+end)
+local n=1
+while p.act and diagnosers<(p.want or 2) and others[n] do
+ enable(others[n],{'DIAGNOSE','SUTURING','DRESSING_WOUNDS'})
+ table.insert(out.added,{name=name(others[n]),role='diagnoser'})
+ diagnosers=diagnosers+1;n=n+1
+end
+for _,l in ipairs(LABORS) do
+ local c=0 for _,u in ipairs(citizens) do if u.status.labors[l] then c=c+1 end end
+ out.labors[l]=c
+end
+-- Who needs what.
+for _,u in ipairs(citizens) do
+ local ok=pcall(function()
+  local any=false
+  for k,v in pairs(u.health.flags) do
+   if v and tostring(k):find('^rq_') then out.needs[k]=(out.needs[k] or 0)+1;any=true end
+  end
+  if any then out.wounded=out.wounded+1 end
+ end)
+end
+-- The hospitals' supplies, held and wanted.
+for _,b in ipairs(df.global.plotinfo.main.fortress_site.buildings) do
+ if df.abstract_building_type[b:getType()]=='HOSPITAL' then
+  local c=b.contents
+  local rec={name=dfhack.df2utf(dfhack.translation.translateName(b.name,true))}
+  for _,k in ipairs({'splints','thread','cloth','crutches','powder','buckets','soap'}) do
+   pcall(function() rec[k]={c['count_'..k],c['desired_'..k]} end)
+  end
+  table.insert(out.hospitals,rec)
+ end
+end
+local function count(kind)
+ local n=0
+ for _,i in ipairs(df.global.world.items.other[kind]) do
+  if not (i.flags.trader or i.flags.forbid or i.flags.garbage_collect) then n=n+1 end
+ end
+ return n
+end
+out.crutches,out.splints=count('CRUTCH'),count('SPLINT')
+out.traction_benches=0
+for _,b in ipairs(df.global.world.buildings.all) do
+ if df.building_type[b:getType()]=='TractionBench' then out.traction_benches=out.traction_benches+1 end
+end
+print('MEDICAL_RESULT:'..json.encode(out))

@@ -717,6 +717,15 @@
       "went_wrong": "The fort had 117 bedrooms for 120 citizens, but eighteen slept in dormitories: twelve rooms were still held by dwarves who had died (among them a werechinchilla carpenter) or left, and the game does not hand such rooms on.",
       "learned": "Counting rooms is not enough; the living have to hold them.",
       "tweak": "0.79.0: once a game day, a bedroom whose owner is dead or gone is freed, and every citizen without a room (and without a spouse who has one) is given a free one; the rulers' large rooms go only to nobles and office holders. The first pass freed twelve rooms and housed seven dwarves, the chief medical dwarf and the broker among them. Why: the owner asked whether every dwarf has a room."
+    },
+    {
+      "date": "2026-12-07",
+      "time": "23:00",
+      "fort": "Phantomstandard",
+      "title": "A hospital nobody could work",
+      "went_wrong": "The owner, looking at the game, saw nearly a hundred injured dwarves and no working hospital. Two hospitals stood, with 35 beds, four doctors posted and a chief medical dwarf, but not one dwarf in the fort had the diagnosis, surgery or bone-setting labors: 95 dwarves waited to be diagnosed, and without a diagnosis nothing else is done. 48 waited for crutches the fort did not have (3 in all).",
+      "learned": "A post is not permission: the game gives a doctor's work only to dwarves whose labors allow it. Check the labors behind every job the fort depends on.",
+      "tweak": "0.80.0: every game day, every doctor posted to a hospital and the chief medical dwarf may do all the hospital's work, and more dwarves may diagnose until one citizen in fifteen can (at least four); crutches and splints are made at the carpenter's for everyone who waits for one, and five of each kept for every hospital. The first pass gave five doctors their labors at once. Why: the owner found the hospital not working."
     }
   ]
 }

@@ -27,6 +27,12 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-07 23:00 - 0.80.0: the hospital can work (harness session)
+- Owner saw ~97 injured and no working hospital. Cause: 0 dwarves had the DIAGNOSE, SURGERY or BONE_SETTING labors (4 posted doctors + chief medical dwarf included); 95 waited for diagnosis, 48 for crutches (3 in the fort). Hospitals: The Cinnamon Petal (3 beds) and The Whiskered Tub (32 beds, city).
+- New service `medical` (`fortress_medical.py` + `medical.lua`, daily): all posted doctors and the CMD get every hospital labor (joining OnlySelected work details too); more diagnosers until citizens//15 (min 4) can diagnose. Crutches and splints (ConstructCrutch/ConstructSplint at the carpenter's) for everyone waiting, plus 5 of each per hospital. First pass: 5 doctors + 3 diagnosers enabled (8 can diagnose).
+- Still open: traction benches (0), soap (needs lye + tallow), powder.
+- Story beat for the chronicler: the night the hospital finally opened its doors.
+
 ## 2026-12-07 22:50 - 0.79.0: bedrooms of the dead freed, every citizen housed (harness session)
 - 117 bedrooms, 120 citizens, but 12 rooms were held by the dead (one a werechinchilla carpenter) or departed. New service `housing` (`fortress_housing.py` + `housing.lua`, daily): frees rooms of the dead/gone, gives a free room to each adult citizen without one (or without a spouse who has one); rulers' large rooms only to nobles/office holders. First pass: 12 freed, 7 housed (chief medical dwarf, broker, ...), 0 left waiting, 12 rooms spare.
 - For the website: 0.79.0 entry in harness-log.json / harness-changes.json. Restarted with autonomy-runtime/restart (no runner needed); tests 480 OK; pushed.

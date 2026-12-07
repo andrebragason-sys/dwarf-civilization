@@ -1,0 +1,97 @@
+"""The hospital's work (0.80.0; owner, 2026-12-07 22:52: "there are 97 injured
+dwarves and no working hospital").
+
+Two hospitals stood, with beds, four doctors posted and a chief medical dwarf,
+but not one dwarf had the diagnosis, surgery or bone-setting labors: 95 wounded
+waited to be diagnosed, and 48 for a crutch the fort did not have. Every game
+day `medical.lua`:
+
+  - lets every doctor posted to a hospital, and the chief medical dwarf, do all
+    the hospital's work (diagnosis, surgery, bone-setting, suturing, dressing
+    wounds), joining any work detail that keeps those labors to its members;
+  - lets more dwarves diagnose (the most skilled; not soldiers, nobles or
+    miners) until one in fifteen citizens can, at least four;
+  - reports who needs what, and the hospitals' supplies.
+
+Crutches and splints are made at the carpenter's for those who wait for them
+(and five of each kept for every hospital).
+"""
+import json
+
+from fortress_ai import ROOT
+from fortress_rules import due, game_now, idle
+
+SOURCE = (ROOT / 'medical.lua').read_text(encoding='utf-8')
+DAY = 1200
+PER_HOSPITAL = 5
+
+
+def diagnosers_wanted(citizens):
+    return max(4, (citizens or 0) // 15)
+
+
+def run(steward, snapshot, act, want):
+    from fortress_autonomy import lua_string
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act, 'want': want}
+    output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
+    if 'MEDICAL_RESULT:' not in output:
+        raise RuntimeError('No medical receipt')
+    result = json.JSONDecoder().raw_decode(output.split('MEDICAL_RESULT:', 1)[1].lstrip())[0]
+    for key in ('added', 'hospitals'):
+        if result.get(key) == {}:
+            result[key] = []
+    if result.get('needs') == []:
+        result['needs'] = {}
+    return result
+
+
+def wants(controller):
+    """Crutches and splints for the carpenter, from the last reading."""
+    last = ((controller.a.get('skills') or {}).get('medical') or {}).get('last') or {}
+    if not last:
+        return {}
+    hospitals = len(last.get('hospitals') or [])
+    needs = last.get('needs') or {}
+    want = {}
+    crutches = needs.get('rq_crutch', 0) + PER_HOSPITAL * hospitals - (last.get('crutches') or 0)
+    splints = needs.get('rq_immobilize', 0) + PER_HOSPITAL * hospitals - (last.get('splints') or 0)
+    if crutches > 0:
+        want['crutch'] = min(crutches, 6)
+    if splints > 0:
+        want['splint'] = min(splints, 6)
+    return want
+
+
+def step(controller, snapshot):
+    memory = controller.a.setdefault('skills', {}).setdefault('medical', {})
+    if idle(controller):
+        return None
+    if not due(memory, game_now(snapshot), DAY):
+        return None
+    try:
+        result = run(controller.steward, snapshot, True, diagnosers_wanted(snapshot.get('citizens')))
+    except Exception as exc:
+        controller.loop.event('medical_failed', error=str(exc))
+        return None
+    memory['last'] = {k: result.get(k) for k in ('needs', 'labors', 'hospitals', 'crutches', 'splints',
+                                                 'traction_benches', 'wounded')}
+    controller.loop.save()
+    messages = []
+    if result.get('added'):
+        controller.loop.event('medical_staff', added=result['added'])
+        doctors = [a['name'].split(',')[0].split(' "')[0] for a in result['added'] if a.get('role') == 'doctor']
+        helpers = [a['name'].split(',')[0].split(' "')[0] for a in result['added'] if a.get('role') != 'doctor']
+        if doctors:
+            messages.append('Hospital: %s may now diagnose, operate and set bones.' % ', '.join(doctors[:5]))
+        if helpers:
+            messages.append('Hospital: %s may now diagnose and dress wounds.' % ', '.join(helpers[:5]))
+    needs = result.get('needs') or {}
+    waiting = needs.get('rq_diagnosis', 0)
+    before = memory.get('waiting')
+    memory['waiting'] = waiting
+    if before is None or (waiting and abs(waiting - before) >= 10) or (before and not waiting):
+        controller.loop.event('medical_waiting', needs=needs)
+        if waiting or before:
+            messages.append('Hospital: %d dwarves wait to be diagnosed, %d for a crutch (%d crutches, %d splints in the fort).' % (
+                waiting, needs.get('rq_crutch', 0), result.get('crutches', 0), result.get('splints', 0)))
+    return ' '.join(messages) or None
