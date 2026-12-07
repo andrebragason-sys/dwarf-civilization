@@ -105,6 +105,8 @@ def checks(autonomy, directory=None):
         except OSError:
             pass
     furnished = core.get('status') == 'ready'
+    books = (skills.get('books') or {}).get('last') or {}
+    guild_halls = ['civic_guild%d' % (n + 1) for n in range(len((skills.get('petitions') or {}).get('guilds') or []))][:6]
     return {
         'survey': [('a site chosen for the first halls', bool(core.get('plan'))),
                    ('rooms laid out as a plan before they are dug', laid_out)],
@@ -154,10 +156,16 @@ def checks(autonomy, directory=None):
                        ('clothing made in the fortress', None)],
         'dining': [('a first dining hall', room_done('dining')), ('a great hall in the stone quarter', room_done('tavern'))],
         'mist': [('a waterfall and mist walk', None)],
-        'culture': [('a tavern', room_done('tavern')), ('a temple', room_done('temple')), ('guildhalls', None)],
-        'library': [('a library', room_done('library')), ('books and scholars at work', None)],
+        'culture': [('a tavern', room_done('tavern')), ('a temple', room_done('temple')),
+                    ('a guildhall for every guild that asked', bool(guild_halls) and all(room_done(n) for n in guild_halls))],
+        'library': [('a library', room_done('library')),
+                    ('bookcases in the libraries', (books.get('bookcases') or 0) > 0),
+                    ('paper made for the scholars', bool((skills.get('books') or {}).get('firsts', {}).get('sheets'))),
+                    ('books and scholars at work', (books.get('scholars') or 0) > 0 and (books.get('works') or 0) > 0)],
         'institutions': [('a hospital', room_done('hospital')), ('offices for bookkeeper and broker', room_done('offices')),
-                         ('a burial hall', room_done('tombs')), ('memorials to the dead', None)],
+                         ('a burial hall', room_done('tombs')),
+                         ('a floor of its own for the dead, shaped by the fort\'s character', room_done('burial_hall')),
+                         ('memorials to the dead', None)],
         'defense': [('a threat met and outlasted', defence.get('threats_survived', 0) > 0),
                     ('lockdown used with nobody left outside', None)],
         'expansion': [('ten rooms added as the fort grew', rooms_done >= 10),

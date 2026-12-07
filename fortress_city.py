@@ -268,7 +268,9 @@ def city_layout(found, chosen, centre):
               'hospital': ('m{location=hospital}', 'MeetingHall', 'the city hospital',
                            wards + ([('Bed', a, b) for b in (3, 6, 9, 12) for a in (-5, -2, 2, 5)] if chosen.get('hospital') == 'large' else [])),
               'hospital2': ('m{location=hospital}', 'MeetingHall', 'the hospital\'s second ward', wards),
-              'library': ('m{location=library}', 'MeetingHall', 'the city library', desks),
+              # Bookcases along both walls for the written works, chests for blank quires and scrolls (0.77.0).
+              'library': ('m{location=library}', 'MeetingHall', 'the city library',
+                          desks + [('Bookcase', a, b) for a in (-6, 6) for b in (2, 4, 6, 8, 10, 12)] + [('Box', a, 13) for a in (-2, 2)]),
               'temple': ('m{location=temple}', 'MeetingHall', 'the city temple', ()),
               'guildhall': ('m', 'MeetingHall', 'a guildhall', desks)}
     heart = chosen.get('heart', 'dining')

@@ -690,6 +690,8 @@ class AutonomousController:
         service('refuse', lambda: refuse_step(self, s))  # Refuse, bones and the gear of the dead may be carried away.
         from fortress_staff import step as staff_step
         service('staff', lambda: staff_step(self, s))  # Tavern keepers, performers, scholars, scribes, doctors.
+        from fortress_books import step as books_step
+        service('books', lambda: books_step(self, s))  # Bookcases, paper and quires for the libraries and scholars.
         from fortress_petitions import step as petitions_step
         service('petitions', lambda: petitions_step(self, s))  # Residency within the share; guildhalls and temples.
         from fortress_seasoncouncil import step as seasoncouncil_step

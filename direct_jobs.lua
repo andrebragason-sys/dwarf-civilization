@@ -29,6 +29,12 @@ local RECIPES={
  coffin={ws=W.Carpenters,job='ConstructCoffin',item='WOOD',category='wood'},
  mechanism={ws=W.Mechanics,job='ConstructMechanisms',item='BOULDER',hard=true},
  quern={ws=W.Masons,job='ConstructQuern',item='BOULDER',hard=true},
+ -- Books (0.77.0): stone bookcases for the libraries; paper from pig tails (slurry at the
+ -- quern, pressed at the screw press), quires at the craftsdwarf's for the scholars to write on.
+ bookcase={ws=W.Masons,job='MakeTool',tool='ITEM_TOOL_BOOKCASE',item='BOULDER',hard=true},
+ slurry={ws=W.Quern,reaction='MAKE_SLURRY_FROM_PLANT'},
+ paper={ws=W.Custom,custom='SCREW_PRESS',reaction='PRESS_PLANT_PAPER'},  -- The screw press is a custom workshop.
+ quire={ws=W.Craftsdwarfs,reaction='MAKE_QUIRE'},
  -- Doors, chests and cabinets of stone: the carpenter alone cannot furnish forty bedrooms.
  stone_door={ws=W.Masons,job='ConstructDoor',item='BOULDER',hard=true},
  stone_chest={ws=W.Masons,job='ConstructChest',item='BOULDER',hard=true},
@@ -46,6 +52,7 @@ local function inorganic(id) local mi=dfhack.matinfo.find('INORGANIC:'..id) if m
 local IRON=inorganic('IRON')
 local function subtype(list,id) for i,d in ipairs(list) do if d.id==id then return i end end end
 local defs=df.global.world.raws.itemdefs
+for _,r in pairs(RECIPES) do if r.tool then r.sub=subtype(defs.tools,r.tool) end end
 local KIT={
  iron_battle_axe={job='MakeWeapon',sub=subtype(defs.weapons,'ITEM_WEAPON_AXE_BATTLE'),bars=1,kind='WEAPON'},
  iron_shield={job='MakeShield',sub=subtype(defs.shields,'ITEM_SHIELD_SHIELD'),bars=1,kind='SHIELD'},
@@ -132,6 +139,15 @@ if gem then
  RECIPES.cut_gems={ws=W.Jewelers,job='CutGems',mat=gem.mat_index,mat_type=gem.mat_type,max=alike,
   items={{item='ROUGH',mat_type=gem.mat_type,mat_index=gem.mat_index,quantity=1}}}
 end
+-- A workshop of the recipe's kind; a custom one (the screw press) also by its code.
+local function is_kind(w,kind,r)
+ if w:getSubtype()~=kind then return false end
+ if r.custom then
+  local d=df.building_def.find(w:getCustomType())
+  return d~=nil and d.code==r.custom
+ end
+ return true
+end
 local function shop_of(r)
  if r.furnace then return df.global.world.buildings.other.FURNACE_ANY,df.furnace_type[r.furnace] end
  return df.global.world.buildings.other.WORKSHOP_ANY,r.ws
@@ -147,7 +163,7 @@ local function workshop(r)
  local best
  local list,kind=shop_of(r)
  for _,w in ipairs(list) do
-  if w:getSubtype()==kind and w:getBuildStage()==w:getMaxBuildStage() then
+  if is_kind(w,kind,r) and w:getBuildStage()==w:getMaxBuildStage() then
    if not best or #w.jobs<#best.jobs then best=w end
   end
  end
@@ -176,7 +192,7 @@ local out={jobs={},added={},missing={},metal=metal}
 local function complete(r)
  local n=0
  local list,kind=shop_of(r)
- for _,w in ipairs(list) do if w:getSubtype()==kind and w:getBuildStage()==w:getMaxBuildStage() then n=n+1 end end
+ for _,w in ipairs(list) do if is_kind(w,kind,r) and w:getBuildStage()==w:getMaxBuildStage() then n=n+1 end end
  return n
 end
 out.stills=complete(RECIPES.brew_plants)
@@ -184,7 +200,7 @@ for name,r in pairs(RECIPES) do
  local n=0
  local list,kind=shop_of(r)
  for _,w in ipairs(list) do
-  if w:getSubtype()==kind then for _,j in ipairs(w.jobs) do if same(j,r) then n=n+1 end end end
+  if is_kind(w,kind,r) then for _,j in ipairs(w.jobs) do if same(j,r) then n=n+1 end end end
  end
  out.jobs[name]=n
 end
@@ -225,6 +241,7 @@ for name,count in pairs(p.want or {}) do
     end
    else
     job.job_type=df.job_type[r.job]
+    if r.sub then job.item_subtype=r.sub end  -- A tool's kind: a bookcase (0.77.0).
     if r.category then job.material_category[r.category]=true end
     local ji=df.job_item:new()
     ji.item_type=df.item_type[r.item];ji.item_subtype=-1;ji.mat_type=-1;ji.mat_index=-1;ji.quantity=1

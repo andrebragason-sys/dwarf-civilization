@@ -690,6 +690,15 @@
       "went_wrong": "The road to a civilization showed step 11, the militia, only as 'under way' for seasons on end: four squads of ten, all armed, but only fourteen dwarves wearing the whole iron kit, and nothing on the page said how close it was.",
       "learned": "A long step needs a count, or it looks stuck when it is moving.",
       "tweak": "0.76.0: the militia step now counts full squads with every member kitted out, e.g. '1/4 full squads kitted out', and is done only at 4/4 (one squad per 33 dwarves, up to six). The game's kit count is now kept squad by squad. Why: the owner asked to see the militia's progress."
+    },
+    {
+      "date": "2026-12-07",
+      "time": "22:15",
+      "fort": "Phantomstandard",
+      "title": "Bookcases, paper, guildhalls and a floor for the dead",
+      "went_wrong": "The fort had 86 books and two libraries with scholars, but not one bookcase and no paper at all: the scholars had nothing to write on. Guildhalls were built only for guilds whose petitions the overseer could answer, and answering is off, so one guild got a hall and the stoneworkers' guild none. The dead lay in two small burial rooms sharing floors with dormitories and homes.",
+      "learned": "A library is more than a room with a sign: bookcases for the works, chests of blank quires, and a paper trade to fill them. A hall should be built because a guild asks, not because the answer could be recorded. And the dead deserve a place apart.",
+      "tweak": "0.77.0: every library gets stone bookcases and chests (made at the mason's when a library waits for them); a paper trade from pig tails (autofarm keeps 30, slurry at the quern, a new screw press beside it, quires at the craftsdwarf's), each library keeps two blank quires a scholar, and two dwarves each may make paper and bind books; a guildhall for every guild that asks (two on the civic floor, four more on a new guild floor), each furnished for its craft; a burial floor of its own three levels above the city, nothing else on it and no veins followed into it, its shape from the fort's character (round hall, shield, sunburst, long catacomb, spiral, ring or open book), every coffin its own tomb. Why: the owner asked for books, scholars, guildhalls and a burial floor apart."
     }
   ]
 }

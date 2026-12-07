@@ -257,6 +257,9 @@ for _,room in ipairs(p.rooms or {}) do
     local spec={type=df.building_type[f.type],pos=xyz(f)}
     if f.w then spec.width=f.w;spec.height=f.h end  -- A farm plot has a size.
     if f.subtype then spec.subtype=(f.type=='Furnace') and df.furnace_type[f.subtype] or df.workshop_type[f.subtype] end
+    if f.custom then  -- A custom workshop (the screw press) names its building's code (0.77.0).
+     for _,d in ipairs(df.global.world.raws.buildings.all) do if d.code==f.custom then spec.custom=d.id end end
+    end
     local nb=dfhack.buildings.constructBuilding(spec)
     if nb then
      -- A farm plot takes no item: the planters lay it out themselves.

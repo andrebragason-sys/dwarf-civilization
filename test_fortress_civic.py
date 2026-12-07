@@ -21,7 +21,15 @@ class CivicTests(unittest.TestCase):
         self.assertEqual(rooms['civic_dump']['zones'], [])
 
     def test_refuse_first(self):
-        self.assertEqual(fc.wanted_order(self.skills(['justice', 'refuse'])), ['civic_streets', 'civic_dump', 'civic_jail', 'civic_guild1', 'civic_guild2'])
+        self.assertEqual(fc.wanted_order(self.skills(['justice', 'refuse']))[:5], ['civic_streets', 'civic_dump', 'civic_jail', 'civic_guild1', 'civic_guild2'])
+
+    def test_more_guilds_go_to_a_guild_floor(self):
+        s = self.skills()
+        s['petitions'] = {'guilds': ['METALSMITH', 'STONEWORKER', 'CARPENTER', 'METALSMITH']}
+        rooms = fc.layout(s)
+        self.assertEqual({n for n in rooms if 'guild' in n}, {'civic_guild1', 'civic_guild2', 'civic_guild3', 'guild_streets'})
+        self.assertTrue(all(t['z'] == 132 for t in rooms['civic_guild3']['tiles'] + rooms['guild_streets']['tiles']))
+        self.assertIn('Weaponrack', [f['type'] for f in rooms['civic_guild1']['furniture']])
 
     def test_a_guildhall_for_an_accepted_guild(self):
         s = self.skills()

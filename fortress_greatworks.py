@@ -34,7 +34,8 @@ WORKS = {
                       _statues([(a, b) for a in (-4, 0, 4) for b in (3, 7, 11)]), []),
     'grand_library': ('a grand library', ['learning'], ['KNOWLEDGE', 'WRITING', 'TRUTH'], ('m{location=library}', 'MeetingHall'),
                       [(t, a + d, b) for b in (3, 6, 9, 12) for a in (-3, 3) for t, d in (('Table', 0), ('Chair', 1))] +
-                      [('Box', a, 1) for a in (-5, 5)] + _statues([(0, 13)]), []),
+                      [('Box', a, 1) for a in (-5, 5)] + [('Bookcase', a, b) for a in (-6, 6) for b in (3, 5, 7, 9, 11)] +
+                      _statues([(0, 13)]), []),
     'feast_hall': ('a feast hall', ['company'], ['FESTIVALS', 'REVELRY', 'MUSIC', 'DANCE', 'FOOD'], ('h', 'DiningHall'),
                    TABLES + _statues(CORNERS), []),
     'armoury': ('an armoury', ['arms'], ['WAR', 'FORTRESSES', 'VALOR'], ('m', 'MeetingHall'),

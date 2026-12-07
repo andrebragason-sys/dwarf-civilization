@@ -54,14 +54,23 @@ def step(controller, snapshot):
     memory['last'] = result
     accepted = result.get('accepted') or []
     guilds = memory.setdefault('guilds', [])
-    for a in (accepted if ACT else []):
+    # 0.77.0: every guild that asks for a hall gets one built (fortress_civic), whether or
+    # not its petition can be answered yet: the hall is ready when the answer comes.
+    new_guilds = []
+    for a in accepted:
         if a.get('location') == 'GUILDHALL' and a.get('profession') and a['profession'] not in guilds:
             guilds.append(a['profession'])
+            new_guilds.append(a['profession'])
+    if new_guilds:
+        controller.loop.event('guildhall_planned', guilds=new_guilds)
     if accepted and ACT:
         memory['accepted_total'] = memory.get('accepted_total', 0) + len(accepted)
         controller.loop.event('petitions_accepted', accepted=accepted, skipped=result.get('skipped'))
     controller.loop.save()
     if not accepted or not ACT:
+        if new_guilds:
+            return 'Guilds: a guildhall is planned for the %s, who asked for one.' % ', '.join(
+                g.lower().replace('_', ' ') for g in new_guilds)
         return None
     words = []
     for a in accepted:

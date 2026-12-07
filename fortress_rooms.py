@@ -213,7 +213,9 @@ def deep_layout(quarry_plan):
         'library': {'tiles': way + block(27, 31, -1),
                     'zones': [dict(area(27, 31, -1), code='m{location=library}', type='MeetingHall')],
                     'furniture': [piece('Table', 28, -4), piece('Chair', 28, -5), piece('Table', 30, -4), piece('Chair', 30, -5),
-                                  piece('Box', 27, -6)]},
+                                  piece('Box', 27, -6),
+                                  # Bookcases for the written works and a second chest for blank quires (0.77.0).
+                                  ] + [piece('Bookcase', r, -6) for r in (28, 29, 30, 31)] + [piece('Box', 31, -3)]},
         'works': {'tiles': way + block(33, 39, 1),
                   'furniture': [piece('Workshop', 33, 3, subtype='Masons'), piece('Workshop', 37, 3, subtype='Mechanics')]},
         # The workshop street: every kind of workshop the fortress can use.
@@ -226,7 +228,7 @@ def deep_layout(quarry_plan):
         'kitchens': shops(49, 1, ('Workshop', 'Kitchen'), ('Workshop', 'Butchers')),
         'leather': shops(49, -1, ('Workshop', 'Tanners'), ('Workshop', 'Leatherworks')),
         'cloth': shops(57, 1, ('Workshop', 'Loom'), ('Workshop', 'Clothiers')),
-        'farmwork': shops(57, -1, ('Workshop', 'Farmers'), ('Workshop', 'Quern')),
+        'farmwork': dict(shops(57, -1, ('Workshop', 'Farmers'), ('Workshop', 'Quern'))),
         'ashery': side_shops(8, ('Workshop', 'Ashery'), ('Workshop', 'Dyers')),
         'bowyer': side_shops(-12, ('Workshop', 'Bowyers'), ('Workshop', 'Siege')),
         'kilns': side_shops(14, ('Furnace', 'Kiln'), ('Furnace', 'GlassFurnace')),
@@ -301,6 +303,8 @@ def deep_layout(quarry_plan):
     for name, room in rooms.items():
         room['name'] = name
         room['finish'] = not room.get('mine')  # Stone rooms are smoothed and engraved; a mine is left rough.
+    # A screw press beside the quern (0.77.0): pig-tail slurry pressed into paper for the libraries.
+    rooms['farmwork']['furniture'] = rooms['farmwork']['furniture'] + [piece('Workshop', 63, -5, subtype='Custom', custom='SCREW_PRESS')]
     return rooms
 
 
@@ -529,9 +533,15 @@ def wanted(controller, snapshot, memory):
         for name in civic_order(skills):
             if name not in civic:
                 continue
-            dep = None if name == 'civic_streets' else 'civic_streets'
+            dep = None if name == 'civic_streets' else (
+                'guild_streets' if name in ('civic_guild%d' % n for n in range(3, 7)) else 'civic_streets')
             need[name] = stone and (dep is None or settled(dep)) and (status_of(name) is not None or civic_safe)
             order.append(name)
+    # The burial floor (0.77.0): one level for the dead alone, shaped by the fort's character.
+    from fortress_burial import layout as burial_layout
+    if burial_layout(skills):
+        need['burial_hall'] = stone and (status_of('burial_hall') is not None or survival(skills, snapshot, beds=False))
+        order.append('burial_hall')
     # The grand city, once it has a site and a style: slowly, one room at a time,
     # a floor's streets before its wings, and only while the fort is safe.
     city = city_rooms(skills)
@@ -703,7 +713,11 @@ def step(controller, snapshot):
         plan.update(great_layout(skills, (skills.get('greatworks') or {}).get('chosen') or []))
         from fortress_civic import layout as civic_layout
         plan.update(civic_layout(skills))
+        from fortress_burial import layout as burial_layout
+        plan.update(burial_layout(skills))  # The floor of the dead, alone on its level (0.77.0).
     keep = bedroom_walls(plan)  # Bedroom walls: never dug for ore, and walled again if dug away.
+    from fortress_burial import keep as burial_keep
+    keep = set(keep) | burial_keep(skills)  # No vein is followed into the burial floor.
     records = memory.setdefault('rooms', {})
     # A mine level that met a cavern: the stair is shut with a locked hatch one level above it.
     met = breached_level(records)
@@ -735,6 +749,9 @@ def step(controller, snapshot):
             digging += 1
     if not active:
         return None
+    if 'burial_hall' in active:  # Its shape is kept once begun.
+        from fortress_burial import remember
+        remember(skills, dict(records, burial_hall={'status': 'digging'}))
     # Each room is decorated after the character it was begun under (fortress_variety).
     from fortress_variety import dress
     specs = dress(skills, [plan[n] for n in active], records, memory, game_now(snapshot))
@@ -819,7 +836,7 @@ def furniture_needed(controller):
     stock = {'Bed': 'bed', 'Table': 'table', 'Chair': 'chair', 'Door': 'door', 'Box': 'chest',
              'Cabinet': 'cabinet', 'Coffin': 'coffin', 'Hatch': 'hatch',
              'Statue': 'statue', 'Slab': 'slab', 'Weaponrack': 'weaponrack', 'Armorstand': 'armorstand',
-             'Chain': 'chain'}
+             'Chain': 'chain', 'Bookcase': 'bookcase'}
     need = {}
     for name, record in records.items():
         if record.get('status') != 'furnishing':

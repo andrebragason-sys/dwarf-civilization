@@ -27,6 +27,16 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-07 22:15 - 0.77.0: books and scholars, guildhalls, a burial floor of its own (harness session)
+- Owner asked: rules for books and scholars; libraries get bookcases and chests; rules for guildhalls; the burial hall on its own floor, nothing else on it, shaped by the fort's character.
+- Found: 120 citizens, 117 bedrooms (104 citizens with their own, 16 in dormitories, 180 beds); 86 books, 81 written works, 6 scholars + 2 scribes, but 0 bookcases and 0 paper in either library.
+- Libraries: bookcases (stone, MakeTool at the mason's; stock `bookcase`, counted as TOOL:ITEM_TOOL_BOOKCASE) and chests added to `library`, `city_library` and the grand library great work. New `fortress_books.py` + `books.lua` (service `books`, daily): libraries keep 2 blank quires a scholar (min 5); paper chain pig tails (autofarm threshold 30) -> slurry at the quern -> PRESS_PLANT_PAPER at a new screw press (a CUSTOM workshop, code SCREW_PRESS, beside the quern in `farmwork`) -> MAKE_QUIRE at the craftsdwarf's. No calcium-carbonate stone here, so no parchment.
+- Guildhalls: every guild that asks gets a hall (petitions read, even while answering is off): civic_guild1-2 on the civic floor (z130), civic_guild3-6 on a new guild floor (top_z+4, z132, `guild_streets`); each furnished for its craft (racks and stands for smiths, statues for stoneworkers, cabinets for crafts). Stoneworkers' hall now planned.
+- Burial floor: `fortress_burial.py`, room `burial_hall` at top_z+3 (z131), nothing else planned there and no veins followed into it; shape from the top leaning, kept once begun: splendour round hall (chosen: splendour/arms/faith ~70), arms shield, faith sunburst, ways long catacomb, depth spiral, company ring, learning open book. 20-32 coffins, each its own Tomb zone. Digging now.
+- Road to a civilization: new checks for bookcases, paper, guildhalls for every guild, and the burial floor.
+- For the website / chronicler: harness-log.json and harness-changes.json have the 0.77.0 entry (during_run: true). Good story beats: the first bookcases, the first paper pressed from pig tails, the hall of the dead taking shape.
+- Device tests 473 OK; restarted as phantom73; pushed.
+
 ## 2026-12-07 21:52 - 0.76.0: the militia step counts full kitted squads (harness session)
 - Owner: for "11. A militia, armed and training", count up to 4/4 full squads with every member kitted out, so progress shows.
 - `fortress_plan.squads_kitted()` returns (kitted, target); target = squads the fort has or should have (1 per 33 dwarves, up to 6; 4 now). The step row has a new `count` field, e.g. "1/4 full squads kitted out", shown on the blog after the state ("under way · 1/4 full squads kitted out"), and a new check "N of M squads full, every member in full iron"; the step is done only at M/M.

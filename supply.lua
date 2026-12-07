@@ -85,12 +85,19 @@ out.manager=#dfhack.units.getUnitsByNobleRole('MANAGER')>0
 -- Free items for the stock table: not placed, not claimed, not forbidden.
 -- `p.count` maps a stock name to item types; stacks count by size.
 out.free={}
+-- A type may name a tool's kind: 'TOOL:ITEM_TOOL_BOOKCASE' (0.77.0).
+local function tool_index(id)
+ for idx,d in ipairs(df.global.world.raws.itemdefs.tools) do if d.id==id then return idx end end
+ return -2
+end
 for name,types in pairs(p.count or {}) do
  local n=0
- for _,t in ipairs(types) do
+ for _,spec in ipairs(types) do
+  local t,sub=spec:match('^([^:]+):?(.*)$')
+  local subidx=sub~='' and tool_index(sub) or nil
   local kind=df.items_other_id[t] and t or 'IN_PLAY'
   for _,i in ipairs(df.global.world.items.other[kind]) do
-   if df.item_type[i:getType()]==t and usable(i) and not i.flags.in_building and not i.flags.construction then
+   if df.item_type[i:getType()]==t and (not subidx or i:getSubtype()==subidx) and usable(i) and not i.flags.in_building and not i.flags.construction then
     n=n+i:getStackSize()
    end
   end

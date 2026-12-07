@@ -8,7 +8,8 @@ the city's own wing pattern, around the same stair:
   wing 2  the refuse stockpile (quickfort `y`), deep and far from the halls,
           so rotting refuse and bodies trouble nobody (miasma and "saw a dead
           body" were among the fort's commonest bad thoughts); dug first;
-  wings 3-4 kept for the guildhalls the petitions ask for (0.71.0).
+  wings 3-4 kept for the guildhalls the petitions ask for (0.71.0); more
+          guildhalls on a guild floor of their own above the burial floor (0.77.0).
 
 The refuse stockpile is wanted first, then the jail, once the fort is safe (the city's survival
 check without beds) and there is stone to work.
@@ -22,6 +23,32 @@ def floor_z(skills):
     return site.get('top_z') + 2 if site.get('top_z') else None
 
 
+# Guildhalls (0.77.0): a hall for every guild that has asked for one. The first
+# two in the civic floor's spare wings; the next four on a guild floor of their
+# own, four levels above the city's public floor (above the burial floor).
+MAX_GUILDS = 6
+HALL = [(t, a + d, b) for b in (4, 9) for a in (-3, 3) for t, d in (('Table', 0), ('Chair', 1))] + \
+       [('Statue', a, b) for a, b in ((-5, 2), (5, 2), (-5, 12), (5, 12))] + [('Box', 0, 12), ('Cabinet', 0, 2)]
+# What each craft shows in its hall, beyond the tables, chairs and statues.
+CRAFT = {'METALSMITH': [('Weaponrack', -5, 7), ('Armorstand', 5, 7)], 'WEAPONSMITH': [('Weaponrack', -5, 7), ('Weaponrack', 5, 7)],
+         'ARMORER': [('Armorstand', -5, 7), ('Armorstand', 5, 7)], 'BLACKSMITH': [('Weaponrack', -5, 7), ('Armorstand', 5, 7)],
+         'STONEWORKER': [('Statue', -5, 7), ('Statue', 5, 7)], 'MASON': [('Statue', -5, 7), ('Statue', 5, 7)],
+         'ENGRAVER': [('Slab', -5, 7), ('Slab', 5, 7)], 'STONECRAFTER': [('Cabinet', -5, 7), ('Cabinet', 5, 7)],
+         'CRAFTSMAN': [('Cabinet', -5, 7), ('Cabinet', 5, 7)], 'JEWELER': [('Cabinet', -5, 7), ('Cabinet', 5, 7)],
+         'GEM_CUTTER': [('Cabinet', -5, 7), ('Cabinet', 5, 7)], 'WOODWORKER': [('Table', -5, 7), ('Table', 5, 7)],
+         'CARPENTER': [('Table', -5, 7), ('Table', 5, 7)], 'BOWYER': [('Weaponrack', -5, 7), ('Weaponrack', 5, 7)]}
+
+
+def guild_z(skills):
+    site = ((skills.get('city') or {}).get('site') or {})
+    return site.get('top_z') + 4 if site.get('top_z') else None
+
+
+def guilds(skills):
+    """The guilds a hall is built for: every guild that has asked, in the order they asked."""
+    return list(dict.fromkeys(((skills.get('petitions') or {}).get('guilds') or [])))[:MAX_GUILDS]
+
+
 def layout(skills):
     city = skills.get('city') or {}
     style = city.get('style') or {}
@@ -32,41 +59,50 @@ def layout(skills):
     from fortress_city import slots
     entries, street = slots(style['plan'])
     cx, cy = start['x'] + 52, start['y']
-    world = lambda u, v: {'x': cx + u, 'y': cy + v, 'z': z}
-    tiles = [world(u, v) for (u, v) in sorted(street) if (u, v) != (0, 0)]
-    for eu, ev, ou, ov in entries:
-        su, sv = (1, 0) if ou == 0 else (0, 1)
-        tiles += [world(eu + a * su, ev + a * sv) for a in (-1, 0, 1) if (eu + a * su, ev + a * sv) not in street]
-    rooms = {'civic_streets': {'name': 'civic_streets', 'tiles': [dict(world(0, 0), dig='UpDownStair')] + tiles,
-                               'civic': True, 'finish': True, 'label': 'the streets of the civic floor'}}
+    rooms = {}
 
-    def wing(slot, name, label, zone, furniture, pile=None):
+    def streets(name, zz, label):
+        world = lambda u, v: {'x': cx + u, 'y': cy + v, 'z': zz}
+        tiles = [world(u, v) for (u, v) in sorted(street) if (u, v) != (0, 0)]
+        for eu, ev, ou, ov in entries:
+            su, sv = (1, 0) if ou == 0 else (0, 1)
+            tiles += [world(eu + a * su, ev + a * sv) for a in (-1, 0, 1) if (eu + a * su, ev + a * sv) not in street]
+        rooms[name] = {'name': name, 'tiles': [dict(world(0, 0), dig='UpDownStair')] + tiles,
+                       'civic': True, 'finish': True, 'label': label}
+
+    def wing(slot, name, label, zone, furniture, pile=None, zz=z):
+        world = lambda u, v: {'x': cx + u, 'y': cy + v, 'z': zz}
         eu, ev, ou, ov = entries[slot]
         su, sv = (1, 0) if ou == 0 else (0, 1)
         at = lambda a, b: world(eu + a * su + b * ou, ev + a * sv + b * ov)
         cells = [at(a, b) for b in range(1, 14) for a in range(-6, 7)]
         xs, ys = [c['x'] for c in cells], [c['y'] for c in cells]
-        area = {'x': min(xs), 'y': min(ys), 'z': z, 'w': max(xs) - min(xs) + 1, 'h': max(ys) - min(ys) + 1}
+        area = {'x': min(xs), 'y': min(ys), 'z': zz, 'w': max(xs) - min(xs) + 1, 'h': max(ys) - min(ys) + 1}
         rooms[name] = {'name': name, 'tiles': cells, 'civic': True, 'finish': True, 'label': label,
                        'zones': [dict(area, code=zone[0], type=zone[1])] if zone else [],
                        'furniture': [dict(at(a, b), type=t) for t, a, b in furniture]}
         if pile:
             rooms[name]['stockpiles'] = [dict(area, code=pile)]
 
+    streets('civic_streets', z, 'the streets of the civic floor')
     wing(0, 'civic_jail', 'the jail', ('j', 'Dungeon'), [('Chain', a, b) for a, b in JAIL_CHAINS])
     # Refuse (0.71.0): a refuse stockpile (quickfort `y`: refuse, bodies, bones), not a dump
     # zone: a dump only takes what is marked for dumping, and the fort had no refuse pile at all.
     wing(1, 'civic_dump', 'the refuse stockpile', None, [], pile='y')
-    # Guildhalls (0.74.0) for the guilds whose petitions were accepted, in the last two wings.
-    hall = [(t, a + d, b) for b in (4, 9) for a in (-3, 3) for t, d in (('Table', 0), ('Chair', 1))] + \
-           [('Statue', a, b) for a, b in ((-5, 2), (5, 2), (-5, 12), (5, 12))] + [('Box', 0, 12), ('Cabinet', 0, 2)]
-    for n, profession in enumerate(((skills.get('petitions') or {}).get('guilds') or [])[:2]):
-        wing(2 + n, 'civic_guild%d' % (n + 1), 'the guildhall of the %s' % profession.lower().replace('_', ' '),
-             ('m{location=guildhall profession=%s}' % profession, 'MeetingHall'), hall)
+    # Guildhalls (0.74.0; 0.77.0 for every guild that asks, up to six).
+    asked = guilds(skills)
+    gz = guild_z(skills)
+    if len(asked) > 2 and gz:
+        streets('guild_streets', gz, 'the streets of the guild floor')
+    for n, profession in enumerate(asked):
+        slot, zz = (2 + n, z) if n < 2 else (n - 2, gz)
+        wing(slot, 'civic_guild%d' % (n + 1), 'the guildhall of the %s' % profession.lower().replace('_', ' '),
+             ('m{location=guildhall profession=%s}' % profession, 'MeetingHall'), HALL + CRAFT.get(profession, []), zz=zz)
     return rooms
 
 
 def wanted_order(skills):
     """The civic rooms: the refuse stockpile first (the owner asked for the refuse
     to be cleared, 2026-12-07 19:31), then the jail."""
-    return ['civic_streets', 'civic_dump', 'civic_jail', 'civic_guild1', 'civic_guild2']
+    return ['civic_streets', 'civic_dump', 'civic_jail', 'civic_guild1', 'civic_guild2', 'guild_streets'] + \
+        ['civic_guild%d' % n for n in range(3, MAX_GUILDS + 1)]

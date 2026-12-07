@@ -499,6 +499,10 @@ def brew_step(controller, snapshot):
     from fortress_metal import wants as metal_wants
     for name, count in metal_wants(controller, state).items():
         want[name] = max(want.get(name, 0), count)
+    # The paper trade for the libraries (0.77.0): slurry, sheets, quires.
+    from fortress_books import wants as book_wants
+    for name, count in book_wants(controller).items():
+        want[name] = max(want.get(name, 0), count)
     well_works = well.get('status') == 'working'
     fallback = state['drink'] < 2 * max(1, state['citizens'])
     # Food first: count it, keep the farms planting for this many dwarves, and
