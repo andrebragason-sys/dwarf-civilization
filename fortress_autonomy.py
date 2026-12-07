@@ -692,6 +692,8 @@ class AutonomousController:
         service('staff', lambda: staff_step(self, s))  # Tavern keepers, performers, scholars, scribes, doctors.
         from fortress_runner import step as runner_step
         service('runner', lambda: runner_step(self))  # Claude's job runner, started again if it stops answering.
+        from fortress_follow import step as follow_step
+        service('follow', lambda: follow_step(self, s))  # Dwarves of abnormal behaviour, followed for the stories.
         from fortress_medical import step as medical_step
         service('medical', lambda: medical_step(self, s))  # Doctors who may diagnose; crutches and splints.
         from fortress_housing import step as housing_step

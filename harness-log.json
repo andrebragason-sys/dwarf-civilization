@@ -726,6 +726,15 @@
       "went_wrong": "The owner, looking at the game, saw nearly a hundred injured dwarves and no working hospital. Two hospitals stood, with 35 beds, four doctors posted and a chief medical dwarf, but not one dwarf in the fort had the diagnosis, surgery or bone-setting labors: 95 dwarves waited to be diagnosed, and without a diagnosis nothing else is done. 48 waited for crutches the fort did not have (3 in all).",
       "learned": "A post is not permission: the game gives a doctor's work only to dwarves whose labors allow it. Check the labors behind every job the fort depends on.",
       "tweak": "0.80.0: every game day, every doctor posted to a hospital and the chief medical dwarf may do all the hospital's work, and more dwarves may diagnose until one citizen in fifteen can (at least four); crutches and splints are made at the carpenter's for everyone who waits for one, and five of each kept for every hospital. The first pass gave five doctors their labors at once. Why: the owner found the hospital not working."
+    },
+    {
+      "date": "2026-12-07",
+      "time": "23:05",
+      "fort": "Phantomstandard",
+      "title": "A child who killed, and the stories we follow",
+      "went_wrong": "The owner saw in the game that a dwarven child, Alath Ruthoshthob, aged six, had killed two of the fort's people (a miner and a stonecutter). The overseer had no notion of such a thing. The record held more: four children with killings to their names, a werehedgehog among the citizens, and a broker with five deaths on the record.",
+      "learned": "Abnormal behaviour is the heart of a fortress's story, and of its dangers. It must be noticed, remembered and followed, not left in the game's records.",
+      "tweak": "0.81.0: once a game day the overseer looks for abnormal behaviour the fort can see (a child who has killed, a citizen who has killed one of the fort's people, a dwarf seen in a were-beast's shape, a dwarf berserk, insane, melancholy or raving) and follows that dwarf: up to twelve at a time, children first, kept in followed.json with every reason, the victims, and how they are each day, for the storytellers to tell mostly through the eyes of others. Why: the owner asked that such characters be followed and their stories told."
     }
   ]
 }

@@ -27,6 +27,11 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-07 23:05 - 0.81.0: characters to follow (for the chronicler and LIVE Story sessions especially)
+- Owner: a dwarven child, Alath Ruthoshthob (6), killed two of the fort's people (a miner and a stonecutter). "When abnormal behaviour is detected we should mark that character as someone whose story we will follow and tell, most often not from their perspective."
+- New service `follow` (`fortress_follow.py` + `follow.lua`, daily): finds children who have killed, citizens/residents who killed one of the fort's people (deaths on the record with a known killer; animals excluded), dwarves seen in a were-beast's shape, and berserk/insane/melancholy/raving dwarves. Up to 12 followed, children first. Written to `phantomstandard-progress/followed.json`: {fort, note, people: [{id, hf, name, age, child, since, since_year, reasons[], victims[], note, now: {alive, on_map, mood, stress, job, caged, chained, pos, profession}}]}; also `skills.follow.people` in progress.json; events `character_followed`, `followed_news`.
+- CHRONICLER / LIVE STORY: please give each followed dwarf a running thread in the chronicles and on the site, told mostly through the eyes of others (those who knew, saw, feared or pitied them), seldom from inside their head. The record also shows 4 children with killings, a werehedgehog among the citizens (Udib Tenshedalath, killed by the miner Mistem), and the broker Doren Konosdaros with five deaths to his name.
+
 ## 2026-12-07 23:00 - 0.80.0: the hospital can work (harness session)
 - Owner saw ~97 injured and no working hospital. Cause: 0 dwarves had the DIAGNOSE, SURGERY or BONE_SETTING labors (4 posted doctors + chief medical dwarf included); 95 waited for diagnosis, 48 for crutches (3 in the fort). Hospitals: The Cinnamon Petal (3 beds) and The Whiskered Tub (32 beds, city).
 - New service `medical` (`fortress_medical.py` + `medical.lua`, daily): all posted doctors and the CMD get every hospital labor (joining OnlySelected work details too); more diagnosers until citizens//15 (min 4) can diagnose. Crutches and splints (ConstructCrutch/ConstructSplint at the carpenter's) for everyone waiting, plus 5 of each per hospital. First pass: 5 doctors + 3 diagnosers enabled (8 can diagnose).
