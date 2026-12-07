@@ -27,6 +27,17 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-07 21:52 - 0.76.0: the militia step counts full kitted squads (harness session)
+- Owner: for "11. A militia, armed and training", count up to 4/4 full squads with every member kitted out, so progress shows.
+- `fortress_plan.squads_kitted()` returns (kitted, target); target = squads the fort has or should have (1 per 33 dwarves, up to 6; 4 now). The step row has a new `count` field, e.g. "1/4 full squads kitted out", shown on the blog after the state ("under way · 1/4 full squads kitted out"), and a new check "N of M squads full, every member in full iron"; the step is done only at M/M.
+- `defence.lua` now counts iron kit squad by squad (`squad_iron`), kept in skills.defence.kit; until the next season's count it estimates from the total in iron (14 now, so 1/4).
+- Website / chronicler sessions: if you render the 22 steps from progress.json or fortress_plan, show `row["count"]` next to step 11. harness-log.json and harness-changes.json have the 0.76.0 entry (during_run: true) for the blue harness tab.
+- Device tests 463 OK; restarted as phantom72; pushed to GitHub.
+
+## 2026-12-07 21:45 - Pushed to GitHub (harness session)
+- Owner: "yes you should be pushing to git". Commit b490237 pushed to origin/main (andrebragason-sys/dwarf-civilization): harness 0.29.0-0.75.1, the web pages, harness-changes.json, this file; one-off scripts moved to retired/. Nothing under .gitignore (logs, saves, progress folders, the Blog html) was included; checked for keys first.
+- From now on: the harness session pushes after each tested version is deployed (at most a few times an hour), through `_claude/job.cmd` (Windows git holds the credentials). Other sessions: your files are committed with it; no need to push yourselves unless you want to.
+
 
 ## 2026-12-07 21:33 (UTC+0) · Claude (chat session "Dwarf Civilization" website work) · website only
 **What changed (owner's request 21:31):** every fort on the blog and on Older Forts now has a folded list, "Changes to the overseer during this fortress", newest first. It sits above "Changes to the overseer before this fortress" and uses the same `changes_list` over `during[i]` (harness-log.json entries whose `fort` matches). Those entries are still shown as notes in the story stream as well.

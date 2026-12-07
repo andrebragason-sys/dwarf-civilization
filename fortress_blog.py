@@ -147,7 +147,8 @@ def plan_card(autonomy, directory):
             esc(label) + ('' if value is not None else ' <span class="meta">(no rule for this yet)</span>'))
             for label, value in row['checks'])
         items.append('<li class="step %s"><span class="mark">%s</span> <b>%d. %s</b> <span class="meta">%s</span>%s</li>' % (
-            row['state'].replace(' ', '-'), MARKS[row['state']], n, esc(row['title']), esc(row['state']),
+            row['state'].replace(' ', '-'), MARKS[row['state']], n, esc(row['title']),
+            esc(row['state'] + (' \u00b7 ' + row['count'] if row.get('count') else '')),
             '<ul class="checks">%s</ul>' % checks if checks else ''))
     return ('<details class="plan" open><summary>The road to a civilization: <b>%d of %d steps done</b>, %d under way</summary>'
             '<div class="bar"><span style="width:%.0f%%"></span></div><ol class="steps">%s</ol>'

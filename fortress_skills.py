@@ -1137,7 +1137,7 @@ def defence_step(controller, snapshot):
             state['threat_answer'] = memory['threat_answer']
         if count_kit and isinstance(state.get('kit_lacking'), dict):
             memory['kit_counted'] = list(season)
-            memory['kit'] = {k: state.get(k) for k in ('in_iron', 'iron_ordered', 'kit_lacking', 'kit_free')}
+            memory['kit'] = {k: state.get(k) for k in ('in_iron', 'iron_ordered', 'kit_lacking', 'kit_free', 'squad_iron')}
             controller.loop.event('squad_kit_counted', **memory['kit'])
         for k, v in (memory.get('kit') or {}).items():
             state.setdefault(k, v)  # The season's count stands in the record between counts.

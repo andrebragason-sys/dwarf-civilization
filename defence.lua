@@ -259,7 +259,7 @@ for _,squad in ipairs(squads) do if p.act and p.iron then
  end
 end
 end
-for _,squad in ipairs(squads) do do
+for sn,squad in ipairs(squads) do do
  local n=0
  for _,pos in ipairs(squad.positions) do if pos.occupant>=0 and pos.equipment.nickname=='Overseer: full iron' then n=n+1 end end
  out.iron_ordered=(out.iron_ordered or 0)+n
@@ -299,6 +299,8 @@ for _,squad in ipairs(squads) do do
   free[piece[1]]=c
  end
  out.in_iron=(out.in_iron or 0)+worn
+ -- Each squad's own count, so progress shows squad by squad (0.76.0).
+ out.squad_iron=out.squad_iron or {};out.squad_iron[sn]=worn
  out.kit_lacking=lacking;out.kit_free=free
  end
 end

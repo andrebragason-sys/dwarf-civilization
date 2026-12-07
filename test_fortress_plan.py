@@ -35,6 +35,21 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(rows['well'], 'done')
         self.assertEqual(summary(progress(autonomy))['done'], 7)
 
+    def test_militia_counts_full_kitted_squads(self):
+        from fortress_plan import squads_kitted
+        squad = lambda m: {'members': m, 'wanted': 10}
+        a = {'observation': {'citizens': 122}, 'skills': {'defence': {'last': {
+            'in_iron': 24, 'squads': [squad(10), squad(10), squad(8), squad(10)]}}}}
+        self.assertEqual(squads_kitted(a), (2, 4))          # Before a squad-by-squad count: 24 in iron.
+        a['skills']['defence']['last']['squad_iron'] = [10, 9, 8, 10]
+        self.assertEqual(squads_kitted(a), (2, 4))          # The third is short of members, the second of iron.
+        a['skills']['defence']['kit'] = {'squad_iron': {'1': 10, '2': 10, '3': 10, '4': 10}}
+        del a['skills']['defence']['last']['squad_iron']
+        a['skills']['defence']['last']['squads'][2] = squad(10)
+        self.assertEqual(squads_kitted(a), (4, 4))
+        row = [r for r in progress(a) if r['key'] == 'militia'][0]
+        self.assertEqual(row['count'], '4/4 full squads kitted out')
+
     def test_blog_card_renders(self):
         from fortress_blog import plan_card
         html = plan_card({}, None)

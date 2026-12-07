@@ -33,6 +33,28 @@ STEPS = [
 ]
 
 
+def squads_kitted(autonomy):
+    """(full squads with every member in full iron, squads the fort should have):
+    the owner's count for the militia step (0.76.0). A squad counts when it has
+    all the members it wants (ten once there are several) and each of them wore
+    the whole iron kit at the season's count."""
+    observation = autonomy.get('observation') or {}
+    citizens = observation.get('citizens') or 0
+    defence = (autonomy.get('skills') or {}).get('defence') or {}
+    last = defence.get('last') or {}
+    squads = last.get('squads') if isinstance(last.get('squads'), list) else []
+    target = max(len(squads), 0 if citizens < 10 else max(1, min(6, citizens // 33)))
+    iron = last.get('squad_iron') or ((defence.get('kit') or {}).get('squad_iron'))
+    if isinstance(iron, dict):
+        iron = [iron.get(str(i), iron.get(i, 0)) for i in range(1, len(squads) + 1)]
+    full = [s for s in squads if s.get('members', 0) > 0 and s.get('members', 0) >= max(s.get('wanted', 0), 10 if len(squads) > 1 else 2)]
+    if isinstance(iron, list) and len(iron) >= len(squads):
+        kitted = sum(1 for s, worn in zip(squads, iron) if s in full and (worn or 0) >= s.get('members', 0))
+    else:  # Before the first squad-by-squad count: whole squads' worth of dwarves in iron.
+        kitted = min(len(full), int(last.get('in_iron', 0) or 0) // 10)
+    return kitted, target
+
+
 def checks(autonomy, directory=None):
     skills = autonomy.get('skills', {})
     observation = autonomy.get('observation') or {}
@@ -116,7 +138,9 @@ def checks(autonomy, directory=None):
                     ('a barracks and training in turns', bool((defence.get('last') or {}).get('training'))),
                     ('every member told to carry weapon, shield and armour', (defence.get('last') or {}).get('armed', 0) >= max(2, squad.get('members', 2))),
                     ('an iron kit forged for every member', members > 0 and bool(kit) and not kit_missing(metal, members)),
-                    ('every member wearing full iron', members > 0 and in_iron >= members)],
+                    ('every member wearing full iron', members > 0 and in_iron >= members),
+                    ('%d of %d squads full, every member in full iron' % squads_kitted(autonomy),
+                     squads_kitted(autonomy)[1] > 0 and squads_kitted(autonomy)[0] >= squads_kitted(autonomy)[1])],
         'well': [('a well below ground, fed by the aquifer (it cannot flood or freeze)', well)],
         'neighborhood': [('private bedrooms dug in the stone', room_started('homes1')),
                          ('each with a bed and a door', room_done('homes1')),
@@ -163,7 +187,12 @@ def progress(autonomy, directory=None):
             state = 'under way'
         else:
             state = 'not started'
-        rows.append({'key': key, 'title': title, 'state': state, 'checks': items})
+        row = {'key': key, 'title': title, 'state': state, 'checks': items}
+        if key == 'militia':
+            kitted, target = squads_kitted(autonomy)
+            if target:
+                row['count'] = '%d/%d full squads kitted out' % (kitted, target)  # The owner's count (0.76.0).
+        rows.append(row)
     return rows
 
 

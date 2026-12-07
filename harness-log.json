@@ -681,6 +681,15 @@
       "went_wrong": "The overseer answered eighteen petitions by changing the game's records, but the same visitors and the same guild asked again a few days later: the game had not taken those answers as its own. And the first season's council lost its whole answer for naming one wing twice.",
       "learned": "An answer the game does not recognise is no answer. Check that a change holds before trusting it, and say so when it does not.",
       "tweak": "0.75.1: petitions are read and reported but no longer answered until the game's own way is found; monster slayers (who ask 'to eradicate beasts') count against the visitor share; a council answer with a small slip is mended, not thrown away. Why: honesty about what works, and the owner's councils deserve to be heard."
+    },
+    {
+      "date": "2026-12-07",
+      "time": "21:55",
+      "fort": "Phantomstandard",
+      "title": "Counting the squads, not just the step",
+      "went_wrong": "The road to a civilization showed step 11, the militia, only as 'under way' for seasons on end: four squads of ten, all armed, but only fourteen dwarves wearing the whole iron kit, and nothing on the page said how close it was.",
+      "learned": "A long step needs a count, or it looks stuck when it is moving.",
+      "tweak": "0.76.0: the militia step now counts full squads with every member kitted out, e.g. '1/4 full squads kitted out', and is done only at 4/4 (one squad per 33 dwarves, up to six). The game's kit count is now kept squad by squad. Why: the owner asked to see the militia's progress."
     }
   ]
 }
