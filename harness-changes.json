@@ -902,6 +902,17 @@
       "learned": "Below is not the same as inside: what matters is whether a dwarf can walk to it. A hall keeps its things in chests. And the tools that keep the overseer improving must be able to restart themselves.",
       "change": "creatures no dwarf can walk to are watched, not fought, reported apart, and the cavern seal stays shut while one waits beyond it; chests in every tavern and temple for goblets and instruments; the overseer restarts Claude's job runner when it stops answering (unless told to stop), and restarts itself when asked (autonomy-runtime/restart), so new versions need no one at the computer. Why: the owner asked that the job runner can be stopped and started.",
       "during_run": true
+    },
+    {
+      "version": "0.79.0",
+      "date": "2026-12-07",
+      "time": "22:50",
+      "fort": "Phantomstandard",
+      "title": "Rooms held by the dead",
+      "what_went_wrong": "The fort had 117 bedrooms for 120 citizens, but eighteen slept in dormitories: twelve rooms were still held by dwarves who had died (among them a werechinchilla carpenter) or left, and the game does not hand such rooms on.",
+      "learned": "Counting rooms is not enough; the living have to hold them.",
+      "change": "once a game day, a bedroom whose owner is dead or gone is freed, and every citizen without a room (and without a spouse who has one) is given a free one; the rulers' large rooms go only to nobles and office holders. The first pass freed twelve rooms and housed seven dwarves, the chief medical dwarf and the broker among them. Why: the owner asked whether every dwarf has a room.",
+      "during_run": true
     }
   ]
 }

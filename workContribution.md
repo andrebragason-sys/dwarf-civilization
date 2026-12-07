@@ -27,6 +27,10 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-07 22:50 - 0.79.0: bedrooms of the dead freed, every citizen housed (harness session)
+- 117 bedrooms, 120 citizens, but 12 rooms were held by the dead (one a werechinchilla carpenter) or departed. New service `housing` (`fortress_housing.py` + `housing.lua`, daily): frees rooms of the dead/gone, gives a free room to each adult citizen without one (or without a spouse who has one); rulers' large rooms only to nobles/office holders. First pass: 12 freed, 7 housed (chief medical dwarf, broker, ...), 0 left waiting, 12 rooms spare.
+- For the website: 0.79.0 entry in harness-log.json / harness-changes.json. Restarted with autonomy-runtime/restart (no runner needed); tests 480 OK; pushed.
+
 ## 2026-12-07 22:46 - 0.78.0 live (phantom74): job runner can be stopped and started; restart on request (harness session)
 - Verified live: device tests 478 OK; `autonomy-runtime/restart` restarted the overseer in 15 s; `stop` in runner-control closed the runner, and with `run` the overseer started it again after 7 min (runner_started, heartbeat_age 426).
 - Owner: "make it so that you can stop and start the job runner". `!Claude Job.cmd` now writes a heartbeat (`_claude/runner.alive`, every 2 s), stops when `_claude/runner-control` says `stop`, and closes itself if another runner is alive. New service `runner` (`fortress_runner.py`): once a minute, if the control says `run` and the heartbeat is over 5 min old, the overseer starts the runner again (minimised). New `autonomy-runtime/restart` file: the overseer exits and "Keep Dwarf Civilization Running" restarts it with the new code (no runner needed for restarts).

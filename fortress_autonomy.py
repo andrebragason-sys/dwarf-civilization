@@ -692,6 +692,8 @@ class AutonomousController:
         service('staff', lambda: staff_step(self, s))  # Tavern keepers, performers, scholars, scribes, doctors.
         from fortress_runner import step as runner_step
         service('runner', lambda: runner_step(self))  # Claude's job runner, started again if it stops answering.
+        from fortress_housing import step as housing_step
+        service('housing', lambda: housing_step(self, s))  # Rooms of the dead freed; every citizen a bedroom.
         from fortress_books import step as books_step
         service('books', lambda: books_step(self, s))  # Bookcases, paper and quires for the libraries and scholars.
         from fortress_petitions import step as petitions_step
