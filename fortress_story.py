@@ -271,6 +271,13 @@ class Saga:
         for item in announcements:
             text = ' '.join(str(item.get('text', '')).replace('[B]', ' ').split())
             if text:
+                # The same cry again within a day is not news (0.99.3: "Snatcher! Protect the
+                # children!" came three times a day and each time made a page); the sighting
+                # beat says who was near and where.
+                when = (item.get('year') or 0) * YEAR + (item.get('tick') or 0)
+                if any(b['text'] == clean(text)[:300] and 0 <= when - (b['year'] * YEAR + b['tick']) < DAY
+                       for b in self.data['beats'][-60:]):
+                    continue
                 kind = 'threat' if threat(text) else 'announcement'
                 new.append(self.beat(kind, item.get('year') or 0, item.get('tick') or 0, text))
         if new:

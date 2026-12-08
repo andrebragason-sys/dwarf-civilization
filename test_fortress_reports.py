@@ -68,6 +68,28 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(len(saga.data['beats']), 2)
 
 
+class CryTest(unittest.TestCase):
+    def test_cries_gathered_with_place_and_who(self):
+        import fortress_reports as fr
+        cry = 'Snatcher!  Protect the children!'
+        rows = [{'type': 'AMBUSH_SNATCHER', 'text': cry, 'year': 262, 'tick': 305446, 'pos': {'x': 1, 'y': 1, 'z': 999},
+                 'near': ['Urist Mason, Mason', 'Bomrek']},
+                {'type': 'AMBUSH_SNATCHER', 'text': cry, 'year': 262, 'tick': 305470, 'pos': {'x': 1, 'y': 1, 'z': 999}},
+                {'type': 'AMBUSH_SNATCHER', 'text': cry, 'year': 262, 'tick': 305471, 'pos': {'x': 1, 'y': 1, 'z': 999},
+                 'culprit': {'name': 'Snaga', 'race': 'Goblin', 'profession': 'Snatcher'}}]
+        beats = fr.beats_from(rows, {'rooms': {'gate': {'z': 999}}})
+        self.assertEqual(len(beats), 1)
+        self.assertEqual(beats[0][2], 'Snatcher! Protect the children! (the cry went up 3 times) It was raised outside, '
+                         'by the gate, by Urist Mason and Bomrek. They saw Snaga, a goblin snatcher.')
+
+    def test_body_found_where(self):
+        import fortress_reports as fr
+        beats = fr.beats_from([{'type': 'CITIZEN_DEATH', 'text': 'Kulet, Dwarven Child has been found dead, completely drained of blood!',
+                                'year': 262, 'tick': 5, 'pos': {'x': 1, 'y': 1, 'z': 999}, 'near': ['Ast']}],
+                              {'rooms': {'gate': {'z': 999}}})
+        self.assertTrue(beats[0][2].endswith('The body lay outside, by the gate; nearest were Ast.'))
+
+
 if __name__ == '__main__':
     unittest.main()
 

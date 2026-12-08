@@ -1112,7 +1112,7 @@ def squad_count(citizens):
 
 
 def defence(steward, snapshot, act=False, size=0, gate=None, barracks=None, iron=False, squads=1, count_kit=False,
-            stance=None, volunteers=0, rota=None, stand_down=False):
+            stance=None, volunteers=0, rota=None, stand_down=False, rest_all=False):
     import json
     from fortress_autonomy import lua_string
     payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act, 'size': size, 'squads': squads,
@@ -1122,6 +1122,8 @@ def defence(steward, snapshot, act=False, size=0, gate=None, barracks=None, iron
         payload['rota'] = rota  # Miners' and brewers' turn to drill (0.96.0).
     if stand_down:
         payload['stand_down'] = True  # The volunteers rest while the hospital is overwhelmed (0.99.1).
+    if rest_all:
+        payload['rest_all'] = True  # Every squad rests while a third wait on the doctors, no foe in sight (0.99.4).
     if stance:
         payload['stance'] = stance  # The war council's answer to the threat in sight (0.75.0).
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + DEFENCE_SOURCE)
@@ -1138,12 +1140,12 @@ VOLUNTEER_SQUADS = 4  # At most this many volunteers' squads of ten (0.95.0).
 ROTA = 4  # Miners and brewers who may drill with the volunteers at once, a season at a time (0.96.0).
 
 
-def hospital_full(controller, citizens):
+def hospital_full(controller, citizens, part=4):
     """True while more than a quarter of the dwarves wait to be diagnosed (0.99.1: sparring
     and drill had wounded 109 of 128; the volunteers' squads go off duty until it eases)."""
     needs = (((controller.a.get('skills') or {}).get('medical') or {}).get('last') or {}).get('needs') or {}
     waiting = needs.get('rq_diagnosis', 0) if isinstance(needs, dict) else 0
-    return bool(citizens) and waiting > citizens // 4
+    return bool(citizens) and waiting > citizens // part
 
 
 def rota(memory, snapshot):
@@ -1194,6 +1196,8 @@ def defence_step(controller, snapshot):
                     # Volunteers who long to drill train in squads of their own (0.95.0).
                     volunteers=VOLUNTEER_SQUADS, rota=rota(memory, snapshot),
                     stand_down=hospital_full(controller, citizens))
+        if hospital_full(controller, citizens, 3) and memory.get('status') != 'under_threat':
+            call['rest_all'] = True  # 0.99.4: the fighting squads rest too while it is this bad.
         rule = lambda s: {} if s in (None, 'fight_if_strong') else {'stance': s}  # The rule needs no word.
         state = defence(controller.steward, snapshot, **rule(stance), **call)
         # Enemies newly seen outside (or grown by half): the game waits while the
@@ -1261,6 +1265,10 @@ def defence_step(controller, snapshot):
     if state.get('volunteers_stood_down'):
         controller.loop.event('volunteers_stood_down')
         messages.append('Defence: the volunteers stand down from drill while the hospital is full; they train again when it eases.')
+    if state.get('squads_rested'):
+        controller.loop.event('squads_rested', squads=state['squads_rested'])
+        messages.append('Defence: the fighting squads lay down their sparring weapons too: a third of the fort waits on the doctors. '
+                        'They drill again when the hospital eases, or at once if a foe comes into sight.')
     out_turn = volunteers.get('rotated_out') if isinstance(volunteers.get('rotated_out'), list) else []
     if out_turn:
         controller.loop.event('rota_turn_over', names=out_turn)

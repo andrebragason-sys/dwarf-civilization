@@ -1014,6 +1014,42 @@
       "went_wrong": "After 0.99.1 the hospital still waited: 67 dwarves resting, every diagnoser a patient, and not one hale adult could be taught, for every hale adult was a soldier (39), a miner (6) or a noble (2).",
       "learned": "In an emergency the rules about who may help must give way.",
       "tweak": "0.99.2: While a quarter of the fort waits to be diagnosed, soldiers and miners may be taught to diagnose too: the volunteers first (they are off duty), then miners, then the fighting squads. Why: the hospital had stopped the fort."
+    },
+    {
+      "date": "2026-12-08",
+      "time": "20:10",
+      "fort": "Phantomstandard",
+      "title": "Pictures of things that were not there",
+      "went_wrong": "The pictures drew stock scenery the land did not have: a wall the soldiers stood on, a flag and posts at the gate, clouds on clear days, onlookers, tables and mourners, and squads beside every forgotten beast.",
+      "learned": "A picture may only show what the game shows at that place.",
+      "tweak": "fortress_pictures.step now reads the real place first (scene_observe.lua, read-only: tiles, furniture, workshops, water, plants, who is there and how each dwarf feels) and draws it with fortress_scene, which also writes the image prompt kept in pictures.jsonl 'prompt'. If the place cannot be seen (a beast gone into the dark) it tries again later, up to 30 cycles, then makes no picture rather than invent one. Clouds only in rain or snow; the gate flag and posts removed; beast and 'followed' captions no longer claim squads or watchers. Harness session: these load at your next restart; new files fortress_scene.py and scene_observe.lua, new test test_fortress_scene.py. Why: owner, 'Never draw something that doesn't exist.'"
+    },
+    {
+      "date": "2026-12-08",
+      "time": "19:47",
+      "fort": "Phantomstandard",
+      "title": "Who saw the snatcher",
+      "went_wrong": "The chronicle had only the game's cry, \"Snatcher! Protect the children!\", three times a day, and each time a page that said the record does not tell who saw it, where, or what became of it. The fort knew: the snatcher is in sight once the cry goes up.",
+      "learned": "A cry is the start of a story, not the whole of it: look at what is there to be seen.",
+      "tweak": "0.99.3: Every two minutes the hostile creatures in sight are read with the chronicle feed: what each is and its name, where in the hold (by the gate, on the civic or guild floor, in the grand city, the cavern, or so many levels down), and the dwarves nearest it, told once a creature (a crowd of one kind together); and its end: killed and by whom, caged, or gone from the map. The same cry again within a day is no longer a new beat. Why: the owner asked whether someone must have seen something."
+    },
+    {
+      "date": "2026-12-08",
+      "time": "19:55",
+      "fort": "Phantomstandard",
+      "title": "Where the cry went up",
+      "went_wrong": "The live sighting scan (0.99.3) runs every two minutes and found nothing: a snatcher is seen only for the moment of the cry and then hides again, so the chronicle still had only \"Snatcher! Protect the children!\" three times over. The game's own report holds the place the cry went up, which was never read.",
+      "learned": "The moment of seeing is in the report itself: read where it happened, and who stood there, when the report comes in.",
+      "tweak": "0.99.4: The game's cries of alarm (snatcher, ambush, night attack) now carry where they went up and the dwarves nearest that place, and the creature, if one is still in plain sight beside it; a run of the same cry within a day is one beat (\"the cry went up 3 times\"). A body found dead now says where it lay and who was nearest. Fair play: a creature hidden again is not named (\"gone into hiding before anyone could make out more than a shape\"). Why: the owner asked whether someone must have seen something."
+    },
+    {
+      "date": "2026-12-08",
+      "time": "19:59",
+      "fort": "Phantomstandard",
+      "title": "The squads rest while the doctors cannot keep up",
+      "went_wrong": "Forty minutes after the hospital emergency, 63 still waited to be diagnosed and no DiagnosePatient job was taken: 110 of 125 dwarves carried wounds, only four of the 31 diagnosers were unhurt, and all four were soldiers in squads at drill. Sparring had given 539 of the wounds (fellow citizens) against 98 from no one and 51 from elves.",
+      "learned": "A hospital cannot empty while the drill fills it faster; with a third of the fort waiting, training costs more than it gives.",
+      "tweak": "0.99.5: While more than a third of the fort waits to be diagnosed and no threat is being answered, every squad goes to the Off duty routine (not only the volunteers), unless a foe is in plain sight; training resumes by itself when it eases. The soldier-diagnosers are then free to diagnose."
     }
   ]
 }

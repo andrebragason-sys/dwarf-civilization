@@ -87,6 +87,18 @@ out.commander=commander and name(commander) or nil
 -- Volunteers' squads (0.95.0) are named apart and kept out of the fighting squads.
 local VOL='Volunteers'
 local function vol(s) local ok,a=pcall(function() return s.alias end) return ok and a==VOL end
+-- Danger in plain sight (0.99.4): no squad is stood down while a foe is on the map to see.
+local danger_in_sight=false
+pcall(function()
+ for _,u in ipairs(df.global.world.units.active) do
+  if dfhack.units.isActive(u) and dfhack.units.isAlive(u) and not dfhack.units.isHidden(u)
+   and not u.flags1.caged and not dfhack.units.isFortControlled(u)
+   and (dfhack.units.isInvader(u) or dfhack.units.isGreatDanger(u) or dfhack.units.isUndead(u)) then
+   local f=dfhack.maps.getTileFlags(u.pos.x,u.pos.y,u.pos.z)
+   if f and not f.hidden then danger_in_sight=true;break end
+  end
+ end
+end)
 local squads,vsquads={},{}
 for _,id in ipairs(ent.squads) do local s=df.squad.find(id)
  if s then table.insert(vol(s) and vsquads or squads,s) end end
@@ -646,8 +658,10 @@ for _,squad in ipairs(drilled) do if p.barracks then
   end
   if assigned and p.act then
    for i,r in ipairs(df.global.plotinfo.alerts.routines) do
-    local standing_down=p.stand_down and vol(squad)
-    if standing_down and r.name=='Off duty' and squad.cur_routine_idx~=i then squad.cur_routine_idx=i;out.volunteers_stood_down=true end
+    -- 0.99.4: with a third of the fort waiting on the doctors, the fighting squads rest too
+    -- (sparring had given 539 of the wounds), unless a foe is in sight.
+    local standing_down=(p.stand_down and vol(squad)) or (p.rest_all and not danger_in_sight)
+    if standing_down and r.name=='Off duty' and squad.cur_routine_idx~=i then squad.cur_routine_idx=i;out.volunteers_stood_down=true;if not vol(squad) then out.squads_rested=(out.squads_rested or 0)+1 end end
     if not standing_down and r.name=='Staggered training' and squad.cur_routine_idx~=i then squad.cur_routine_idx=i;out.training_started=true end
     -- Armour between training turns (0.83.0): in the staggered routine a squad's months
     -- off training were left unset, and its members went back to civilian clothes for

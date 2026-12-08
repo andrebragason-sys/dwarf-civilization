@@ -72,12 +72,71 @@ def listing(items, most=6):
     return ', '.join(items[:-1]) + ' and ' + items[-1] if len(items) > 1 else (items[0] if items else '')
 
 
-def beats_from(reports):
+CRY_GAP = 1200     # Cries of alarm each within a day of the last are one alarm.
+
+
+def names(rows):
+    rows = [str(n).split(',')[0].split(' "')[0] for n in rows or [] if n]
+    return ', '.join(rows[:-1]) + ' and ' + rows[-1] if len(rows) > 1 else (rows[0] if rows else '')
+
+
+def where(skills, r):
+    try:
+        from fortress_sightings import place
+        return place(skills or {}, int(r['pos']['z']), r['pos'].get('x'), r['pos'].get('y'))
+    except Exception:
+        return None
+
+
+def alarm(skills, rows):
+    """One beat for a run of cries of alarm (0.99.4): where it went up, who raised it, who was seen."""
+    first = rows[0]
+    text = ' '.join(dict.fromkeys(' '.join(clean(str(r.get('text', ''))).split()) for r in rows))
+    if len(rows) > 1:
+        text += ' (the cry went up %d times)' % len(rows)
+    spot = where(skills, first)
+    raised = names(next((r.get('near') for r in rows if r.get('near')), []))
+    seen = next((r.get('culprit') for r in rows if isinstance(r.get('culprit'), dict)), None)
+    bits = []
+    if spot:
+        bits.append('It was raised ' + spot)
+    if raised:
+        bits.append(('by ' if bits else 'It was raised by ') + raised)
+    line = text + (' ' + ', '.join(bits) + '.' if bits else '')
+    if seen:
+        line += ' They saw %s, a %s %s.' % (seen.get('name') or 'it', (seen.get('race') or '').lower(),
+                                           (seen.get('profession') or '').lower())
+        line = line.replace('  ', ' ').replace(' .', '.')
+    elif raised:
+        line += ' The foe had slipped back into hiding before anyone could make out more than a shape.'
+    return line
+
+
+def found(skills, r, text):
+    """A body found (0.99.4): where it lay and who was nearest."""
+    spot, nearest = where(skills, r), names(r.get('near'))
+    if not spot and not nearest:
+        return text
+    tail = ' The body lay %s' % spot if spot else ' The body was found'
+    return text + tail + ('; nearest were %s.' % nearest if nearest else '.')
+
+
+def beats_from(reports, skills=None):
     """(year, tick, text) beats from the game's reports, heaps gathered."""
-    out, heaps = [], {}
+    out, heaps, cries = [], {}, []
     for r in reports:
         kind, text = r.get('type'), ' '.join(clean(str(r.get('text', ''))).split())
         if not text or kind in QUIET:
+            continue
+        if str(kind).startswith('AMBUSH') or 'NIGHT_ATTACK' in str(kind):
+            if cries and cries[-1][-1].get('year') == r.get('year') and \
+                    (r.get('tick') or 0) - (cries[-1][-1].get('tick') or 0) <= CRY_GAP:
+                cries[-1].append(r)
+            else:
+                cries.append([r])
+            continue
+        if kind == 'CITIZEN_DEATH' and 'found dead' in text:
+            out.append((r.get('year'), r.get('tick'), found(skills, r, text)))
             continue
         if kind in GATHER:
             heaps.setdefault('struck' if kind.startswith('STRUCK') else 'masterpiece' if kind.startswith('MASTERPIECE')
@@ -97,6 +156,8 @@ def beats_from(reports):
                 out.append((last.get('year'), last.get('tick'), '%d more masterpieces were made.' % (len(rows) - 4)))
             continue
         out.append((last.get('year'), last.get('tick'), text))
+    for rows in cries:
+        out.append((rows[0].get('year'), rows[0].get('tick'), alarm(skills, rows)))
     out.sort(key=lambda b: ((b[0] or 0), (b[1] or 0)))
     return out[-MOST:]
 
@@ -140,7 +201,7 @@ def step(controller, snapshot):
     if (state.get('last') or -1) < after:  # Another fort, or the reports were cleared: start again.
         after = -1
     memory['after'] = state.get('last', after)
-    for year, tick, text in beats_from(state['reports']):
+    for year, tick, text in beats_from(state['reports'], controller.a.get('skills', {})):
         if text[:300] not in told:
             saga.beat('report', year or snapshot['year'], tick or snapshot['tick'], text)
             told.add(text[:300])
@@ -154,6 +215,18 @@ def step(controller, snapshot):
             told.add(text[:300])
             added += 1
     memory['works_since'] = now
+    # Who saw what (0.99.3): the hostile creatures in sight, where, the dwarves nearest them, and their end.
+    try:
+        from fortress_sightings import read as sighted, sentences, known_ids
+        watch = memory.setdefault('sightings', {})
+        for text in sentences(controller.a.get('skills', {}), watch, sighted(controller.steward, snapshot, known_ids(watch))):
+            if text[:300] not in told:
+                saga.beat('threat' if 'was seen' in text or 'were seen' in text else 'report',
+                          snapshot['year'], snapshot['tick'], text)
+                told.add(text[:300])
+                added += 1
+    except Exception as exc:
+        controller.loop.event('sighting_failed', error=str(exc)[:200])
     memory['added'] = memory.get('added', 0) + added
     if added:
         saga.save()
