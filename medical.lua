@@ -52,12 +52,26 @@ for _,u in ipairs(dfhack.units.getUnitsByNobleRole('CHIEF_MEDICAL_DWARF') or {})
 for _,u in ipairs(citizens) do
  if doctors[u.id] and p.act and enable(u,LABORS) then table.insert(out.added,{name=name(u),role='doctor'}) end
 end
--- More who may diagnose, until enough can.
+-- More who may diagnose, until enough can. Only a diagnoser who is not a patient
+-- counts (0.99.1: all sixteen lay wounded in the hospital themselves, 62 waited to be
+-- diagnosed and nobody could), and only the hale are asked.
+local function patient(u)
+ local j=u.job.current_job
+ if j and j.job_type==df.job_type.Rest then return true end
+ local care=false
+ pcall(function() for k,v in pairs(u.health.flags) do if v and tostring(k):find('^rq_') then care=true end end end)
+ return care
+end
 local diagnosers=0
-for _,u in ipairs(citizens) do if u.status.labors.DIAGNOSE then diagnosers=diagnosers+1 end end
+out.patient_diagnosers=0
+for _,u in ipairs(citizens) do
+ if u.status.labors.DIAGNOSE then
+  if patient(u) then out.patient_diagnosers=out.patient_diagnosers+1 else diagnosers=diagnosers+1 end
+ end
+end
 local others={}
 for _,u in ipairs(citizens) do
- if not u.status.labors.DIAGNOSE and dfhack.units.isAdult(u) and u.military.squad_id==-1
+ if not u.status.labors.DIAGNOSE and dfhack.units.isAdult(u) and u.military.squad_id==-1 and not patient(u)
    and #(dfhack.units.getNoblePositions(u) or {})==0 and not miners[u.id] then
   table.insert(others,u)
  end

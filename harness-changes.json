@@ -1243,6 +1243,17 @@
       "learned": "Every squad needs room to swing an axe; the deep calls the dwarves, but in seasons, not without end; a cavern found is a cavern to be entered, by a door the fort controls.",
       "change": "A drill hall of 135 open tiles (room for ten squads of ten) is dug first on the level above the guild floor, and the squads train there once it stands. The deep shaft goes down in delving campaigns, one every second season: two levels the first year, one more each year after, six at most; between campaigns no new level is begun and the miners follow the gems and ore the new levels showed. Water stops a shaft level as open ground does, and the next attempt goes on from the deepest sound level. From what the dwarves have seen of the cavern, its lowest floor is found and a tunnel is dug at that level from a shaft that reaches it to the nearest floor tile, with a door at the shaft end, locked unless monster slayers live in the fort and nothing hostile is in sight; the last tile, the one that opens onto the cavern, waits until the door stands. Why: the owner asked for training rooms as big as the squads, an increasing desire to delve every couple of seasons, and a passage to the cavern's floor within a year or two.",
       "during_run": true
+    },
+    {
+      "version": "0.99.1",
+      "date": "2026-12-08",
+      "time": "18:52",
+      "fort": "Phantomstandard",
+      "title": "A hospital full of sparring partners",
+      "what_went_wrong": "109 of 128 dwarves carried wounds, 555 of them dealt by fellow citizens in drill and sparring; 62 lay resting in the two hospitals waiting to be diagnosed, and every one of the sixteen dwarves allowed to diagnose was among them. So nobody diagnosed, nobody healed, and the miners, all resting too, left the digging standing for days.",
+      "learned": "A doctor in a hospital bed is a patient: count only the hale, and let the volunteers rest when the beds are full.",
+      "change": "Only diagnosers who are not patients count, and while too few are hale more are taught from the hale (not soldiers, nobles or miners). Nobody wounded and nobody who may diagnose joins the volunteers. While more than a quarter of the fort waits to be diagnosed, the volunteers' squads go off duty, and drill again when it eases. Why: the owner asked that stalls be caught and fixed, and this one had stopped the digging.",
+      "during_run": true
     }
   ]
 }

@@ -390,6 +390,9 @@ end
 for _,u in ipairs(citizens) do
  if dfhack.units.isAdult(u) and u.hist_figure_id>=0 and not officers[u.hist_figure_id] and u.military.squad_id<0
    and (not trade(u) or rota[u.id]) and not (commander and u.id==commander.id) and longs(u)
+   -- Not a patient, and not one who may diagnose (0.99.1: drill and sparring filled the
+   -- hospital, and the diagnosers lay in it themselves).
+   and not u.status.labors.DIAGNOSE and #u.body.wounds==0
    -- Not one so miserable (stress 90000 and over) that 3c would let them go again.
    and not (u.status.current_soul and u.status.current_soul.personality.stress>=90000) then
   table.insert(keen,u)
@@ -643,7 +646,9 @@ for _,squad in ipairs(drilled) do if p.barracks then
   end
   if assigned and p.act then
    for i,r in ipairs(df.global.plotinfo.alerts.routines) do
-    if r.name=='Staggered training' and squad.cur_routine_idx~=i then squad.cur_routine_idx=i;out.training_started=true end
+    local standing_down=p.stand_down and vol(squad)
+    if standing_down and r.name=='Off duty' and squad.cur_routine_idx~=i then squad.cur_routine_idx=i;out.volunteers_stood_down=true end
+    if not standing_down and r.name=='Staggered training' and squad.cur_routine_idx~=i then squad.cur_routine_idx=i;out.training_started=true end
     -- Armour between training turns (0.83.0): in the staggered routine a squad's months
     -- off training were left unset, and its members went back to civilian clothes for
     -- half the year: of forty soldiers nine wore their iron, though every piece of
