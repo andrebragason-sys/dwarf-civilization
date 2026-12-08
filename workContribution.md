@@ -27,6 +27,11 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-08 10:08 - 0.95.1: picks for every miner; urgent rooms first (harness session)
+- fortress_rooms.rooms_step: `want` sorted urgent-first before the crew limit (crews(102)=4).
+- direct_jobs.lua reports metal.miners (citizens with MINE); fortress_metal forges picks for max(miners_wanted, min(20, miners)). 17 held MINE, 12 picks, 8 pick-holders resting/awaiting diagnosis; dig_watch saw 9 miners, 5 unequipped.
+- Note for dig_watch readers: in this DF version a tile with a pending Dig job shows designation dig=0, so a map probe of flags undercounts marked ground. dig_watch's unreached_count equalled designated (369) while dig jobs existed: worth a look.
+
 ## 2026-12-08 09:57 - 0.95.0: volunteers' squads and charter renewal (harness session)
 - defence.lua 2d: volunteers (unmet MartialTraining/Fight, focus < -999; not soldier, officer, MINE, BREWER, nor stress >= 90000, which 3c would discharge again) fill squads aliased 'Volunteers' (p.volunteers, max 4); weapon only; barracks + staggered routine; excluded from `squads` (no kill orders, no iron, no armour months, not in ready). make_squad() helper shared with the captain-less squads. fortress_skills.defence(volunteers=) and VOLUNTEER_SQUADS=4; event volunteers_joined.
 - New fortress_charter.py (tend, called from fortress_lore chartered()): goals per charter (LEGACY from motto; new ones from AMBITIONS), measured once a season; kept_seasons backfilled from season-plans.jsonl; at 20 the Ollama council picks an ambition (targets by rule, >=1.5x now, share +15); 2 failed asks -> by rule. saga.data['charters_past'], event charter_renewed, a major beat. charter_text describes council-chosen charters by their goals. Tests: test_fortress_charter.py.

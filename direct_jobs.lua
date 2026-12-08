@@ -120,6 +120,9 @@ end
 for _,i in ipairs(df.global.world.items.other.ROUGH) do if free(i) and not i.flags.in_building then metal.rough_gems=metal.rough_gems+1 end end
 for _,i in ipairs(df.global.world.items.other.ANVIL) do if not i.flags.trader then metal.anvils=metal.anvils+1 end end
 metal.picks=0
+-- Dwarves who hold the mining labour (0.95.1): each needs a pick of their own.
+metal.miners=0
+for _,u in ipairs(dfhack.units.getCitizens(true,true)) do if u.status.labors.MINE then metal.miners=metal.miners+1 end end
 for _,i in ipairs(df.global.world.items.other.WEAPON) do
  if not i.flags.trader and not i.flags.forbid and i:getSubtype()==PICK then metal.picks=metal.picks+1 end
 end

@@ -738,6 +738,10 @@ def step(controller, snapshot):
             if (records.get(n) or {}).get('status') not in ('flooded', 'skipped', 'breached')]
     # Everything already started goes on; new rooms are dug several at a time in a
     # big fort (crews: one, and one more for every thirty dwarves, five at most).
+    # An urgent room (the hall of the dead, the refuse floor) takes a crew first
+    # (0.95.1): marked urgent, the guild floor's streets still waited behind four
+    # other rooms, and their new ground was never marked to dig.
+    want = sorted(want, key=lambda n: not (plan.get(n) or {}).get('urgent'))
     active, digging = [], 0
     limit = crews(snapshot.get('citizens', 0))
     from fortress_seasoncouncil import choice  # The season's council may hold the crews back (0.75.0).

@@ -1111,6 +1111,17 @@
       "learned": "A need the fort can meet with a room it already has should not wait for a war; and an ambition reached is a reason to choose a greater one.",
       "change": "Dwarves whose need for martial training or a fight is unmet, and who are no soldier, officer, miner or brewer, join volunteers' squads (up to four of ten) that drill and spar in the barracks on the staggered routine with a weapon of their choosing; they are never ordered to fight, never put in iron and never counted ready. Each charter now has goals measured by rule once a season (the Deep Cellar: ten drinks a dwarf and the underground farm, counted back from the graded seasons); kept twenty seasons in a row (five years), the four officers deliberate through the local model and the overseer picks a new ambition whose target is set by rule well above where the fort stands (half as much again). Why: the owner asked that those who want to train may train, and that a charter kept five years be replaced by a new, always ambitious one.",
       "during_run": true
+    },
+    {
+      "version": "0.95.1",
+      "date": "2026-12-08",
+      "time": "10:08",
+      "fort": "Phantomstandard",
+      "title": "Picks for every miner, and urgent rooms first",
+      "what_went_wrong": "The guild floor's streets, marked urgent, went from 251 tiles to 204 in an hour. Of the seventeen dwarves who hold the mining labour, only twelve had a pick, and eight of those twelve lay resting or waiting for a doctor, so at times four miners dug for the whole fort while five stood without a pick. The forge made picks only for the eight miners a fort of a hundred should have. And urgency set only the dig priority of tiles already marked; an urgent room could still wait for a crew behind other rooms.",
+      "learned": "A pick in a hospital bed digs nothing: count the hands that hold the labour, not the miners the fort should have.",
+      "change": "The forge makes a pick for every dwarf who holds the mining labour (twenty at most), not only for the miners the fort's size calls for; and rooms marked urgent (the hall of the dead, the guild floor's streets, the second refuse pile) take a digging crew before any other room. Why: the owner asked that refuse and bones be cleared, and the first refuse pile is full.",
+      "during_run": true
     }
   ]
 }
