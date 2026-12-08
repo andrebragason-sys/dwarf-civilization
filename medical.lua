@@ -124,11 +124,17 @@ if p.act and p.dispatch then
    table.insert(free,u)
   end
  end
+ -- 0.99.10: no splint, no splinting; no traction bench, no traction (the doctor sent only cancels).
+ local no_splint,no_bench=true,true
+ for _,i in ipairs(df.global.world.items.other.SPLINT) do if not i.flags.in_job and not i.flags.forbid and not i.flags.in_inventory then no_splint=false break end end
+ for _,b in ipairs(df.global.world.buildings.all) do if df.building_type[b:getType()]=='TractionBench' then no_bench=false break end end
  local link=df.global.world.jobs.list.next
  local given=0
  while link and given<(p.dispatch or 0) and #free>0 do
   local j=link.item
   local labor=j and JOB_LABOR[df.job_type[j.job_type] or '']
+  local kind=j and df.job_type[j.job_type]
+  if labor and ((kind=='ImmobilizeBreak' and no_splint) or (kind=='PlaceInTraction' and no_bench)) then labor=nil end
   if labor and not dfhack.job.getWorker(j) then
    local pat
    for _,r in ipairs(j.general_refs) do if df.general_ref_type[r:getType()]=='UNIT_PATIENT' then pat=df.unit.find(r.unit_id) end end

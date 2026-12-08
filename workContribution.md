@@ -27,6 +27,11 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-08 21:18 - 0.99.10: woodcutters kept; no pointless splinting (harness session)
+- vitals.lua p.act_woodcutters (always on from fortress_vitals): the OnlySelected detail with CUTWOOD drops members who are not living citizens, keeps CUTWOOD on members, tops up to max(2, min(4, citizens/40)) from hale adults not in squads, not miners, not nobles (WOODCUTTING skill first); out.woodcutters_added -> event woodcutters_named + message.
+- medical.lua dispatch skips ImmobilizeBreak with no free splint and PlaceInTraction with no TractionBench.
+- Loop 21:16: STALLCHECK OK (956/min). wounded 126 -> 108, SetBone free 35 -> 2, rq_setting 50 -> 4; 326 medical jobs dispatched; drill dial at 'all rest' (waiting rose to 27 with migrants). Cancels: Needs logs (splints 26, buckets 21, tables 17, beds 14), Need empty bucket 50, No traction bench 17. Woodcutters detail: 2 members, 0 living with CUTWOOD; 118 logs, 70 at z141 yet 'Needs logs' (reachability to check).
+
 ## 2026-12-08 20:49 - 0.99.9: treatments dispatched too (harness session)
 - medical.lua dispatch: candidates are hale idle dwarves with the job's labor OR DIAGNOSE (failing those, any hale idle adult who is not a noble); the labor is enabled (enable(), work details honoured) on the one chosen; out.taught. fortress_medical.DISPATCH 12 -> 20.
 - Loop 20:48: STALLCHECK OK (1077/min). rq_diagnosis 55 -> 19 (90 jobs dispatched); citizens 142 (migrants), 126 wounded; drill dial at 'light' (19 waiting, 1 spar wound this week). Free untaken: SetBone 35, Surgery 16, ImmobilizeBreak 5, PlaceInTraction 3; 14 hale idle; 16 splints, 37 crutches.

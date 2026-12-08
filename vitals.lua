@@ -77,6 +77,46 @@ for _,w in ipairs(df.global.world.buildings.other.WORKSHOP_ANY) do
   end
  end
 end
+-- Woodcutters (0.99.10): in 262 the fort's Woodcutters detail kept its labor to two
+-- chosen members who were gone or no longer cut; nobody felled a tree, the logs ran out,
+-- and splints, buckets, crutches and beds waited ("Needs logs") while the wounded did.
+-- The detail is kept at a few living, hale members (the most skilled first, not nobles,
+-- soldiers or miners), each with the labor.
+out.woodcutters=0;out.woodcutters_added={}
+if p.act_woodcutters then pcall(function()
+ local citizens=dfhack.units.getCitizens(true,true)
+ local want=math.max(2,math.min(4,math.floor(#citizens/40)))
+ local alive,miner={},{}
+ for _,u in ipairs(citizens) do alive[u.id]=u end
+ for _,d in ipairs(df.global.plotinfo.labor_info.work_details) do
+  if d.allowed_labors.MINE then for _,id in ipairs(d.assigned_units) do miner[id]=true end end
+ end
+ for _,d in ipairs(df.global.plotinfo.labor_info.work_details) do
+  if d.allowed_labors.CUTWOOD and d.flags.mode==df.work_detail_mode.OnlySelectedDoesThis then
+   for i=#d.assigned_units-1,0,-1 do
+    local u=alive[d.assigned_units[i]]
+    if not u then d.assigned_units:erase(i) else u.status.labors.CUTWOOD=true;out.woodcutters=out.woodcutters+1 end
+   end
+   local pool={}
+   for _,u in ipairs(citizens) do
+    local taken=false
+    for _,id in ipairs(d.assigned_units) do if id==u.id then taken=true end end
+    if not taken and dfhack.units.isAdult(u) and #u.body.wounds==0 and u.military.squad_id<0 and not miner[u.id]
+      and #(dfhack.units.getNoblePositions(u) or {})==0 then table.insert(pool,u) end
+   end
+   table.sort(pool,function(a,b)
+    local sa,sb=dfhack.units.getEffectiveSkill(a,df.job_skill.WOODCUTTING),dfhack.units.getEffectiveSkill(b,df.job_skill.WOODCUTTING)
+    if sa~=sb then return sa>sb end return a.id<b.id end)
+   local k=1
+   while out.woodcutters<want and pool[k] do
+    d.assigned_units:insert('#',pool[k].id);pool[k].status.labors.CUTWOOD=true
+    table.insert(out.woodcutters_added,dfhack.df2utf(dfhack.units.getReadableName(pool[k])))
+    out.woodcutters=out.woodcutters+1;k=k+1
+   end
+   break
+  end
+ end
+end) end
 -- The other long lists.
 out.items=#df.global.world.items.all
 out.units=#df.global.world.units.active

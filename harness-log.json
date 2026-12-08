@@ -1095,6 +1095,15 @@
       "went_wrong": "Once diagnoses were handed out (65 waiting fell to 19), the treatments piled up untaken: 35 bones to set, 16 operations, 5 splints, 3 tractions, for only the wounded doctors knew how; 14 hale dwarves stood idle.",
       "learned": "A queue moves only as fast as its slowest step: when the first one clears, look at the next.",
       "tweak": "0.99.9: A hale dwarf who already diagnoses may be taught bone setting, surgery, suturing or dressing when a waiting patient needs it, and is sent to them; up to 20 hospital jobs are handed out a day (was 12)."
+    },
+    {
+      "date": "2026-12-08",
+      "time": "21:18",
+      "fort": "Phantomstandard",
+      "title": "Nobody was felling trees",
+      "went_wrong": "With the doctors' work handed out, the hospital stalled on supplies: 26 splints, 21 buckets, 17 tables, 14 beds and 9 crutches were cancelled for want of logs, so 17 breaks waited unsplinted and patients went unwashed for want of buckets. The fort's Woodcutters work detail kept the labor to two chosen members who no longer cut: not one living dwarf could fell a tree, and 8 felling jobs stood untaken among 3,347 trees. Doctors were also being sent to splint breaks with no splint to hand, and to traction with no traction bench, only to cancel.",
+      "learned": "Every supply chain starts with someone holding the axe: check that the first link has living hands on it.",
+      "tweak": "0.99.10: The Woodcutters work detail is kept at two to four living, hale members (a dwarf for every forty, the most skilled first; not nobles, soldiers or miners), and members who are gone are taken off it. No doctor is sent to splint a break while no splint is free, or to traction while there is no traction bench."
     }
   ]
 }
