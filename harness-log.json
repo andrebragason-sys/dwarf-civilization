@@ -1059,6 +1059,24 @@
       "went_wrong": "Every member of every squad sparred in each training month, half the year: 75 of the 125 dwarves were in squads, 110 carried wounds (539 dealt by fellow dwarves) and 63 waited to be diagnosed. Until now the drill only stopped once the hospital was already overwhelmed.",
       "learned": "Drill is worth having only in measure: watch the fresh wounds, not just the queue at the hospital.",
       "tweak": "0.99.6: The drill is a dial. Normally half of each squad drills in its training months while the rest keep to their trades. It goes light (three in ten) when a tenth of the fort waits on the doctors or the week's sparring wounds pass a tenth of the fort; the volunteers rest at a sixth waiting (or a fifth in fresh wounds); every squad rests at a quarter, unless a foe is in sight or a threat is being answered. It eases at once and returns a step at a time, at most every 15 minutes, once the wounds and the queue have cleared. Why: the owner asked that drilling never fill the hospital."
+    },
+    {
+      "date": "2026-12-08",
+      "time": "20:19",
+      "fort": "Phantomstandard",
+      "title": "Patients seen by whoever can",
+      "went_wrong": "Even with every squad at rest, none of the 64 diagnoses was taken. All four doctors posted to the hospitals and the chief medical dwarf lay wounded themselves, and the game gives hospital work only to its posted doctors: the 15 dwarves taught to diagnose at 19:24 stood idle beside the queue. Handing one diagnosis to a hale diagnoser by hand worked at once.",
+      "learned": "Teaching a labor is not the same as being given the work: check the jobs are actually taken.",
+      "tweak": "0.99.7: Each day the hospital's free jobs (diagnosis, surgery, setting and splinting bones, suturing, dressing and cleaning wounds), up to twelve, are handed to the nearest hale, idle dwarf who has that labor and can reach the patient. The game's own doctors still take them first."
+    },
+    {
+      "date": "2026-12-08",
+      "time": "20:45",
+      "fort": "Phantomstandard",
+      "title": "Every forgotten beast was the same purple blob",
+      "went_wrong": "All great beasts were drawn with one stock shape and one colour, whatever the game said they were: a scaly assassin bug, a quadruped of vomit, a glass mantis and a salt blob all looked alike.",
+      "learned": "Dwarf Fortress describes each beast it makes; that description is how it should look.",
+      "tweak": "New fortress_beastlook.py reads the game's description (beasts.json 'description' from beasts_observe.lua, else the arrival announcement) into a body plan, size, material or colour, parts (wings, tail, trunk, shell, horns, eyes, heads) and danger (webs, dust, sting, blood, fire, gas), writes it into the image prompt in the game's own words and draws it. Each beast is seeded by its name so it looks the same in every picture; unique() gives a pattern of its own to any beast whose description reads like another's. fortress_pictures.make passes the looks to fortress_scene. Harness session: loads at your next restart."
     }
   ]
 }

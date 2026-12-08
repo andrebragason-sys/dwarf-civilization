@@ -33,9 +33,13 @@ def diagnosers_wanted(citizens, waiting=0):
     return max(base, min((waiting or 0) // 4, max(4, (citizens or 0) // 6)))
 
 
+DISPATCH = 12      # Medical jobs handed out at most, a day.
+
+
 def run(steward, snapshot, act, want, emergency=False):
     from fortress_autonomy import lua_string
     payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act, 'want': want, 'emergency': emergency}
+    payload['dispatch'] = DISPATCH  # Free medical jobs handed to hale, idle dwarves (0.99.6).
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
     if 'MEDICAL_RESULT:' not in output:
         raise RuntimeError('No medical receipt')
@@ -91,6 +95,15 @@ def step(controller, snapshot):
             messages.append('Hospital: %s may now diagnose, operate and set bones.' % ', '.join(doctors[:5]))
         if helpers:
             messages.append('Hospital: %s may now diagnose and dress wounds.' % ', '.join(helpers[:5]))
+    given = result.get('dispatched') if isinstance(result.get('dispatched'), list) else []
+    if given:
+        memory['dispatched'] = memory.get('dispatched', 0) + len(given)
+        controller.loop.event('medical_dispatched', jobs=given[:12])
+        if not memory.get('dispatch_told'):
+            memory['dispatch_told'] = True
+            messages.append('Hospital: the doctors lie wounded themselves, so the waiting patients are seen by any hale dwarf '
+                            'who can: %s.' % ', '.join('%s to %s' % (g['doctor'].split(',')[0].split(' "')[0],
+                                                                       g['patient'].split(',')[0].split(' "')[0]) for g in given[:4]))
     needs = result.get('needs') or {}
     waiting = needs.get('rq_diagnosis', 0)
     before = memory.get('waiting')

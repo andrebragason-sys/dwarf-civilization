@@ -1309,6 +1309,17 @@
       "learned": "Drill is worth having only in measure: watch the fresh wounds, not just the queue at the hospital.",
       "change": "The drill is a dial. Normally half of each squad drills in its training months while the rest keep to their trades. It goes light (three in ten) when a tenth of the fort waits on the doctors or the week's sparring wounds pass a tenth of the fort; the volunteers rest at a sixth waiting (or a fifth in fresh wounds); every squad rests at a quarter, unless a foe is in sight or a threat is being answered. It eases at once and returns a step at a time, at most every 15 minutes, once the wounds and the queue have cleared. Why: the owner asked that drilling never fill the hospital.",
       "during_run": true
+    },
+    {
+      "version": "0.99.7",
+      "date": "2026-12-08",
+      "time": "20:19",
+      "fort": "Phantomstandard",
+      "title": "Patients seen by whoever can",
+      "what_went_wrong": "Even with every squad at rest, none of the 64 diagnoses was taken. All four doctors posted to the hospitals and the chief medical dwarf lay wounded themselves, and the game gives hospital work only to its posted doctors: the 15 dwarves taught to diagnose at 19:24 stood idle beside the queue. Handing one diagnosis to a hale diagnoser by hand worked at once.",
+      "learned": "Teaching a labor is not the same as being given the work: check the jobs are actually taken.",
+      "change": "Each day the hospital's free jobs (diagnosis, surgery, setting and splinting bones, suturing, dressing and cleaning wounds), up to twelve, are handed to the nearest hale, idle dwarf who has that labor and can reach the patient. The game's own doctors still take them first.",
+      "during_run": true
     }
   ]
 }

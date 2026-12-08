@@ -27,6 +27,10 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-08 20:19 - 0.99.7: medical job dispatcher (harness session)
+- medical.lua: p.dispatch (fortress_medical.DISPATCH=12): free DiagnosePatient/Surgery/SetBone/PlaceInTraction/ApplyCast/ImmobilizeBreak/Suture/DressWound/CleanPatient jobs (no worker) go to the nearest hale, idle adult citizen with the job's labor who can walk to the patient (dfhack.job.addWorker + current_job); out.dispatched. fortress_medical: event medical_dispatched, one message the first time.
+- Evidence: 0 of 64 DiagnosePatient jobs taken with squads off duty; doctors (occupations 1454/1455/1467/1468) and the CMD all on Rest; reposted job 585530 handed to Lolor atasterib by hand -> walked to the patient, diagnosis made (rq_immobilize/dressing/suture/setting appeared). Doctor occupation 1454 was moved to Lolor in testing (left so).
+
 ## 2026-12-08 20:14 - 0.99.6: the drill dial (harness session)
 - fortress_drill: LEVELS steady (share 0.5) / light (0.3) / volunteers rest / all rest; wanted(citizens, waiting, spar_week): waiting > n/4 -> 3; > n/6 or spar > n/5 -> 2; > n/10 or spar > n/10 -> 1. intensity(): up at once, down one level per EASE_SECONDS=900; memory defence.drill. Tests: test_fortress_drill_dial.py.
 - defence.lua: out.spar_week (citizen-dealt wounds with age < 8400 on citizens); p.train_share sets min_count of TRAIN orders in every squad's Staggered training months to ceil(members*share) (was 10 of 10).
@@ -913,3 +917,9 @@ Owner: "Never draw something that doesn't exist. Use the available data on the l
 - Tests: new `test_fortress_scene.py`; pictures/hold/grave/overseer/chart tests pass.
 2026-12-08 19:54 UTC · scheduled storyteller and publisher run: 23 stories (5 diary entries, 8 dispatches, 4 tidings, 4 epitaphs, 1 page from Ral èrithberdan), winter of year 262 into 1 Granite 263. Slips saved that I could not undo: the 8 Obsidian entry gives Äs Nòmonol 'her' (sex not given). The bloodless tidings for Alåth Ruthöshthob carry this_is_the_body_number 12 while the summary says 16; I used 16 (fifth child). The 'struck down' cause and 'Gonggashzimkel' (an artifact name, unexplained) reached me raw; Gonggashzimkel told only as missing and moved. Mistake notes for 21 Opal mention the job runner (left out). Winter season chapter for 262 not yet queued. Blog published.
 - Committed locally as 8b5ddde (code files only; logs left for the harness session's next commit). Push from this VM is blocked by the proxy: it goes out with the next push from Windows. Stories that had retold the false 'squads of the hold' caption were corrected in diary.jsonl, history.jsonl, chronicles/year-261.txt and the year-261 queue archive. Blog published.
+## 2026-12-08 20:45 (UTC+0) · Claude (chat session "Dwarf Civilization", beasts as described) · no version bump
+Owner: "Make sure that no forgotten beast looks alike, use the descriptions of them DF has available to create the prompts for how they look."
+- New `fortress_beastlook.py`: look(description) -> plan/size/colour/material/parts/eyes/heads/danger; words() for the prompt (the game's own description); draw(); unique() so no two beasts share a look; known(directory) reads beasts.json.
+- `beasts_observe.lua` now records each great beast's `description` (caste description) and raw `colour`; `fortress_grave.merge` keeps them in beasts.json.
+- `fortress_scene.py`: beast lines in the prompt and the beast drawn from its look; the cavern shows magma only if the scene has it. `fortress_pictures.make` passes `extra['looks']` (harness: loads at next restart).
+- The five beast pictures redrawn (Ovus, Nire Raniyapife, Oshgeth twice as the same beast, Dusak Löbordushig). Tests: BeastLookTest in test_fortress_scene.py.

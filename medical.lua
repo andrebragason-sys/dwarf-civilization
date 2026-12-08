@@ -107,6 +107,50 @@ for _,l in ipairs(LABORS) do
  local c=0 for _,u in ipairs(citizens) do if u.status.labors[l] then c=c+1 end end
  out.labors[l]=c
 end
+-- Hand out the hospital's work (0.99.6). The game gives medical jobs only to the
+-- doctors posted to a hospital; in 262 all four and the chief medical dwarf lay wounded
+-- themselves, and 64 diagnoses waited untaken for days while other dwarves who could
+-- diagnose stood idle. A free medical job now goes to the nearest hale, idle dwarf
+-- with the labor (handing one over by hand was tried first: the diagnosis was made).
+out.dispatched={}
+local JOB_LABOR={DiagnosePatient='DIAGNOSE',Surgery='SURGERY',SetBone='BONE_SETTING',
+ PlaceInTraction='BONE_SETTING',ApplyCast='BONE_SETTING',ImmobilizeBreak='BONE_SETTING',
+ Suture='SUTURING',DressWound='DRESSING_WOUNDS',CleanPatient='DRESSING_WOUNDS'}
+if p.act and p.dispatch then
+ local free={}
+ for _,u in ipairs(citizens) do
+  if not u.job.current_job and #u.body.wounds==0 and not patient(u) and dfhack.units.isAdult(u)
+    and not u.flags1.caged and not (u.flags1.chained or false) then
+   table.insert(free,u)
+  end
+ end
+ local link=df.global.world.jobs.list.next
+ local given=0
+ while link and given<(p.dispatch or 0) and #free>0 do
+  local j=link.item
+  local labor=j and JOB_LABOR[df.job_type[j.job_type] or '']
+  if labor and not dfhack.job.getWorker(j) then
+   local pat
+   for _,r in ipairs(j.general_refs) do if df.general_ref_type[r:getType()]=='UNIT_PATIENT' then pat=df.unit.find(r.unit_id) end end
+   if pat then
+    local best,bd,bi
+    for i,u in ipairs(free) do
+     if u.status.labors[labor] and u.id~=pat.id and dfhack.maps.canWalkBetween(u.pos,pat.pos) then
+      local d=math.max(math.abs(u.pos.x-pat.pos.x),math.abs(u.pos.y-pat.pos.y))+math.abs(u.pos.z-pat.pos.z)*3
+      if not bd or d<bd then best,bd,bi=u,d,i end
+     end
+    end
+    if best and dfhack.job.addWorker(j,best) then
+     best.job.current_job=j
+     table.remove(free,bi)
+     given=given+1
+     table.insert(out.dispatched,{job=df.job_type[j.job_type],doctor=name(best),patient=name(pat)})
+    end
+   end
+  end
+  link=link.next
+ end
+end
 -- Who needs what.
 for _,u in ipairs(citizens) do
  local ok=pcall(function()
