@@ -1086,6 +1086,15 @@
       "went_wrong": "While the hospital was full and the volunteers stood down, dwarves kept joining the volunteers' squads to drill (33 volunteers in 4 squads), only to stand idle, and a visiting troupe was told with a stray comma: 'The Muscular Blazes, a performance troupe,.'",
       "learned": "A rest that keeps recruiting is not a rest.",
       "tweak": "0.99.8: While the volunteers stand down, nobody new joins them; those who long to drill join when the hospital eases. A visitor's name loses its trailing comma."
+    },
+    {
+      "date": "2026-12-08",
+      "time": "20:49",
+      "fort": "Phantomstandard",
+      "title": "Bones set by those who diagnose",
+      "went_wrong": "Once diagnoses were handed out (65 waiting fell to 19), the treatments piled up untaken: 35 bones to set, 16 operations, 5 splints, 3 tractions, for only the wounded doctors knew how; 14 hale dwarves stood idle.",
+      "learned": "A queue moves only as fast as its slowest step: when the first one clears, look at the next.",
+      "tweak": "0.99.9: A hale dwarf who already diagnoses may be taught bone setting, surgery, suturing or dressing when a waiting patient needs it, and is sent to them; up to 20 hospital jobs are handed out a day (was 12)."
     }
   ]
 }

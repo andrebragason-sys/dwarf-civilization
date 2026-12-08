@@ -135,11 +135,22 @@ if p.act and p.dispatch then
    if pat then
     local best,bd,bi
     for i,u in ipairs(free) do
-     if u.status.labors[labor] and u.id~=pat.id and dfhack.maps.canWalkBetween(u.pos,pat.pos) then
+     -- 0.99.9: one who already diagnoses may be taught the rest (bones, surgery) when needed.
+     if (u.status.labors[labor] or u.status.labors.DIAGNOSE) and u.id~=pat.id and dfhack.maps.canWalkBetween(u.pos,pat.pos) then
       local d=math.max(math.abs(u.pos.x-pat.pos.x),math.abs(u.pos.y-pat.pos.y))+math.abs(u.pos.z-pat.pos.z)*3
       if not bd or d<bd then best,bd,bi=u,d,i end
      end
     end
+    -- 0.99.9: no one who diagnoses is free: any hale, idle adult (not a noble) learns it.
+    if not best then
+     for i,u in ipairs(free) do
+      if u.id~=pat.id and #(dfhack.units.getNoblePositions(u) or {})==0 and dfhack.maps.canWalkBetween(u.pos,pat.pos) then
+       local d=math.max(math.abs(u.pos.x-pat.pos.x),math.abs(u.pos.y-pat.pos.y))+math.abs(u.pos.z-pat.pos.z)*3
+       if not bd or d<bd then best,bd,bi=u,d,i end
+      end
+     end
+    end
+    if best and not best.status.labors[labor] then enable(best,{labor});out.taught=(out.taught or 0)+1 end
     if best and dfhack.job.addWorker(j,best) then
      best.job.current_job=j
      table.remove(free,bi)

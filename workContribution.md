@@ -27,6 +27,10 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-08 20:49 - 0.99.9: treatments dispatched too (harness session)
+- medical.lua dispatch: candidates are hale idle dwarves with the job's labor OR DIAGNOSE (failing those, any hale idle adult who is not a noble); the labor is enabled (enable(), work details honoured) on the one chosen; out.taught. fortress_medical.DISPATCH 12 -> 20.
+- Loop 20:48: STALLCHECK OK (1077/min). rq_diagnosis 55 -> 19 (90 jobs dispatched); citizens 142 (migrants), 126 wounded; drill dial at 'light' (19 waiting, 1 spar wound this week). Free untaken: SetBone 35, Surgery 16, ImmobilizeBreak 5, PlaceInTraction 3; 14 hale idle; 16 splints, 37 crutches.
+
 ## 2026-12-08 20:24 - 0.99.8: no enlisting while the volunteers stand down (harness session)
 - defence.lua: volunteer enlisting/squad-making skipped when p.stand_down; out.volunteers.waiting_to_join counts those who long to drill. fortress_reports.visitor strips a trailing comma.
 - Loop check 20:24: STALLCHECK OK (1166 steps/min); hospital recovering after 0.99.7: rq_diagnosis 65 -> 55, wounded 110 -> 102, treatment jobs (CleanPatient) under way.
@@ -927,3 +931,4 @@ Owner: "Make sure that no forgotten beast looks alike, use the descriptions of t
 - `beasts_observe.lua` now records each great beast's `description` (caste description) and raw `colour`; `fortress_grave.merge` keeps them in beasts.json.
 - `fortress_scene.py`: beast lines in the prompt and the beast drawn from its look; the cavern shows magma only if the scene has it. `fortress_pictures.make` passes `extra['looks']` (harness: loads at next restart).
 - The five beast pictures redrawn (Ovus, Nire Raniyapife, Oshgeth twice as the same beast, Dusak Löbordushig). Tests: BeastLookTest in test_fortress_scene.py.
+2026-12-08 20:50 UTC · scheduled storyteller and publisher run: 9 stories (3 diary entries, 3 dispatches, 1 tidings for Sarvesh Letmosshukar's raving mood, the year-262 chronicle 'Full Casks'), spring of 263 through 16 Slate. Slips saved that I could not undo (put refuses once done): the year chronicle says 'the record shows some of the changes holding', 'the bookkeeper wrote that drink was falling' (it was stores_were, not the bookkeeper) and 'elves and goblins found their way to the gate'; mild, but a later pass may soften them. 25 Granite events name 'Doren Konosdaros, mayor' banning exports while the_overseer is Tobul Zanosid Musöd the mayor; left out. Sarvesh's mood_work said 'claimed a stoneworker's workshop' on 3 Granite but 'has not yet claimed a workshop' on 16 Slate; told as claimed, no work finished. Winter 262 season chapter still not queued. Blog published.

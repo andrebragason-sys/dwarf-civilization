@@ -33,7 +33,7 @@ def diagnosers_wanted(citizens, waiting=0):
     return max(base, min((waiting or 0) // 4, max(4, (citizens or 0) // 6)))
 
 
-DISPATCH = 12      # Medical jobs handed out at most, a day.
+DISPATCH = 20      # Medical jobs handed out at most, a day.
 
 
 def run(steward, snapshot, act, want, emergency=False):
