@@ -1,0 +1,88 @@
+"""Memorials for the restless dead (0.86.0).
+
+Forty-eight of the fort's dwarves had died, twenty-one lay in coffins, and five
+ghosts walked the halls. A ghost is laid to rest when a memorial slab for that
+dwarf is built anywhere in the fort; no body is needed (Dwarf Fortress wiki,
+Slab). Every few game hours `memorial.lua`:
+
+  - finds the ghosts of our people with no memorial built;
+  - has a blank slab engraved for each at the mason's (up to three at once);
+  - sets each engraved memorial up in the hall of the dead (its inner floor,
+    nearest the stair first).
+
+Blank slabs are made at the mason's for the ghosts still waiting. The hall of
+the dead is dug first (0.85.0), so the bodies can be buried as well.
+"""
+import json
+
+from fortress_ai import ROOT
+from fortress_rules import due, game_now, idle
+
+SOURCE = (ROOT / 'memorial.lua').read_text(encoding='utf-8')
+EVERY = 600
+
+
+def places(skills):
+    """Free floor in the hall of the dead for memorials: nearest the stair first."""
+    from fortress_burial import layout
+    hall = layout(skills).get('burial_hall')
+    if not hall:
+        return []
+    stair = hall['tiles'][0]
+    used = {(f['x'], f['y']) for f in hall.get('furniture') or []}
+    near = {(stair['x'] + dx, stair['y'] + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)}  # Keep the landing clear.
+    out = [t for t in hall['tiles'][1:] if (t['x'], t['y']) not in used and (t['x'], t['y']) not in near]
+    out.sort(key=lambda t: (abs(t['x'] - stair['x']) + abs(t['y'] - stair['y']), t['y'], t['x']))
+    return [{'x': t['x'], 'y': t['y'], 'z': t['z']} for t in out[:60]]
+
+
+def run(steward, snapshot, act, where):
+    from fortress_autonomy import lua_string
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act, 'places': where, 'most': 3}
+    output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
+    if 'MEMORIAL_RESULT:' not in output:
+        raise RuntimeError('No memorial receipt')
+    result = json.JSONDecoder().raw_decode(output.split('MEMORIAL_RESULT:', 1)[1].lstrip())[0]
+    for key in ('ghosts', 'placed'):
+        if result.get(key) == {}:
+            result[key] = []
+    return result
+
+
+def wants(controller):
+    """Blank slabs for the ghosts still waiting for one."""
+    last = ((controller.a.get('skills') or {}).get('memorial') or {}).get('last') or {}
+    waiting = len([g for g in last.get('ghosts') or [] if not g.get('queued')])
+    need = waiting - (last.get('blank') or 0)
+    return {'slab': min(need, 3)} if need > 0 else {}
+
+
+def step(controller, snapshot):
+    skills = controller.a.setdefault('skills', {})
+    memory = skills.setdefault('memorial', {})
+    if idle(controller):
+        return None
+    if not due(memory, game_now(snapshot), EVERY):
+        return None
+    try:
+        result = run(controller.steward, snapshot, True, places(skills))
+    except Exception as exc:
+        controller.loop.event('memorial_failed', error=str(exc))
+        return None
+    memory['last'] = {k: result.get(k) for k in ('ghosts', 'blank', 'memorials', 'built', 'engraving', 'ready')}
+    controller.loop.save()
+    messages = []
+    if result.get('queued'):
+        controller.loop.event('memorials_queued', count=result['queued'], ghosts=result.get('ghosts'))
+    for p in result.get('placed') or []:
+        controller.loop.event('memorial_placed', **p)
+        messages.append('The dead: a memorial to %s is set up in the hall of the dead; may their ghost rest.' % (
+            (p.get('name') or 'one of the fallen').split(',')[0]))
+    ghosts = len(result.get('ghosts') or [])
+    if ghosts != memory.get('ghosts_seen'):
+        before = memory.get('ghosts_seen')
+        memory['ghosts_seen'] = ghosts
+        if ghosts and (before is None or ghosts > before):
+            messages.append('The dead: %d ghost%s walk%s the fort; memorial slabs are being carved for them.' % (
+                ghosts, '' if ghosts == 1 else 's', 's' if ghosts == 1 else ''))
+    return ' '.join(messages) or None

@@ -979,6 +979,17 @@
       "learned": "The dead cannot wait their turn behind storerooms; an unburied dwarf becomes a ghost, and ghosts terrify the living.",
       "change": "the hall of the dead is dug at the game's highest digging priority, ahead of all other work, so its coffins can be placed and the bodies buried. Why: the owner asked for a burial hall of its own; the dead were piling up and returning as ghosts.",
       "during_run": true
+    },
+    {
+      "version": "0.86.0",
+      "date": "2026-12-08",
+      "time": "02:20",
+      "fort": "Phantomstandard",
+      "title": "Five ghosts and no memorials",
+      "what_went_wrong": "Five ghosts now walk the fort, among them Lokum Rushrulsigun and Kib Gethfeb the stonecutter. Not one memorial slab had ever been made: the overseer had no rule for the restless dead. The hall of the dead is being dug at top priority (145 tiles left, from 193), but some bodies may never be found.",
+      "learned": "A ghost needs no body to be laid to rest: a memorial slab in its name, set up anywhere in the fort, is enough.",
+      "change": "every few game hours the overseer finds the ghosts of our people without a memorial, has blank slabs made and engraved in their names at the mason's (three at a time), and sets each memorial up in the hall of the dead. Why: the owner asked for a burial hall of its own; the dead it is for were returning as ghosts.",
+      "during_run": true
     }
   ]
 }

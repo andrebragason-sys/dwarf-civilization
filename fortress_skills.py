@@ -507,6 +507,10 @@ def brew_step(controller, snapshot):
     from fortress_medical import wants as medical_wants
     for name, count in medical_wants(controller).items():
         want[name] = max(want.get(name, 0), count)
+    # Blank slabs for the ghosts' memorials (0.86.0).
+    from fortress_memorial import wants as memorial_wants
+    for name, count in memorial_wants(controller).items():
+        want[name] = max(want.get(name, 0), count)
     well_works = well.get('status') == 'working'
     fallback = state['drink'] < 2 * max(1, state['citizens'])
     # Food first: count it, keep the farms planting for this many dwarves, and

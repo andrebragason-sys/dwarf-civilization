@@ -1,0 +1,95 @@
+-- Memorials for the restless dead (0.86.0). `p`: save, site, act, places (where
+-- memorial slabs may stand: {x,y,z}, in order), most (engravings queued at once).
+-- A ghost is laid to rest when a memorial slab for that dwarf is built anywhere
+-- in the fort (Dwarf Fortress wiki, Slab); no body is needed. For each ghost of
+-- our people without one: a blank slab (made at the mason's) is engraved for
+-- them at the mason's, and the engraved slab is set up in the hall of the dead.
+-- The engraving is tied to the dead by a historical-figure link on the job; the
+-- receipt reports each memorial's subject, so a link that does not take is seen.
+if not dfhack.isMapLoaded() or not dfhack.world.isFortressMode() then error('No fortress loaded') end
+if df.global.world.cur_savegame.save_dir~=p.save or df.global.plotinfo.site_id~=p.site then
+ error('Different fortress loaded') end
+local json=require('json')
+local out={ghosts={},queued=0,placed={},blank=0,memorials=0,built=0,engraving=0}
+local civ=df.global.plotinfo.civ_id
+local function name(u) return dfhack.df2utf(dfhack.units.getReadableName(u)) end
+-- Memorial slabs: built (laid to rest) or lying ready; blank slabs.
+local honoured,ready={},{}
+for _,it in ipairs(df.global.world.items.other.SLAB) do
+ if it.engraving_type==df.slab_engraving_type.Memorial then
+  out.memorials=out.memorials+1
+  if it.flags.in_building then honoured[it.topic]=true;out.built=out.built+1
+  elseif not (it.flags.forbid or it.flags.in_job or it.flags.trader) then table.insert(ready,it) end
+ elseif it.engraving_type==df.slab_engraving_type.Slab and not (it.flags.in_building or it.flags.forbid or it.flags.in_job or it.flags.trader) then
+  out.blank=out.blank+1
+ end
+end
+-- Engravings already queued, by the dead they honour.
+local queued={}
+for _,w in ipairs(df.global.world.buildings.other.WORKSHOP_ANY) do
+ for _,j in ipairs(w.jobs) do
+  if j.job_type==df.job_type.EngraveSlab then
+   out.engraving=out.engraving+1
+   for _,r in ipairs(j.general_refs) do
+    if df.general_ref_historical_figurest:is_instance(r) then queued[r.hist_figure_id]=true end
+   end
+  end
+ end
+end
+-- The restless: ghosts of our people.
+local ghosts={}
+for _,u in ipairs(df.global.world.units.all) do
+ if u.flags3.ghostly and u.civ_id==civ and u.hist_figure_id>=0 and not honoured[u.hist_figure_id] then
+  table.insert(ghosts,u)
+  table.insert(out.ghosts,{id=u.id,hf=u.hist_figure_id,name=name(u),queued=queued[u.hist_figure_id] or false})
+ end
+end
+-- Engrave: one blank slab for each ghost not yet being honoured.
+local mason
+for _,w in ipairs(df.global.world.buildings.other.WORKSHOP_ANY) do
+ if w:getSubtype()==df.workshop_type.Masons and w:getBuildStage()==w:getMaxBuildStage() then
+  if not mason or #w.jobs<#mason.jobs then mason=w end
+ end
+end
+local slabs=out.blank
+for _,u in ipairs(ghosts) do
+ if p.act and mason and slabs>0 and not queued[u.hist_figure_id] and out.queued<(p.most or 3) then
+  local job=df.job:new()
+  job.job_type=df.job_type.EngraveSlab
+  job.mat_type=-1;job.mat_index=-1
+  job.pos:assign({x=mason.centerx,y=mason.centery,z=mason.z})
+  local ji=df.job_item:new()
+  ji.item_type=df.item_type.SLAB;ji.item_subtype=-1;ji.mat_type=-1;ji.mat_index=-1;ji.quantity=1
+  ji.vector_id=df.job_item_vector_id.SLAB
+  job.job_items.elements:insert('#',ji)
+  local ref=df.general_ref_historical_figurest:new()
+  ref.hist_figure_id=u.hist_figure_id
+  job.general_refs:insert('#',ref)
+  dfhack.job.linkIntoWorld(job,true)
+  dfhack.job.assignToWorkshop(job,mason)
+  queued[u.hist_figure_id]=true;slabs=slabs-1;out.queued=out.queued+1
+ end
+end
+-- Set up the engraved slabs: each on the first free place in the hall of the dead.
+local function free(pl)
+ if dfhack.buildings.findAtTile(pl.x,pl.y,pl.z) then return false end
+ local tt=dfhack.maps.getTileType(pl.x,pl.y,pl.z)
+ return tt and df.tiletype_shape[df.tiletype.attrs[tt].shape]=='FLOOR'
+end
+local i=1
+for _,it in ipairs(ready) do
+ local placed=false
+ while p.act and not placed and p.places and p.places[i] do
+  local pl=p.places[i];i=i+1
+  if free(pl) then
+   local ok,b=pcall(dfhack.buildings.constructBuilding,{type=df.building_type.Slab,pos={x=pl.x,y=pl.y,z=pl.z},items={it}})
+   if ok and b then
+    placed=true
+    local hf=df.historical_figure.find(it.topic)
+    table.insert(out.placed,{topic=it.topic,name=hf and dfhack.df2utf(dfhack.translation.translateName(hf.name,false)) or nil})
+   end
+  end
+ end
+end
+out.ready=#ready
+print('MEMORIAL_RESULT:'..json.encode(out))
