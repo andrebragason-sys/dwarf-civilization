@@ -47,13 +47,16 @@ STOCKS = (
     # The libraries' bookcases (0.77.0), of stone, made when a library waits for them.
     {'key': 'bookcase', 'recipe': 'bookcase', 'items': ['TOOL:ITEM_TOOL_BOOKCASE'], 'need': 0, 'priority': 5, 'when': 'hard_stone'},
     # Trade.
-    {'key': 'crafts', 'recipe': 'crafts', 'items': CRAFT_TYPES, 'need': 15, 'priority': 5, 'when': 'depot'},
+    # Trinkets (0.91.0): 81 dwarves could not satisfy their need to acquire an object,
+    # which the game fulfils when they carry trinkets to stores; and 59 wanted to craft.
+    # Crafts are kept for every dwarf, not only for the caravans: four for every ten.
+    {'key': 'crafts', 'recipe': 'crafts', 'items': CRAFT_TYPES, 'need': 15, 'per_dwarf': 0.4, 'priority': 5, 'when': 'depot'},
 )
-STONE_MADE = ('door', 'chest', 'cabinet', 'coffin')  # Made of stone at the stoneworker's once the fort has hard stone.
+STONE_MADE = ('door', 'chest', 'cabinet', 'coffin', 'crafts')  # Made of stone at the stoneworker's once the fort has hard stone.
 STALL = 2400  # Two game days with jobs queued and nothing made.
 SHOPS = {'mechanism': 'mechanic', 'crafts': 'craftsdwarf', 'goblet': 'craftsdwarf', 'statue': 'mason', 'slab': 'mason', 'iron_chain': 'forge',
          'weaponrack': 'mason', 'armorstand': 'mason', 'quern': 'mason', 'bookcase': 'mason',
-         'stone_door': 'mason', 'stone_chest': 'mason', 'stone_cabinet': 'mason', 'stone_coffin': 'mason'}  # Everything else is the carpenter's.
+         'stone_crafts': 'craftsdwarf', 'stone_door': 'mason', 'stone_chest': 'mason', 'stone_cabinet': 'mason', 'stone_coffin': 'mason'}  # Everything else is the carpenter's.
 MIN_LOGS = 5  # Keep a few logs back for walls and the depot.
 
 

@@ -46,6 +46,7 @@ local RECIPES={
  stone_chest={ws=W.Masons,job='ConstructChest',item='BOULDER',hard=true},
  stone_cabinet={ws=W.Masons,job='ConstructCabinet',item='BOULDER',hard=true},
  stone_coffin={ws=W.Masons,job='ConstructCoffin',item='BOULDER',hard=true},
+ stone_crafts={ws=W.Craftsdwarfs,job='MakeCrafts',item='BOULDER'},  -- Stone trinkets (0.91.0): logs are kept for furniture.
  rope={ws=W.Clothiers,job='MakeChain',item='CLOTH',category='cloth'},
  charcoal={furnace='WoodFurnace',job='MakeCharcoal',item='WOOD'},
  brew_plants={ws=W.Still,reaction='BREW_DRINK_FROM_PLANT'},

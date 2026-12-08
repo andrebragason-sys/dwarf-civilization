@@ -40,7 +40,7 @@ class StockTableTests(unittest.TestCase):
         self.assertEqual(wants(controller(), {'free': free, 'citizens': 5, 'logs': 50}, 0)[0], {})
         c = controller({'trade': {'depot': {'built': True}}})
         want = wants(c, {'free': free, 'citizens': 5, 'logs': 50, 'hard_boulders': 2}, 0)[0]
-        self.assertEqual(want, {'crafts': 23, 'mechanism': 3})
+        self.assertEqual(want, {'stone_crafts': 26, 'mechanism': 3})  # Stone trinkets, four for ten dwarves (0.91.0).
 
     def test_no_counts_no_guesses_and_no_wood_no_wooden_jobs(self):
         self.assertEqual(wants(controller(), {'citizens': 5}, 0), ({}, []))

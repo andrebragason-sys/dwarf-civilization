@@ -825,6 +825,15 @@
       "went_wrong": "Sixty-six dwarves could not pray as they needed, one of the fort's commonest unmet needs. Both temples, The Raw Spine and The Learned, were open to every god; but a temple to no particular deity answers only the gods of the fort's own civilization, and 25 dwarves prayed to Erib Drunkenboar the White Snake of Deer, 11 to Godum, 10 to Sarek. (Cooking began: 67 cooked meals in store within the hour.)",
       "learned": "A temple for everyone is not a temple for each: some gods want a house of their own.",
       "tweak": "0.90.0: once a game day the overseer counts, god by god, the dwarves who cannot pray as they need; while one temple stays open to every god, another is dedicated to the god most left unanswered (ten or more waiting). Why: the owner asked that moods be improved by the means the game offers."
+    },
+    {
+      "date": "2026-12-08",
+      "time": "06:55",
+      "fort": "Phantomstandard",
+      "title": "Trinkets for every dwarf",
+      "went_wrong": "The most common unmet need in the fort was to acquire an object (81 dwarves), and 59 more wanted to make something with their hands. The game fulfils the first when a dwarf carries trinkets to the stores; but crafts were made only for the caravans, fifteen at a time, and only of wood, which the fort keeps for furniture. (Good news: both taverns now hold their ten goblets and five instruments, now that they have chests; the temple to Erib Drunkenboar stands, and its 26 worshippers will need time to visit it.)",
+      "learned": "Read what each need is satisfied by before guessing; the wiki says exactly.",
+      "tweak": "0.91.0: crafts are kept for every dwarf (fifteen, plus four for every ten dwarves), and once the fort has stone they are carved from stone at the craftsdwarf's, so trinkets are carried to the stores and more dwarves get to craft. Why: the owner asked that moods be improved by the means the game offers."
     }
   ]
 }
