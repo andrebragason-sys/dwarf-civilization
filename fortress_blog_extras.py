@@ -619,7 +619,8 @@ def attach_pictures(stream, directories, window=33600):
             except ValueError:
                 continue
             if isinstance(row, dict) and row.get('file') and (directory / row['file']).exists() and fair_picture(row, directory):
-                row['src'] = '%s/%s' % (directory.name, row['file'])
+                # The file's time in the address: a redrawn picture is fetched afresh, not from a cache.
+                row['src'] = '%s/%s?v=%d' % (directory.name, row['file'], int((directory / row['file']).stat().st_mtime))
                 pictures.append(row)
     if not pictures:
         return stream

@@ -97,6 +97,8 @@ def layout(skills):
         # A second refuse pile (0.94.0): the first was full (169 of 169 tiles), and
         # some 250 bodies and pieces lay rotting on the stone quarter's floor.
         wing(3, 'civic_dump2', 'a second refuse stockpile', None, [], pile='y', zz=gz)
+        # Dug first (0.94.1): the first pile is full and bodies lie on the working floors.
+        rooms['guild_streets']['urgent'] = rooms['civic_dump2']['urgent'] = True
     for n, profession in enumerate(asked):
         slot, zz = (2 + n, z) if n < 2 else (n - 2, gz)
         wing(slot, 'civic_guild%d' % (n + 1), 'the guildhall of the %s' % profession.lower().replace('_', ' '),

@@ -861,6 +861,15 @@
       "went_wrong": "Miasma was among the commonest bad thoughts (34 to 41 dwarves). The refuse stockpile on the civic floor was full, all 169 tiles, so some 250 corpses and pieces (cavies, horses, the elves and goblins of the sieges, butchered remains) lay rotting on the floors of the stone quarter, where the dwarves work and eat. (The paper chain now runs: the first sheets were pressed and the first quires are being made for the scholars.)",
       "learned": "A store that is full stops the work behind it without a word; count what a pile holds, not only that it exists.",
       "tweak": "0.94.0: a second refuse stockpile on the guild floor (its last wing; guildhalls now up to five), dug with that floor's streets, so the bodies and refuse can be carried away from the halls. Why: the owner asked that refuse and bones be cleared and moods improved."
+    },
+    {
+      "date": "2026-12-08",
+      "time": "09:30",
+      "fort": "Phantomstandard",
+      "title": "The second refuse pile, dug first",
+      "went_wrong": "The guild floor's streets, which carry the stair to the second refuse pile, had 251 tiles still to dig after forty minutes, queued behind the guildhall and the rest of the work, while the first pile stayed full. (Good news: the scholars have their first seven blank quires; and miasma has fallen out of the commonest bad thoughts.)",
+      "learned": "What clears the dead goes before what decorates the living.",
+      "tweak": "0.94.1: the guild floor's streets and the second refuse pile are dug at the game's highest priority, as the hall of the dead was. Why: the owner asked that refuse and bones be cleared."
     }
   ]
 }

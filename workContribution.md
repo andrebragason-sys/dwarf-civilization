@@ -27,6 +27,9 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-08 09:30 - 0.94.1: refuse floor dug first (harness session)
+- guild_streets (251 tiles left) and civic_dump2 marked urgent (dig priority 1). Scholars have 7 blank quires. Miasma no longer among the top bad thoughts. Moods: content 7, getting by 61, unhappy 15, miserable 19.
+
 ## 2026-12-08 08:55 - 0.94.0: a second refuse pile (harness session)
 - Paper chain works: first sheets pressed, quires being made (books.firsts.sheets set).
 - Miasma: the civic refuse pile (z130) is full, 169/169 tiles. Rotting on the stone quarter (z137): ~95 corpses (36 cavies, 9 dwarves awaiting coffins, horses, 7 elves, 5 goblins...) and ~140 pieces. New room `civic_dump2`: refuse stockpile `y` in the guild floor's wing 3 (z132), with `guild_streets` now always dug; MAX_GUILDS 6 -> 5.
