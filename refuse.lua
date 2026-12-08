@@ -33,8 +33,8 @@ end
 --    the storage rooms for them are full"). The refuse piles were full (539 bones, 654
 --    bodies). As the DF wiki advises, refuse marked for dumping is carried to a garbage
 --    dump zone and left there forbidden; the dump is outside, in daylight, where nothing
---    rotting fouls the air of the halls. The remains of animals and vermin are marked, a
---    batch at a time; never the body of a person (they are for the tombs).
+--    rotting fouls the air of the halls. The remains of beasts and of the fort's enemies
+--    are marked, a batch at a time; never a dwarf or one of the fort's own people.
 local dumps={}
 local function find_dumps()
  dumps={}
@@ -80,11 +80,17 @@ if p.act and p.make_dump and #dumps==0 and p.gate and not p.threat then
   if #dumps>0 then out.dump.made={x=spot.x,y=spot.y,z=spot.z} else out.dump.error='quickfort: '..tostring(done) end
  else out.dump.error='no open ground near the gate' end
 end
+-- Kept for the tombs (0.100.3): any dwarf, and anyone of the fort's own civilization.
+-- The bodies of invaders and strangers, and of beasts and vermin, go to the dump (most of
+-- the 1,342 remains in the fort were the fallen of the goblin, elf and human attacks).
 local function person(i)
  local ok,r=pcall(function()
-  if i.hist_figure_id and i.hist_figure_id>=0 then return true end
-  local raw=df.creature_raw.find(i.race)
-  return raw and (raw.flags.CAN_SPEAK or raw.flags.CAN_LEARN) or false
+  if i.race==df.global.plotinfo.race_id then return true end
+  if i.hist_figure_id and i.hist_figure_id>=0 then
+   local hf=df.historical_figure.find(i.hist_figure_id)
+   if hf and hf.civ_id==df.global.plotinfo.civ_id then return true end
+  end
+  return false
  end)
  return not ok or r
 end

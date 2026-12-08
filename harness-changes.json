@@ -1408,6 +1408,17 @@
       "learned": "A plan that waits for the perfect item waits forever; and a jail is a system (officers, restraints, a place apart), not a room.",
       "change": "Planned furniture with no item yet (beds, tables, chairs, doors, cabinets, chests, coffins, statues) is placed again with a loose one of its kind that can be carried to it, any material. The jail gets a floor of its own: the first level above the old fort with nothing open within 22 tiles of the central stair (level 138), a 13x13 hall under a Dungeon zone with a chain for every ten dwarves (six to sixteen); the old civic-floor jail is taken down once it stands. A justice service keeps the record (open cases by kind, sentences waiting and served, restraints, whether the officers can serve). The hammerer is appointed only when the office exists and is empty, the fort has 100 dwarves, a murder is on the record, and the jail on its own floor has its chains.",
       "during_run": true
+    },
+    {
+      "version": "0.100.3",
+      "date": "2026-12-08",
+      "time": "22:58",
+      "fort": "Phantomstandard",
+      "title": "The dump stood empty",
+      "what_went_wrong": "The garbage dump was laid out by the gate, yet nothing was carried to it: the test that keeps a person's body for the tombs read a creature flag the wrong way, failed every time, and so kept back every remain in the fort (1,342: 572 bodies and 508 pieces of people, most of them the fallen of the goblin, elf and human attacks, and 262 of beasts).",
+      "learned": "A guard that fails closed must still be checked: 'kept everything' looked the same as 'nothing to do'.",
+      "change": "The fort keeps for the tombs any dwarf and anyone of its own civilization; the remains of invaders, strangers, beasts and vermin go to the dump.",
+      "during_run": true
     }
   ]
 }
