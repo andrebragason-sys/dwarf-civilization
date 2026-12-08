@@ -261,7 +261,12 @@ def council(fort, year):
         profile = saga.profile(key) or {}
         mine = [b for b in beats if b.get('year') == year and person.get('id') in (b.get('who') or [])]
         losses = [k for k in profile.get('kin') or [] if '(died' in k and ('year %s)' % year) in k]
-        rows.append({'name': profile.get('name') or person.get('name'), 'position': person.get('profession'),
+        try:  # A dwarf going by another name: no age (a hidden curse may fake a birthday).
+            from fortress_grave import masked
+            hide = masked(person.get('name') or '') != (person.get('name') or '')
+        except Exception:
+            hide = False
+        rows.append({'masked': hide, 'name': profile.get('name') or person.get('name'), 'position': person.get('profession'),
                      'age': profile.get('age'), 'sex': profile.get('sex'), 'traits': profile.get('traits'),
                      'best_skills': profile.get('best_skills'), 'kin': profile.get('kin'),
                      'recent_feelings': [f for f in profile.get('recent_feelings') or [] if not f.startswith('anything')][-5:],
@@ -310,6 +315,39 @@ def enrich(record, fort):
         if members:
             facts['the_council'] = members
             record['brief'] = (record.get('brief') or '') + '\n\n' + COUNCIL_BRIEF
+    try:  # Found out: how to name them now (fortress_masks).
+        import fortress_masks
+        text = json.dumps(facts, ensure_ascii=False)
+        found = [r for r in fortress_masks.revealed(fort).values() if r.get('shown') in text or r.get('own') in text]
+        if found:
+            facts['the_revealed'] = [{'name_now': r['own'], 'introduce_them_as': fortress_masks.known_as(r),
+                                      'what_they_really_are': r.get('role_words'), 'found_out': r.get('date'),
+                                      'how': r.get('how')} for r in found]
+            facts['the_revealed'].append({'note': 'The hold has found these out. Call them by the name they really '
+                                                  'have; the first time, introduce them as given in introduce_them_as.'})
+    except Exception:
+        pass
+    try:  # Everyone by the name the fort sees, never a hidden one (fortress_grave.masked).
+        from fortress_grave import scrub, masked
+
+        def hide(v):  # One who goes by another name has no age or kin the fort could know.
+            if isinstance(v, dict):
+                if isinstance(v.get('name'), str) and masked(v['name']) != v['name']:
+                    for k in ('age', 'kin', 'born', 'birth'):
+                        v.pop(k, None)
+                for x in v.values():
+                    hide(x)
+            elif isinstance(v, list):
+                for x in v:
+                    hide(x)
+        hide(facts)
+        facts = scrub(facts)
+        for member in facts.get('the_council') or []:
+            if member.get('masked'):
+                member.pop('age', None)
+                member.pop('masked', None)
+    except Exception:
+        pass
     record['facts'] = facts
     record['fact_check'] = ('Before it is saved the story is checked against these facts: names, numbers, dates, '
                             '"he"/"she" for each dwarf, buildings, and phrases copied from earlier stories. '
@@ -412,6 +450,15 @@ def check(record, text, fort, earlier=None):
     lines = body.splitlines()
     if record.get('kind') in ('season', 'year', 'tidings') and len(lines) > 1:
         body = '\n'.join(lines[1:])  # The title may be a figure of speech.
+
+    # A name the fort does not know: someone's own name under the one they are shown by.
+    try:
+        from fortress_grave import masks
+        secret = [own for own, _ in masks() if own in body]
+    except Exception:
+        secret = []
+    if secret:
+        problems.append('a name the fort does not know is in the story; use the name the facts give for that dwarf.')
 
     # Names: capitalised words inside a sentence that the facts never mention.
     strange = []

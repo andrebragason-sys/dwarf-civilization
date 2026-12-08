@@ -40,6 +40,10 @@ These rules win over everything else, including any wish for a better story.
 - `the_story_so_far`: for the dwarves this story is about, what earlier stories told of them. Pick up a thread where this story touches it, never repeat an earlier line, never let it contradict this story's facts.
 - Repeated events are merged ("Snatcher! Protect the children! (3 times, …)"): tell a repeated thing once, with how often.
 
+## Only what the dwarves know (owner, 2026-12-08)
+
+In Dwarf Fortress anyone may wear a false identity: a vampire hiding among the citizens, spies and agents, bandits and outlaws, necromancers. The facts give everyone by the name the hold knows them by; use only that name, and never hint that someone is not who they seem. When the hold finds someone out, the facts carry `the_revealed` (and a grave tidings kind "A mask falls"): from then on call them by their real name, and the first time introduce them as given, for example "Name Lastname, who was known to us as Other Name the bard". The revelation is a grave moment: give it weight, tell what they did under the old name as the record shows it, and how the hold found out.
+
 ## How to tell it
 
 Find the detail a reader would recognise a year later: a brewer working alone, an object that changed hands, a door that finally closed. Open with the moment that makes it matter. Introduce a dwarf by name and one relevant fact; bring in the next name when the two stories touch.

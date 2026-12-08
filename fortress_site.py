@@ -385,3 +385,28 @@ def year_in_review(directories, articles, style, title_of):
             '<meta name="viewport" content="width=device-width,initial-scale=1">'
             '<title>DF Chronicles: the year in review</title><style>%s</style></head><body>%s</body></html>') % (
         style + REVIEW_STYLE, body)
+
+
+UNMASK_STYLE = '.unmasked{border-bottom:1px dotted currentColor;cursor:help}'
+
+
+def unmask_notes(page, root):
+    """Old stories keep the name the hold knew then; once someone is found out, that name gets a
+    note: 'Later found to be Own Name, a vampire (date)'. Only in text, never inside a tag."""
+    try:
+        import fortress_masks
+        _, unmasked = fortress_masks.all_masks(root)
+    except Exception:
+        return page
+    if not unmasked:
+        return page
+    names = sorted(unmasked, key=len, reverse=True)
+    pattern = re.compile('|'.join(re.escape(n) for n in names))
+    pieces = re.split(r'(<script\b.*?</script>|<style\b.*?</style>|<[^>]+>)', page, flags=re.S)
+    for i in range(0, len(pieces), 2):
+        if pattern.search(pieces[i]):
+            pieces[i] = pattern.sub(lambda m: '<span class="unmasked" title="%s">%s</span>' % (
+                esc('Later found to be %s, %s%s' % (unmasked[m.group(0)]['own'], unmasked[m.group(0)].get('role_words'),
+                                                    (' (' + unmasked[m.group(0)]['date'] + ')') if unmasked[m.group(0)].get('date') else '')),
+                m.group(0)), pieces[i])
+    return ''.join(pieces).replace('</style>', UNMASK_STYLE + '</style>', 1)

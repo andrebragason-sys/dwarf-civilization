@@ -46,6 +46,7 @@ GRAVE = (
 )
 HEADINGS = {key: heading for key, heading, _, _ in GRAVE}
 HEADINGS['bloodshed'] = 'Blood in the halls'
+HEADINGS['revelation'] = 'A mask falls'  # fortress_masks: the fort finds out who someone really is.
 # A death at the hands of someone inside the hold (a citizen, a child, a guest) and not of an
 # army or a beast: one killing is grave, and a run of them is one moment however long it lasts.
 OUTSIDER = re.compile(r'\b(?:elf|elven|goblin|kobold|troll|ogre|titan|forgotten beast|dragon|hydra|ettin|cyclops|giant|'
@@ -60,8 +61,71 @@ DRAINED = re.compile(r'(drain(?:ed)? (?:of )?blood),? (?:killed )?by [^.<\n]*', 
 
 
 def fair(text):
-    """A death by drained blood never names a killer: the dwarves do not know one."""
-    return DRAINED.sub(r'\1', text) if isinstance(text, str) and 'blood' in text else text
+    """A death by drained blood never names a killer: the dwarves do not know one. And everyone
+    goes by the name the fort sees: a dwarf hiding a curse, or a visitor under a false identity,
+    is never shown under their own name (masked)."""
+    if not isinstance(text, str):
+        return text
+    if 'blood' in text:
+        text = DRAINED.sub(r'\1', text)
+    return masked(text)
+
+
+# ---------- names the fort does not know (owner, 2026-12-08: characters assume false identities) ----------
+# Vampires among the citizens hide their curse under another name; spies, bandits and necromancers
+# visit under false identities. identities_observe.lua (the live-page syncer, every half hour) writes
+# <fort>/identities.json: each unit's own name and the name it is shown by. The site and the stories
+# use only the shown name; the own name is never written until the game itself makes it known.
+_MASKS = {'stamp': None, 'pairs': [], 'were': re.compile(r'(?<=", )Were[a-z]+ ')}
+
+
+def masks():
+    """[(own name, shown name)], longest first: every mask the fort has not seen through
+    (revelations.json, kept by fortress_masks; identities.json, the latest reading)."""
+    from pathlib import Path
+    root = Path(__file__).resolve().parent
+    files = sorted(root.glob('*-progress/identities.json')) + sorted(root.glob('*-progress/revelations.json'))
+    stamp = tuple((str(f), f.stat().st_mtime) for f in files if f.exists())
+    if stamp != _MASKS['stamp']:
+        pairs, lifted = {}, set()
+        files = sorted(files, key=lambda f: f.name != 'revelations.json')  # Revelations first.
+        for f in files:
+            try:
+                data = json.loads(f.read_text(encoding='utf-8'))
+            except (OSError, ValueError):
+                continue
+            if f.name == 'revelations.json':  # fortress_masks: a revealed mask is lifted, never put back.
+                gone = data.get('revealed') or {}
+                for key, row in (data.get('masks') or {}).items():
+                    if key in gone:
+                        lifted.add(row.get('own'))
+                    elif row.get('own') and row.get('shown'):  # Kept even after they leave the map.
+                        pairs[row['own']] = row['shown']
+                        words = row['own'].split(' ')
+                        if len(words) >= 3:
+                            pairs.setdefault(' '.join(words[:2]), row['shown'])
+                continue
+            for row in data.get('masked') or []:
+                own, shown = (row.get('own') or '').strip(), (row.get('shown') or '').strip()
+                if own and shown and own != shown and not row.get('revealed') and own not in lifted:
+                    pairs[own] = shown
+                    words = own.split(' ')
+                    if len(words) >= 3:  # "Tobul Zanosid Musöd" is also told as "Tobul Zanosid".
+                        pairs.setdefault(' '.join(words[:2]), shown)
+        _MASKS['pairs'] = sorted(pairs.items(), key=lambda kv: -len(kv[0]))
+        _MASKS['stamp'] = stamp
+    return _MASKS['pairs']
+
+
+def masked(text):
+    if not isinstance(text, str) or not text:
+        return text
+    for own, shown in masks():
+        if own in text:
+            text = re.sub(r'(?<![\w])%s(?![\w])' % re.escape(own), shown, text)
+    if 'Were' in text:  # "Konli Surilgospo "Summitcrowd", Werecoati Bard": the curse is not shown.
+        text = _MASKS['were'].sub('', text)
+    return text
 
 
 def scrub(value):
@@ -330,6 +394,35 @@ def step(controller, snapshot):
                            'grave': 'titan' if entry.get('kind') == 'titan' else 'beast', 'heading': heading},
                           about=entry.get('name')):
             asked.append(job_id)
+    # A mask falls: the fort has found out who someone really was (fortress_masks, revelations.json).
+    try:
+        import fortress_masks
+        unmasked = state.setdefault('unmasked', None)
+        found = fortress_masks.revealed(controller.loop.directory)
+        if unmasked is None:  # First run: what was known before is not news.
+            state['unmasked'] = sorted(found)
+        else:
+            for key, row in found.items():
+                if key in unmasked:
+                    continue
+                unmasked.append(key)
+                job_id = 'tidings-revelation-%s-%d-%06d' % (key, snapshot['year'], snapshot['tick'])
+                facts = tidings_facts(controller, snapshot)
+                deeds = [game_date(b.get('year', 0), b.get('tick', 0)) + ': ' + b['text'] for b in beats
+                         if row.get('shown') and row['shown'] in str(b.get('text') or '')][-8:]
+                facts.update({'what_kind_of_moment': 'A mask falls: the hold has found out who someone really was',
+                              'who': row.get('own'), 'known_to_us_until_now_as': row.get('shown'),
+                              'the_trade_they_claimed': row.get('cover'), 'what_they_really_are': row.get('role_words'),
+                              'how_the_hold_found_out': row.get('how'), 'when': row.get('date'),
+                              'name_them_like_this': fortress_masks.known_as(row),
+                              'what_the_record_says_of_them_under_the_old_name': deeds})
+                if scribe.request(job_id, 'tidings', facts, {'year': snapshot['year'], 'tick': snapshot['tick'],
+                                                            'date': row.get('date') or game_date(snapshot['year'], snapshot['tick']),
+                                                            'grave': 'revelation', 'heading': 'A mask falls'},
+                                  about=row.get('own')):
+                    asked.append(job_id)
+    except Exception as exc:
+        controller.loop.event('revelation_failed', error=str(exc)[:200])
     for job_id in asked:
         controller.loop.event('story_requested', story=job_id, story_kind='tidings')
     return ('Grave tidings asked for: %s.' % ', '.join(asked)) if asked else None

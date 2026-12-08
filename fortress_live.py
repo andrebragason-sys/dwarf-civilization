@@ -570,6 +570,7 @@ class Fort:
     # -- cast -------------------------------------------------------------------
     def cast(self):
         stamp = (mtime(self.dir / 'saga.json'), mtime(self.dir / 'diary.jsonl'), mtime(self.dir / 'people.json'),
+                 mtime(self.dir / 'revelations.json'),
                  mtime(self.dir / 'portraits.json'), mtime(self.dir / 'story-links.json'))
         if self._cast[0] == stamp:
             return self._cast[1]
@@ -580,6 +581,7 @@ class Fort:
         known = (read_json(self.dir / 'people.json', {}) or {}).get('people') or {}
         portraits = read_json(self.dir / 'portraits.json', {}) or {}
         links = read_json(self.dir / 'story-links.json', {}) or {}
+        revealed = (read_json(self.dir / 'revelations.json', {}) or {}).get('revealed') or {}
         for c in (saga.get('cast') or {}).values():
             first = (c.get('name') or '').split(' ')[0]
             mentions = []
@@ -612,6 +614,14 @@ class Fort:
                 people[-1]['portrait'] = {'file': portrait.get('file'), 'date': portrait.get('date'),
                                           'place': portrait.get('place'), 'prompt': scrub(portrait.get('prompt') or '')}
             people[-1]['stories'] = links.get(str(c.get('id'))) or []
+            from fortress_grave import masked
+            if masked(c.get('name') or '') != (c.get('name') or ''):  # Going by another name: nothing of the own.
+                people[-1].update({'english': None, 'age': None, 'kin': []})
+            else:
+                unmasked = revealed.get(str(c.get('id')))
+                if unmasked:  # Found out: their own name now, and who they were known as.
+                    people[-1]['known_as'] = {'shown': unmasked.get('shown'), 'cover': unmasked.get('cover'),
+                                              'role': unmasked.get('role_words'), 'date': unmasked.get('date')}
         people.sort(key=lambda p: (not p['alive'], list(p.get('first_seen') or [0, 0]), p.get('name') or ''))
         self._cast = (stamp, people)
         return people
@@ -1332,6 +1342,20 @@ def watch(interval=2.0, idle_exit=6 * 3600):
                     stamps[job + '_error'] = ('%s: %s' % (type(exc).__name__, exc))[-300:]
         if active and not active.info.get('fallen') and os.name == 'nt' and now - stamps.get('people_at', 0) > 1800:
             stamps['people_at'] = now
+            try:  # Who goes by a name not their own (fortress_grave.masked uses it everywhere).
+                masks = active.observe_script(active.info, 'identity_observe.lua', 'IDENTITY_RESULT:')
+                if masks.get('masked') == []:
+                    masks['masked'] = []
+                masks['taken'] = time.time()
+                atomic(active.dir / 'identities.json', json.dumps(masks, ensure_ascii=False, indent=1))
+                justice = active.observe_script(active.info, 'justice_observe.lua', 'JUSTICE_RESULT:')
+                import fortress_masks  # Only what the dwarves know; a mask falls only when they find out.
+                saga = read_json(active.dir / 'saga.json', {}) or {}
+                fresh = fortress_masks.update(active.dir, masks, justice, (saga.get('beats') or [])[-400:])
+                if fresh:
+                    print('revelation: %s' % ', '.join(fresh))
+            except Exception as exc:
+                stamps['identity_error'] = ('%s: %s' % (type(exc).__name__, exc))[-300:]
             try:  # Friends and grudges for the dwarves' pages.
                 found = active.observe_script(active.info, 'people_observe.lua', 'PEOPLE_RESULT:')
                 if found.get('people') == []:

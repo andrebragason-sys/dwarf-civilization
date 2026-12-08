@@ -57,7 +57,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 .legend i{display:inline-block;width:12px;height:3px;vertical-align:middle;margin-right:5px;border-radius:2px}
 .cast{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
 .person{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}.person.dead{opacity:.92;border-top:3px solid var(--bad)}
-.person h3{font:700 18px Georgia,serif;margin:0}
+.person h3{font:700 18px Georgia,serif;margin:0}.person .unmask{font-size:13px;color:var(--bad);margin:2px 0 6px}
 .person figure.portrait{margin:-4px -6px 8px}.person figure.portrait img{width:100%;image-rendering:pixelated;border-radius:6px;border:1px solid var(--line);display:block}
 .person figure.portrait figcaption{font:italic 12px Georgia,serif;color:var(--muted);margin-top:3px}.person figure.portrait details{font-style:normal}
 .person details{margin:4px 0;font-size:13px}.person details>summary{cursor:pointer;color:var(--muted);font-weight:600}
@@ -387,6 +387,7 @@ function person(p){ var d=p.death||{};
   var pic=p.portrait&&p.portrait.file?'<figure class="portrait"><img src="'+esc(p.portrait.file)+'" alt="'+esc(p.name)+'" loading="lazy"><figcaption>'+esc(p.name.split(' ')[0])+' '+esc(p.portrait.place||'')+', '+esc(p.portrait.date||'')+
     (p.portrait.prompt?'<details><summary>What the picture shows</summary>'+esc(p.portrait.prompt)+'</details>':'')+'</figcaption></figure>':'';
   return '<div class="person'+(p.alive?'':' dead')+'" id="cast-'+p.id+'" data-name="'+esc(p.name)+' '+esc(p.english||'')+' '+esc(p.profession||'')+'">'+pic+'<h3>'+esc(p.name)+'</h3><p class="sub">'+esc(p.english||'')+' · '+esc(p.profession||'')+(p.age!=null?' · age '+p.age:'')+(p.in_squad?' · soldier':'')+'</p>'+
+   (p.known_as?'<p class="unmask"><b>Known to us as '+esc(p.known_as.shown)+(p.known_as.cover?', the '+esc(p.known_as.cover):'')+'</b>, until the hold found out'+(p.known_as.date?' on '+esc(p.known_as.date):'')+': '+esc(p.known_as.role||'')+'.</p>':'')+
    (p.alive?'<p class="note">Arrived '+esc(p.first_date||'?')+'</p>':'<p><b class="fallen">Died</b> '+esc(p.death_date||'')+(d.cause?' of '+esc(d.cause.replace(/_/g,' ').toLowerCase()):'')+'</p>')+
    (skills?'<div class="tags">'+skills+'</div>':'')+(traits?'<div class="tags">'+traits+'</div>':'')+
    (feel?'<p class="note">Lately: '+feel+'</p>':'')+

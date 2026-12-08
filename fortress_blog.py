@@ -589,7 +589,7 @@ def render():
     page = months(page)
     try:  # Year jumps, search, older years folded (fortress_site.navigation): after the stream layout exists.
         import fortress_site
-        page = fortress_site.navigation(page)
+        page = fortress_site.unmask_notes(fortress_site.navigation(page), ROOT)
     except Exception as exc:
         print('navigation skipped: %s' % exc)
     temp = PAGE.with_suffix('.tmp')
