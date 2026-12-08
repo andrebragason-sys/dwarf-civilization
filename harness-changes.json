@@ -1056,6 +1056,17 @@
       "learned": "Read what each need is satisfied by before guessing; the wiki says exactly.",
       "change": "crafts are kept for every dwarf (fifteen, plus four for every ten dwarves), and once the fort has stone they are carved from stone at the craftsdwarf's, so trinkets are carried to the stores and more dwarves get to craft. Why: the owner asked that moods be improved by the means the game offers.",
       "during_run": true
+    },
+    {
+      "version": "0.92.0",
+      "date": "2026-12-08",
+      "time": "07:35",
+      "fort": "Phantomstandard",
+      "title": "A full store satisfies nobody",
+      "what_went_wrong": "After 0.91.0 the stores were already full of trinkets, so no new crafts were made and still 81 dwarves could not acquire an object: the game fulfils that need when a dwarf carries a new trinket to the stores, not by trinkets lying in them. (Cooking is telling: 'same food' bad thoughts fell from 75 to 57. The first pig tails were ground to slurry for paper.)",
+      "learned": "A need for doing is met by work, not by stock.",
+      "change": "while one dwarf in five or more cannot acquire an object, the craftsdwarfs keep six more trinkets in hand beyond the store's need, up to four hundred in all. Why: the owner asked that moods be improved by the means the game offers.",
+      "during_run": true
     }
   ]
 }

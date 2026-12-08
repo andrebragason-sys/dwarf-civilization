@@ -60,6 +60,16 @@ SHOPS = {'mechanism': 'mechanic', 'crafts': 'craftsdwarf', 'goblet': 'craftsdwar
 MIN_LOGS = 5  # Keep a few logs back for walls and the depot.
 
 
+CRAFTS_CAP = 400  # Trinkets in store at most, however many dwarves want one.
+
+
+def acquiring(controller, citizens):
+    """True while one dwarf in five or more cannot satisfy the need to acquire an object."""
+    needs = ((controller.a.get('skills', {}).get('moods') or {}).get('last') or {}).get('needs') or []
+    count = dict((n[0], n[1]) for n in needs if isinstance(n, (list, tuple)) and len(n) == 2).get('AcquireObject', 0)
+    return citizens > 0 and count * 5 >= citizens
+
+
 def count_spec():
     """What supply.lua should count: stock name -> item types."""
     return {s['key']: s['items'] for s in STOCKS}
@@ -104,6 +114,11 @@ def wants(controller, state, now):
         scale = plan.get(stock['key'], 1.0) * stock_scale(controller.a.get('skills', {}), stock['key'])
         need = wanted(stock, state.get('citizens', 0), scale) + rooms.get(stock['key'], 0)
         have = free.get(stock['key'], 0)
+        if stock['key'] == 'crafts' and acquiring(controller, state.get('citizens', 0)) and have < CRAFTS_CAP:
+            # Trinkets keep coming while many dwarves cannot acquire one (0.92.0): the game
+            # fulfils the need when a dwarf carries a new trinket to the stores, so a full
+            # store satisfies nobody. Six more are always in hand, up to the cap.
+            need = max(need, have + 6)
         record = track.setdefault(stock['key'], {})
         if have >= need:
             track[stock['key']] = {}

@@ -70,3 +70,18 @@ class StockTableTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class AcquireTests(unittest.TestCase):
+    def test_trinkets_keep_coming_while_dwarves_cannot_acquire(self):
+        import fortress_stocks as fs
+
+        class C:
+            a = {'skills': {'moods': {'last': {'needs': [['AcquireObject', 81], ['BeWithFriends', 78]]}}}}
+        self.assertTrue(fs.acquiring(C(), 103))
+        C.a = {'skills': {'moods': {'last': {'needs': [['AcquireObject', 5]]}}}}
+        self.assertFalse(fs.acquiring(C(), 103))
+
+
+if __name__ == '__main__':
+    unittest.main()

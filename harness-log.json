@@ -834,6 +834,15 @@
       "went_wrong": "The most common unmet need in the fort was to acquire an object (81 dwarves), and 59 more wanted to make something with their hands. The game fulfils the first when a dwarf carries trinkets to the stores; but crafts were made only for the caravans, fifteen at a time, and only of wood, which the fort keeps for furniture. (Good news: both taverns now hold their ten goblets and five instruments, now that they have chests; the temple to Erib Drunkenboar stands, and its 26 worshippers will need time to visit it.)",
       "learned": "Read what each need is satisfied by before guessing; the wiki says exactly.",
       "tweak": "0.91.0: crafts are kept for every dwarf (fifteen, plus four for every ten dwarves), and once the fort has stone they are carved from stone at the craftsdwarf's, so trinkets are carried to the stores and more dwarves get to craft. Why: the owner asked that moods be improved by the means the game offers."
+    },
+    {
+      "date": "2026-12-08",
+      "time": "07:35",
+      "fort": "Phantomstandard",
+      "title": "A full store satisfies nobody",
+      "went_wrong": "After 0.91.0 the stores were already full of trinkets, so no new crafts were made and still 81 dwarves could not acquire an object: the game fulfils that need when a dwarf carries a new trinket to the stores, not by trinkets lying in them. (Cooking is telling: 'same food' bad thoughts fell from 75 to 57. The first pig tails were ground to slurry for paper.)",
+      "learned": "A need for doing is met by work, not by stock.",
+      "tweak": "0.92.0: while one dwarf in five or more cannot acquire an object, the craftsdwarfs keep six more trinkets in hand beyond the store's need, up to four hundred in all. Why: the owner asked that moods be improved by the means the game offers."
     }
   ]
 }
