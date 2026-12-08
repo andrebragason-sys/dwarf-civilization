@@ -93,6 +93,45 @@ local function suspects()
  end
  return list
 end
+-- Interrogation (0.100.6). The game's own job: the captain of the guard (or the sheriff)
+-- meets the subject and questions them, and the justice screen gets a report (what the
+-- player reads in the Intelligence tab). A hand-made InterrogateSubject job, naming the
+-- subject and given to a fit, idle officer, is carried out exactly so (two reports on
+-- Ast Lolokudar in Summer 263 proved it). `p.unit`: the subject; `p.officer`: a role.
+if p.mode=='interrogate' then
+ local subj=df.unit.find(p.unit)
+ local officer
+ for _,role in ipairs(p.roles or {'CAPTAIN_OF_THE_GUARD','SHERIFF'}) do
+  for _,u in ipairs(dfhack.units.getUnitsByNobleRole(role) or {}) do
+   local care=false
+   pcall(function() for k,v in pairs(u.health.flags) do if v and tostring(k):find('^rq_') then care=true end end end)
+   if not officer and not care and not u.job.current_job then officer=u;out.role=role end
+  end
+ end
+ local busy=false
+ local link=df.global.world.jobs.list.next
+ while link do local j=link.item if j and j.job_type==df.job_type.InterrogateSubject then busy=true end link=link.next end
+ if not subj or not dfhack.units.isActive(subj) or dfhack.units.isDead(subj) then out.status='no subject'
+ elseif busy then out.status='an interrogation is under way'
+ elseif not officer then out.status='no officer free'
+ elseif p.act then
+  local j=df.job:new()
+  j.job_type=df.job_type.InterrogateSubject
+  j.pos:assign(subj.pos)
+  local ref=df.general_ref_unit_interrogateest:new()
+  ref.unit_id=subj.id
+  j.general_refs:insert('#',ref)
+  dfhack.job.linkIntoWorld(j,true)
+  if dfhack.job.addWorker(j,officer) then
+   officer.job.current_job=j
+   out.status='begun'
+   out.officer=dfhack.df2utf(dfhack.units.getReadableName(officer))
+   out.subject=dfhack.df2utf(dfhack.units.getReadableName(subj))
+  else pcall(dfhack.job.removeJob,j);out.status='refused' end
+ end
+ print('JUSTICE_RESULT:'..json.encode(out))
+ return
+end
 if p.mode=='survey' then
  out.levels={}
  for _,z in ipairs(p.zs or {}) do
@@ -205,4 +244,17 @@ pcall(function()
 end)
 out.suspects={}
 pcall(function() out.suspects=suspects() end)
+-- The interrogation reports (what the Intelligence tab shows), after `p.reports_from`.
+out.reports={}
+pcall(function()
+ local list=df.global.game.main_interface.info.justice.interrogation_report
+ out.report_count=#list
+ for i=(tonumber(p.reports_from) or 0),#list-1 do
+  local r=list[i]
+  local det={} for _,d in ipairs(r.details) do table.insert(det,dfhack.df2utf(d.value)) end
+  local crimes={} for _,c in ipairs(r.confessed_target_crime_id) do table.insert(crimes,c) end
+  table.insert(out.reports,{index=i,title=dfhack.df2utf(r.title),officer=dfhack.df2utf(r.officer_name),year=r.year,tick=r.tick,
+   details=det,confessed_crimes=crimes,identities=#r.confessed_identity_id,agreements=#r.revealed_agreement_id,events=#r.revealed_event_id})
+ end
+end)
 print('JUSTICE_RESULT:'..json.encode(out))

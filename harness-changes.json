@@ -1441,6 +1441,17 @@
       "learned": "Suspicion can be fair: a player sees names, trades, weapons, skills and who eats and sleeps, but never the true identity behind them.",
       "change": "A suspicion watch, from what a player can see only: a name not in the tongue of its bearer's people; a performer or scholar who goes armed; a practised liar or schemer among visitors and newcomers; a dwarf never seen to eat, drink or sleep in two weeks of looks (every quarter day). Each suspect is noted once in the sheriff's ledger (and the chronicle), to be put first for interrogation once the fort can interrogate.",
       "during_run": true
+    },
+    {
+      "version": "0.100.6",
+      "date": "2026-12-08",
+      "time": "23:51",
+      "fort": "Phantomstandard",
+      "title": "The captain questions the suspects",
+      "what_went_wrong": "The fort could not interrogate: DFHack has no such command, and the first hand-made interrogation seemed to vanish without trace. It had not: the captain of the guard had questioned Ast Lolokudar twice; an interrogation that finds nothing leaves no history event, only a report in the justice screen's list, where nobody looked.",
+      "learned": "Look where the player would look: the Intelligence tab's reports, not the world's history.",
+      "change": "Interrogation: once a day the ledger's suspect with the most tells, not yet questioned, is questioned by the captain of the guard (or the sheriff), when one is fit and idle and no interrogation is under way, through the game's own InterrogateSubject job. Every interrogation report is read and told once (to the overseer's log and the chronicle); confessions (crimes owned, a true identity revealed) are kept for the trials to come.",
+      "during_run": true
     }
   ]
 }

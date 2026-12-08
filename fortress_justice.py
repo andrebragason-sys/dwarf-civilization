@@ -1,4 +1,4 @@
-"""Justice (0.100.2; the owner, 2026-12-08 22:35: "make sure the dungeon is always on its
+"""Justice (0.100.2, interrogation 0.100.6; the owner, 2026-12-08 22:35: "make sure the dungeon is always on its
 own floor. build your plan to fix the justice system, probe dfhack to find out what it
 can do, also appoint a hammerer when we hit a metric that makes sense, and that job
 becomes available").
@@ -134,7 +134,7 @@ def step(controller, snapshot):
                     memory['survey'] = found.get('levels')
         records = ((skills.get('rooms') or {}).get('rooms') or {})
         jail_done = (records.get('jail_floor') or {}).get('status') == 'done'
-        payload = {'mode': 'state', 'act': True}
+        payload = {'mode': 'state', 'act': True, 'reports_from': memory.get('reports_from', 0)}
         c = centre(skills)
         if memory.get('jail_z') and c and not jail_done:
             payload['stair'] = {'x': c[0], 'y': c[1] + 1, 'z': memory['jail_z'] - 1}
@@ -171,6 +171,39 @@ def step(controller, snapshot):
         controller.loop.event('suspects_noted', suspects=fresh[:12])
         lines = ['%s (%s): %s' % (f['name'].split(',')[0], (f.get('profession') or '').lower(), '; '.join(f['tells'])) for f in fresh[:6]]
         messages.append('Justice: the sheriff\'s ledger notes %s.' % ' | '.join(lines))
+    # The interrogation reports (0.100.6): each new one told once, for the overseer and the chronicle.
+    count = state.get('report_count')
+    if isinstance(count, int):
+        if count < memory.get('reports_from', 0):
+            memory['reports_from'] = 0  # The game was reloaded: its list starts again.
+        else:
+            for r in state.get('reports') or []:
+                subject = (r.get('title') or '').replace('Interrogation Report: ', '').split(',')[0]
+                found = [d for d in r.get('details') or [] if 'no new pertinent' not in d.lower()]
+                controller.loop.event('interrogation_report', subject=subject, officer=r.get('officer'),
+                                      details=r.get('details'), confessed_crimes=r.get('confessed_crimes'),
+                                      identities=r.get('identities'), agreements=r.get('agreements'))
+                messages.append('Justice: %s questioned %s. %s' % (
+                    (r.get('officer') or 'an officer').split(',')[0], subject or 'a suspect', ' '.join(r.get('details') or [])))
+                if r.get('confessed_crimes') or r.get('identities'):
+                    memory.setdefault('confessions', []).append({'subject': subject, 'crimes': r.get('confessed_crimes'),
+                                                                 'identities': r.get('identities'), 'year': r.get('year')})
+            memory['reports_from'] = count
+    # Interrogation (0.100.6): the ledger's suspects, most tells first, one at a time.
+    interviewed = memory.setdefault('interviewed', {})
+    queue = sorted((x for x in suspects if str(x.get('id')) not in interviewed), key=lambda x: (-len(x.get('tells') or []), x.get('id')))
+    if queue:
+        try:
+            done = run(controller.steward, snapshot, {'mode': 'interrogate', 'act': True, 'unit': queue[0]['id']})
+        except Exception as exc:
+            done = {'status': 'error: ' + str(exc)[:200]}
+        memory['last_interrogation'] = done.get('status')
+        if done.get('status') == 'begun':
+            interviewed[str(queue[0]['id'])] = now
+            controller.loop.event('interrogation_begun', subject=done.get('subject'), officer=done.get('officer'),
+                                  tells=queue[0].get('tells'))
+            messages.append('Justice: %s is to question %s (%s).' % (
+                (done.get('officer') or '').split(',')[0], (done.get('subject') or '').split(',')[0], '; '.join(queue[0].get('tells') or [])))
     controller.loop.save()
     unfit = [o for o in state.get('officers') or [] if not o.get('fit')]
     if unfit and not before.get('told_unfit'):

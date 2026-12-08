@@ -67,6 +67,9 @@ def sentence(row):
         return 'The sheriff\'s ledger noted ' + '; '.join(
             '%s, %s: %s' % (s_['name'].split(',')[0], (s_.get('profession') or 'a visitor').lower(), ', '.join(s_.get('tells') or []))
             for s_ in rows) + '.'
+    if kind == 'interrogation_report' and get('subject'):
+        said = ' '.join(get('details') or [])
+        return '%s questioned %s. %s' % ((get('officer') or 'The captain of the guard').split(',')[0], get('subject'), said)
     if kind == 'jail_floor_chosen' and get('z'):
         return 'The jail was given a floor of its own, away from every other hall.'
     if kind == 'volunteers_joined' and get('names'):

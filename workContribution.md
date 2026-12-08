@@ -27,6 +27,10 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-08 23:51 - 0.100.6: interrogation through DFHack (harness session; owner scheduled Estrur Uxusnang by hand at 23:46)
+- Research: the justice screen's schedule is main_interface.info.justice.crimeflag (unordered_map<unit*, flag>, SCHEDULED_FOR_INTERVIEW at map index 957 ~ units.active index 958; keys not readable from Lua). Reports live in main_interface.info.justice.interrogation_report (title, officer_name, subject_hf, details strings, confessed_target_crime_id, confessed_identity_id, revealed_agreement_id, revealed_event_id). The two reports there were from the hand-made InterrogateSubject jobs at 22:48/22:49: the recipe works (job + general_ref_unit_interrogateest(subject) + addWorker(officer) + officer.job.current_job).
+- justice.lua mode 'interrogate' (p.unit; officer = fit, idle CAPTAIN_OF_THE_GUARD else SHERIFF; one interrogation at a time); 'state' returns reports after p.reports_from. fortress_justice: daily, top unquestioned suspect (most tells) questioned; memory justice.interviewed / reports_from (reset when the list shrinks: game reload) / confessions; events interrogation_begun / interrogation_report; fortress_works sentence for interrogation_report.
+
 ## 2026-12-08 23:32 - 0.100.5: suspicion watch (harness session; owner 23:30 on false identities)
 - justice.lua: mode 'watch' (every 300 ticks) records per unit when first seen and last seen on an Eat/Drink/Sleep job (_G.claude_needs_seen, lost on a game restart); 'state' adds out.suspects: visible-name language != the usual one of the unit's race (dwarves: civ language); BARD/POET/DANCER/SCHOLAR... with a weapon held or strapped; LYING or INTRIGUE nominal skill >= 6 for non-citizens/visitors; adult citizen never seen eating/drinking/sleeping for 16800 ticks. Never reads unit identities.
 - fortress_justice: suspects kept (memory.justice.suspects), each told once (noted by tells) -> event suspects_noted + 'the sheriff's ledger notes...' message; fortress_works sentences for suspects_noted and jail_floor_chosen.
