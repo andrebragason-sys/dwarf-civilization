@@ -27,6 +27,11 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-08 23:32 - 0.100.5: suspicion watch (harness session; owner 23:30 on false identities)
+- justice.lua: mode 'watch' (every 300 ticks) records per unit when first seen and last seen on an Eat/Drink/Sleep job (_G.claude_needs_seen, lost on a game restart); 'state' adds out.suspects: visible-name language != the usual one of the unit's race (dwarves: civ language); BARD/POET/DANCER/SCHOLAR... with a weapon held or strapped; LYING or INTRIGUE nominal skill >= 6 for non-citizens/visitors; adult citizen never seen eating/drinking/sleeping for 16800 ticks. Never reads unit identities.
+- fortress_justice: suspects kept (memory.justice.suspects), each told once (noted by tells) -> event suspects_noted + 'the sheriff's ledger notes...' message; fortress_works sentences for suspects_noted and jail_floor_chosen.
+- Seen in the probe: Estrur Uxusnang, visiting 'Elf Dancer', bears a goblin-language name; Atthem Ibulaslem, visiting Human Poet, openly a necromancer.
+
 ## 2026-12-08 23:26 - 0.100.4: the jail's stair built, not dug (harness session)
 - fortress_justice.layout: jail_floor tiles start with DownStair at (cx, cy+1, jail_z) + corridor; justice.lua p.stair constructs Construction:UpStair at (cx, cy+1, jail_z-1) (buildingplan), p.clear withdraws the old DownStair mark at (cx, cy, jail_z). Found: z137 centre STAIR_DOWN (with a building), dig 'UpDownStair' never became a job.
 - Research tool (gitignored, _claude/): jsnap.lua + jsnap.py before/after/diff snapshots of crimes, punishments, justice jobs, the subject's and officers' unit data, plotinfo justice fields, for the owner's one-time manual interrogation (to learn what to script).

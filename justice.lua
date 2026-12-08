@@ -20,6 +20,79 @@ local function shape(x,y,z)
  return tt and df.tiletype_shape[df.tiletype.attrs[tt].shape]
 end
 
+-- Who might not be what they seem (0.100.5; the owner: spies, vampires and outlaws come
+-- under false names). Only what a player can see on the unit list and the character
+-- sheet: never a unit's true identity, which only an interrogation may bring out.
+--   * a name not in the language of its bearer's people (an elf with a goblin name);
+--   * a performer or scholar who goes armed;
+--   * a practised liar or schemer (LYING, INTRIGUE) among visitors and newcomers;
+--   * a dwarf of the fort never once seen to eat, drink or sleep in two weeks of watching
+--     (the sign of the undead; five dwarves had been found drained of blood).
+_G.claude_needs_seen=_G.claude_needs_seen or {}
+local W_ROLE=(df.inv_item_role_type and df.inv_item_role_type.Weapon) or 1
+local S_ROLE=(df.inv_item_role_type and df.inv_item_role_type.Strapped) or 10
+local NEEDS={Eat=true,Drink=true,DrinkItem=true,Sleep=true,EatItem=true}
+local function people()
+ local list={}
+ for _,u in ipairs(df.global.world.units.active) do
+  if dfhack.units.isActive(u) and not dfhack.units.isDead(u) and not dfhack.units.isAnimal(u)
+    and (dfhack.units.isCitizen(u) or dfhack.units.isResident(u) or dfhack.units.isVisitor(u)) then table.insert(list,u) end
+ end
+ return list
+end
+local now=df.global.cur_year*403200+df.global.cur_year_tick
+if p.mode=='watch' then
+ local seen=_G.claude_needs_seen
+ for _,u in ipairs(people()) do
+  local r=seen[u.id] or {first=now,last=-1}
+  local j=u.job.current_job
+  if j and NEEDS[df.job_type[j.job_type] or ''] then r.last=now end
+  seen[u.id]=r
+ end
+ print('JUSTICE_RESULT:'..json.encode({mode='watch'}))
+ return
+end
+local function suspects()
+ local list,lang={}, {}
+ local ppl=people()
+ for _,u in ipairs(ppl) do
+  local race=u.race
+  local l=dfhack.units.getVisibleName(u).language
+  lang[race]=lang[race] or {}
+  lang[race][l]=(lang[race][l] or 0)+1
+ end
+ local usual={}
+ for race,t in pairs(lang) do local best,bn for l,n in pairs(t) do if not bn or n>bn then best,bn=l,n end end usual[race]=best end
+ usual[df.global.plotinfo.race_id]=df.historical_entity.find(df.global.plotinfo.civ_id).name.language
+ local ARTS={BARD=true,POET=true,DANCER=true,SCHOLAR=true,PHILOSOPHER=true,HISTORIAN=true,ASTRONOMER=true,MATHEMATICIAN=true,
+  NATURALIST=true,CHEMIST=true,GEOGRAPHER=true,SCRIBE=true,MONK=true,PERFORMER=true,MUSICIAN=true}
+ for _,u in ipairs(ppl) do
+  local tells={}
+  local vis=dfhack.units.getVisibleName(u)
+  if usual[u.race] and vis.language~=usual[u.race] then table.insert(tells,'a name not in the tongue of their people') end
+  local prof=df.profession[u.profession] or ''
+  if ARTS[prof] then
+   for _,inv in ipairs(u.inventory) do
+    if inv.item:getType()==df.item_type.WEAPON and (inv.mode==W_ROLE or inv.mode==S_ROLE) then
+     table.insert(tells,'a '..prof:lower()..' who goes armed') break end
+   end
+  end
+  if not dfhack.units.isCitizen(u) or (u.flags2.visitor or false) then
+   for _,sk in ipairs({'LYING','INTRIGUE'}) do
+    if dfhack.units.getNominalSkill(u,df.job_skill[sk],true)>=6 then table.insert(tells,'a practised '..(sk=='LYING' and 'liar' or 'schemer')) end
+   end
+  end
+  local r=_G.claude_needs_seen[u.id]
+  if r and dfhack.units.isCitizen(u) and dfhack.units.isAdult(u) and r.last<0 and now-r.first>=16800 then
+   table.insert(tells,'never seen to eat, drink or sleep in two weeks')
+  end
+  if #tells>0 then
+   table.insert(list,{id=u.id,name=dfhack.df2utf(dfhack.units.getReadableName(u)),citizen=dfhack.units.isCitizen(u),
+    race=dfhack.df2utf(dfhack.units.getRaceReadableName(u) or ''),profession=dfhack.units.getProfessionName(u),tells=tells})
+  end
+ end
+ return list
+end
 if p.mode=='survey' then
  out.levels={}
  for _,z in ipairs(p.zs or {}) do
@@ -130,4 +203,6 @@ pcall(function()
  for _,pos in ipairs(fe.positions.own) do if pos.code=='HAMMERER' then id=pos.id;out.hammerer_office=true end end
  for _,a in ipairs(fe.positions.assignments) do if a.position_id==id and a.histfig<0 then out.hammerer_free=true end end
 end)
+out.suspects={}
+pcall(function() out.suspects=suspects() end)
 print('JUSTICE_RESULT:'..json.encode(out))

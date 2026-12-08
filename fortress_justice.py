@@ -31,6 +31,7 @@ from fortress_rules import due, game_now, idle
 
 SOURCE = (ROOT / 'justice.lua').read_text(encoding='utf-8')
 DAY = 1200
+WATCH = 300                 # Ticks between looks at who eats, drinks and sleeps.
 RADIUS = 22                 # Nothing else open this near the stair on the jail's floor.
 HALL = 13                   # The jail hall, tiles a side.
 CHAIN_SPOTS = [(u, v) for v in (4, 7, 10, 13) for u in (-5, -2, 1, 4)]   # Sixteen at most, three apart.
@@ -105,7 +106,15 @@ def step(controller, snapshot):
     memory = skills.setdefault('justice', {})
     if idle(controller):
         return None
-    if not due(memory, game_now(snapshot), DAY):
+    now = game_now(snapshot)
+    # The watch for who eats, drinks and sleeps (0.100.5): a look every quarter of a day.
+    watch = memory.setdefault('watch', {})
+    if due(watch, now, WATCH):
+        try:
+            run(controller.steward, snapshot, {'mode': 'watch'})
+        except Exception as exc:
+            controller.loop.event('justice_failed', error=str(exc)[:300])
+    if not due(memory, now, DAY):
         return None
     citizens = snapshot.get('citizens') or 0
     memory['citizens'] = citizens
@@ -147,6 +156,21 @@ def step(controller, snapshot):
     memory['last'] = {k: state.get(k) for k in ('cases', 'open', 'sentenced', 'murders', 'punishments', 'waiting',
                                                  'in_prison', 'chains', 'cages', 'dungeons', 'officers',
                                                  'hammerer_office', 'hammerer_free')}
+    # The suspicious (0.100.5): told once each, as the sheriff's ledger would note them.
+    noted = memory.setdefault('noted', {})
+    suspects = state.get('suspects') if isinstance(state.get('suspects'), list) else []
+    memory['suspects'] = suspects[:40]
+    fresh = []
+    for sus in suspects:
+        key = str(sus.get('id'))
+        tells = sorted(sus.get('tells') or [])
+        if noted.get(key) != tells:
+            noted[key] = tells
+            fresh.append(sus)
+    if fresh:
+        controller.loop.event('suspects_noted', suspects=fresh[:12])
+        lines = ['%s (%s): %s' % (f['name'].split(',')[0], (f.get('profession') or '').lower(), '; '.join(f['tells'])) for f in fresh[:6]]
+        messages.append('Justice: the sheriff\'s ledger notes %s.' % ' | '.join(lines))
     controller.loop.save()
     unfit = [o for o in state.get('officers') or [] if not o.get('fit')]
     if unfit and not before.get('told_unfit'):

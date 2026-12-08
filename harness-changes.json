@@ -1430,6 +1430,17 @@
       "learned": "To go up from an open floor, build the stair; digging only works into rock.",
       "change": "A stone up-stair is built on the open floor beside the central stair, and the jail's down-stair is dug right above it; the first plan's mark over the central stair is withdrawn.",
       "during_run": true
+    },
+    {
+      "version": "0.100.5",
+      "date": "2026-12-08",
+      "time": "23:32",
+      "fort": "Phantomstandard",
+      "title": "The sheriff's ledger",
+      "what_went_wrong": "Spies, vampires and outlaws come to a fort under false names (the owner's note), and this fort had five dwarves found drained of blood and a brawl started by a visiting goblin bard, yet the harness looked at no one twice. A visitor called an elf dancer bore a name in the goblins' tongue, and a visiting poet was openly a necromancer.",
+      "learned": "Suspicion can be fair: a player sees names, trades, weapons, skills and who eats and sleeps, but never the true identity behind them.",
+      "change": "A suspicion watch, from what a player can see only: a name not in the tongue of its bearer's people; a performer or scholar who goes armed; a practised liar or schemer among visitors and newcomers; a dwarf never seen to eat, drink or sleep in two weeks of looks (every quarter day). Each suspect is noted once in the sheriff's ledger (and the chronicle), to be put first for interrogation once the fort can interrogate.",
+      "during_run": true
     }
   ]
 }

@@ -61,6 +61,14 @@ def sentence(row):
         return 'Finished: %s.' % room_words(get('room'))
     if kind == 'room_progress' and get('status') == 'furnishing':
         return 'Dug out and now being furnished: %s.' % room_words(get('room'))
+    if kind == 'suspects_noted' and isinstance(get('suspects'), list) and get('suspects'):
+        # The sheriff's ledger (0.100.5): only what anyone could see, never who they truly are.
+        rows = [s_ for s_ in get('suspects') if isinstance(s_, dict) and s_.get('name')][:4]
+        return 'The sheriff\'s ledger noted ' + '; '.join(
+            '%s, %s: %s' % (s_['name'].split(',')[0], (s_.get('profession') or 'a visitor').lower(), ', '.join(s_.get('tells') or []))
+            for s_ in rows) + '.'
+    if kind == 'jail_floor_chosen' and get('z'):
+        return 'The jail was given a floor of its own, away from every other hall.'
     if kind == 'volunteers_joined' and get('names'):
         return '%s joined the volunteers to drill, longing for training or a fight.' % names(get('names'))
     if kind == 'reserve_called_up' and get('names'):
