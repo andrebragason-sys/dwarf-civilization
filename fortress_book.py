@@ -204,7 +204,7 @@ def render(directory, autonomy=None):
     history = read_json(ROOT / 'world-history.json') or {}
     head, title = header(saga, history)
     body = [
-        '<div class="top"><a href="../Dwarf Civilization Blog.html">&larr; The blog</a>'
+        '<div class="top"><a href="../Dwarf Civilization Blog.html">&larr; DF Chronicles</a>'
         '<a href="live-history.html">Live history</a><a href="live-history.html#map">Map</a>'
         '<a href="live-history.html#charts">Charts</a></div>', head,
         section('Milestones', ladder_section(autonomy), 'No milestones measured yet.'),

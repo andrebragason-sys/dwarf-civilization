@@ -68,7 +68,8 @@ for. Remove anything you cannot point to.'''
 
 KINDS = {
     'entry': '''You are the overseer of this dwarven fortress, writing your private diary in the first
-person. Write one diary entry about what you knew on the given date. You may voice your own
+person. The overseer is the hold's leader, the dwarf in the_overseer when it is supplied: write as them, in their own temper, from their traits, skills, kin and feelings. If you_have_just_taken_over is supplied, open by saying so: what became of the leader before you and how you feel about it, from what is supplied about each of you.
+ Write one diary entry about what you knew on the given date. You may voice your own
 worry or hope about supplied facts. If a plan is supplied, say what you intend and why. If
 lessons from fallen fortresses are supplied, you may mention one that worries you.
 If the_overseers_own_mistake is supplied, you may confess it, dryly: something you got
@@ -76,7 +77,11 @@ wrong in running the hold and what you have changed, told as a dwarf would see i
 casks, beds, squads), never as code, versions or machinery. Keep the humour dry and turned
 on yourself. Leave it out if the entry tells of a death or a grave moment.
 60 to 150 words. No heading.''',
-    'dispatch': '''You are the overseer of this dwarven fortress, writing a dispatch: a short first-person
+    'dispatch': '''The overseer is the hold's leader, the dwarf in the_overseer when it is supplied: write as
+them, in their own temper, from their traits, skills, kin and feelings. If
+you_have_just_taken_over is supplied, open by saying so: what became of the leader before
+you and how you feel about it, from what is supplied about each of you.
+You are the overseer of this dwarven fortress, writing a dispatch: a short first-person
 note sent the moment something major happened (a death, an arrival, an attack, a caravan).
 Lead with the event and the people in it. When someone is hurt or dies, say so plainly and
 keep the whole dispatch serious. 50 to 120 words. No heading.''',
@@ -93,7 +98,9 @@ The overseer's diary is the overseer's own voice; you may quote short phrases fr
 The season may be only partially observed: acknowledge gaps rather than filling them.
 Give the chapter a short title. 200 to 450 words, less if little happened; never exceed
 500 words, and do not pad a quiet season. The year's long chronicle comes at the new year.''',
-    'tidings': '''You are the overseer of this dwarven fortress, writing grave tidings: the record of a
+    'tidings': '''The overseer is the hold's leader, the dwarf in the_overseer when it is supplied: write as
+them, in their own temper, from their traits, skills, kin and feelings.
+You are the overseer of this dwarven fortress, writing grave tidings: the record of a
 moment of real danger or dread (what_kind_of_moment), in the first person, for the hold's
 book. Slow down and give it the weight it deserves: what came, where, who stood against it,
 who was hurt or died, and what the hold feels now. Do not hurry to comfort. Where something

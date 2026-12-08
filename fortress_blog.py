@@ -173,16 +173,25 @@ def matches(label, title):
     return bool(words) and str(label or '').lower().startswith(words[0])
 
 
+LEADERS = {}
+
+
 def byline(entry):
     """Every diary page starts with who wrote it (owner, 2026-12-08): the dwarf for a page
-    from a dwarf, the overseer for the overseer's entries, dispatches and grave tidings."""
+    from a dwarf; for the overseer's entries, dispatches and grave tidings, the hold's leader
+    of that day (fortress_overseer: the expedition leader, then the mayor)."""
     author = entry.get('author')
-    if entry.get('kind') == 'voice' and author:
-        name, _, role = str(author).partition(' the ')
-        who = '%s, the %s' % (name, role) if role else name
-    else:
-        who = author or 'The overseer'
-    return '<p class="byline">%s</p>' % esc(who)
+    if entry.get('kind') != 'voice' and (not author or author == 'The overseer'):
+        leaders = LEADERS.get(entry.get('_fort'))
+        if leaders:
+            from fortress_overseer import writer_at
+            leader = writer_at(None, entry.get('year'), entry.get('tick'), leaders)
+            author = leader.get('label') if leader else author
+    if not author:
+        return '<p class="byline">The overseer</p>'
+    name, _, role = str(author).partition(' the ')
+    name = name.replace('`', '').replace("'", '').strip()  # A few early names came with stray quote marks.
+    return '<p class="byline">%s</p>' % esc('%s, the %s' % (name, role) if role else name)
 
 
 def diary_entries(directories, title):
@@ -193,6 +202,19 @@ def diary_entries(directories, title):
         path = directory / 'diary.jsonl'
         if not path.exists():
             continue
+        try:  # The line of leaders, for the bylines (fortress_overseer).
+            from fortress_overseer import load
+            leaders = load(directory)
+            if not leaders['leaders']:  # An older fort: its expedition leader kept the diary throughout.
+                import re
+                cast = (read_json(directory / 'saga.json', {}) or {}).get('cast') or {}
+                head = next((p for p in cast.values() if re.search(r'expedition leader|mayor|baron', str(p.get('profession') or ''), re.I)), None)
+                if head:
+                    leaders = {'leaders': [{'id': head.get('id'), 'label': '%s the %s' % (head.get('name'), str(head.get('profession')).lower()),
+                                            'from': [0, 0], 'to': None}]}
+            LEADERS[directory.name] = leaders
+        except Exception:
+            pass
         for line in path.read_text(encoding='utf-8').splitlines():
             try:
                 entry = json.loads(line)
@@ -202,6 +224,7 @@ def diary_entries(directories, title):
             if key not in seen:
                 seen.add(key)
                 entry.setdefault('written_at', TIMES.get((directory.name, entry.get('date'))))
+                entry['_fort'] = directory.name
                 entries.append(entry)
     entries.sort(key=lambda e: (e.get('year', 0), e.get('tick', 0)))
     return entries
@@ -476,7 +499,7 @@ def render():
         extra.get('charts_nav') or '',
         ''.join(status_card(d) for d in directories[:1]) or '<p>No run is recorded yet.</p>', extra.get('now') or '',
         extra.get('compare') or '<p>Nothing to compare yet.</p>', time.strftime('%Y-%m-%d %H:%M'))
-    body = '''<main><header><h1>Dwarf Civilization</h1>
+    body = '''<main><header><h1>DF Chronicles</h1>
 <p>The logs of a local AI learning to run dwarf fortress.</p>
 <p>And most importantly the stories and chronicles of the dwarves who lived in these fortresses, and their attempts at civilization.</p>
 %s<div class="legend"><span class="s">The overseer's diary and dispatches</span><span class="d">Diagnostics and changes to the code</span></div></header>
@@ -491,7 +514,7 @@ def render():
         time.strftime('%Y-%m-%d %H:%M'))
     page = ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1">'
-            '<title>Dwarf Civilization Blog</title><style>%s</style></head><body>%s</body></html>') % (
+            '<title>DF Chronicles</title><style>%s</style></head><body>%s</body></html>') % (
         STYLE + (extra.get('style') or '') + (extra.get('notes_style') or ''), body)
     try:  # Keep the live pages current and their background syncer running.
         import fortress_live

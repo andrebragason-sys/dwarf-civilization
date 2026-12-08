@@ -719,6 +719,11 @@ def story_extras(controller, snapshot, kind, year=None, season=None):
         extras['engravings_in_the_fortress'] = artworks(directory)
     else:
         extras['followed_dwarves'] = followed_profiles(saga, 3, lambda b: False)  # The living only.
+        try:  # Who writes: the hold's leader; and, once, the taking over (fortress_overseer).
+            from fortress_overseer import facts as overseer_facts
+            extras.update(overseer_facts(controller, kind))
+        except Exception as exc:
+            extras['the_overseer_error'] = str(exc)[:200]
         if kind == 'entry':  # The overseer's own mistakes and lessons, for a dry confession (owner, 2026-12-08).
             try:
                 extras['the_overseers_own_mistake'] = own_mistake(controller, saga)
@@ -813,6 +818,13 @@ def step(controller, snapshot):
         if message:
             messages.append(message)
 
+    def overseer():  # The hold's leader keeps the diary (owner, 2026-12-08).
+        from fortress_overseer import step as overseer_step
+        message = overseer_step(controller, snapshot)
+        if message:
+            messages.append(message)
+
+    part('overseer', overseer)
     if getattr(controller, 'scribe', None):
         part('grave', grave)
     part('world', lambda: observe_world(controller, snapshot))

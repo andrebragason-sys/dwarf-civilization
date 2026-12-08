@@ -250,6 +250,11 @@ def tidings_facts(controller, snapshot, moment=None, beast=None):
     from fortress_story import distinct
     facts = {'date': game_date(snapshot['year'], snapshot['tick']), 'fortress_name': saga.data.get('fort_name'),
              'citizens': snapshot.get('citizens'), 'shadows_over_the_hold': shadows(controller.loop.directory, saga.data)}
+    try:  # The hold's leader writes the tidings too.
+        from fortress_overseer import facts as overseer_facts
+        facts.update({k: v for k, v in overseer_facts(controller, 'tidings').items() if k == 'the_overseer'})
+    except Exception:
+        pass
     if moment:
         earlier = [m for m in moments(saga.data['beats']) if m['key'] == moment['key'] and m['first'] < moment['first']]
         facts.update({'what_kind_of_moment': moment['heading'], 'when': moment['date'],
@@ -334,7 +339,8 @@ def commit(controller, record, text):
     title = lines[0].strip().strip('#').strip() if len(lines) > 1 else job.get('heading')
     body = '\n'.join(lines[1:]).strip() if len(lines) > 1 else text.strip()
     entry = {'year': job.get('year'), 'tick': job.get('tick'), 'date': job.get('date'), 'written_at': time.time(),
-             'kind': 'tidings', 'author': 'The overseer', 'grave': job.get('grave'), 'heading': job.get('heading'), 'title': title,
+             'kind': 'tidings', 'author': ((record.get('facts') or {}).get('the_overseer') or {}).get('name') or 'The overseer',
+             'grave': job.get('grave'), 'heading': job.get('heading'), 'title': title,
              'text': body, 'events': []}
     with controller.diary.path.open('a', encoding='utf-8') as handle:
         handle.write(json.dumps(entry) + '\n')
