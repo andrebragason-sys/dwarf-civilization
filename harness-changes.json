@@ -1364,6 +1364,17 @@
       "learned": "A fight inside the walls is a threat too, whoever started it; and the chronicle wants the fight, not each voice in it.",
       "change": "A visitor (not an animal) fighting citizens now counts as a foe in sight, so the squads are not stood down through it. The cries of a fight are told as one beat (who was drawn in, the cries heard most), everyday talk is left out, and grips, falls and losing hold of things are no longer beats.",
       "during_run": true
+    },
+    {
+      "version": "0.99.12",
+      "date": "2026-12-08",
+      "time": "22:07",
+      "fort": "Phantomstandard",
+      "title": "A workshop takes ten jobs",
+      "what_went_wrong": "Every vitals run dropped 38 to 58 'workshop jobs queued against no workshop', and the stocks asked for them again: the harness put its jobs into workshops without checking they were taken, and a workshop already holding ten jobs refuses more. The refused jobs (blocks, thrones and the like) sat in the world with no workshop until dropped, round after round.",
+      "learned": "An action that can fail must be checked where it is made, not cleaned up later.",
+      "change": "A job a workshop will not take is withdrawn at once and counted (unplaced), and no more of that kind are put to that workshop in that round.",
+      "during_run": true
     }
   ]
 }

@@ -233,7 +233,7 @@ local function pick_brew(kind)
  if best then drinks_of[best.plant]=(drinks_of[best.plant] or 0)+5 end  -- The next job looks to another plant.
  return best
 end
-local out={jobs={},added={},missing={},metal=metal,meals=0,brewed={}}
+local out={jobs={},added={},missing={},metal=metal,meals=0,brewed={},unplaced={}}
 -- How varied the drink is, and which other plants lie ready to brew (0.97.2).
 do
  local total,top,topid=0,0,nil
@@ -343,9 +343,13 @@ for name,count in pairs(p.want or {}) do
     -- A furnace is not a workshop to DFHack's helper: attach the job the way the game records it.
     local ref=df.general_ref_building_holderst:new();ref.building_id=ws.id
     job.general_refs:insert('#',ref);ws.jobs:insert('#',job)
-   else
-    dfhack.job.assignToWorkshop(job,ws)
+   elseif not dfhack.job.assignToWorkshop(job,ws) then
+    -- A workshop takes ten jobs at most (0.99.12): a job it would not take was left in the
+    -- world with no workshop, dropped by vitals and asked again, 38 to 58 at a time.
+    pcall(dfhack.job.removeJob,job);job=nil
+    out.unplaced[name]=(out.unplaced[name] or 0)+1
    end
+   if not job then break end
    out.jobs[name]=out.jobs[name]+1
    out.added[name]=(out.added[name] or 0)+1
   end
