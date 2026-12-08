@@ -957,6 +957,17 @@
       "learned": "Count what is worn, and ask why before making more.",
       "change": "in the staggered routine the months between training turns now keep the uniform on, as the game's Ready routine does: soldiers work at their trades in their iron and are armoured when the alarm sounds. (Also: the picture service's log entry no longer clashes with its own 'kind'.) Why: the owner asked to see the squads fully kitted out, and the count showed the kit was made but not worn.",
       "during_run": true
+    },
+    {
+      "version": "0.84.0",
+      "date": "2026-12-08",
+      "time": "00:55",
+      "fort": "Phantomstandard",
+      "title": "Every beast its own shape",
+      "what_went_wrong": "Every great beast in the pictures was the same many-legged blob, whatever it was. And the armour fix of 0.83.0 had to be checked: after forty minutes, twenty of forty soldiers wore the full kit (from nine); thirteen of the rest lay resting with wounds.",
+      "learned": "A picture should say what came, not just that something did.",
+      "change": "the pictures draw each kind of creature in its own shape: dragons and hydras long-necked and winged, titans, giants, ettins and cyclopes as towering figures, were-beasts hunched and furred with a pale glow, the undead as gaunt pale figures with green eyes, forgotten beasts as before; dwarf silhouettes vary a little in helm and beard. Why: the owner asked for pictures that tell the story of each event.",
+      "during_run": true
     }
   ]
 }

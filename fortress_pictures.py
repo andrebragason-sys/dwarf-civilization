@@ -147,7 +147,13 @@ class Canvas:
         for yy in range(y - 3, y + 1):
             self.put(x, yy, c)
             self.put(x + 1, yy, c)
-        self.put(x + (0 if flip else 1), y - 4, c)
+        style = (x * 7 + y * 3) % 3  # Helmets and beards differ a little from dwarf to dwarf.
+        if style == 0:
+            self.put(x + (0 if flip else 1), y - 4, c)
+        elif style == 1:
+            self.put(x, y - 4, c)
+            self.put(x + 1, y - 4, c)
+        self.put(x + (-1 if flip else 2), y - 2, c) if style == 2 else None
         if axe:
             ax = x + (-1 if flip else 2)
             for yy in range(y - 5, y - 1):
@@ -188,6 +194,8 @@ BEAST_COLOURS = {'forgotten beast': '#7a2a78', 'titan': '#8a8070', 'dragon': '#3
 
 def beast_colour(name):
     n = (name or '').lower()
+    if 'were' in n:
+        return BEAST_COLOURS['werebeast']
     for k, v in BEAST_COLOURS.items():
         if k in n:
             return v
@@ -204,6 +212,74 @@ def draw_beast(c, x0, y0, x1, y1, colour, legs=7):
             c.put(lx + 1 + int(2 * math.sin(t / 2 + k)), int(y1) - 2 + t, dark)
     for ex in (0.3, 0.5, 0.7):
         c.rect(int(x0 + (x1 - x0) * ex), int(y0 + (y1 - y0) * 0.3), 2, 2, '#ffe14a', special=True)
+
+
+def _dark(colour, d=-45):
+    return '#%02x%02x%02x' % shade(hexc(colour), d)
+
+
+def draw_dragon(c, colour):
+    # A long body, a neck rising to a horned head, a folded wing, a curling tail.
+    c.poly([(70, 40), (78, 30), (100, 30), (108, 38), (104, 44), (74, 44)], colour, 12)
+    c.poly([(78, 32), (72, 22), (68, 12), (72, 10), (76, 20), (82, 30)], colour, 12)
+    c.poly([(64, 12), (74, 8), (76, 14), (66, 16)], colour, 10)
+    c.put(67, 11, '#ffe14a', special=True)
+    c.put(70, 7, '#d8d0b8')
+    c.put(73, 6, '#d8d0b8')
+    c.poly([(84, 32), (96, 16), (104, 28), (98, 32)], _dark(colour, 20), 8)
+    for t in range(14):
+        c.put(108 + t // 2, 40 - int(4 * math.sin(t / 3.0)), colour)
+        c.put(108 + t // 2, 41 - int(4 * math.sin(t / 3.0)), colour)
+    for lx in (76, 82, 96, 102):
+        c.rect(lx, 44, 2, 8, _dark(colour))
+
+
+def draw_giant(c, colour):
+    # A towering figure: titans, giants, ettins, cyclopes, colossi.
+    c.rect(86, 34, 5, 20, _dark(colour, -20), 8)
+    c.rect(94, 34, 5, 20, _dark(colour, -20), 8)
+    c.poly([(82, 12), (102, 12), (104, 36), (80, 36)], colour, 12)
+    c.ellipse(86, 2, 98, 13, colour, 10)
+    c.rect(76, 14, 5, 18, colour, 8)
+    c.rect(103, 14, 5, 18, colour, 8)
+    c.rect(89, 6, 2, 2, '#ffe14a', special=True)
+    c.rect(94, 6, 2, 2, '#ffe14a', special=True)
+
+
+def draw_werebeast(c, colour):
+    # A hunched, furred shape on four legs, ears up.
+    c.poly([(74, 34), (80, 26), (98, 24), (106, 30), (104, 40), (76, 42)], colour, 16)
+    c.poly([(98, 24), (104, 16), (110, 18), (112, 26), (106, 30)], colour, 14)
+    c.put(105, 14, colour)
+    c.put(109, 15, colour)
+    c.put(108, 20, '#d8f070', special=True)
+    for lx in (78, 84, 96, 102):
+        c.rect(lx, 40, 2, 10, _dark(colour))
+    c.glow(92, 30, 10, 12)
+
+
+def draw_undead(c, colour):
+    # Pale, gaunt shapes in a ragged line.
+    for i in range(6):
+        x = 76 + i * 5
+        c.rect(x, 30 + (i % 2), 2, 9, '#9aa29a')
+        c.put(x + (i % 2), 29 + (i % 2), '#b8c0b0')
+        c.put(x + 2, 33, '#9aa29a')
+        c.put(x + 1, 31 + (i % 2), '#7aff9a', special=True)
+
+
+def draw_creature(c, name, colour):
+    n = (name or '').lower()
+    if 'dragon' in n or 'hydra' in n:
+        draw_dragon(c, colour)
+    elif any(k in n for k in ('titan', 'giant', 'ettin', 'cyclops', 'colossus', 'minotaur')):
+        draw_giant(c, colour)
+    elif 'were' in n:
+        draw_werebeast(c, colour)
+    elif any(k in n for k in ('zombie', 'corpse', 'undead', 'mummy', 'necromancer', 'husk')):
+        draw_undead(c, colour)
+    else:
+        draw_beast(c, 72, 20, 106, 44, colour)
 
 
 # --- Scenes. Each takes the facts and returns a Canvas.
@@ -224,7 +300,7 @@ def scene_beast(facts):
         c.bands(['#6a90b0', '#7aa0bc', '#8eb0c8'], [14, 26], wave=True)
         c.mountain([(20, 26, 0.9), (50, 24, 1.0)], '#7a7a90', 50)
         c.poly([(0, 46), (120, 44), (120, 68), (0, 68)], '#4a7a45', 12)
-    draw_beast(c, 72, 20, 106, 44, beast_colour(facts.get('beast')))
+    draw_creature(c, facts.get('beast'), beast_colour(facts.get('beast')))
     soldiers = max(1, min(14, facts.get('soldiers') or 6))
     c.poly([(0, 44), (34, 42), (38, 46), (0, 48)], '#3b4a3a', 8)
     for i in range(soldiers):

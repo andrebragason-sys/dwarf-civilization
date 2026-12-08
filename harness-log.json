@@ -753,6 +753,15 @@
       "went_wrong": "Only nine of forty soldiers wore their full iron, so it looked like the forges could not keep up. They had: every uniform was made and assigned (hundreds of spare pieces lay in store). In the staggered training routine each squad's three months off training were left unset, and the soldiers went back to civilian clothes for half the year; many more were resting with wounds. A forgotten beast, a child with a knife or a goblin ambush would have found half the army in wool.",
       "learned": "Count what is worn, and ask why before making more.",
       "tweak": "0.83.0: in the staggered routine the months between training turns now keep the uniform on, as the game's Ready routine does: soldiers work at their trades in their iron and are armoured when the alarm sounds. (Also: the picture service's log entry no longer clashes with its own 'kind'.) Why: the owner asked to see the squads fully kitted out, and the count showed the kit was made but not worn."
+    },
+    {
+      "date": "2026-12-08",
+      "time": "00:55",
+      "fort": "Phantomstandard",
+      "title": "Every beast its own shape",
+      "went_wrong": "Every great beast in the pictures was the same many-legged blob, whatever it was. And the armour fix of 0.83.0 had to be checked: after forty minutes, twenty of forty soldiers wore the full kit (from nine); thirteen of the rest lay resting with wounds.",
+      "learned": "A picture should say what came, not just that something did.",
+      "tweak": "0.84.0: the pictures draw each kind of creature in its own shape: dragons and hydras long-necked and winged, titans, giants, ettins and cyclopes as towering figures, were-beasts hunched and furred with a pale glow, the undead as gaunt pale figures with green eyes, forgotten beasts as before; dwarf silhouettes vary a little in helm and beard. Why: the owner asked for pictures that tell the story of each event."
     }
   ]
 }

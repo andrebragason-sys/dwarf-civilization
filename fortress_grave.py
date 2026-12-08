@@ -45,6 +45,12 @@ GRAVE = (
      ('mood', 'threat', 'announcement')),
 )
 HEADINGS = {key: heading for key, heading, _, _ in GRAVE}
+HEADINGS['bloodshed'] = 'Blood in the halls'
+# A death at the hands of someone inside the hold (a citizen, a child, a guest) and not of an
+# army or a beast: one killing is grave, and a run of them is one moment however long it lasts.
+OUTSIDER = re.compile(r'\b(?:elf|elven|goblin|kobold|troll|ogre|titan|forgotten beast|dragon|hydra|ettin|cyclops|giant|'
+                      r'minotaur|demon|were\w+|skeleton|corpse|zombie|undead|necromancer|bandit|ambusher|invader)\b', re.I)
+GROUP = {'bloodshed': 15 * DAY}  # Group window by key; the rest use GROUP_TICKS.
 # The words of each kind of moment for the reader: what the dwarves would call it.
 KIND_WORDS = {'titan': 'a titan', 'megabeast': 'a great beast', 'forgotten beast': 'a forgotten beast',
               'great beast': 'a great beast', 'demon': 'a demon', 'werebeast': 'a werebeast', 'necromancer': 'a necromancer'}
@@ -79,6 +85,10 @@ def grave_key(beat):
     for key, _, pattern, kinds in GRAVE:
         if beat.get('kind') in kinds and pattern.search(text):
             return key
+    if beat.get('kind') == 'death' and ', killed by ' in text:
+        killer = text.split(', killed by ', 1)[1]
+        if not OUTSIDER.search(killer):
+            return 'bloodshed'
     return None
 
 
@@ -91,8 +101,9 @@ def moments(beats):
         if not key:
             continue
         when = beat.get('year', 0) * YEAR + (beat.get('tick') or 0)
-        last = found[-1] if found else None
-        if last and last['key'] == key and key != 'bloodless' and when - last['last'] <= GROUP_TICKS:
+        # The same kind of moment carries on across other news (a beast arriving mid-killing).
+        last = next((m for m in reversed(found) if m['key'] == key), None)
+        if last and last['key'] == key and key != 'bloodless' and when - last['last'] <= GROUP.get(key, GROUP_TICKS):
             last['last'] = when
             last['beats'].append(beat['n'])
             line = ' '.join(fair(beat['text']).replace('[B]', ' ').split())
@@ -271,14 +282,20 @@ def step(controller, snapshot):
     asked = []
     # A moment still unfolding (cries of one ambush) waits until it has been quiet a while.
     now = snapshot['year'] * YEAR + snapshot['tick']
+    # Each moment is asked for once, when it has gone quiet. One still unfolding (a run of
+    # killings, the cries of one ambush) waits, and never holds up the moments after it.
+    done = state.setdefault('asked', [])
     for moment in moments([b for b in beats if b['n'] > state.get('told_through', 0)]):
-        if now - moment['last'] < GROUP_TICKS and moment['key'] != 'bloodless':
-            break
+        if moment['id'] in done:
+            continue
+        if now - moment['last'] < GROUP.get(moment['key'], GROUP_TICKS) and moment['key'] != 'bloodless':
+            continue
         if scribe.request(moment['id'], 'tidings', tidings_facts(controller, snapshot, moment=moment),
                           {'year': moment['year'], 'tick': moment['tick'], 'date': moment['date'], 'grave': moment['key'],
                            'heading': moment['heading']}, about=moment['heading']):
             asked.append(moment['id'])
-        state['told_through'] = max(state.get('told_through', 0), max(moment['beats']))
+        done.append(moment['id'])
+    state['asked'] = done[-300:]
     told = state.setdefault('told', {})
     for key, entry in ((read(controller.loop.directory / 'beasts.json') or {}).get('known') or {}).items():
         status, previous = entry.get('status'), told.get(key)

@@ -57,6 +57,18 @@ class MomentTests(unittest.TestCase):
         self.assertEqual(found[1]['count'], 2)
 
 
+class BloodshedTests(unittest.TestCase):
+    def test_killings_inside_the_hold_are_one_moment(self):
+        beats = [beat(1, 'death', 'Kib the stonecutter died of struck down, killed by Sina "B", Human Beast Hunter.', 260, 1000),
+                 beat(2, 'threat', 'The Forgotten Beast Ovus has come!', 260, 5000),
+                 beat(3, 'death', 'Olon died of suffocate, killed by Alath "D", Dwarven Child.', 260, 9000),
+                 beat(4, 'death', 'Urist died of bleed, killed by Sethe "R", Elf Bowman.', 260, 9500),
+                 beat(5, 'death', 'Tun died of drain blood.', 260, 9600)]
+        found = grave.moments(beats)
+        self.assertEqual([m['key'] for m in found], ['bloodshed', 'forgotten', 'bloodless'])
+        self.assertEqual(found[0]['count'], 2)  # Carried on across the beast's arrival; the elf is not ours.
+
+
 class ShadowAndStepTests(unittest.TestCase):
     def setUp(self):
         self.dir = Path(tempfile.mkdtemp())
