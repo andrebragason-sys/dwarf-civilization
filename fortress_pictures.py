@@ -689,7 +689,9 @@ def make(directory, kind, facts, caption, event=None, people=None, year=None, ti
     image_prompt = None
     if facts.get('scene'):  # Drawn only from what is really there (fortress_scene), with its image prompt.
         import fortress_scene
+        import fortress_beastlook
         extra = {k: facts.get(k) for k in ('seed', 'gate', 'enemies_in_sight')}
+        extra['looks'] = fortress_beastlook.known(directory)  # Each beast as the game describes it, none alike.
         image_prompt = fortress_scene.prompt(kind, facts['scene'], land, caption, extra)
         fortress_scene.draw(kind, facts['scene'], land, extra).png(folder / name)
     else:

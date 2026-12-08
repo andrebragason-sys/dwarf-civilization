@@ -42,5 +42,58 @@ class SceneTest(unittest.TestCase):
         self.assertEqual(calls, [])
 
 
+class BeastLookTest(unittest.TestCase):
+    DESCRIPTIONS = {
+        'Ovus': 'A great scaly assassin bug. It has a knobby shell and it squirms and fidgets. Its dark green scales are blocky and set far apart. Beware its deadly blood!',
+        'Nire Raniyapife': 'A huge quadruped composed of vomit. It has a curling trunk and it squirms and fidgets. Beware its poisonous sting!',
+        'Mukcausa Oshgeth': 'An enormous mantis composed of clear glass. It has a curling trunk and it appears to be emaciated. Beware its webs!',
+        'Dusak Löbordushig': 'A gigantic blob composed of salt. It has wings and it squirms and fidgets. Beware its webs!',
+        'Twin A': 'A huge blob composed of salt. It has wings. Beware its webs!',
+        'Twin B': 'A huge blob composed of salt. It has wings. Beware its webs!'}
+
+    def looks(self):
+        import fortress_beastlook as bl
+        return bl.unique([bl.look(t, n) for n, t in self.DESCRIPTIONS.items()])
+
+    def test_read_from_the_description(self):
+        lk = {l['name']: l for l in self.looks()}
+        self.assertEqual(lk['Ovus']['plan'], 'insect')
+        self.assertIn('shell', lk['Ovus']['parts'])
+        self.assertEqual(lk['Ovus']['cover'], 'scales')
+        self.assertEqual(lk['Nire Raniyapife']['plan'], 'quadruped')
+        self.assertIn('trunk', lk['Nire Raniyapife']['parts'])
+        self.assertEqual(lk['Mukcausa Oshgeth']['plan'], 'mantis')
+        self.assertTrue(lk['Mukcausa Oshgeth']['thin'])
+        self.assertEqual(lk['Dusak Löbordushig']['plan'], 'blob')
+        self.assertIn('webs', lk['Dusak Löbordushig']['beware'])
+
+    def test_no_two_alike(self):
+        import fortress_beastlook as bl
+        looks = self.looks()
+        self.assertEqual(len({bl.signature(l) for l in looks}), len(looks))
+        images = set()
+        for lk in looks:
+            c = fp.Canvas(1)
+            bl.draw(c, lk)
+            images.add(str(c.px))
+        self.assertEqual(len(images), len(looks))
+
+    def test_same_beast_same_look_every_time(self):
+        import fortress_beastlook as bl
+        a, b = fp.Canvas(1), fp.Canvas(1)
+        bl.draw(a, bl.look(self.DESCRIPTIONS['Ovus'], 'Ovus'))
+        bl.draw(b, bl.look(self.DESCRIPTIONS['Ovus'], 'Ovus'))
+        self.assertEqual(a.px, b.px)
+
+    def test_prompt_uses_the_games_words(self):
+        import fortress_beastlook as bl
+        looks = {l['name']: l for l in self.looks()}
+        scene = {'outside': False, 'tick': 0, 'beasts': [{'name': 'Ovus', 'race': 'FORGOTTEN_BEAST_1'}]}
+        text = fortress_scene.prompt('beast', scene, LAND, 'x', {'looks': looks})
+        self.assertIn('scaly assassin bug', text)
+        self.assertIn('deadly blood', text)
+        fortress_scene.draw('beast', scene, LAND, {'looks': looks})
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -158,6 +158,9 @@ def merge(old, observed, announcements, now=None):
                                    'date': game_date(last['year'], last.get('tick')), 'line': ' '.join(str(last['text']).split())[:200]}
         entry['on_map'] = b.get('on_map')  # For the owner's eyes; the stories only say "not seen since".
         entry.update({k: b.get(k) for k in ('name', 'name_english', 'kind', 'race', 'readable')})
+        for k in ('description', 'colour'):  # How it looks (fortress_beastlook): kept once known.
+            if b.get(k):
+                entry[k] = b[k]
         entry['victims'] = [v for v in b.get('victims') or [] if v.get('name')][:20]
         before = entry.get('status')
         if not b.get('alive') and b.get('death_seen'):

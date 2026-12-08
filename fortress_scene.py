@@ -13,6 +13,8 @@ walls, flags, clouds, onlookers or tables.
 """
 import math
 
+import fortress_beastlook
+
 from fortress_pictures import (Canvas, DF_COLOURS, W, H, hexc, shade, land_look, landscape, fort_entrance,
                                tree_shape, draw_creature, beast_colour, interior)
 
@@ -131,7 +133,11 @@ def prompt(kind, scene, land, caption, extra=None):
     if others:
         parts.append('Also there: %s.' % ', '.join(plural(n, k) for k, n in sorted(others.items(), key=lambda kv: -kv[1])))
     for beast in scene.get('beasts') or []:
-        parts.append('The great beast %s (%s).' % (short(beast.get('name')), beast.get('race')))
+        lk = beast_look(beast, extra)
+        if lk:  # How it looks, in the game's own words (fortress_beastlook).
+            parts.append('The %s %s: %s' % (lk.get('kind') or 'great beast', short(beast.get('name')), fortress_beastlook.words(lk)))
+        else:
+            parts.append('The great beast %s (%s).' % (short(beast.get('name')), beast.get('race')))
     if extra.get('enemies_in_sight') and not any('hostile' in k for k in others):
         parts.append('Far off on the land, a host of %d enemies.' % extra['enemies_in_sight'])
     if extra.get('gate') == 'locked' and things.get('Hatch'):
@@ -139,6 +145,18 @@ def prompt(kind, scene, land, caption, extra=None):
     if extra.get('note'):
         parts.append(extra['note'])
     return ' '.join(parts)
+
+
+def beast_look(beast, extra):
+    return fortress_beastlook.find((extra or {}).get('looks') or {}, beast.get('name'))
+
+
+def draw_beast(c, beast, extra, ground):
+    lk = beast_look(beast, extra)
+    if lk:
+        fortress_beastlook.draw(c, lk, cx=84, ground=ground)
+    else:
+        draw_creature(c, beast.get('race') or beast.get('name'), beast_colour(beast.get('race') or beast.get('name')))
 
 
 def caption_place(kind):
@@ -285,13 +303,14 @@ def draw(kind, scene, land, extra=None):
                 c.rect(4 + i * 2, horizon + 1 - (i % 2), 1, 2, '#1e2a22')
         figures(c, scene, horizon + 22, 10, 80, subject_at=(70, horizon + 20) if scene.get('subject') else None)
         for beast in (scene.get('beasts') or [])[:1]:
-            draw_creature(c, beast.get('race') or beast.get('name'), beast_colour(beast.get('race') or beast.get('name')))
+            draw_beast(c, beast, extra, horizon + 18)
         mood_light(c, scene, 60, horizon)
         return c
     # Inside: the hold's own rock, the furniture and workshops that are there, the people who are there.
-    if kind == 'beast' and (land or {}).get('ever', {}).get('caverns') and not things:
+    in_cavern = kind == 'beast' and (land or {}).get('ever', {}).get('caverns') and not things
+    if in_cavern:
         from fortress_pictures import cavern
-        cavern(c, look)
+        cavern(c, dict(look, magma=bool((scene.get('liquids') or {}).get('magma'))))
     else:
         interior(c, look, top=0, floor=40)
     floor = 58
@@ -312,7 +331,7 @@ def draw(kind, scene, land, extra=None):
     if (scene.get('liquids') or {}).get('magma'):
         c.rect(0, 64, W, 4, '#e0601a', special=True)
     for beast in (scene.get('beasts') or [])[:1]:
-        draw_creature(c, beast.get('race') or beast.get('name'), beast_colour(beast.get('race') or beast.get('name')))
+        draw_beast(c, beast, extra, 52 if in_cavern else 60)
     figures(c, scene, 66, 8, 110, subject_at=(58, 64) if scene.get('subject') else None)
     mood_light(c, scene, 60, 20)
     return c

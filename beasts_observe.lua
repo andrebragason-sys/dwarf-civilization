@@ -66,6 +66,9 @@ for _,u in ipairs(df.global.world.units.all) do
    local b={id=u.id,kind=kind,race=raw.name[0],alive=not dead,on_map=not u.flags1.inactive,
     name=u.name.has_name and native(u.name) or nil,name_english=u.name.has_name and english(u.name) or nil,
     readable=try(function() return dfhack.df2utf(dfhack.units.getReadableName(u)) end)}
+   -- How it looks, in the game's own words (generated beasts are described at world creation).
+   b.description=try(function() return dfhack.df2utf(caste.description) end)
+   b.colour=try(function() return {raw.color[0],raw.color[1],raw.color[2]} end)
    if not dead then b.where=seen_at(u) end
    if dead then
     local inc=try(function() return df.incident.find(u.counters.death_id) end)
