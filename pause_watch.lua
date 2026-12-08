@@ -36,9 +36,11 @@ end
 
 if rawget(_G,'claude_pause_hold') then s.since=nil return end
 local popups=df.global.world.status.popups
-if not df.global.pause_state and #popups==0 then s.since=nil return end
-local now=dfhack.getTickCount()
+-- The trade screen stops the game without setting the pause (0.98.0: it stood open
+-- for 45 minutes and this watcher never saw it), so an open trade screen counts.
 local trade=df.global.game.main_interface.trade.open
+if not df.global.pause_state and #popups==0 and not trade then s.since=nil return end
+local now=dfhack.getTickCount()
 s.since=s.since or now
 if now-s.since<(trade and TRADE_WAIT or WAIT) then return end
 
@@ -70,6 +72,11 @@ if focus:find('dfhack/lua/MessageBox',1,true) then
 elseif not focus:find('dwarfmode/Default',1,true) and focus:find('dwarfmode/',1,true) then
  require('gui').simulateInput(dfhack.gui.getDFViewscreen(true),'LEAVESCREEN')
  table.insert(acted,trade and 'closed the trade screen after its time' or 'closed '..focus)
+end
+-- The key alone does not always close the trade screen: close it outright.
+if df.global.game.main_interface.trade.open then
+ df.global.game.main_interface.trade.open=false
+ table.insert(acted,'shut the trade screen')
 end
 df.global.pause_state=false
 table.insert(acted,'resumed time')

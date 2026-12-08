@@ -23,6 +23,7 @@ from fortress_ai import ROOT
 from fortress_rules import DAY, game_now, idle
 
 SOURCE = (ROOT / 'dig_watch.lua').read_text(encoding='utf-8')
+UNSTALL = (ROOT / 'unstall.lua').read_text(encoding='utf-8')
 
 # Service -> (statuses where sitting still is fine, game ticks without progress before it is a stall).
 SERVICES = {
@@ -127,18 +128,32 @@ class Watchdog:
         mark = [snapshot['year'], snapshot['tick']]
         record = self.memory.get('clock')
         if not record or record['mark'] != mark:
+            if record and record.get('attempts'):  # Time moves again after a stall: say so.
+                self.c.loop.event('stall_over', stall='clock', minutes=round((time.time() - record['since']) / 60),
+                                  attempts=record['attempts'])
             self.memory['clock'] = {'mark': mark, 'since': time.time()}
-            self.clear('clock')
+            for key in [k for k in self.memory['stalls'] if k == 'clock' or k.startswith('clock:')]:
+                self.clear(key)
             return None
         if time.time() - record['since'] >= CLOCK_SECONDS:
-            remedy = None
+            # 0.98.0: unpausing alone did not help: the trade screen stops the clock without
+            # the pause, and it stood open for 45 minutes. Close what can stop the clock,
+            # every five minutes while time stands still, and say so each time.
+            if time.time() - record.get('tried', 0) < CLOCK_SECONDS:
+                return None
+            record['tried'] = time.time()
+            record['attempts'] = record.get('attempts', 0) + 1
             try:
-                self.c.steward._run('lua', 'if not rawget(_G,"claude_pause_hold") then df.global.pause_state=false end')
-                remedy = 'Asked the game to resume.'
+                output = self.c.steward._run('lua', UNSTALL)
+                result = json.JSONDecoder().raw_decode(output.split('UNSTALL_RESULT:', 1)[1].lstrip())[0]
+                acted = result.get('acted') if isinstance(result.get('acted'), list) else []
+                remedy = ('Unstuck: %s (the screen was %s).' % (', '.join(acted), result.get('focus'))) if acted else \
+                    'Nothing open to close and no pause (the screen is %s); the game may be busy.' % result.get('focus')
             except Exception as exc:
                 remedy = 'Could not reach the game: %s.' % exc
-            return self.report('clock', game_now(snapshot), 'game time has not moved for %d minutes.' % (
-                (time.time() - record['since']) // 60), remedy)
+            minutes = (time.time() - record['since']) // 60
+            return self.report('clock:%d' % record['attempts'], game_now(snapshot),
+                               'game time has not moved for %d minutes.' % minutes, remedy)
         return None
 
     def digging(self, snapshot, now):

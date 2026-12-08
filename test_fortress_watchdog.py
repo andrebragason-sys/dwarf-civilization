@@ -84,9 +84,19 @@ class WatchdogTests(unittest.TestCase):
     def test_a_frozen_clock_is_reported_and_resumed(self):
         with patch('fortress_watchdog.time.time', return_value=1000):
             self.assertIsNone(self.run_at(5))
+        self.c.steward._run.return_value = 'UNSTALL_RESULT:{"acted": ["closed the trade panel"], "focus": "dwarfmode/Trade/Default"}'
         with patch('fortress_watchdog.time.time', return_value=1000 + CLOCK_SECONDS):
-            self.assertIn('game time has not moved', self.run_at(5))
+            message = self.run_at(5)
+        self.assertIn('game time has not moved', message)
+        self.assertIn('closed the trade panel', message)
         self.assertIn('pause_state=false', self.c.steward._run.call_args[0][1])
+        with patch('fortress_watchdog.time.time', return_value=1000 + CLOCK_SECONDS + 60):
+            self.assertIsNone(self.run_at(5))  # Not again within five minutes.
+        with patch('fortress_watchdog.time.time', return_value=1000 + 2 * CLOCK_SECONDS + 1):
+            self.assertIn('game time has not moved for 10 minutes', self.run_at(5))  # Tried and told again.
+        with patch('fortress_watchdog.time.time', return_value=1000 + 3 * CLOCK_SECONDS):
+            self.assertIsNone(self.run_at(6))  # Time moves: the stall is over.
+        self.assertIn('stall_over', [c.args[0] for c in self.c.loop.event.call_args_list])
 
     def test_a_service_failing_cycle_after_cycle_is_reported(self):
         self.c.a['runtime']['services']['well'] = 'failed'

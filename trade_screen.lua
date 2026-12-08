@@ -89,6 +89,8 @@ if p.mode=='close' then
  elseif trade.open or not focus:find('dwarfmode/Default',1,true) then
   gui.simulateInput(dfhack.gui.getDFViewscreen(true),'LEAVESCREEN')
  end
+ -- The key alone left the screen open for 45 minutes once (0.98.0): close it outright.
+ if trade.open and not focus:find('dfhack/lua/MessageBox',1,true) then trade.open=false;out.shut=true end
  out.open=trade.open;out.status='closed'
  emit() return
 end
