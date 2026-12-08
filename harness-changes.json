@@ -1034,6 +1034,17 @@
       "learned": "A job made the way the game's own task list makes it is done; a guessed one quietly disappears. Test one by hand before trusting a rule with it.",
       "change": "the kitchens cook easy meals of two ingredients (tested by hand first: the first meal came out at once), keeping two meals a dwarf in store, and only while the food store holds four meals a dwarf. Why: the owner asked that moods be improved by the means the game offers; varied, cooked food is one of the easiest.",
       "during_run": true
+    },
+    {
+      "version": "0.90.0",
+      "date": "2026-12-08",
+      "time": "06:15",
+      "fort": "Phantomstandard",
+      "title": "Twenty-five prayers to one god, unanswered",
+      "what_went_wrong": "Sixty-six dwarves could not pray as they needed, one of the fort's commonest unmet needs. Both temples, The Raw Spine and The Learned, were open to every god; but a temple to no particular deity answers only the gods of the fort's own civilization, and 25 dwarves prayed to Erib Drunkenboar the White Snake of Deer, 11 to Godum, 10 to Sarek. (Cooking began: 67 cooked meals in store within the hour.)",
+      "learned": "A temple for everyone is not a temple for each: some gods want a house of their own.",
+      "change": "once a game day the overseer counts, god by god, the dwarves who cannot pray as they need; while one temple stays open to every god, another is dedicated to the god most left unanswered (ten or more waiting). Why: the owner asked that moods be improved by the means the game offers.",
+      "during_run": true
     }
   ]
 }

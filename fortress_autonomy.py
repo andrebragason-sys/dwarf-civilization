@@ -692,6 +692,8 @@ class AutonomousController:
         service('staff', lambda: staff_step(self, s))  # Tavern keepers, performers, scholars, scribes, doctors.
         from fortress_runner import step as runner_step
         service('runner', lambda: runner_step(self))  # Claude's job runner, started again if it stops answering.
+        from fortress_faith import step as faith_step
+        service('faith', lambda: faith_step(self, s))  # A temple of its own for the god most left unanswered.
         from fortress_memorial import step as memorial_step
         service('memorial', lambda: memorial_step(self, s))  # Memorial slabs for the ghosts of the fort.
         from fortress_pictures import step as pictures_step
