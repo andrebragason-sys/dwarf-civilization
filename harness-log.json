@@ -906,6 +906,15 @@
       "went_wrong": "The volunteers drilled but a fighting squad short of men still took dwarves who had never held a weapon; the charter was told to the planner but moved no workshop; miners and brewers who longed to train could never join; and a job list of 266,667 jobs went unseen for days while the game crawled.",
       "learned": "A watch on the size of things is as needed as a watch on what they are.",
       "tweak": "0.96.0: A fighting squad short of members takes volunteers first, the best fighters among them. The charter pushes the work toward its goal: drink a quarter more for a charter of drink or of people, meals half again for food or content, crafts twice for trade (half again for content or people), paper twice for learning, one more squad for a charter of iron. Up to four miners and brewers who long to train drill with the volunteers, chosen a season at a time, those who waited longest first; a miner drills without a weapon of choice, so his pick stays in hand. A new vitals watch reads every five minutes the job list (by kind), items, creatures, tame animals, flows and the game's speed; a list past its bound or a crawling game is reported when it starts, hourly while it lasts and when it ends, and copies of tile jobs are dropped. Why: the owner asked for all three ideas and for a watchdog on the job list reaching insane numbers."
+    },
+    {
+      "date": "2026-12-08",
+      "time": "11:37",
+      "fort": "Phantomstandard",
+      "title": "Plenty of food, and the model still chose farming",
+      "went_wrong": "With some 1,440 food (14 a dwarf), 16 drinks a dwarf and the farm long built, the priority model chose farming again and again. It saw only \"FOOD 151\" (prepared food, not the plants), the charter told it \"it asks for an underground farm plot\" though the plot was done, and once the game ran fast again it was asked once a game day, which had become once a real minute: 367 of the last 400 model calls, 40 seconds each.",
+      "learned": "Tell the model what is already done, and ask it only as often as the answer can change.",
+      "tweak": "0.96.1: The priority model sees food in every form and per dwarf; an area whose need is met by rule (farming, when the farm is built and there are eight food and ten drinks a dwarf) is listed as met and not offered; the charter reads with each goal's standing (met or not, done or not yet); and the season's priority is asked at most once every ten real minutes as well as once a game day. Why: the owner asked that it be made smarter."
     }
   ]
 }

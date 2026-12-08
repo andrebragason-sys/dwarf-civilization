@@ -27,6 +27,10 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-08 11:37 - 0.96.1: the farming obsession (harness session)
+- fortress_planner: food_facts (food_total/food_per_dwarf/drink_per_dwarf from FOOD+MEAT+FISH+PLANT+PLANT_GROWTH), met_needs (farming met when checks()['farm'] and >= 8 food and >= 10 drink a dwarf), met areas removed from the enum; prompt told met needs and met charter goals need no attention.
+- fortress_lore.charter_text: charters with goals use fortress_charter.status_text (each goal with its last count, met/done). fortress_autonomy.prioritize: fresh = a game day OR ASK_SECONDS=600 real seconds since strategy['asked'] (choose_focus was 367 of the last 400 Ollama calls, ~40 s each). test_story_learning_ladder resets 'asked' where it expects a re-ask.
+
 ## 2026-12-08 11:28 - 0.96.0: reserve, charter drives, miners' rota, vitals watch (harness session)
 - defence.lua: `reserve` (volunteers, not MINE/BREWER/officer, stress < 50000, by fighting skill) fills fighting squads before `candidates`; leave()/occupant() helpers; out.from_reserve. Rota: p.rota unit ids (fortress_skills.rota, ROTA=4, per season, longest-waiting first from out.volunteers.trade_keen) may volunteer; MINE/BREWER volunteers not in p.rota are released (out.volunteers.rotated_out); MINE volunteers get no weapon spec (keep their pick).
 - fortress_charter.drive/factor: DRIVES per goal metric; used by fortress_skills (drink target, meals 2*factor per dwarf, +1 squad for soldiers_in_iron), fortress_stocks (crafts scale), fortress_books (paper per library).

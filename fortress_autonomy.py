@@ -20,6 +20,7 @@ MAX_BATCH = 3
 MAX_PER_YEAR = 30
 WOOD_RESERVE = 10
 RECHECK_SECONDS = 300
+ASK_SECONDS = 600  # The season's priority is asked again at most this often in real time (0.96.1).
 MAX_TRIALS = 3
 PROMPT = '''You are an autonomous Dwarf Fortress steward troubleshooting the city goal.
 Do not wait for routine instructions. Investigate supplied evidence, select a useful
@@ -826,7 +827,10 @@ class AutonomousController:
         strategy = memory.get('strategy')
         if strategy and not memory.get('review') and strategy['season'] == quarter:
             focus, age = strategy['focus'], now - strategy['at']
-            fresh = 0 <= age < 1200  # One game day.
+            # One game day, and ten minutes of real time at least (0.96.1): once the
+            # game ran fast again a game day passed in a minute, and the model was asked
+            # 367 times in two hours (40 seconds each), mostly to answer "farming".
+            fresh = 0 <= age < 1200 or 0 <= time.time() - strategy.get('asked', 0) < ASK_SECONDS
             if (focus == 'wait' and fresh) or (focus in names and (fresh or focus not in memory['idle'])):
                 return focus
             if fresh:
@@ -844,7 +848,7 @@ class AutonomousController:
             return None
         memory['history'] = (memory['history'] + [decision['focus']])[-12:]
         self.a['plan_changed'] = not strategy or strategy['focus'] != decision['focus']
-        memory['strategy'] = {**decision, 'season': quarter, 'at': now}
+        memory['strategy'] = {**decision, 'season': quarter, 'at': now, 'asked': time.time()}
         memory['review'] = False
         self.loop.event('ollama_priority_decision', decision=decision, dry_run=self.dry_run)
         return decision['focus']

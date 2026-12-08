@@ -125,9 +125,9 @@ def charter_text(saga):
     c = saga.data.get('charter')
     if not c:
         return None
-    if c.get('ambition'):  # A charter the council chose (0.95.0): its goals, by rule.
-        from fortress_charter import goals_text
-        return '%s: "%s" It asks for %s.' % (c['name'], c['motto'], goals_text(c))
+    if c.get('goals'):  # Goals measured by rule (0.95.0), with how each stood at the last count (0.96.1).
+        from fortress_charter import status_text
+        return '%s: "%s" %s' % (c['name'], c['motto'], status_text(c))
     from fortress_priorities import STEPS
     return '%s: "%s" It asks for %s as soon as survival allows.' % (
         c['name'], c['motto'], STEPS.get(c['favours'], c['favours']))

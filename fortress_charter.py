@@ -342,3 +342,27 @@ def factor(controller, key):
         return float(drive(controller).get(key, 1.0))
     except Exception:
         return 1.0
+
+
+def status_text(charter):
+    """The charter's goals with how each stood at the last season's count (0.96.1:
+    the planner read "it asks for an underground farm plot" long after the farm was
+    built, and chose farming again and again)."""
+    check = charter.get('last_check') or {}
+    values = check.get('values') or {}
+    parts = []
+    for goal in charter.get('goals') or []:
+        key = goal.get('metric') or goal.get('step')
+        if key not in values:
+            parts.append(goal_text(goal))
+        elif goal.get('step'):
+            parts.append('%s (%s)' % (goal_text(goal), 'done' if values[key] else 'not yet'))
+        else:
+            held = met(goal, {key: values[key]}, {})
+            parts.append('%s (%s at the last count: %s)' % (goal_text(goal), values[key], 'met' if held else 'not met'))
+    words = ', '.join(parts[:-1]) + ' and ' + parts[-1] if len(parts) > 1 else (parts[0] if parts else 'nothing measured')
+    text = 'It asks for %s.' % words
+    if check.get('held'):
+        text += ' Every goal is met: keep them so, and look to what is still lacking; %d of %d seasons kept.' % (
+            charter.get('kept_seasons') or 0, KEEP_SEASONS)
+    return text

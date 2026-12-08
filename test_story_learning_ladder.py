@@ -222,6 +222,7 @@ class ControllerTests(unittest.TestCase):
         self.c.note_focus('production', used_turn=False)
         self.c.prioritize({**self.s, 'tick': 100}, names)
         self.assertEqual(self.model.chat.call_count, 1)  # Still within a game day.
+        self.c.planner_memory()['strategy']['asked'] = 0  # Ten real minutes have passed too (0.96.1).
         self.c.prioritize({**self.s, 'tick': 1300}, names)
         self.assertEqual(self.model.chat.call_count, 2)
         self.model.chat.return_value.message.content = json.dumps({'focus': 'wait', 'reason': 'thirst'})
@@ -229,6 +230,7 @@ class ControllerTests(unittest.TestCase):
         self.assertEqual(self.c.prioritize({**self.s, 'tick': 2000}, names), 'wait')
         self.assertEqual(self.c.prioritize({**self.s, 'tick': 2500}, names), 'wait')
         self.assertEqual(self.model.chat.call_count, 3)
+        self.c.planner_memory()['strategy']['asked'] = 0
         self.c.prioritize({**self.s, 'tick': 3300}, names)
         self.assertEqual(self.model.chat.call_count, 4)
 
