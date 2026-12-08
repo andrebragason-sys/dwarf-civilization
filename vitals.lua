@@ -95,7 +95,15 @@ if p.act_woodcutters then pcall(function()
   if d.allowed_labors.CUTWOOD and d.flags.mode==df.work_detail_mode.OnlySelectedDoesThis then
    for i=#d.assigned_units-1,0,-1 do
     local u=alive[d.assigned_units[i]]
-    if not u then d.assigned_units:erase(i) else u.status.labors.CUTWOOD=true;out.woodcutters=out.woodcutters+1 end
+    if not u then d.assigned_units:erase(i)
+    else
+     u.status.labors.CUTWOOD=true
+     -- One waiting on the doctors does not count (0.100.0): the brawl of 263 left all three
+     -- woodcutters wounded, and nobody felled a tree while the beds waited for logs.
+     local care=false
+     pcall(function() for k,v in pairs(u.health.flags) do if v and tostring(k):find('^rq_') then care=true end end end)
+     if not care then out.woodcutters=out.woodcutters+1 end
+    end
    end
    local pool={}
    for _,u in ipairs(citizens) do
@@ -108,7 +116,7 @@ if p.act_woodcutters then pcall(function()
     local sa,sb=dfhack.units.getEffectiveSkill(a,df.job_skill.WOODCUTTING),dfhack.units.getEffectiveSkill(b,df.job_skill.WOODCUTTING)
     if sa~=sb then return sa>sb end return a.id<b.id end)
    local k=1
-   while out.woodcutters<want and pool[k] do
+   while out.woodcutters<want and pool[k] and #d.assigned_units<want+3 do
     d.assigned_units:insert('#',pool[k].id);pool[k].status.labors.CUTWOOD=true
     table.insert(out.woodcutters_added,dfhack.df2utf(dfhack.units.getReadableName(pool[k])))
     out.woodcutters=out.woodcutters+1;k=k+1

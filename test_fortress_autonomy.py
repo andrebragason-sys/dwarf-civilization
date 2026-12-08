@@ -207,7 +207,7 @@ class AutonomyTests(unittest.TestCase):
         self.assertEqual(controller.a['runtime']['focus_mode'], 'survival_only')
         self.assertEqual(self.loop.memory['focus_mode'], 'survival_only')
         self.assertEqual(set(controller.a['runtime']['services']),
-                         {'writing', 'scribe', 'lore', 'labor', 'chronicle', 'story', 'review', 'diary', 'water', 'well', 'supply', 'harvest', 'quarry', 'trade', 'rooms', 'defence', 'moods', 'institutions', 'character', 'greatworks', 'refuse', 'staff', 'runner', 'faith', 'memorial', 'pictures', 'follow', 'medical', 'delve', 'chronicle_feed', 'vitals', 'housing', 'books', 'petitions', 'seasoncouncil', 'priorities', 'watchdog', 'acceptance', 'publish', 'nobles', 'core', 'checkup', 'administrators', 'survival', 'workdetails',
+                         {'writing', 'scribe', 'lore', 'labor', 'chronicle', 'story', 'review', 'diary', 'water', 'well', 'supply', 'harvest', 'quarry', 'trade', 'rooms', 'defence', 'moods', 'institutions', 'character', 'greatworks', 'refuse', 'staff', 'runner', 'faith', 'memorial', 'pictures', 'follow', 'medical', 'delve', 'chronicle_feed', 'vitals', 'masonry', 'housing', 'books', 'petitions', 'seasoncouncil', 'priorities', 'watchdog', 'acceptance', 'publish', 'nobles', 'core', 'checkup', 'administrators', 'survival', 'workdetails',
                           'starter', 'excavation', 'farming'})
 
     def test_rules_first_retires_model_survival_and_old_shelter_services(self):

@@ -15,16 +15,19 @@ from fortress_rules import due, game_now, idle
 
 SOURCE = (ROOT / 'refuse.lua').read_text(encoding='utf-8')
 PACE = 300
+BATCH = 150       # Remains marked for the dump at a time (0.100.0).
+RETRY = 3600      # Seconds between tries at laying out the dump.
 
 
-def run(steward, snapshot, act, threat):
+def run(steward, snapshot, act, threat, gate=None, make_dump=False):
     from fortress_autonomy import lua_string
-    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act, 'threat': threat}
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act, 'threat': threat,
+               'gate': gate, 'make_dump': make_dump, 'batch': BATCH}
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
     if 'REFUSE_RESULT:' not in output:
         raise RuntimeError('No refuse receipt')
     result = json.JSONDecoder().raw_decode(output.split('REFUSE_RESULT:', 1)[1].lstrip())[0]
-    for key in ('orders', 'kinds', 'kept'):
+    for key in ('orders', 'kinds', 'kept', 'dump'):
         if result.get(key) == []:
             result[key] = {}
     return result
@@ -38,12 +41,19 @@ def step(controller, snapshot):
     if not due(memory, game_now(snapshot), PACE):
         return None
     threat = (skills.get('defence') or {}).get('status') == 'under_threat'
+    import time
+    gate = ((skills.get('rooms') or {}).get('gate'))
+    gate = {k: gate[k] for k in ('x', 'y', 'z')} if isinstance(gate, dict) and 'z' in gate else None
+    make = time.time() - memory.get('dump_tried_at', 0) >= RETRY
     try:
-        result = run(controller.steward, snapshot, True, threat)
+        result = run(controller.steward, snapshot, True, threat, gate, make)
     except Exception as exc:
         controller.loop.event('refuse_failed', error=str(exc))
         return None
     memory.update(last=result, total=memory.get('total', 0) + result.get('unforbidden', 0))
+    dump = result.get('dump') if isinstance(result.get('dump'), dict) else {}
+    if make and not dump.get('zones'):
+        memory['dump_tried_at'] = time.time()
     controller.loop.save()
     messages = []
     if result.get('orders'):
@@ -55,4 +65,16 @@ def step(controller, snapshot):
         controller.loop.event('refuse_unforbidden', count=result['unforbidden'], kinds=dict(kinds))
         messages.append('Refuse: %d forbidden items may be carried away now (%s).' % (
             result['unforbidden'], ', '.join('%d %s' % (v, k.lower().replace('_', ' ')) for k, v in kinds)))
+    if dump.get('made'):
+        controller.loop.event('garbage_dump_made', at=dump['made'])
+        messages.append('Refuse: a garbage dump laid out in the open by the gate; the bones and remains of beasts '
+                        'are carried out to it, where nothing rotting fouls the halls.')
+    elif dump.get('error') and make:
+        controller.loop.event('garbage_dump_failed', error=dump['error'])
+    if dump.get('marked', 0) >= 20:
+        controller.loop.event('refuse_dumped', marked=dump['marked'], waiting=dump.get('waiting'))
+        if not memory.get('dump_told'):
+            memory['dump_told'] = True
+            messages.append('Refuse: %d bones and remains marked for the dump.' % dump['marked'])
+    memory['dumped'] = memory.get('dumped', 0) + dump.get('marked', 0)
     return ' '.join(messages) or None

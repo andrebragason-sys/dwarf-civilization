@@ -25,6 +25,8 @@ STOCKS = (
     {'key': 'blocks', 'recipe': 'wood_block', 'items': ['BLOCKS'], 'need': 4, 'priority': 2},
     # Living.
     {'key': 'bed', 'recipe': 'bed', 'items': ['BED'], 'need': 2, 'priority': 3},
+    # A waterskin for every second dwarf (0.100.0, the owner's wish), of leather.
+    {'key': 'flask', 'recipe': 'flask', 'items': ['FLASK'], 'need': 2, 'per_dwarf': 0.5, 'priority': 3},
     {'key': 'door', 'recipe': 'door', 'items': ['DOOR'], 'need': 2, 'priority': 3},
     {'key': 'table', 'recipe': 'table', 'items': ['TABLE'], 'need': 2, 'priority': 4},
     {'key': 'chair', 'recipe': 'chair', 'items': ['CHAIR'], 'need': 2, 'priority': 4},
@@ -56,7 +58,7 @@ STONE_MADE = ('door', 'chest', 'cabinet', 'coffin', 'crafts')  # Made of stone a
 STALL = 2400  # Two game days with jobs queued and nothing made.
 SHOPS = {'mechanism': 'mechanic', 'crafts': 'craftsdwarf', 'goblet': 'craftsdwarf', 'statue': 'mason', 'slab': 'mason', 'iron_chain': 'forge',
          'weaponrack': 'mason', 'armorstand': 'mason', 'quern': 'mason', 'bookcase': 'mason',
-         'stone_crafts': 'craftsdwarf', 'stone_door': 'mason', 'stone_chest': 'mason', 'stone_cabinet': 'mason', 'stone_coffin': 'mason'}  # Everything else is the carpenter's.
+         'stone_crafts': 'craftsdwarf', 'flask': 'leatherworks', 'stone_door': 'mason', 'stone_chest': 'mason', 'stone_cabinet': 'mason', 'stone_coffin': 'mason'}  # Everything else is the carpenter's.
 MIN_LOGS = 5  # Keep a few logs back for walls and the depot.
 
 

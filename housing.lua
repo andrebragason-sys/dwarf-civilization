@@ -21,6 +21,7 @@ local function set_owner(z,u)
  return ok
 end
 local free_small,free_large={},{}
+local owned_by={}
 for _,z in ipairs(df.global.world.buildings.other.ACTIVITY_ZONE) do
  if z.type==df.civzone_type.Bedroom then
   out.rooms=out.rooms+1
@@ -35,7 +36,7 @@ for _,z in ipairs(df.global.world.buildings.other.ACTIVITY_ZONE) do
     end
    end
   end
-  if owner and is_citizen[owner.id] then owns[owner.id]=true
+  if owner and is_citizen[owner.id] then owns[owner.id]=true;owned_by[owner.id]={z=z,large=large}
   elseif not owner and (not p.act or z.assigned_unit_id<0) then
    table.insert(large and free_large or free_small,z)
   end
@@ -46,6 +47,21 @@ local function spouse_owns(u)
  return ok and id and id>=0 and owns[id]
 end
 local function noble(u) return #(dfhack.units.getNoblePositions(u) or {})>0 end
+-- The rulers' rooms for the rulers (0.100.0; the owner: "extra nice bedrooms, probably
+-- for leadership, that have no dwarves assigned to them"): a noble or office holder in a
+-- plain room moves into a free ruler's room, and the plain room is free for another.
+out.moved={}
+for _,u in ipairs(citizens) do
+ local o=owned_by[u.id]
+ if noble(u) and o and not o.large and #free_large>0 and p.act then
+  local z=table.remove(free_large,1)
+  if set_owner(z,u) then
+   if set_owner(o.z,nil) then table.insert(free_small,o.z) end
+   owned_by[u.id]={z=z,large=true}
+   table.insert(out.moved,name(u))
+  end
+ end
+end
 for _,u in ipairs(citizens) do
  if not owns[u.id] and not spouse_owns(u) and dfhack.units.isAdult(u) then
   out.without=out.without+1

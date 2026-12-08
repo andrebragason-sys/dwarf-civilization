@@ -342,6 +342,23 @@ def bedroom_walls(plan):
         # Bedrooms of the older plan (a door, a bed, a cabinet and a chest in a row
         # off a hall): the bedroom is the furniture joined to its bed; its sides are
         # every tile around it that no room plans.
+        # The rulers' rooms (0.100.0): the ring around each room no plan uses is walled,
+        # so the fine rooms are closed (two had been dug open into each other).
+        if room.get('blocks'):
+            sides = {}
+            for z in room.get('zones') or []:
+                if z.get('type') != 'Bedroom':
+                    continue
+                x1, y1, x2, y2 = z['x'] - 1, z['y'] - 1, z['x'] + z.get('w', 1), z['y'] + z.get('h', 1)
+                for x in range(x1, x2 + 1):
+                    for y in range(y1, y2 + 1):
+                        if x in (x1, x2) or y in (y1, y2):
+                            q = {'x': x, 'y': y, 'z': z['z']}
+                            if key(q) not in planned:
+                                sides[key(q)] = q
+            room['wall_sides'] = list(sides.values())
+            keep.update(sides)
+            continue
         beds = [z for z in room.get('zones') or [] if z.get('type') == 'Bedroom' and z.get('w', 1) == 1 and z.get('h', 1) == 1]
         if beds and not room.get('cells'):
             places = {(f['x'], f['y'], f['z']): f['type'] for f in room.get('furniture') or []}

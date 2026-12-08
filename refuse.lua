@@ -29,9 +29,89 @@ for _,u in ipairs(dfhack.units.getCitizens(true,true)) do
  local f=dfhack.maps.getTileFlags(u.pos.x,u.pos.y,u.pos.z)
  if f and not f.outside then home=u.pos;break end
 end
+-- 3. A garbage dump (0.100.0; the owner: "a lot of bones strewn around the fortress, and
+--    the storage rooms for them are full"). The refuse piles were full (539 bones, 654
+--    bodies). As the DF wiki advises, refuse marked for dumping is carried to a garbage
+--    dump zone and left there forbidden; the dump is outside, in daylight, where nothing
+--    rotting fouls the air of the halls. The remains of animals and vermin are marked, a
+--    batch at a time; never the body of a person (they are for the tombs).
+local dumps={}
+local function find_dumps()
+ dumps={}
+ for _,z in ipairs(g.world.buildings.other.ACTIVITY_ZONE) do
+  local t=df.civzone_type[z.type]
+  if t=='Dump' or t=='GarbageDump' then table.insert(dumps,z) end
+ end
+end
+find_dumps()
+local function on_dump(x,y,z)
+ for _,d in ipairs(dumps) do if z==d.z and x>=d.x1 and x<=d.x2 and y>=d.y1 and y<=d.y2 then return true end end
+ return false
+end
+out.dump={zones=#dumps,marked=0,waiting=0}
+if p.act and p.make_dump and #dumps==0 and p.gate and not p.threat then
+ -- A 3x3 of open ground outside, a few steps from the gate, that the dwarves can reach.
+ local gate=xyz2pos(p.gate.x,p.gate.y,p.gate.z)
+ local function good(x,y,z)
+  local f=dfhack.maps.getTileFlags(x,y,z)
+  local tt=dfhack.maps.getTileType(x,y,z)
+  if not f or not tt or f.hidden or not f.outside or f.flow_size>0 or f.water_table then return false end
+  local sh=df.tiletype_shape[df.tiletype.attrs[tt].shape]
+  if sh~='FLOOR' and sh~='SHRUB' and sh~='SAPLING' then return false end
+  if dfhack.buildings.findAtTile(x,y,z) then return false end
+  return dfhack.maps.canWalkBetween(gate,xyz2pos(x,y,z))
+ end
+ local spot
+ for r=6,14 do
+  for dx=-r,r do for dy=-r,r do
+   if not spot and (math.abs(dx)==r or math.abs(dy)==r) then
+    local x,y,z=p.gate.x+dx,p.gate.y+dy,p.gate.z
+    local ok=true
+    for ax=0,2 do for ay=0,2 do if ok and not good(x+ax,y+ay,z) then ok=false end end end
+    if ok then spot={x=x,y=y,z=z} end
+   end
+  end end
+  if spot then break end
+ end
+ if spot then
+  local qf=reqscript('quickfort')
+  local done=pcall(qf.apply_blueprint,{mode='zone',data='d(3x3)',pos=spot})
+  find_dumps()
+  if #dumps>0 then out.dump.made={x=spot.x,y=spot.y,z=spot.z} else out.dump.error='quickfort: '..tostring(done) end
+ else out.dump.error='no open ground near the gate' end
+end
+local function person(i)
+ local ok,r=pcall(function()
+  if i.hist_figure_id and i.hist_figure_id>=0 then return true end
+  local raw=df.creature_raw.find(i.race)
+  return raw and (raw.flags.CAN_SPEAK or raw.flags.CAN_LEARN) or false
+ end)
+ return not ok or r
+end
+if p.act and #dumps>0 and not p.threat then
+ local BATCH=tonumber(p.batch) or 150
+ local waiting=0
+ for _,i in ipairs(g.world.items.other.IN_PLAY) do
+  local t=df.item_type[i:getType()]
+  if (t=='CORPSE' or t=='CORPSEPIECE' or t=='REMAINS') then
+   local f=i.flags
+   if f.dump then waiting=waiting+1
+   elseif not (f.in_building or f.in_job or f.trader or f.removed or f.garbage_collect or f.in_inventory or f.hostile or f.container)
+     and not person(i) then
+    local x,y,z=dfhack.items.getPosition(i)
+    local tf=x and dfhack.maps.getTileFlags(x,y,z)
+    if tf and not tf.hidden and not on_dump(x,y,z) and out.dump.marked<BATCH and waiting<BATCH*2
+      and (not home or dfhack.maps.canWalkBetween(home,xyz2pos(x,y,z))) then
+     f.dump=true;f.forbid=false;out.dump.marked=out.dump.marked+1;waiting=waiting+1
+    end
+   end
+  end
+ end
+ out.dump.waiting=waiting
+end
 for _,i in ipairs(g.world.items.other.IN_PLAY) do
  local f=i.flags
- if f.forbid then
+ if f.forbid and not f.dump and not (function() local x,y,z=dfhack.items.getPosition(i) return x and on_dump(x,y,z) end)() then
   local x,y,z=dfhack.items.getPosition(i)
   local t=x and dfhack.maps.getTileFlags(x,y,z)
   if not t or t.hidden then out.kept.hidden=out.kept.hidden+1

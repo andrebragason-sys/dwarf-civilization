@@ -709,6 +709,8 @@ class AutonomousController:
         service('chronicle_feed', lambda: feed_step(self, s))  # Game reports and the overseer's works become beats (0.97.0).
         from fortress_vitals import step as vitals_step
         service('vitals', lambda: vitals_step(self, s))  # The job list and the game's speed kept in bounds (0.96.0).
+        from fortress_masonry import step as masonry_step
+        service('masonry', lambda: masonry_step(self, s))  # Block masons by population, until 3 kinds have 200 (0.100.0).
         from fortress_housing import step as housing_step
         service('housing', lambda: housing_step(self, s))  # Rooms of the dead freed; every citizen a bedroom.
         from fortress_books import step as books_step

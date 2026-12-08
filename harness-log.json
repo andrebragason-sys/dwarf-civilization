@@ -1122,6 +1122,15 @@
       "went_wrong": "Every vitals run dropped 38 to 58 'workshop jobs queued against no workshop', and the stocks asked for them again: the harness put its jobs into workshops without checking they were taken, and a workshop already holding ten jobs refuses more. The refused jobs (blocks, thrones and the like) sat in the world with no workshop until dropped, round after round.",
       "learned": "An action that can fail must be checked where it is made, not cleaned up later.",
       "tweak": "0.99.12: A job a workshop will not take is withdrawn at once and counted (unplaced), and no more of that kind are put to that workshop in that round."
+    },
+    {
+      "date": "2026-12-08",
+      "time": "22:20",
+      "fort": "Phantomstandard",
+      "title": "Blocks, walls of one kind, rulers in their rooms, a dump, waterskins",
+      "went_wrong": "The owner found: no dwarf making stone blocks for building (the fort held 5 stone blocks, of five kinds); the rulers' fine rooms empty and two dug open into each other; 30 beds and 2 walls waiting with construction suspended; bones strewn about with the refuse piles full (539 bones, 654 bodies); a floor of rooms without walls; and not one waterskin. The suspended beds and walls were DFHack buildingplan placements, held until a bed or block exists: every bed in the fort was already placed and beds are made of logs, which had run out.",
+      "learned": "A wish for 'more walls' is a supply chain: stone, a mason at the blocks, a stock of one kind, then the wall.",
+      "tweak": "0.100.0: Block masons: past 42 dwarves one repeating rock-block job at a mason's workshop, one more past each further 42, each of a kind still short of 200 (nearest first), until three kinds have 200; hale dwarves taught masonry if too few. Walls (bedrooms, cells, the rulers' rooms, whose ring around each room is now walled) are each built of one kind of block, given its blocks at once; a room waits for enough of one kind. A noble or office holder in a plain room moves into a free ruler's room. Refuse: a garbage dump zone laid out in the open by the gate (the wiki's advice: outside nothing rotting makes miasma), and the remains of beasts and vermin (never a person's body) marked for dumping, 150 at a time. Waterskins of leather: one for every second dwarf. Woodcutters waiting on the doctors no longer count as woodcutters."
     }
   ]
 }

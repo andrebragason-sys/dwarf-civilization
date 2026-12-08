@@ -72,12 +72,70 @@ local function busy(q)
  end
  return pending[q.x..','..q.y..','..q.z] or false
 end
+-- Walls of one kind of block a room (0.100.0; the owner: "constructing walls from the
+-- blocks that are available, ideally all in the same block type around a room").
+-- The free blocks by kind (stone or wood), read once; a room's walls take the kind with enough
+-- for them all (the most plentiful), each wall given its block now. Without one kind
+-- enough for the room, its walls wait (the block masons are making more); with no
+-- blocks at all, the old way: a planned wall the game fits with any block.
+local stock
+local function blocks_by_kind()
+ if stock then return stock end
+ stock={}
+ for _,i in ipairs(df.global.world.items.other.BLOCKS) do
+  local f=i.flags
+  if not (f.forbid or f.in_building or f.in_job or f.trader or f.garbage_collect or f.removed or f.dump or f.hostile) then
+   local k=i:getMaterial()..':'..i:getMaterialIndex()
+   stock[k]=stock[k] or {}
+   table.insert(stock[k],i)
+  end
+ end
+ return stock
+end
+local function kind_for(n)
+ local best,bn
+ for k,list in pairs(blocks_by_kind()) do
+  if #list>=n and (not bn or #list>bn) then best,bn=k,#list end
+ end
+ return best
+end
+local function any_blocks() for _,list in pairs(blocks_by_kind()) do if #list>0 then return true end end return false end
+-- Walls for the open sides in `qs` (tiles), of one kind; returns how many were begun.
+local function wall_up(qs,r)
+ local open={}
+ for _,q in ipairs(qs) do
+  local f=flags(q)
+  if f and not f.hidden and shape(q)=='FLOOR' and not dfhack.buildings.findAtTile(xyz(q)) then table.insert(open,q) end
+ end
+ if #open==0 then return 0 end
+ local kind=kind_for(#open)
+ if not kind and any_blocks() then r.walls_waiting=(r.walls_waiting or 0)+#open return 0 end
+ local n=0
+ for _,q in ipairs(open) do
+  local f=flags(q)
+  if f.dig~=df.tile_dig_designation.No then f.dig=df.tile_dig_designation.No end
+  local item=kind and table.remove(stock[kind])
+  local done,nb=pcall(dfhack.buildings.constructBuilding,
+   {type=df.building_type.Construction,subtype=df.construction_type.Wall,pos=xyz(q),items=item and {item} or nil})
+  if done and nb then
+   if not item then pcall(function() require('plugins.buildingplan').addPlannedBuilding(nb) end) end
+   n=n+1
+  elseif item then table.insert(stock[kind],item) end
+ end
+ if kind then
+  local t,ix=kind:match('^(-?%d+):(-?%d+)$')
+  local mi=dfhack.matinfo.decode(tonumber(t),tonumber(ix))
+  r.wall_kind=mi and dfhack.df2utf(mi:toString()) or kind
+ end
+ return n
+end
 local out={rooms={}}
 -- Building jobs the game suspended (a dwarf was in the way) are taken up again by DFHack.
 if p.designate then pcall(dfhack.run_command,'enable','suspendmanager') end
 for _,room in ipairs(p.rooms or {}) do
  local cells
  local walls=0
+ local room_note={}
  if room.cells then
   cells=0
   room.tiles=room.tiles or {};room.zones=room.zones or {};room.furniture=room.furniture or {}
@@ -97,18 +155,7 @@ for _,room in ipairs(p.rooms or {}) do
    -- closed again: an open side gets a constructed wall (0.71.0). Only sides
    -- that belong to no planned room (`wall_sides`), so no corridor is walled.
    if b and ok and p.designate then
-    for _,q in ipairs(cell.wall_sides or {}) do
-     local f=flags(q)
-     if f and not f.hidden and shape(q)=='FLOOR' and not dfhack.buildings.findAtTile(xyz(q)) then
-      if f.dig~=df.tile_dig_designation.No then f.dig=df.tile_dig_designation.No end
-      local done,nb=pcall(dfhack.buildings.constructBuilding,
-       {type=df.building_type.Construction,subtype=df.construction_type.Wall,pos=xyz(q)})
-      if done and nb then
-       pcall(function() require('plugins.buildingplan').addPlannedBuilding(nb) end)
-       walls=walls+1
-      end
-     end
-    end
+    walls=walls+wall_up(cell.wall_sides or {},room_note)
    end
    if ok then
     cells=cells+1
@@ -120,20 +167,10 @@ for _,room in ipairs(p.rooms or {}) do
  end
 -- The same for bedrooms of the older plan: the room's own `wall_sides`.
  if room.wall_sides and p.designate then
-  for _,q in ipairs(room.wall_sides) do
-   local f=flags(q)
-   if f and not f.hidden and shape(q)=='FLOOR' and not dfhack.buildings.findAtTile(xyz(q)) then
-    if f.dig~=df.tile_dig_designation.No then f.dig=df.tile_dig_designation.No end
-    local done,nb=pcall(dfhack.buildings.constructBuilding,
-     {type=df.building_type.Construction,subtype=df.construction_type.Wall,pos=xyz(q)})
-    if done and nb then
-     pcall(function() require('plugins.buildingplan').addPlannedBuilding(nb) end)
-     walls=walls+1
-    end
-   end
-  end
+  walls=walls+wall_up(room.wall_sides,room_note)
  end
  local r={left=0,wet=0,placed=0,built=0,taken=0,slots=#(room.furniture or {}),cells=cells,walls=walls}
+ r.walls_waiting=room_note.walls_waiting;r.wall_kind=room_note.wall_kind
  -- A mine digs blind into the deep. What the miners can see decides: open
  -- ground that nobody dug (a cavern), growth, pools, magma or hot rock beside
  -- the gallery stops it for good.

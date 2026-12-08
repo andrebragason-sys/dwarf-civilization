@@ -27,6 +27,14 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-08 22:20 - 0.100.0: block masons, one-kind walls, rulers' rooms, garbage dump, waterskins (harness session; owner 22:11)
+- New masonry.lua + fortress_masonry.py (service 'masonry', daily): masons_wanted = (citizens-1)//42 past 42; repeating ConstructBlocks (BOULDER, mat set) at the least busy complete Masons workshop per wanted mason, kinds short of 200 nearest-first (not ore, not plotinfo.economic_stone), retarget/withdraw when 3 kinds reach 200; MASON taught to hale non-noble non-soldiers if too few. Test: test_fortress_masonry.py.
+- rooms.lua wall_up(): walls for cell.wall_sides / room.wall_sides take one block kind (mat_type:index, stone or wood) with enough for the room, items passed to constructBuilding; waits (walls_waiting) if no one kind suffices; buildingplan fallback only when no blocks at all. fortress_rooms.bedroom_walls: rooms with 'blocks' (city_rulers) get wall_sides = unplanned ring around each Bedroom zone.
+- housing.lua: a noble in a small room moves to a free large (rulers') room; old room freed (out.moved).
+- refuse.lua: Dump zone (civzone 'Dump') 3x3 outside within 6-14 tiles of the gate via quickfort zone d(3x3) (p.make_dump, retried hourly); CORPSE/CORPSEPIECE/REMAINS of non-persons (no hist fig, race not CAN_SPEAK/CAN_LEARN) flagged dump, BATCH=150; items on the dump are never unforbidden.
+- direct_jobs flask recipe (Leatherworks, MakeFlask, SKIN_TANNED, leather); fortress_stocks 'flask' need 2 + 0.5/dwarf. vitals: woodcutters with rq_ flags do not count.
+- Found: 30 unbuilt beds (z124/125) + 2 walls (z139) are buildingplan-held (0 free beds; beds need logs); free stone blocks 5 total; 2 Leatherworks, 49 leather, 0 flasks; 5 mason shops.
+
 ## 2026-12-08 22:07 - 0.99.12: workshop job hand-off checked (harness session)
 - direct_jobs.lua: dfhack.job.assignToWorkshop's result checked; a refused job (workshop full at 10) is removed at once, counted in out.unplaced[name], and the round stops adding that kind. Was the orphan churn (38-58 dropped per vitals run).
 - Loop 22:05: STALLCHECK OK (790/min, 464 jobs). rq_diagnosis 98 -> 39; 129 of 136 wounded; idle dwarves are mostly on break (socialize, worship, performances) after the brawl. Logs: 111 of 118 unreachable (walk group 0, scattered z141-146 outdoors); the yard by the gate is reachable; 8 FellTree jobs posted, woodcutters (3) wounded/idle. 35 ImmobilizeBreak wait on splints (none free; splints need logs).

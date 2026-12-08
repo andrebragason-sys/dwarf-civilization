@@ -38,6 +38,8 @@ local RECIPES={
  -- way the kitchen's own task list makes it (the fort had never cooked a meal).
  meal={ws=W.Kitchen,job='PrepareMeal',meal=2},
  splint={ws=W.Carpenters,job='ConstructSplint',item='WOOD',category='wood'},
+ -- Waterskins (0.100.0; the owner: "some kind of waterskin for 50% of the dwarves"): leather, at the leatherworks.
+ flask={ws=W.Leatherworks,job='MakeFlask',item='SKIN_TANNED',category='leather'},
  slurry={ws=W.Quern,reaction='MAKE_SLURRY_FROM_PLANT'},
  paper={ws=W.Custom,custom='SCREW_PRESS',reaction='PRESS_PLANT_PAPER'},  -- The screw press is a custom workshop.
  quire={ws=W.Craftsdwarfs,reaction='MAKE_QUIRE'},
