@@ -147,6 +147,33 @@ if p.act then
  end
 end
 out.squads={}
+-- The reserve (0.96.0): a fighting squad short of members takes the volunteers
+-- who have drilled first, the best fighters among them, before dwarves who never
+-- held a weapon. Not one who is unhappy (stress 50000 and over), as for any recruit.
+local function leave(u)
+ local sq=df.squad.find(u.military.squad_id)
+ pcall(dfhack.military.removeFromSquad,u.id)
+ if u.military.squad_id>=0 and sq then  -- A leader's place, filled by hand, is emptied by hand.
+  for _,pos in ipairs(sq.positions) do if pos.occupant==u.hist_figure_id then pos.occupant=-1 end end
+  u.military.squad_id=-1;u.military.squad_position=-1
+ end
+ return u.military.squad_id<0
+end
+local function occupant(pos)
+ local hf=pos.occupant>=0 and df.historical_figure.find(pos.occupant)
+ return hf and df.unit.find(hf.unit_id) or nil
+end
+local reserve={}
+for _,sq in ipairs(vsquads) do for _,pos in ipairs(sq.positions) do
+ local u=occupant(pos)
+ if u and dfhack.units.isCitizen(u) and dfhack.units.isAdult(u) and not officers[u.hist_figure_id]
+   and not u.status.labors.MINE and not u.status.labors.BREWER
+   and not (u.status.current_soul and u.status.current_soul.personality.stress>=50000) then
+  table.insert(reserve,{u=u,fight=fighting(u)})
+ end
+end end
+table.sort(reserve,function(a,b) if a.fight~=b.fight then return a.fight>b.fight end return a.u.id<b.u.id end)
+out.from_reserve={}
 for n,squad in ipairs(squads) do
  local function count() local c=0 for _,pos in ipairs(squad.positions) do if pos.occupant>=0 then c=c+1 end end return c end
  -- Join a unit at the first free place from `from`; the API wants an explicit place.
@@ -168,9 +195,15 @@ for n,squad in ipairs(squads) do
    commander.military.squad_id=squad.id;commander.military.squad_position=0
    table.insert(out.added,name(commander))
   end
-  while count()<want and #candidates>0 do
-   local c=table.remove(candidates,1)
-   if c.u~=commander then
+  while count()<want and (#reserve>0 or #candidates>0) do
+   local c
+   if #reserve>0 then
+    c=table.remove(reserve,1)
+    if leave(c.u) then table.insert(out.from_reserve,name(c.u)) else c=nil end
+   else
+    c=table.remove(candidates,1)
+   end
+   if c and c.u~=commander then
     local ok=join(c.u,1)
     -- A squad without a captain: its first place is filled as the game records
     -- a leader's (the API refuses that place), so the squad is a full ten.
@@ -332,10 +365,31 @@ local function longs(u)
  end
  return false
 end
+-- Miners and brewers take turns (0.96.0): the fort cannot spare them all, but a
+-- few who long to train (`p.rota`, unit ids chosen a season at a time) may join;
+-- those whose turn is over go back to their work. A miner drills without a
+-- weapon of choice, so a pick is never swapped for an axe.
+local rota={}
+for _,id in ipairs(p.rota or {}) do rota[id]=true end
+local function trade(u) return u.status.labors.MINE or u.status.labors.BREWER end
+out.volunteers.trade_keen={}
+out.volunteers.rotated_out={}
 local keen={}
 for _,u in ipairs(citizens) do
+ if trade(u) and u.military.squad_id<0 and dfhack.units.isAdult(u) and u.hist_figure_id>=0 and not officers[u.hist_figure_id]
+   and longs(u) and not (u.status.current_soul and u.status.current_soul.personality.stress>=90000) then
+  if #out.volunteers.trade_keen<30 then table.insert(out.volunteers.trade_keen,u.id) end
+ end
+end
+if p.act and p.rota then
+ for _,sq in ipairs(vsquads) do for _,pos in ipairs(sq.positions) do
+  local u=occupant(pos)
+  if u and trade(u) and not rota[u.id] and leave(u) then table.insert(out.volunteers.rotated_out,name(u)) end
+ end end
+end
+for _,u in ipairs(citizens) do
  if dfhack.units.isAdult(u) and u.hist_figure_id>=0 and not officers[u.hist_figure_id] and u.military.squad_id<0
-   and not u.status.labors.MINE and not u.status.labors.BREWER and not (commander and u.id==commander.id) and longs(u)
+   and (not trade(u) or rota[u.id]) and not (commander and u.id==commander.id) and longs(u)
    -- Not one so miserable (stress 90000 and over) that 3c would let them go again.
    and not (u.status.current_soul and u.status.current_soul.personality.stress>=90000) then
   table.insert(keen,u)
@@ -381,7 +435,8 @@ if p.act and commander and captain_pos and #squads>0 then
  for _,sq in ipairs(vsquads) do
   local issued=0
   for _,pos in ipairs(sq.positions) do
-   if pos.occupant>=0 and #pos.equipment.uniform.weapon==0 then
+   local holder=pos.occupant>=0 and occupant(pos)
+   if pos.occupant>=0 and #pos.equipment.uniform.weapon==0 and not (holder and holder.status.labors.MINE) then
     local ok=pcall(function()
      local spec=df.squad_uniform_spec:new()
      spec.item=-1;spec.item_type=df.item_type.WEAPON;spec.item_subtype=-1;spec.material_class=-1

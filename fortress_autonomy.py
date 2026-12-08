@@ -702,6 +702,8 @@ class AutonomousController:
         service('follow', lambda: follow_step(self, s))  # Dwarves of abnormal behaviour, followed for the stories.
         from fortress_medical import step as medical_step
         service('medical', lambda: medical_step(self, s))  # Doctors who may diagnose; crutches and splints.
+        from fortress_vitals import step as vitals_step
+        service('vitals', lambda: vitals_step(self, s))  # The job list and the game's speed kept in bounds (0.96.0).
         from fortress_housing import step as housing_step
         service('housing', lambda: housing_step(self, s))  # Rooms of the dead freed; every citizen a bedroom.
         from fortress_books import step as books_step

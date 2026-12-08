@@ -667,7 +667,7 @@ class ControllerTests(unittest.TestCase):
              'order_given': 1, 'added': [], 'squad': {'members': 2, 'wanted': 3}},
             {'status': 'ready', 'threats': [], 'threat_count': 0, 'added': [], 'squad': {'members': 2, 'wanted': 3}}])
         calls = []
-        def fake(steward, snapshot, act=False, size=0, gate=None, barracks=None, iron=False, squads=1, count_kit=False, volunteers=0):
+        def fake(steward, snapshot, act=False, size=0, gate=None, barracks=None, iron=False, squads=1, count_kit=False, volunteers=0, rota=None):
             calls.append((act, size))
             return next(answers)
         snap = {**self.s, 'citizens': 18}
@@ -683,7 +683,7 @@ class ControllerTests(unittest.TestCase):
     def test_squad_kit_is_counted_once_a_season(self):
         from fortress_skills import defence_step
         counted = []
-        def fake(steward, snapshot, act=False, size=0, gate=None, barracks=None, iron=False, squads=1, count_kit=False, volunteers=0):
+        def fake(steward, snapshot, act=False, size=0, gate=None, barracks=None, iron=False, squads=1, count_kit=False, volunteers=0, rota=None):
             counted.append(count_kit)
             state = {'status': 'ready', 'threats': [], 'threat_count': 0, 'added': [], 'squad': {'members': 10, 'wanted': 10}}
             if count_kit:

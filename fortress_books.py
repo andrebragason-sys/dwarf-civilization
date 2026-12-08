@@ -69,7 +69,8 @@ def wants(controller):
         return {}
     want = {}
     libraries = len(state['libraries'])
-    target = paper_for(state) * libraries   # Blank quires the libraries should hold between them.
+    from fortress_charter import factor  # A charter of learning keeps twice the paper (0.96.0).
+    target = int(paper_for(state) * factor(controller, 'paper')) * libraries   # Blank quires the libraries should hold between them.
     blank = (state.get('blank_quires') or 0) + (state.get('blank_scrolls') or 0)
     sheets, slurry, plants = state.get('sheets') or 0, state.get('slurry') or 0, state.get('paper_plants') or 0
     if blank < target and sheets:
@@ -91,8 +92,10 @@ def step(controller, snapshot):
         return None
     last = memory.get('last') or {}
     pigtail = None if memory.get('pigtail_set') == PIGTAIL_KEEP else PIGTAIL_KEEP
+    from fortress_charter import factor
+    paper = int((paper_for(last) if last else 5) * factor(controller, 'paper'))
     try:
-        state = read(controller.steward, snapshot, act=True, paper=paper_for(last) if last else 5, pigtail=pigtail)
+        state = read(controller.steward, snapshot, act=True, paper=paper, pigtail=pigtail)
     except Exception as exc:
         controller.loop.event('books_failed', error=str(exc))
         return None

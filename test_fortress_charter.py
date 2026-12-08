@@ -128,6 +128,16 @@ class CharterTests(unittest.TestCase):
         charter.tend(self.c, snapshot())
         self.assertEqual(self.c.saga.data['charter']['kept_seasons'], 3)
 
+    def test_the_charter_drives_the_work(self):
+        self.assertEqual(charter.drive(self.c), {})  # No goals yet: nothing pushed.
+        charter.tend(self.c, snapshot())
+        self.assertEqual(charter.factor(self.c, 'drink'), 1.25)  # The Deep Cellar asks for drink.
+        self.assertEqual(charter.factor(self.c, 'paper'), 1.0)
+        self.c.saga.data['charter'] = {'name': 'The Iron Host', 'motto': 'x', 'ambition': 'iron_host',
+                                       'goals': [{'metric': 'soldiers_in_iron', 'at_least': 40}]}
+        self.assertEqual(charter.drive(self.c), {'squads': 1})
+        self.assertEqual(charter.drive(SimpleNamespace()), {})
+
 
 if __name__ == '__main__':
     unittest.main()

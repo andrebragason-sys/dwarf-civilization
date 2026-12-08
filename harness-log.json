@@ -897,6 +897,15 @@
       "went_wrong": "The fort crawled at a few game steps a second: the job list held 266,667 jobs, 190,000 of them to smooth floors on three levels, nearly all copies. The game clears a tile's mark when it posts the job for it; the rooms marked every unsmoothed tile again at each look, and each new mark became another job on the same tile. The same misreading hurt the digging: the watchdog dropped every dig job nobody was working because its tile showed no mark, which lost the mark with it, and it counted the ground behind such tiles as unreachable and cleared ten of those marks a day.",
       "learned": "A missing mark can mean the work is already queued; look at the jobs before marking again or calling it dead.",
       "tweak": "0.95.2: The duplicate jobs were removed (1,433 jobs remain). The rooms no longer mark a tile that already has a digging, smoothing or engraving job; the watchdog drops a copy of a job on the same tile, drops a waiting dig job only when no miner can reach it, and counts a tile with a waiting dig job as the way in to the marked ground behind it."
+    },
+    {
+      "date": "2026-12-08",
+      "time": "11:28",
+      "fort": "Phantomstandard",
+      "title": "The reserve, the charter's push, turns to drill, and a watch on the fort's vital signs",
+      "went_wrong": "The volunteers drilled but a fighting squad short of men still took dwarves who had never held a weapon; the charter was told to the planner but moved no workshop; miners and brewers who longed to train could never join; and a job list of 266,667 jobs went unseen for days while the game crawled.",
+      "learned": "A watch on the size of things is as needed as a watch on what they are.",
+      "tweak": "0.96.0: A fighting squad short of members takes volunteers first, the best fighters among them. The charter pushes the work toward its goal: drink a quarter more for a charter of drink or of people, meals half again for food or content, crafts twice for trade (half again for content or people), paper twice for learning, one more squad for a charter of iron. Up to four miners and brewers who long to train drill with the volunteers, chosen a season at a time, those who waited longest first; a miner drills without a weapon of choice, so his pick stays in hand. A new vitals watch reads every five minutes the job list (by kind), items, creatures, tame animals, flows and the game's speed; a list past its bound or a crawling game is reported when it starts, hourly while it lasts and when it ends, and copies of tile jobs are dropped. Why: the owner asked for all three ideas and for a watchdog on the job list reaching insane numbers."
     }
   ]
 }

@@ -449,6 +449,8 @@ def brew_step(controller, snapshot):
         controller.loop.event('orders_validated_without_manager', count=state['validated'])
     recheck, activate, watchdog = watch_orders(controller, memory, state, now)
     target = drink_target(snapshot, state['citizens'])
+    from fortress_charter import factor  # A charter that asks for drink raises the target (0.96.0).
+    target = int(target * factor(controller, 'drink'))
     # Survival work goes straight into the workshops' queues: Phantomstandard's
     # orders were approved and active yet never became jobs, while jobs placed
     # directly were done within days. Work orders stay for everyday production.
@@ -509,7 +511,7 @@ def brew_step(controller, snapshot):
         want[name] = max(want.get(name, 0), count)
     # Cooked meals (0.89.0): 74 dwarves needed a good meal and 75 were sick of the same
     # food; the fort had never cooked. Two meals a dwarf are kept, while food is not short.
-    if memory.get('meals') is not None and memory['meals'] < 2 * state['citizens'] and \
+    if memory.get('meals') is not None and memory['meals'] < 2 * factor(controller, 'meals') * state['citizens'] and \
             ((controller.a.get('skills', {}).get('food') or {}).get('food') or 0) >= 4 * state['citizens']:
         want['meal'] = 6
     # Blank slabs for the ghosts' memorials (0.86.0).
@@ -1099,12 +1101,14 @@ def squad_count(citizens):
 
 
 def defence(steward, snapshot, act=False, size=0, gate=None, barracks=None, iron=False, squads=1, count_kit=False,
-            stance=None, volunteers=0):
+            stance=None, volunteers=0, rota=None):
     import json
     from fortress_autonomy import lua_string
     payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act, 'size': size, 'squads': squads,
                'count_kit': count_kit,
                'gate': gate, 'barracks': barracks, 'iron': iron, 'volunteers': volunteers}
+    if rota is not None:
+        payload['rota'] = rota  # Miners' and brewers' turn to drill (0.96.0).
     if stance:
         payload['stance'] = stance  # The war council's answer to the threat in sight (0.75.0).
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + DEFENCE_SOURCE)
@@ -1118,6 +1122,24 @@ def defence(steward, snapshot, act=False, size=0, gate=None, barracks=None, iron
 
 
 VOLUNTEER_SQUADS = 4  # At most this many volunteers' squads of ten (0.95.0).
+ROTA = 4  # Miners and brewers who may drill with the volunteers at once, a season at a time (0.96.0).
+
+
+def rota(memory, snapshot):
+    """The miners and brewers whose turn it is to drill: chosen at each season's turn
+    from those who long to train, those who have waited longest first."""
+    season = snapshot.get('year', 0) * 4 + snapshot.get('tick', 0) // (403200 // 4)
+    turn = memory.setdefault('rota', {'season': None, 'ids': [], 'served': {}})
+    keen = ((memory.get('last') or {}).get('volunteers') or {}).get('trade_keen')
+    keen = [i for i in keen if isinstance(i, int)] if isinstance(keen, list) else []
+    if turn.get('season') != season or (not turn.get('ids') and keen):
+        served = turn.setdefault('served', {})
+        keen = sorted(keen, key=lambda i: (served.get(str(i), -1), i))
+        turn['ids'] = keen[:ROTA]
+        for i in turn['ids']:
+            served[str(i)] = season
+        turn['season'] = season
+    return list(turn.get('ids') or [])
 
 
 def defence_step(controller, snapshot):
@@ -1129,6 +1151,9 @@ def defence_step(controller, snapshot):
         return None
     citizens = snapshot.get('citizens', 0)
     count = squad_count(citizens)
+    if count:  # A charter of iron asks for one squad more (0.96.0), six at most.
+        from fortress_charter import drive
+        count = min(6, count + int(drive(controller).get('squads', 0)))
     size = 10 if count > 1 else squad_size(citizens)
     now = game_now(snapshot)
     if not due(memory, now, 100 if memory.get('status') == 'under_threat' else 600):
@@ -1146,7 +1171,7 @@ def defence_step(controller, snapshot):
         call = dict(act=True, size=size, squads=count, gate=places.get('gate'), barracks=places.get('barracks'),
                     iron=kit_complete(controller), count_kit=count_kit,
                     # Volunteers who long to drill train in squads of their own (0.95.0).
-                    volunteers=VOLUNTEER_SQUADS)
+                    volunteers=VOLUNTEER_SQUADS, rota=rota(memory, snapshot))
         rule = lambda s: {} if s in (None, 'fight_if_strong') else {'stance': s}  # The rule needs no word.
         state = defence(controller.steward, snapshot, **rule(stance), **call)
         # Enemies newly seen outside (or grown by half): the game waits while the
@@ -1206,6 +1231,16 @@ def defence_step(controller, snapshot):
                             ', '.join(n.split(',')[0] for n in joined[:6]) + (' and %d more' % (len(joined) - 6) if len(joined) > 6 else ''),
                             volunteers.get('members') or 0, volunteers.get('squads') or 0,
                             '' if volunteers.get('squads') == 1 else 's'))
+    reserve = state.get('from_reserve') if isinstance(state.get('from_reserve'), list) else []
+    if reserve:
+        controller.loop.event('reserve_called_up', names=reserve)
+        messages.append('Defence: %s, who drilled with the volunteers, joined the fighting squads.' % (
+            ', '.join(n.split(',')[0] for n in reserve[:6]) + (' and %d more' % (len(reserve) - 6) if len(reserve) > 6 else '')))
+    out_turn = volunteers.get('rotated_out') if isinstance(volunteers.get('rotated_out'), list) else []
+    if out_turn:
+        controller.loop.event('rota_turn_over', names=out_turn)
+        messages.append('Defence: %s went back to the picks and the stills: their turn to drill is over.' % (
+            ', '.join(n.split(',')[0] for n in out_turn[:6])))
     shut = state.get('shut_out') if isinstance(state.get('shut_out'), list) else []
     shut_names = sorted(t.get('name', '') for t in shut)
     if shut_names != memory.get('shut_out_names'):

@@ -308,3 +308,37 @@ def tend(controller, snapshot):
                     '(now %s). %s' % (past['name'], choice['name'], choice['motto'], goals_text(saga.data['charter']),
                                       picked['now'], choice.get('reason') or ''))
     return ' '.join(messages)
+
+
+# ---------- the charter drives the work (0.96.0) ----------
+# What each measure asks of the fort's work while a charter holds it as a goal:
+# the services read these as factors (drink, meals, crafts, paper) or extra
+# squads. The owner, 2026-12-08: the charter should push the fort toward its goal.
+DRIVES = {
+    'drink_per_dwarf': {'drink': 1.25},
+    'food_per_dwarf': {'meals': 1.5},
+    'written_works': {'paper': 2.0},
+    'soldiers_in_iron': {'squads': 1},
+    'crafts': {'crafts': 2.0},
+    'untroubled_share': {'meals': 1.5, 'crafts': 1.5},
+    'citizens': {'crafts': 1.5, 'drink': 1.25},  # Wealth and good drink draw migrants.
+}
+
+
+def drive(controller):
+    """The current charter's pushes, merged: {'drink': 1.25, ...}. Empty without a charter."""
+    saga = getattr(controller, 'saga', None)
+    charter = (getattr(saga, 'data', None) or {}).get('charter') if saga is not None else None
+    out = {}
+    for goal in (charter or {}).get('goals') or []:
+        for key, value in DRIVES.get(goal.get('metric'), {}).items():
+            out[key] = max(out.get(key, 0), value)
+    return out
+
+
+def factor(controller, key):
+    """A multiplying push (1.0 when the charter does not ask for it)."""
+    try:
+        return float(drive(controller).get(key, 1.0))
+    except Exception:
+        return 1.0

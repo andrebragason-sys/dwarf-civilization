@@ -112,6 +112,9 @@ def wants(controller, state, now):
             stock = dict(stock, recipe='stone_' + stock['key'])
         from fortress_variety import stock_scale  # The fort's character leans some stocks up or down.
         scale = plan.get(stock['key'], 1.0) * stock_scale(controller.a.get('skills', {}), stock['key'])
+        if stock['key'] == 'crafts':  # A charter of trade or content asks for more (0.96.0).
+            from fortress_charter import factor
+            scale *= factor(controller, 'crafts')
         need = wanted(stock, state.get('citizens', 0), scale) + rooms.get(stock['key'], 0)
         have = free.get(stock['key'], 0)
         if stock['key'] == 'crafts' and acquiring(controller, state.get('citizens', 0)) and have < CRAFTS_CAP:
