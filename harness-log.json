@@ -888,6 +888,15 @@
       "went_wrong": "The guild floor's streets, marked urgent, went from 251 tiles to 204 in an hour. Of the seventeen dwarves who hold the mining labour, only twelve had a pick, and eight of those twelve lay resting or waiting for a doctor, so at times four miners dug for the whole fort while five stood without a pick. The forge made picks only for the eight miners a fort of a hundred should have. And urgency set only the dig priority of tiles already marked; an urgent room could still wait for a crew behind other rooms.",
       "learned": "A pick in a hospital bed digs nothing: count the hands that hold the labour, not the miners the fort should have.",
       "tweak": "0.95.1: The forge makes a pick for every dwarf who holds the mining labour (twenty at most), not only for the miners the fort's size calls for; and rooms marked urgent (the hall of the dead, the guild floor's streets, the second refuse pile) take a digging crew before any other room. Why: the owner asked that refuse and bones be cleared, and the first refuse pile is full."
+    },
+    {
+      "date": "2026-12-08",
+      "time": "11:08",
+      "fort": "Phantomstandard",
+      "title": "A quarter of a million jobs",
+      "went_wrong": "The fort crawled at a few game steps a second: the job list held 266,667 jobs, 190,000 of them to smooth floors on three levels, nearly all copies. The game clears a tile's mark when it posts the job for it; the rooms marked every unsmoothed tile again at each look, and each new mark became another job on the same tile. The same misreading hurt the digging: the watchdog dropped every dig job nobody was working because its tile showed no mark, which lost the mark with it, and it counted the ground behind such tiles as unreachable and cleared ten of those marks a day.",
+      "learned": "A missing mark can mean the work is already queued; look at the jobs before marking again or calling it dead.",
+      "tweak": "0.95.2: The duplicate jobs were removed (1,433 jobs remain). The rooms no longer mark a tile that already has a digging, smoothing or engraving job; the watchdog drops a copy of a job on the same tile, drops a waiting dig job only when no miner can reach it, and counts a tile with a waiting dig job as the way in to the marked ground behind it."
     }
   ]
 }

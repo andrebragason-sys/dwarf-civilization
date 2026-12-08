@@ -49,6 +49,29 @@ local function zone_at(z)
  end
 end
 local engraved
+-- Tiles that already have a digging, smoothing or engraving job (0.95.2). The game
+-- clears a tile's designation when it posts the job, so a tile marked again while
+-- its job waits gets a second job, and a third: by year 261 the fort carried
+-- 266,000 jobs (190,000 to smooth floors on three levels) and ran at a few
+-- steps a second. A tile with a waiting job is not marked again.
+local pending
+local function busy(q)
+ if not pending then
+  pending={}
+  local T={}
+  for _,k in ipairs({'SmoothFloor','SmoothWall','DetailFloor','DetailWall','Dig','CarveUpwardStaircase',
+    'CarveDownwardStaircase','CarveUpDownStaircase','CarveRamp','DigChannel'}) do
+   if df.job_type[k] then T[df.job_type[k]]=true end
+  end
+  local link=df.global.world.jobs.list.next
+  while link do
+   local j=link.item
+   if j and T[j.job_type] then pending[j.pos.x..','..j.pos.y..','..j.pos.z]=true end
+   link=link.next
+  end
+ end
+ return pending[q.x..','..q.y..','..q.z] or false
+end
 local out={rooms={}}
 -- Building jobs the game suspended (a dwarf was in the way) are taken up again by DFHack.
 if p.designate then pcall(dfhack.run_command,'enable','suspendmanager') end
@@ -201,7 +224,7 @@ for _,room in ipairs(p.rooms or {}) do
       first=false
      end
     elseif stair_pending then  -- Wait for the stair.
-    elseif not OPEN[shape(t)] and shape(t)=='WALL' and f.dig==df.tile_dig_designation.No then
+    elseif not OPEN[shape(t)] and shape(t)=='WALL' and f.dig==df.tile_dig_designation.No and not busy(t) then
      f.dig=df.tile_dig_designation.Default;dfhack.maps.getTileBlock(xyz(t)).flags.designated=true
      urgent_priority(t)
     elseif f.dig~=df.tile_dig_designation.No then
@@ -319,11 +342,11 @@ for _,room in ipairs(p.rooms or {}) do
     local smooth=df.tiletype_special[a.special]=='SMOOTH'
     if not smooth then
      r.smoothing=r.smoothing+1
-     if f.smooth==0 and p.designate then f.smooth=1;dfhack.maps.getTileBlock(xyz(q)).flags.designated=true end
+     if f.smooth==0 and p.designate and not busy(q) then f.smooth=1;dfhack.maps.getTileBlock(xyz(q)).flags.designated=true end
     -- A room begun under a character of splendour (room.engrave_all) is engraved all over.
     elseif (is_wall or by_wall or room.engrave_all) and not engraved[q.x..','..q.y..','..q.z] then
      r.engraving=r.engraving+1
-     if f.smooth==0 and p.designate then f.smooth=2;dfhack.maps.getTileBlock(xyz(q)).flags.designated=true end
+     if f.smooth==0 and p.designate and not busy(q) then f.smooth=2;dfhack.maps.getTileBlock(xyz(q)).flags.designated=true end
     end
    end
    for _,t in ipairs(room.tiles or {}) do

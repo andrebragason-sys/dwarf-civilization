@@ -155,6 +155,11 @@ class Watchdog:
                 self.c.loop.event('miners_added', added=crew['added'], wanted=want)
                 messages.append('Miners: %s took up a pick (%d miners wanted for %d dwarves).' % (
                     ', '.join(m['name'] for m in crew['added']), want, snapshot.get('citizens') or 0))
+        if state.get('copies'):  # Second jobs on one tile, dropped by dig_watch (0.95.2).
+            self.c.loop.event('job_copies_dropped', count=state['copies'], jobs=state.get('job_count'))
+            if state['copies'] >= 50:
+                messages.append('Watchdog: %d copies of digging, smoothing and engraving jobs (the same tile twice) '
+                                'were dropped (of %d jobs).' % (state['copies'], state.get('job_count') or 0))
         # Designations nobody can reach, still there a day later, are dead: clear them.
         dead = self.memory.get('unreached') or {}
         current = set(state.get('unreached') or [])

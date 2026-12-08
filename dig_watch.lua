@@ -10,9 +10,21 @@ local DIG={Dig=true,CarveUpwardStaircase=true,CarveDownwardStaircase=true,CarveU
  CarveRamp=true,DigChannel=true,SmoothFloor=false}
 local out={designated=0,jobs=0,working=0,miners=0,unreached={}}
 local jobbed={}
+-- A second job of the same kind on the same tile, nobody at work on it, is
+-- dropped (0.95.2: 266,000 jobs had piled up, most of them copies, and the game
+-- crawled). Digging, smoothing and engraving jobs only.
+local TILE={Dig=true,CarveUpwardStaircase=true,CarveDownwardStaircase=true,CarveUpDownStaircase=true,
+ CarveRamp=true,DigChannel=true,SmoothFloor=true,SmoothWall=true,DetailFloor=true,DetailWall=true}
+local once,copies={},{}
+out.job_count=0
 local link=df.global.world.jobs.list.next
 while link do
  local j=link.item
+ if j then out.job_count=out.job_count+1 end
+ if j and TILE[df.job_type[j.job_type]] then
+  local k=j.job_type..':'..j.pos.x..','..j.pos.y..','..j.pos.z
+  if once[k] then if not dfhack.job.getWorker(j) then copies[#copies+1]=j end else once[k]=true end
+ end
  if j and DIG[df.job_type[j.job_type]] then
   out.jobs=out.jobs+1
   jobbed[j.pos.x..','..j.pos.y..','..j.pos.z]=true
@@ -61,6 +73,15 @@ end
 -- marked tile beside it is dug: the inside of a solid room is not dead ground.
 local reach,queue={},{}
 for _,q in ipairs(order) do if reachable(q) then reach[key(q)]=true;queue[#queue+1]=q end end
+-- A tile whose dig job is waiting shows no mark (the game clears it when it posts
+-- the job), yet it is the way in to the marked ground behind it (0.95.2: every
+-- marked tile of the rooms being dug was counted unreachable, and the watchdog
+-- cleared ten a day). Such a tile, if a miner can reach it, carries the flood on.
+for k in pairs(jobbed) do
+ local x,y,z=k:match('(-?%d+),(-?%d+),(-?%d+)')
+ local q={x=tonumber(x),y=tonumber(y),z=tonumber(z)}
+ if q.x and not marked[k] and reachable(q) then marked[k]=q;reach[k]=true;queue[#queue+1]=q end
+end
 local at=1
 while at<=#queue do
  local q=queue[at];at=at+1
@@ -127,16 +148,21 @@ for _,j in utils.listpairs(df.global.world.jobs.list) do
   elseif now-since>=1200 then j.flags.suspend=false;_G.claude_suspended[j.id]=nil;out.resumed=out.resumed+1 end
  end
 end
--- Dig jobs whose tile is no longer marked (a level sealed, a mark withdrawn)
--- and that nobody works are dropped: they only crowd the job list.
+-- Dig jobs that nobody works and no miner can reach (a level sealed) are
+-- dropped: they only crowd the job list. Not every unworked job whose tile
+-- shows no mark (0.95.2): the game clears the mark when it posts the job, so
+-- that rule dropped every waiting dig job in the fort, and the tile's mark was
+-- lost with it; the rooms marked it again, and it was dropped again.
 out.dropped=0
 local stale={}
 for _,j in utils.listpairs(df.global.world.jobs.list) do
  if DIG[df.job_type[j.job_type]] and not dfhack.job.getWorker(j) then
   local f=dfhack.maps.getTileFlags(j.pos)
-  if f and f.dig==df.tile_dig_designation.No then stale[#stale+1]=j end
+  if f and f.dig==df.tile_dig_designation.No and not reachable({x=j.pos.x,y=j.pos.y,z=j.pos.z}) then stale[#stale+1]=j end
  end
 end
 for _,j in ipairs(stale) do if pcall(dfhack.job.removeJob,j) then out.dropped=out.dropped+1 end end
+out.copies=0
+for _,j in ipairs(copies) do if pcall(dfhack.job.removeJob,j) then out.copies=out.copies+1 end end
 out.tick=df.global.cur_year_tick;out.year=df.global.cur_year;out.paused=df.global.pause_state
 print('DIG_WATCH:'..require('json').encode(out))
