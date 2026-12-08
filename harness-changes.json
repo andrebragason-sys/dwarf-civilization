@@ -1012,6 +1012,17 @@
       "learned": "A rule that counts heads must count only the ones who can work.",
       "change": "more dwarves may diagnose while many wait (one for every four waiting, up to one citizen in six); miners lying wounded are no longer counted, so others take up the spare picks and the digging goes on. Why: the hospital and the hall of the dead the owner asked for both stalled behind the wounded.",
       "during_run": true
+    },
+    {
+      "version": "0.88.0",
+      "date": "2026-12-08",
+      "time": "04:15",
+      "fort": "Phantomstandard",
+      "title": "Below the gate is not inside",
+      "what_went_wrong": "When thirty-seven elves came in 261, the war council was never asked and the game was never paused: the overseer counted an enemy as inside the fort whenever it stood lower than the gate, and the land around Phantomstandard falls away below the entrance. Inside the fort the squads always fight without asking, so the rule sent them out, and three soldiers died. (Meanwhile, with the wounded no longer counted as miners, two more dwarves took up picks and the hall of the dead went from 87 tiles left to 6.)",
+      "learned": "Measure the thing itself: whether a place is under the hold's roof, not its height.",
+      "change": "an enemy counts as inside the fort only where the game itself marks the ground as underground; on the open land, low or high, the war council is asked and the game waits for its answer. Why: the owner asked that the game pause while the council decides how to meet enemies.",
+      "during_run": true
     }
   ]
 }

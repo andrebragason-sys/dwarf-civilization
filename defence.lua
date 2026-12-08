@@ -315,6 +315,14 @@ local function seen(u)
 end
 local targets={}
 local near_gate,inside=false,false
+-- Inside the fort means under the roof of the hold, not below the gate's level
+-- (0.88.0): the land around Phantomstandard falls away, and thirty-seven elves on
+-- the low ground in 261 counted as "inside", so the war council was never asked.
+local function within(pos)
+ local f=dfhack.maps.getTileFlags(pos.x,pos.y,pos.z)
+ if f then return not f.outside end
+ return p.gate and pos.z<p.gate.z
+end
 -- Shut out (0.78.0): a creature no dwarf can walk to (in the cavern behind the
 -- locked hatch, say) is watched, not fought: in 260 a forgotten beast in the
 -- cavern set the squads marching at a sealed stair. It is reported apart.
@@ -346,7 +354,7 @@ for _,u in ipairs(df.global.world.units.active) do
   end
   if kind then
    if p.gate then
-    if u.pos.z<p.gate.z then inside=true end
+    if within(u.pos) then inside=true end
     if math.abs(u.pos.x-p.gate.x)<=12 and math.abs(u.pos.y-p.gate.y)<=12 then near_gate=true end
    end
    table.insert(targets,u.id)
@@ -375,7 +383,7 @@ pcall(function()
      and not dfhack.units.isOwnCiv(killer) and not killer.flags1.caged and seen(killer) then
     wanted_ids[killer.id]=true
     table.insert(targets,killer.id)
-    if p.gate and killer.pos.z<p.gate.z then inside=true end
+    if within(killer.pos) then inside=true end
     if #out.threats<10 then table.insert(out.threats,{name=name(killer),kind='killed one of ours'}) end
    end
   end

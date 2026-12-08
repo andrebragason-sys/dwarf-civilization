@@ -27,6 +27,10 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-08 04:15 - 0.88.0: the war council is asked for enemies on low ground (harness session)
+- Why no council for the 37 elves: defence.lua counted any enemy below the gate's z-level as inside (always fight, no council). The land falls away below the entrance. Now inside = tile not flagged outside (under the hold's roof).
+- Since 0.87.0: two dwarves took up picks; burial_hall 87 -> 6 tiles left; 17 can diagnose (62 waiting, was 77).
+
 ## 2026-12-08 03:35 - 0.87.0: after the elf siege (harness session)
 - Year 261: an elf siege (37 elves); dead: Bomrek Datanturel (recruit), Morul Fikodthimshur (axedwarf), Besmar Eturshem (speardwarf). Also this season: the mayor Meng Idromzuglar and the sheriff Momuz onamducim died of infection "killed by" children; Feb Kuletkadol died of fright from Kib Gethfeb's ghost; Atir Rakustakil drained of blood.
 - Memorials now carry names: Ineth Ebalerith, Lokum Rushrulsigun (x2), Kib Gethfeb; ghosts 5 -> 2.
