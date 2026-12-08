@@ -112,6 +112,29 @@ pcall(function()
  end
  out.spar_week=n
 end)
+-- A stranger fighting the fort (0.99.11): in 263 a visiting goblin bard and seventeen
+-- with it fought 177 dwarves, children among them, while every squad rested for the
+-- hospital. A visitor (not an animal) in a fight with citizens counts as a foe in sight.
+pcall(function()
+ if danger_in_sight then return end
+ for _,a in ipairs(df.global.world.activities.all) do
+  for _,e in ipairs(a.events) do
+   if df.activity_event_type[e:getType()]=='Conflict' and #e.sides>=2 then
+    local strangers,dwarves=false,false
+    for _,s in ipairs(e.sides) do
+     for _,id in ipairs(s.unit_ids) do
+      local u=df.unit.find(id)
+      if u and dfhack.units.isAlive(u) then
+       if dfhack.units.isCitizen(u) then dwarves=true
+       elseif not dfhack.units.isAnimal(u) and not dfhack.units.isFortControlled(u) and not dfhack.units.isHidden(u) then strangers=true end
+      end
+     end
+    end
+    if strangers and dwarves then danger_in_sight=true;out.stranger_fight=true;return end
+   end
+  end
+ end
+end)
 local squads,vsquads={},{}
 for _,id in ipairs(ent.squads) do local s=df.squad.find(id)
  if s then table.insert(vol(s) and vsquads or squads,s) end end

@@ -27,6 +27,11 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-08 21:42 - 0.99.11: the brawl (harness session)
+- defence.lua: danger_in_sight also when a Conflict activity event has a living, visible, non-animal, non-fort-controlled non-citizen and a citizen (out.stranger_fight).
+- fortress_reports: CONFLICT_CONVERSATION gathered into one beat by brawl() (only lines matching FIGHT; everyday talk dropped); *GRIP*, LOSE_HOLD_OF_ITEM, FALL_OVER, STAND_UP, PAIN_KO, REGAIN_CONSCIOUSNESS dropped. Test: BrawlTest.
+- Loop 21:40: speed 647/min; 130 of 137 wounded, rq_diagnosis 98; spar_week 581 (the brawl: conflict 131870, side 0 = 18 led by Cethire Roniraimimi, Goblin Bard; side 1 = 177 incl. mayor); over by 21:41 (23 small fights with vermin/boar left). Woodcutters now 3 (Sakzul Vutoked, erith Adilenas, Cilob Menglisat); FellTree still 0 taken.
+
 ## 2026-12-08 21:18 - 0.99.10: woodcutters kept; no pointless splinting (harness session)
 - vitals.lua p.act_woodcutters (always on from fortress_vitals): the OnlySelected detail with CUTWOOD drops members who are not living citizens, keeps CUTWOOD on members, tops up to max(2, min(4, citizens/40)) from hale adults not in squads, not miners, not nobles (WOODCUTTING skill first); out.woodcutters_added -> event woodcutters_named + message.
 - medical.lua dispatch skips ImmobilizeBreak with no free splint and PlaceInTraction with no TractionBench.

@@ -90,6 +90,20 @@ class CryTest(unittest.TestCase):
         self.assertTrue(beats[0][2].endswith('The body lay outside, by the gate; nearest were Ast.'))
 
 
+class BrawlTest(unittest.TestCase):
+    def test_one_beat_for_a_brawl(self):
+        import fortress_reports as fr
+        rows = [{'type': 'CONFLICT_CONVERSATION', 'year': 263, 'tick': 105569 + i,
+                 'text': '%s, Planter: This is my fight too.  There is no need to feel vengeful.' % n}
+                for i, n in enumerate(['Urist Likotsat', 'Rith Idurmim', 'Urist Likotsat'])]
+        rows.append({'type': 'CONFLICT_CONVERSATION', 'year': 263, 'tick': 105580,
+                     'text': 'Lolor, Mason: Has the tide turned? I laugh in the face of death!'})
+        rows.append({'type': 'BREAK_GRIP', 'year': 263, 'tick': 105581, 'text': 'The mechanic releases the grip.'})
+        beats = fr.beats_from(rows, {})
+        self.assertEqual(len(beats), 1)
+        self.assertTrue(beats[0][2].startswith('A fight broke out and spread: Urist Likotsat, Rith Idurmim and Lolor were drawn in. "This is my fight too."'), beats[0][2])
+
+
 if __name__ == '__main__':
     unittest.main()
 

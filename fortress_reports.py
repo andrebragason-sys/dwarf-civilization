@@ -72,6 +72,8 @@ def listing(items, most=6):
     return ', '.join(items[:-1]) + ' and ' + items[-1] if len(items) > 1 else (items[0] if items else '')
 
 
+FIGHT = re.compile(r'fight|attack|wound|injur|tide|death|stand by|part in this|fear|gruesome|blood|broken|struck',
+                   re.I)
 CRY_GAP = 1200     # Cries of alarm each within a day of the last are one alarm.
 
 
@@ -121,13 +123,42 @@ def found(skills, r, text):
     return text + tail + ('; nearest were %s.' % nearest if nearest else '.')
 
 
+def brawl(rows):
+    """A fight among the dwarves, told once (0.99.11): in 263 a brawl drew in 195 and gave the
+    chronicle fifty lines of single cries ("This is my fight too.")."""
+    speakers, cries = [], {}
+    for r in rows:
+        text = ' '.join(clean(str(r.get('text', ''))).split())
+        who, _, said = text.partition(': ')
+        if not said or not FIGHT.search(said):
+            continue  # Everyday talk ("I talked to an acquaintance.") is no fight.
+        speakers.append(who.split(',')[0].split(' "')[0])
+        first = said.split('  ')[0].split('. ')[0].rstrip('.!') + ('!' if '!' in said.split('. ')[0] else '.')
+        cries[first] = cries.get(first, 0) + 1
+    speakers = list(dict.fromkeys(speakers))
+    if not speakers:
+        return None
+    common = sorted(cries, key=lambda c: -cries[c])[:2]
+    line = 'A fight broke out and spread: %s %s drawn in.' % (listing(speakers, 6), 'was' if len(speakers) == 1 else 'were')
+    if common:
+        line += ' "%s"' % common[0]
+    if len(common) > 1:
+        line += ' Others cried, "%s"' % common[1]
+    return line
+
+
 def beats_from(reports, skills=None):
     """(year, tick, text) beats from the game's reports, heaps gathered."""
-    out, heaps, cries = [], {}, []
+    out, heaps, cries, fight = [], {}, [], []
     for r in reports:
         kind, text = r.get('type'), ' '.join(clean(str(r.get('text', ''))).split())
         if not text or kind in QUIET:
             continue
+        if kind == 'CONFLICT_CONVERSATION':
+            fight.append(r)
+            continue
+        if 'GRIP' in str(kind) or kind in ('LOSE_HOLD_OF_ITEM', 'FALL_OVER', 'STAND_UP', 'PAIN_KO', 'REGAIN_CONSCIOUSNESS'):
+            continue  # The blow-by-blow of a fight (0.99.11).
         if str(kind).startswith('AMBUSH') or 'NIGHT_ATTACK' in str(kind):
             if cries and cries[-1][-1].get('year') == r.get('year') and \
                     (r.get('tick') or 0) - (cries[-1][-1].get('tick') or 0) <= CRY_GAP:
@@ -156,6 +187,10 @@ def beats_from(reports, skills=None):
                 out.append((last.get('year'), last.get('tick'), '%d more masterpieces were made.' % (len(rows) - 4)))
             continue
         out.append((last.get('year'), last.get('tick'), text))
+    if fight:
+        line = brawl(fight)
+        if line:
+            out.append((fight[0].get('year'), fight[0].get('tick'), line))
     for rows in cries:
         out.append((rows[0].get('year'), rows[0].get('tick'), alarm(skills, rows)))
     out.sort(key=lambda b: ((b[0] or 0), (b[1] or 0)))
