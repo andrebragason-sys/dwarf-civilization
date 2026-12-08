@@ -524,6 +524,7 @@ FILTER_BAR = '''<div class="storyfilter" id="storyfilter"><span class="lbl">Show
 <button type="button" data-show="all" class="on">Everything</button>
 <button type="button" data-show="chronicle">Chronicles of the year</button>
 <button type="button" data-show="grave">Grave moments</button>
+<button type="button" data-show="picture">With pictures</button>
 <button type="button" data-show="chapter">Season chapters</button>
 <button type="button" data-show="dispatch">Dispatches</button>
 <button type="button" data-show="diary">Diary</button>
@@ -544,14 +545,15 @@ function type(el){
   if(t.indexOf('a page from')===0) return 'page';
   return 'other'; }
 var items=[].slice.call(document.querySelectorAll('main article.story, main details.notes'));
-items.forEach(function(el){ el.dataset.type=type(el); });
-var counts={all:0}; items.forEach(function(el){ if(el.dataset.type!=='notes') counts.all++; counts[el.dataset.type]=(counts[el.dataset.type]||0)+(el.dataset.type==='notes'?el.querySelectorAll('article').length:1); });
+items.forEach(function(el){ el.dataset.type=type(el); if(el.querySelector('figure.pic')) el.dataset.pic='1'; });
+var counts={all:0,picture:0}; items.forEach(function(el){ if(el.dataset.type!=='notes') counts.all++; if(el.dataset.pic) counts.picture++; counts[el.dataset.type]=(counts[el.dataset.type]||0)+(el.dataset.type==='notes'?el.querySelectorAll('article').length:1); });
 [].forEach.call(bar.querySelectorAll('button[data-show]'),function(b){ var n=counts[b.dataset.show]||0;
   b.insertAdjacentHTML('beforeend','<b>'+n+'</b>'); if(!n&&b.dataset.show!=='all') b.disabled=true; });
 var extras=[].slice.call(document.querySelectorAll('main details.changes'));
 function apply(show,push){
   [].forEach.call(bar.querySelectorAll('button[data-show]'),function(b){ b.classList.toggle('on',b.dataset.show===show); });
-  items.forEach(function(el){ el.classList.toggle('filtered-out',show!=='all'&&el.dataset.type!==show);
+  /* "With pictures" cuts across the kinds: any entry with a picture in it. */
+  items.forEach(function(el){ el.classList.toggle('filtered-out',show!=='all'&&(show==='picture'?!el.dataset.pic:el.dataset.type!==show));
     if(show==='notes'&&el.dataset.type==='notes') el.open=true; });
   extras.forEach(function(el){ el.classList.toggle('filtered-out',show!=='all'&&show!=='notes'); });
   var u=new URL(location.href); if(show==='all') u.searchParams.delete('show'); else u.searchParams.set('show',show);
@@ -599,7 +601,7 @@ def fair_picture(row, directory, drained=None):
     return not any(name in caption for name in drained)
 
 
-def attach_pictures(stream, directories, window=3 * 33600):
+def attach_pictures(stream, directories, window=33600):
     """Each picture in <fort>/pictures.jsonl (fortress_pictures, harness 0.82) goes inside the story of
     its moment: the first story told at or after the picture's game time, within a month, and one that
     names someone in the picture if there is one. A picture no story is near gets a small card of its own.
@@ -624,7 +626,9 @@ def attach_pictures(stream, directories, window=3 * 33600):
     stream = list(stream)
     used = set()
     YEAR = 403200
-    for pic in sorted(pictures, key=lambda p: (p.get('year') or 0, p.get('tick') or 0)):
+    # The pictures of great moments choose their story first; the quieter ones take what is left.
+    for pic in sorted(pictures, key=lambda p: (0 if p.get('kind') in ('beast', 'siege', 'portrait') else 1,
+                                               p.get('year') or 0, p.get('tick') or 0)):
         at = (pic.get('year') or 0) * YEAR + (pic.get('tick') or 0)
         figure = '<figure class="pic"><img src="%s" alt="%s" loading="lazy"><figcaption>%s</figcaption></figure>' % (
             esc(pic['src']), esc(pic.get('caption') or ''), esc(pic.get('caption') or ''))
@@ -637,6 +641,10 @@ def attach_pictures(stream, directories, window=3 * 33600):
             yearly = 'class="yearly"' in card
             if yearly != (kind == 'portrait'):
                 continue  # The portrait at the turn of the year goes with the year's chronicle, and only it.
+            if 'data-grave="bloodless"' in card:
+                continue  # Never a face beside a body drained of blood: it would point at someone.
+            if kind in ('burial', 'library') and 'data-grave=' in card:
+                continue  # A quiet picture does not go with grave tidings.
             fits = (kind == 'beast' and re.search(r'data-grave="(?:titan|beast|forgotten|werebeast)"', card)) or \
                    (kind == 'siege' and 'data-grave="siege"' in card) or yearly
             named = any(str(n).split(' "')[0].split(',')[0] in card for n in pic.get('people') or [] if n)

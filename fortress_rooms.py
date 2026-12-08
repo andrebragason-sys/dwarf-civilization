@@ -537,7 +537,7 @@ def wanted(controller, snapshot, memory):
             if name not in civic:
                 continue
             dep = None if name == 'civic_streets' else (
-                'guild_streets' if name in ('civic_guild%d' % n for n in range(3, 7)) else 'civic_streets')
+                'guild_streets' if name in ['civic_guild%d' % n for n in range(3, 7)] + ['civic_dump2'] else 'civic_streets')
             need[name] = stone and (dep is None or settled(dep)) and (status_of(name) is not None or civic_safe)
             order.append(name)
     # The burial floor (0.77.0): one level for the dead alone, shaped by the fort's character.

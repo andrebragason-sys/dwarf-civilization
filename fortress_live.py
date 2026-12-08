@@ -681,6 +681,43 @@ class Fort:
         atomic(self.dir / 'beasts.json', json.dumps(state, ensure_ascii=False, indent=1))
         return state
 
+    def observe_land(self, info):
+        """Read-only: what the land around the fort looks like (land_observe.lua), for the
+        pictures (fortress_pictures reads <fort>/land.json). What was once seen stays seen."""
+        if info.get('year') is None or not info.get('save'):
+            return None
+        payload = {'save': info['save'], 'site': info['site'], 'radius': 40}
+        code = 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + \
+            (ROOT / 'land_observe.lua').read_text(encoding='utf-8')
+        settings = config()
+        folder = RUNTIME / 'commands'
+        folder.mkdir(parents=True, exist_ok=True)
+        script = folder / 'land-observe.lua'
+        script.write_text(code, encoding='utf-8')
+        result = subprocess.run([settings['dfhack_executable'], 'lua', '-f', str(script)], cwd=settings.get('df_directory'),
+                                capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=90,
+                                creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+        output = (result.stdout or '') + (result.stderr or '')
+        marker = output.rfind('LAND_RESULT:')
+        if marker < 0:
+            raise RuntimeError(output.strip()[-300:] or 'land observation printed nothing')
+        land = json.JSONDecoder().raw_decode(output[marker + len('LAND_RESULT:'):].lstrip())[0]
+        for key in ('surface', 'trees', 'fungus', 'below', 'failed'):
+            if land.get(key) == []:
+                land[key] = {}
+        old = read_json(self.dir / 'land.json', {}) or {}
+        seen = dict(old.get('ever') or {})
+        below = land.get('below') or {}
+        for key, flag in (('caverns', below.get('CAVERN_GROWTH') or below.get('CAVERN_FLOOR_SOIL')),
+                          ('magma', below.get('MAGMA') or (land.get('surface') or {}).get('LAVA')),
+                          ('underground_water', below.get('WATER'))):
+            if flag:
+                seen[key] = seen.get(key) or [land.get('year'), land.get('tick')]
+        land['ever'] = seen
+        land['taken'] = time.time()
+        atomic(self.dir / 'land.json', json.dumps(land, ensure_ascii=False, indent=1))
+        return land
+
     # -- writing everything -------------------------------------------------
     def write_status(self, now=None):
         info = self.identity()
@@ -1112,6 +1149,14 @@ def watch(interval=2.0, idle_exit=6 * 3600):
                     active.write_extras()
                 except Exception as exc:  # Try again in five minutes; the game may be busy.
                     stamps['map_error'] = ('%s: %s' % (type(exc).__name__, exc))[-300:]
+        if active and not active.info.get('fallen') and os.name == 'nt' and now - stamps.get('land_at', 0) > 1800:
+            stamps['land_at'] = now
+            try:
+                active.observe_land(active.info)
+                stamps['land_error'] = None
+            except Exception as exc:  # The game may be busy; try again in half an hour.
+                stamps['land_error'] = ('%s: %s' % (type(exc).__name__, exc))[-300:]
+                print('land: %s' % stamps['land_error'])
         if active and not active.info.get('fallen') and os.name == 'nt' and now - stamps.get('beasts_at', 0) > 300:
             stamps['beasts_at'] = now
             try:

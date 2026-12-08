@@ -37,6 +37,8 @@ SATURATION = 0.55
 
 
 def hexc(h):
+    if isinstance(h, (tuple, list)):
+        return tuple(h)
     h = h.lstrip('#')
     return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
 
@@ -282,11 +284,219 @@ def draw_creature(c, name, colour):
         draw_beast(c, 72, 20, 106, 44, colour)
 
 
+# --- The land itself (owner, 2026-12-08: pictures must show the land the dwarves live on,
+# not a stock mountain). <state>/land.json comes from land_observe.lua (read only, revealed
+# tiles only; the live-page syncer refreshes it every half hour): the biome and climate, the
+# surface (grass, soil, stone, trees, water, cliffs) and how much it rises and falls, the
+# trees by kind, the stone the dwarves dig with the game's own colour for it, and whether
+# caverns, magma or underground water have been found. With no land.json the old stock
+# scenery is used.
+
+DF_COLOURS = ['#1a1a1a', '#3a4a7a', '#4a6a3a', '#3a6a6a', '#7a3a32', '#6a3a6a', '#7a6a48', '#9a968c',
+              '#6a6a66', '#5a6a9a', '#6a8a5a', '#6a9a9a', '#9a5a4a', '#8a5a8a', '#b0a060', '#c8c4b8']
+CONIFERS = ('PINE', 'SPRUCE', 'LARCH', 'CEDAR', 'FIR', 'TAMARACK', 'JUNIPER', 'YEW', 'CYPRESS', 'HEMLOCK')
+PALMS = ('PALM', 'COCONUT', 'DATE', 'BANANA')
+FUNGUS_COLOURS = {'TOWER_CAP': '#a8acb4', 'FUNGIWOOD': '#b0a060', 'GOBLIN_CAP': '#a04a40', 'SPORE_TREE': '#7a5a8a',
+                  'BLOOD_THORN': '#8a2a2a', 'TUNNEL_TUBE': '#8a6aa0', 'NETHER_CAP': '#5a6a8a', 'GLUMPRONG': '#6a6a8a',
+                  'BLACK_CAP': '#3a3a3a'}
+
+
+def read_land(directory):
+    try:
+        return json.loads((directory / 'land.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError, TypeError):
+        return None
+
+
+def land_stone(land, default='#7a7a7a'):
+    """The colour of the rock the dwarves dig, from the game's colour for the commonest stone."""
+    stones = (land or {}).get('stone') or []
+    if not stones:
+        return default
+    c = hexc(DF_COLOURS[int(stones[0].get('colour') or 8) % 16])
+    grey = (122, 122, 118)
+    return '#%02x%02x%02x' % tuple(int(a * 0.6 + b * 0.4) for a, b in zip(c, grey))  # Rock, not paint.
+
+
+def land_look(land, season):
+    """What the scene needs to know, in drawing terms."""
+    land = land or {}
+    surface = land.get('surface') or {}
+    total = max(1, sum(v for v in surface.values() if isinstance(v, (int, float))))
+    share = lambda *keys: sum(surface.get(k, 0) for k in keys) / total
+    biome = str(land.get('biome') or '')
+    region = land.get('region') or {}
+    z = land.get('surface_z') or {}
+    spread = (z.get('high') or 0) - (z.get('low') or 0)
+    cold = (region.get('temperature') if region.get('temperature') is not None else 50) < 15 or \
+        any(k in biome for k in ('TUNDRA', 'GLACIER', 'TAIGA'))
+    look = {'biome': biome, 'season': season, 'weather': land.get('weather') or 'None',
+            'relief': 'mountains' if 'MOUNTAIN' in biome or spread >= 12 else ('hills' if spread >= 4 else 'flat'),
+            'trees': share('TREE'), 'shrubs': share('SHRUB'), 'water': share('WATER', 'BROOK', 'RIVER', 'POOL'),
+            'stone_ground': share('STONE', 'MINERAL', 'LAVA_STONE') + sum(v for k, v in surface.items() if k.startswith('CLIFF')) / total,
+            'snow': cold and season == 3 or 'GLACIER' in biome or share('FROZEN_LIQUID') > 0.2,
+            'stone': land_stone(land), 'kinds': land.get('trees') or {}, 'fungus': land.get('fungus') or {},
+            'caverns': bool((land.get('ever') or {}).get('caverns')), 'magma': bool((land.get('ever') or {}).get('magma'))}
+    if 'DESERT' in biome:
+        look['ground'] = ['#b8a070', '#a89060', '#c0a878', '#c8b488'][season % 4]
+    elif 'TUNDRA' in biome or 'GLACIER' in biome:
+        look['ground'] = ['#8a9a7a', '#7a8a6a', '#8a8a70', '#d8dce0'][season % 4]
+    elif any(k in biome for k in ('SWAMP', 'MARSH')):
+        look['ground'] = ['#4a6040', '#405a38', '#5a5a3a', '#6a6a5a'][season % 4]
+    elif any(k in biome for k in ('SAVANNA', 'SHRUBLAND')) or (region.get('rainfall') or 50) < 30:
+        look['ground'] = ['#7a8a4a', '#8a8a48', '#a08a50', '#8a8060'][season % 4]  # Dry grass, gold by autumn.
+    else:
+        look['ground'] = ['#4a8a4a', '#4a8045', '#7a7a42', '#7a7a6a'][season % 4]
+    if look['snow']:
+        look['ground'] = '#d8dce0'
+    if look['weather'] == 'Rain':
+        look['sky'] = ['#7a8490', '#86909a', '#929ca4']
+    elif look['weather'] == 'Snow':
+        look['sky'] = ['#a8aeb4', '#b6bcc2', '#c4c8cc']
+    else:
+        look['sky'] = [['#7aa8c8', '#8ab4d0', '#9cc0d8'], ['#6aa0c8', '#7cb0d4', '#90bede'],
+                       ['#b8a488', '#c4b094', '#d0bca0'], ['#a8b4c0', '#b4c0cc', '#c4ccd6']][season % 4]
+    return look
+
+
+def tree_shape(c, x, base, kind, season, colour_seed):
+    """One tree of the kind that grows here: conifer, palm or broadleaf, by season."""
+    k = (kind or '').upper()
+    trunk = '#5a4430'
+    if any(w in k for w in PALMS):
+        c.rect(x, base - 9, 1, 9, trunk)
+        for dx, dy in ((-3, -9), (-2, -10), (2, -10), (3, -9), (-1, -11), (1, -11)):
+            c.put(x + dx, base + dy + 1, '#4a7a3a')
+        return
+    if any(w in k for w in CONIFERS):
+        green = '#2f5a3a' if season != 3 else '#3a5a4a'
+        for row in range(9):
+            half = row // 2
+            c.rect(x - half, base - 10 + row, 2 * half + 1, 1, green, 6)
+        c.rect(x, base - 1, 1, 1, trunk)
+        return
+    c.rect(x, base - 4, 1, 4, trunk)
+    leaf = ['#4a7a3a', '#3f6e34', '#a07a3a' if colour_seed % 2 else '#9a5a32', None][season % 4]
+    if leaf is None:  # Winter: bare branches.
+        for dx, dy in ((-1, -5), (1, -5), (-2, -6), (2, -6), (0, -6)):
+            c.put(x + dx, base + dy, trunk)
+        return
+    c.ellipse(x - 3, base - 10, x + 3, base - 4, leaf, 10)
+    if season in (0, 1) and any(w in k for w in ('APPLE', 'PLUM', 'PEAR', 'CHERRY', 'ALMOND', 'PEACH', 'ORANGE', 'LEMON')):
+        for dx, dy in ((-1, -7), (2, -8), (0, -6)):  # An orchard tree in blossom or fruit.
+            c.put(x + dx, base + dy, '#e0c8d0' if season == 0 else '#b05a40')
+
+
+def landscape(c, look, horizon=40, fort_side='right'):
+    """Sky, the lie of the land, its trees and water: the land the dwarves live on."""
+    c.bands(look['sky'], [max(4, horizon - 26), max(8, horizon - 14)], wave=True)
+    for k in range(c.r.randint(1, 3)):
+        c.cloud(c.r.randint(0, 90), c.r.randint(3, max(4, horizon - 22)), c.r.randint(12, 26),
+                '#e8e4dc' if look['weather'] == 'None' else '#b8bcc0')
+    far = '#8a8aa0' if not look['snow'] else '#c8ccd4'
+    if look['relief'] == 'mountains':
+        peaks = [(c.r.randint(8, 30), horizon - c.r.randint(14, 20), 0.9), (c.r.randint(40, 70), horizon - c.r.randint(16, 24), 1.0)]
+        c.mountain(peaks, far, horizon + 2)
+    elif look['relief'] == 'hills':
+        for k in range(3):
+            cx = c.r.randint(0, 120)
+            c.ellipse(cx - 30, horizon - 8, cx + 30, horizon + 10, shade(hexc(look['ground']), -18), 8)
+    c.poly([(0, horizon), (120, horizon - 1), (120, 68), (0, 68)], look['ground'], 12)
+    # A far line of trees on the horizon when trees are plenty.
+    kinds = sorted((look.get('kinds') or {}).items(), key=lambda kv: -kv[1])
+    names = [k for k, _ in kinds] or ['OAK']
+    if look['trees'] > 0.15:
+        for x in range(0, 120, 3):
+            c.ellipse(x - 2, horizon - 4 + (x * 7) % 3, x + 3, horizon + 1, '#3f5a3a' if look['season'] != 2 else '#6a5a3a', 6)
+    if look['water'] > 0.004:
+        y = horizon + 8 + c.r.randint(0, 6)
+        for x in range(120):
+            yy = y + int(2 * math.sin(x / 7.0))
+            c.put(x, yy, '#4a6a8a')
+            c.put(x, yy + 1, '#5a7a9a' if not look['snow'] else '#b8c8d4')
+    if look['stone_ground'] > 0.05:
+        for k in range(int(look['stone_ground'] * 40) + 1):
+            x, y = c.r.randint(0, 118), c.r.randint(horizon + 2, 66)
+            c.rect(x, y, 2, 1, look['stone'], 6)
+    # Trees in the foreground: as many as the land has, of the kinds it has.
+    count = int(min(14, look['trees'] * 22 + (2 if look['trees'] > 0.02 else 0)))
+    away = (70, 118) if fort_side == 'left' else (0, 50)
+    for k in range(count):
+        x = c.r.randint(*away) if k % 3 else c.r.randint(0, 118)
+        base = c.r.randint(horizon + 4, 64)
+        tree_shape(c, x, base, names[k % len(names)], look['season'], k)
+    return horizon
+
+
+def fort_entrance(c, look, horizon, x=84):
+    """How the hold meets the surface: a gate cut into the rock where the land rises, and a
+    stone-framed stair down into the ground where it is flat."""
+    stone = look['stone']
+    if look['relief'] != 'mountains':  # Flat or rolling land: the hold goes down into the ground.
+        c.poly([(x - 14, horizon + 10), (x + 14, horizon + 10), (x + 18, horizon + 22), (x - 18, horizon + 22)], stone, 10)
+        c.rect(x - 8, horizon + 13, 16, 7, '#1e1c1a')
+        for k in range(4):
+            c.rect(x - 7 + k, horizon + 13 + k * 2, 14 - 2 * k, 1, shade(hexc(stone), -20 - 6 * k))
+        c.rect(x - 10, horizon + 9, 1, 3, '#9a9aa0')
+        c.rect(x + 9, horizon + 9, 1, 3, '#9a9aa0')
+        c.rect(x + 9, horizon + 3, 1, 6, '#9a9aa8')
+        c.rect(x + 10, horizon + 3, 3, 2, '#9a3a3a')
+        return (x - 4, horizon + 12)
+    c.poly([(x - 30, 68), (x - 20, horizon - 10), (x - 6, horizon - 24), (x + 8, horizon - 18), (x + 20, horizon - 26),
+            (x + 36, horizon - 20), (x + 36, 68)], stone, 12, light=lambda xx, yy: 10 if (xx + yy) < x + horizon else -10)
+    c.rect(x + 2, horizon - 12, 9, 9, '#2c2c2c')
+    c.rect(x, horizon - 11, 1, 8, '#b8b8b8')
+    c.rect(x + 12, horizon - 11, 1, 8, '#b8b8b8')
+    return (x + 4, horizon - 3)
+
+
+def cavern(c, look):
+    """A cavern the dwarves have opened, with the fungus that actually grows there."""
+    stone = look['stone']
+    c.bands(['#0c0e10', '#121418', '#181a1e'], [22, 40])
+    c.poly([(0, 0), (30, 0), (18, 8), (10, 24), (6, 46), (0, 68)], shade(hexc(stone), -50), 8)
+    c.poly([(120, 0), (88, 0), (102, 8), (110, 22), (114, 46), (120, 68)], shade(hexc(stone), -50), 8)
+    kinds = sorted((look.get('fungus') or {}).items(), key=lambda kv: -kv[1]) or [('TOWER_CAP', 1)]
+    for i, x in enumerate((14, 26, 90, 104, 36)):
+        name = kinds[i % len(kinds)][0]
+        h = 16 + (i * 7) % 12
+        c.rect(x, 50 - h, 1, h, '#3a3a40')
+        c.ellipse(x - 5, 50 - h - 2, x + 5, 50 - h + 2, FUNGUS_COLOURS.get(name, '#7a7a8a'), 12)
+    c.poly([(0, 50), (40, 47), (80, 48), (120, 46), (120, 68), (0, 68)], shade(hexc(stone), -30), 10)
+    c.poly([(0, 56), (50, 53), (120, 55), (120, 68), (0, 68)], shade(hexc(stone), -18), 10)
+    if look.get('magma'):
+        c.ellipse(80, 60, 110, 66, '#e0601a', 6, special=True)
+        c.glow(95, 62, 12, 26)
+
+
+def tunnel(c, look):
+    """No cavern found yet: a dark passage cut through the fort's own rock."""
+    stone = look['stone']
+    c.bands([shade(hexc(stone), -70), shade(hexc(stone), -60), shade(hexc(stone), -50)], [20, 44])
+    c.poly([(0, 0), (120, 0), (120, 12), (0, 16)], shade(hexc(stone), -40), 10)
+    c.poly([(0, 50), (120, 46), (120, 68), (0, 68)], shade(hexc(stone), -24), 10)
+    c.glow(60, 30, 18, 14)
+
+
+def interior(c, look, top=18, floor=40):
+    """Walls and floor of smoothed rock: the stone the dwarves dug here."""
+    stone = look['stone']
+    c.bands([shade(hexc(stone), -64), shade(hexc(stone), -56), shade(hexc(stone), -48)], [top, floor - 4])
+    c.poly([(0, floor + 4), (120, floor), (120, 68), (0, 68)], shade(hexc(stone), -20), 8)
+    for x in range(0, 120, 12):  # The joins of smoothed, engraved stone.
+        c.rect(x, top, 1, floor - top, shade(hexc(stone), -74))
+
+
 # --- Scenes. Each takes the facts and returns a Canvas.
 def scene_beast(facts):
     c = Canvas(facts.get('seed', 1))
-    cavern = facts.get('where') == 'cavern'
-    if cavern:
+    cavern_ = facts.get('where') == 'cavern'
+    look = land_look(facts.get('land'), facts.get('season', 0)) if facts.get('land') else None
+    if look and cavern_:
+        (cavern if look['caverns'] else tunnel)(c, look)
+    elif look:
+        landscape(c, look, horizon=44, fort_side='left')
+    elif cavern_:
         c.bands(['#04180f', '#062316', '#0a2d1c'], [22, 40])
         c.poly([(0, 0), (30, 0), (18, 8), (10, 24), (6, 46), (0, 68)], '#0b2a1a', 8)
         c.poly([(120, 0), (88, 0), (102, 8), (110, 22), (114, 46), (120, 68)], '#0b2a1a', 8)
@@ -310,6 +520,22 @@ def scene_beast(facts):
 
 def scene_siege(facts):
     c = Canvas(facts.get('seed', 2))
+    if facts.get('land'):
+        look = land_look(facts['land'], facts.get('season', 0))
+        horizon = landscape(c, look, horizon=36, fort_side='right')
+        stone = look['stone']
+        c.rect(78, horizon - 6, 42, 28, stone, 10)  # The hold's own wall and gate, of its own stone.
+        c.rect(92, horizon + 6, 8, 16, '#1a1416')
+        for x in range(78, 120, 4):
+            c.rect(x, horizon - 8, 2, 2, stone, 6)
+        for i in range(min(10, max(1, facts.get('soldiers') or 6))):
+            c.dwarf(80 + i * 4, horizon - 6, axe=True)
+        for i in range(min(24, max(3, facts.get('enemies') or 10))):
+            x, y = 4 + i * 3 + (i % 3), horizon + 14 + (i % 5) * 2
+            c.dwarf(x, y, c='#1e2a22')
+            for yy in range(y - 6, y - 2):
+                c.put(x + 2, yy, '#1e2a22')
+        return c
     c.bands(['#d09070', '#b87860', '#905a54'], [16, 30], wave=True)
     c.cloud(8, 10, 20, '#e0b090')
     c.cloud(60, 6, 26, '#e0b090')
@@ -332,6 +558,8 @@ def scene_siege(facts):
 def scene_followed(facts):
     c = Canvas(facts.get('seed', 4))
     c.bands(['#2a1e16', '#36281c', '#443222'], [18, 36])
+    if facts.get('land'):
+        interior(c, land_look(facts['land'], facts.get('season', 0)), top=0, floor=40)
     for x in (14, 46, 78):
         c.rect(x, 14, 4, 3, '#e8c070')
     c.poly([(0, 44), (120, 40), (120, 68), (0, 68)], '#5a4230', 10)
@@ -363,6 +591,8 @@ def scene_burial(facts):
     c = Canvas(facts.get('seed', 3))
     c.bands(['#120e0c', '#1a1410', '#221a14'], [20, 40])
     c.poly([(0, 0), (120, 0), (120, 14), (100, 8), (60, 5), (20, 8), (0, 14)], '#2b2018', 8)
+    if facts.get('land'):
+        interior(c, land_look(facts['land'], facts.get('season', 0)), top=0, floor=34)
     c.ellipse(12, 34, 108, 66, '#5a4a3c', 10, light=lambda x, y: 14 - abs(x - 60) // 4)
     c.ellipse(40, 42, 80, 58, '#6a5a48', 8)
     c.glow(60, 22, 14, 30)
@@ -386,6 +616,8 @@ def scene_library(facts):
     c = Canvas(facts.get('seed', 6))
     c.bands(['#1c1612', '#241c16', '#2e241c'], [16, 38])
     c.poly([(0, 46), (120, 44), (120, 68), (0, 68)], '#4a3c30', 10)
+    if facts.get('land'):
+        interior(c, land_look(facts['land'], facts.get('season', 0)), top=0, floor=44)
     spines = ['#8a3a3a', '#3a4a7a', '#b8a050', '#3a6a4a', '#6a4a7a', '#a0703a', '#d0c8b0']
     for bx in (6, 22, 38, 82, 98)[:max(1, min(5, facts.get('bookcases') or 5))]:
         c.rect(bx, 14, 13, 32, '#5a3e24', 6)
@@ -409,6 +641,14 @@ def scene_library(facts):
 def scene_portrait(facts):
     c = Canvas(facts.get('seed', 2))
     season = facts.get('season', 0)
+    if facts.get('land'):
+        look = land_look(facts['land'], season)
+        side = 'left' if c.r.random() < 0.5 else 'right'
+        horizon = landscape(c, look, horizon=c.r.randint(34, 44), fort_side=side)
+        gate = fort_entrance(c, look, horizon, x=84 if side == 'right' else 30)
+        for k in range(3):
+            c.dwarf(gate[0] - 10 - k * 5, gate[1] + 6 + k * 2)
+        return c
     sky = [['#7aa8c8', '#8ab4d0', '#9cc0d8'], ['#6aa0c8', '#7cb0d4', '#90bede'],
            ['#c0a080', '#c8ac8c', '#d4bc9c'], ['#a8b4c0', '#b4c0cc', '#c4ccd6']][season % 4]
     c.bands(sky, [14, 26], wave=True)
@@ -439,6 +679,9 @@ def make(directory, kind, facts, caption, event=None, people=None, year=None, ti
     """Draw one picture; returns its index line."""
     folder = directory / 'pictures'
     folder.mkdir(exist_ok=True)
+    land = read_land(directory)
+    if land and 'land' not in facts:  # The land the dwarves live on (land.json), for every scene.
+        facts = dict(facts, land=land, season=facts.get('season', (tick or 0) // 100800 if tick is not None else 0))
     name = '%s-%s-%s.png' % (year if year is not None else 'x', tick if tick is not None else 'x', kind)
     SCENES[kind](facts).png(folder / name)
     line = {'file': 'pictures/' + name, 'year': year, 'tick': tick, 'kind': kind, 'caption': caption,

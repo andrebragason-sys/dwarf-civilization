@@ -22,6 +22,25 @@ class PictureTests(unittest.TestCase):
                 self.assertTrue(data.startswith(b'\x89PNG'))
             self.assertEqual(len((d / 'pictures.jsonl').read_text(encoding='utf-8').splitlines()), len(fp.SCENES))
 
+    def test_the_land_decides_the_scene(self):
+        land = {'biome': 'SAVANNA_TEMPERATE', 'region': {'rainfall': 23, 'temperature': 33},
+                'surface': {'GRASS_LIGHT': 145, 'TREE': 900, 'WATER': 18, 'STONE': 40},
+                'surface_z': {'low': 142, 'mid': 144, 'high': 147}, 'trees': {'APPLE': 30, 'OAK': 20},
+                'fungus': {'TOWER_CAP': 14}, 'stone': [{'id': 'SILTSTONE', 'colour': 6, 'count': 300}],
+                'ever': {'caverns': [261, 1]}, 'weather': 'None'}
+        look = fp.land_look(land, 0)
+        self.assertNotEqual(look['relief'], 'mountains')   # No stock mountain on gently rolling savanna.
+        self.assertTrue(look['caverns'] and look['water'] > 0)
+        self.assertFalse(fp.land_look(dict(land, biome='MOUNTAIN'), 0)['relief'] != 'mountains')
+        self.assertTrue(fp.land_look(dict(land, biome='TUNDRA'), 3)['snow'])
+        with tempfile.TemporaryDirectory() as d:
+            d = pathlib.Path(d)
+            (d / 'land.json').write_text(fp.json.dumps(land), encoding='utf-8')
+            for kind in fp.SCENES:
+                line = fp.make(d, kind, {'beast': 'Ovus, Forgotten Beast', 'soldiers': 9, 'where': 'cavern'}, 'c',
+                               year=261, tick=5)
+                self.assertTrue((d / line['file']).read_bytes().startswith(b'\x89PNG'))
+
     def test_moments(self):
         skills = {'defence': {'squad': {'members': 40}, 'last': {'threats': [], 'shut_out': [{'name': 'Ovus, Forgotten Beast', 'kind': 'great beast'}]}},
                   'follow': {'people': {'7': {'name': 'Alath, Dwarven Child', 'child': True, 'reasons': ['a child who has killed (Zefon)']}}}}

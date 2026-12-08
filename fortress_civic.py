@@ -26,7 +26,7 @@ def floor_z(skills):
 # Guildhalls (0.77.0): a hall for every guild that has asked for one. The first
 # two in the civic floor's spare wings; the next four on a guild floor of their
 # own, four levels above the city's public floor (above the burial floor).
-MAX_GUILDS = 6
+MAX_GUILDS = 5  # The guild floor's last wing is a second refuse pile (0.94.0).
 HALL = [(t, a + d, b) for b in (4, 9) for a in (-3, 3) for t, d in (('Table', 0), ('Chair', 1))] + \
        [('Statue', a, b) for a, b in ((-5, 2), (5, 2), (-5, 12), (5, 12))] + [('Box', 0, 12), ('Cabinet', 0, 2)]
 # What each craft shows in its hall, beyond the tables, chairs and statues.
@@ -92,8 +92,11 @@ def layout(skills):
     # Guildhalls (0.74.0; 0.77.0 for every guild that asks, up to six).
     asked = guilds(skills)
     gz = guild_z(skills)
-    if len(asked) > 2 and gz:
+    if gz:
         streets('guild_streets', gz, 'the streets of the guild floor')
+        # A second refuse pile (0.94.0): the first was full (169 of 169 tiles), and
+        # some 250 bodies and pieces lay rotting on the stone quarter's floor.
+        wing(3, 'civic_dump2', 'a second refuse stockpile', None, [], pile='y', zz=gz)
     for n, profession in enumerate(asked):
         slot, zz = (2 + n, z) if n < 2 else (n - 2, gz)
         wing(slot, 'civic_guild%d' % (n + 1), 'the guildhall of the %s' % profession.lower().replace('_', ' '),
@@ -104,5 +107,5 @@ def layout(skills):
 def wanted_order(skills):
     """The civic rooms: the refuse stockpile first (the owner asked for the refuse
     to be cleared, 2026-12-07 19:31), then the jail."""
-    return ['civic_streets', 'civic_dump', 'civic_jail', 'civic_guild1', 'civic_guild2', 'guild_streets'] + \
+    return ['civic_streets', 'civic_dump', 'civic_jail', 'guild_streets', 'civic_dump2', 'civic_guild1', 'civic_guild2'] + \
         ['civic_guild%d' % n for n in range(3, MAX_GUILDS + 1)]
