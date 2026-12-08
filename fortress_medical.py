@@ -33,9 +33,9 @@ def diagnosers_wanted(citizens, waiting=0):
     return max(base, min((waiting or 0) // 4, max(4, (citizens or 0) // 6)))
 
 
-def run(steward, snapshot, act, want):
+def run(steward, snapshot, act, want, emergency=False):
     from fortress_autonomy import lua_string
-    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act, 'want': want}
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act, 'want': want, 'emergency': emergency}
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
     if 'MEDICAL_RESULT:' not in output:
         raise RuntimeError('No medical receipt')
@@ -73,12 +73,14 @@ def step(controller, snapshot):
         return None
     try:
         waiting = ((memory.get('last') or {}).get('needs') or {}).get('rq_diagnosis', 0)
-        result = run(controller.steward, snapshot, True, diagnosers_wanted(snapshot.get('citizens'), waiting))
+        # A quarter of the fort waiting to be seen: soldiers and miners may be taught too (0.99.2).
+        emergency = waiting > (snapshot.get('citizens') or 0) // 4
+        result = run(controller.steward, snapshot, True, diagnosers_wanted(snapshot.get('citizens'), waiting), emergency)
     except Exception as exc:
         controller.loop.event('medical_failed', error=str(exc))
         return None
     memory['last'] = {k: result.get(k) for k in ('needs', 'labors', 'hospitals', 'crutches', 'splints',
-                                                 'traction_benches', 'wounded')}
+                                                 'traction_benches', 'wounded', 'patient_diagnosers')}
     controller.loop.save()
     messages = []
     if result.get('added'):

@@ -1005,6 +1005,15 @@
       "went_wrong": "109 of 128 dwarves carried wounds, 555 of them dealt by fellow citizens in drill and sparring; 62 lay resting in the two hospitals waiting to be diagnosed, and every one of the sixteen dwarves allowed to diagnose was among them. So nobody diagnosed, nobody healed, and the miners, all resting too, left the digging standing for days.",
       "learned": "A doctor in a hospital bed is a patient: count only the hale, and let the volunteers rest when the beds are full.",
       "tweak": "0.99.1: Only diagnosers who are not patients count, and while too few are hale more are taught from the hale (not soldiers, nobles or miners). Nobody wounded and nobody who may diagnose joins the volunteers. While more than a quarter of the fort waits to be diagnosed, the volunteers' squads go off duty, and drill again when it eases. Why: the owner asked that stalls be caught and fixed, and this one had stopped the digging."
+    },
+    {
+      "date": "2026-12-08",
+      "time": "19:20",
+      "fort": "Phantomstandard",
+      "title": "Nobody hale left to teach",
+      "went_wrong": "After 0.99.1 the hospital still waited: 67 dwarves resting, every diagnoser a patient, and not one hale adult could be taught, for every hale adult was a soldier (39), a miner (6) or a noble (2).",
+      "learned": "In an emergency the rules about who may help must give way.",
+      "tweak": "0.99.2: While a quarter of the fort waits to be diagnosed, soldiers and miners may be taught to diagnose too: the volunteers first (they are off duty), then miners, then the fighting squads. Why: the hospital had stopped the fort."
     }
   ]
 }

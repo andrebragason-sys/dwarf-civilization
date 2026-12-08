@@ -70,14 +70,29 @@ for _,u in ipairs(citizens) do
  end
 end
 local others={}
+-- In an emergency (p.emergency: a quarter of the fort waiting to be seen) soldiers and
+-- miners may diagnose too (0.99.2: every hale adult was a soldier, a miner or a noble,
+-- and nobody could be taught). Soldiers drill only part of the time; those who do not
+-- go first, then the miners.
+local function rank(u)
+ if u.military.squad_id<0 and not miners[u.id] then return 0 end
+ local sq=u.military.squad_id>=0 and df.squad.find(u.military.squad_id)
+ local vol=sq and (pcall(function() return sq.alias end)) and sq.alias=='Volunteers'
+ if vol then return 1 end
+ if miners[u.id] and u.military.squad_id<0 then return 2 end
+ return 3
+end
 for _,u in ipairs(citizens) do
- if not u.status.labors.DIAGNOSE and dfhack.units.isAdult(u) and u.military.squad_id==-1 and not patient(u)
-   and #(dfhack.units.getNoblePositions(u) or {})==0 and not miners[u.id] then
+ if not u.status.labors.DIAGNOSE and dfhack.units.isAdult(u) and not patient(u)
+   and #(dfhack.units.getNoblePositions(u) or {})==0
+   and ((u.military.squad_id==-1 and not miners[u.id]) or p.emergency) then
   table.insert(others,u)
  end
 end
 local sk=df.job_skill.DIAGNOSE
 table.sort(others,function(a,b)
+ local ra,rb=rank(a),rank(b)
+ if ra~=rb then return ra<rb end
  local sa,sb=dfhack.units.getEffectiveSkill(a,sk),dfhack.units.getEffectiveSkill(b,sk)
  if sa~=sb then return sa>sb end
  return a.id<b.id

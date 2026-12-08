@@ -27,6 +27,9 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-08 19:20 - 0.99.2: emergency diagnosers (harness session)
+- After 0.99.1: hale adults 61 = 39 in squads, 6 miners, 2 nobles, 14 children; no candidate. medical.lua p.emergency (fortress_medical: rq_diagnosis > citizens//4) lets squad members and miners be taught DIAGNOSE/SUTURING/DRESSING_WOUNDS, ranked: plain citizens, volunteers, miners, fighting soldiers. memory last keeps patient_diagnosers.
+
 ## 2026-12-08 18:52 - 0.99.1: the hospital full of sparring partners (harness session)
 - Found by the stall check's digging stall: 109/128 citizens wounded (555 wounds by citizens: drill/sparring), 62 on Rest, rq_diagnosis 63, all 16 DIAGNOSE holders themselves resting; 62 DiagnosePatient jobs unworked; nearly all MINE holders resting.
 - medical.lua: patient(u) (Rest job or any health rq_ flag); diagnosers counts only non-patients (out.patient_diagnosers); candidates must not be patients. defence.lua: volunteers exclude DIAGNOSE holders and anyone with wounds; p.stand_down puts volunteers' squads on 'Off duty' (out.volunteers_stood_down). fortress_skills.hospital_full: rq_diagnosis > citizens//4.
