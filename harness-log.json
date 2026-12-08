@@ -1077,6 +1077,15 @@
       "went_wrong": "All great beasts were drawn with one stock shape and one colour, whatever the game said they were: a scaly assassin bug, a quadruped of vomit, a glass mantis and a salt blob all looked alike.",
       "learned": "Dwarf Fortress describes each beast it makes; that description is how it should look.",
       "tweak": "New fortress_beastlook.py reads the game's description (beasts.json 'description' from beasts_observe.lua, else the arrival announcement) into a body plan, size, material or colour, parts (wings, tail, trunk, shell, horns, eyes, heads) and danger (webs, dust, sting, blood, fire, gas), writes it into the image prompt in the game's own words and draws it. Each beast is seeded by its name so it looks the same in every picture; unique() gives a pattern of its own to any beast whose description reads like another's. fortress_pictures.make passes the looks to fortress_scene. Harness session: loads at your next restart."
+    },
+    {
+      "date": "2026-12-08",
+      "time": "20:24",
+      "fort": "Phantomstandard",
+      "title": "No new volunteers while the volunteers rest",
+      "went_wrong": "While the hospital was full and the volunteers stood down, dwarves kept joining the volunteers' squads to drill (33 volunteers in 4 squads), only to stand idle, and a visiting troupe was told with a stray comma: 'The Muscular Blazes, a performance troupe,.'",
+      "learned": "A rest that keeps recruiting is not a rest.",
+      "tweak": "0.99.8: While the volunteers stand down, nobody new joins them; those who long to drill join when the hospital eases. A visitor's name loses its trailing comma."
     }
   ]
 }

@@ -442,7 +442,9 @@ local function enlist(sq,u)
 end
 local most=math.max(0,math.min(4,tonumber(p.volunteers) or 0))
 local k=1
-if p.act and commander and captain_pos and #squads>0 then
+-- 0.99.8: none join while the volunteers stand down (the hospital full); they join when it eases.
+if p.stand_down and #keen>0 then out.volunteers.waiting_to_join=#keen end
+if p.act and commander and captain_pos and #squads>0 and not p.stand_down then
  for _,sq in ipairs(vsquads) do
   while k<=#keen and members(sq)<#sq.positions do
    if enlist(sq,keen[k]) then table.insert(out.volunteers.joined,name(keen[k])) end

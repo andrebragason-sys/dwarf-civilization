@@ -1320,6 +1320,17 @@
       "learned": "Teaching a labor is not the same as being given the work: check the jobs are actually taken.",
       "change": "Each day the hospital's free jobs (diagnosis, surgery, setting and splinting bones, suturing, dressing and cleaning wounds), up to twelve, are handed to the nearest hale, idle dwarf who has that labor and can reach the patient. The game's own doctors still take them first.",
       "during_run": true
+    },
+    {
+      "version": "0.99.8",
+      "date": "2026-12-08",
+      "time": "20:24",
+      "fort": "Phantomstandard",
+      "title": "No new volunteers while the volunteers rest",
+      "what_went_wrong": "While the hospital was full and the volunteers stood down, dwarves kept joining the volunteers' squads to drill (33 volunteers in 4 squads), only to stand idle, and a visiting troupe was told with a stray comma: 'The Muscular Blazes, a performance troupe,.'",
+      "learned": "A rest that keeps recruiting is not a rest.",
+      "change": "While the volunteers stand down, nobody new joins them; those who long to drill join when the hospital eases. A visitor's name loses its trailing comma.",
+      "during_run": true
     }
   ]
 }

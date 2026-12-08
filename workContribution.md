@@ -27,6 +27,10 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-08 20:24 - 0.99.8: no enlisting while the volunteers stand down (harness session)
+- defence.lua: volunteer enlisting/squad-making skipped when p.stand_down; out.volunteers.waiting_to_join counts those who long to drill. fortress_reports.visitor strips a trailing comma.
+- Loop check 20:24: STALLCHECK OK (1166 steps/min); hospital recovering after 0.99.7: rq_diagnosis 65 -> 55, wounded 110 -> 102, treatment jobs (CleanPatient) under way.
+
 ## 2026-12-08 20:19 - 0.99.7: medical job dispatcher (harness session)
 - medical.lua: p.dispatch (fortress_medical.DISPATCH=12): free DiagnosePatient/Surgery/SetBone/PlaceInTraction/ApplyCast/ImmobilizeBreak/Suture/DressWound/CleanPatient jobs (no worker) go to the nearest hale, idle adult citizen with the job's labor who can walk to the patient (dfhack.job.addWorker + current_job); out.dispatched. fortress_medical: event medical_dispatched, one message the first time.
 - Evidence: 0 of 64 DiagnosePatient jobs taken with squads off duty; doctors (occupations 1454/1455/1467/1468) and the CMD all on Rest; reposted job 585530 handed to Lolor atasterib by hand -> walked to the patient, diagnosis made (rq_immobilize/dressing/suture/setting appeared). Doctor occupation 1454 was moved to Lolor in testing (left so).

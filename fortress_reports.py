@@ -62,7 +62,7 @@ def struck(text):
 
 def visitor(text):
     m = re.match(r'(.+?) is visiting', text)
-    return m.group(1) if m else None
+    return m.group(1).rstrip(' ,') if m else None
 
 
 def listing(items, most=6):
