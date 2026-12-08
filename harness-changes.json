@@ -968,6 +968,17 @@
       "learned": "A picture should say what came, not just that something did.",
       "change": "the pictures draw each kind of creature in its own shape: dragons and hydras long-necked and winged, titans, giants, ettins and cyclopes as towering figures, were-beasts hunched and furred with a pale glow, the undead as gaunt pale figures with green eyes, forgotten beasts as before; dwarf silhouettes vary a little in helm and beard. Why: the owner asked for pictures that tell the story of each event.",
       "during_run": true
+    },
+    {
+      "version": "0.85.0",
+      "date": "2026-12-08",
+      "time": "01:35",
+      "fort": "Phantomstandard",
+      "title": "Ghosts while the hall of the dead waited its turn",
+      "what_went_wrong": "Forty-seven of the fort's dwarves have died; only 21 lie in coffins. 23 of the 26 coffins are full, 26 bodies lie unburied (in hospital beds, in the halls, five carried to the refuse pile), and four ghosts now walk the fort. The new hall of the dead, with room for 28, was still waiting for miners after two hours: 193 tiles left to dig, behind the city's other work.",
+      "learned": "The dead cannot wait their turn behind storerooms; an unburied dwarf becomes a ghost, and ghosts terrify the living.",
+      "change": "the hall of the dead is dug at the game's highest digging priority, ahead of all other work, so its coffins can be placed and the bodies buried. Why: the owner asked for a burial hall of its own; the dead were piling up and returning as ghosts.",
+      "during_run": true
     }
   ]
 }

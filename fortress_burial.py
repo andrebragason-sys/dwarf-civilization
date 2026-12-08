@@ -159,6 +159,9 @@ def layout(skills):
     zones = [dict(world(p), w=1, h=1, code='T', type='Tomb') for p in coffins]
     return {'burial_hall': {'name': 'burial_hall', 'tiles': tiles, 'zones': zones, 'furniture': furniture,
                             'finish': True, 'burial': True, 'shape': kind,
+                            # Dug first (0.85.0): 23 of 26 coffins were full, 26 bodies lay
+                            # unburied and four ghosts walked while it waited its turn.
+                            'urgent': True,
                             'label': '%s, alone on its own floor' % NAMES[kind]}}
 
 

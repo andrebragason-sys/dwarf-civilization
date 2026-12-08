@@ -27,6 +27,11 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-08 01:35 - 0.85.0: the hall of the dead dug first (harness session)
+- 47 dead, 21 buried; 23 of 26 coffins full; 26 bodies unburied; 4 ghosts walking. burial_hall had 193 tiles left to dig. rooms.lua now sets digging priority 1 (block designation-priority event, 1000) on a room marked `urgent`; burial_hall is urgent.
+- Story beat for the chronicler: the ghosts of Phantomstandard, and the hall dug in haste to lay them to rest.
+- Next: memorial slabs for ghosts whose bodies are lost (EngraveSlab with the histfig), traction bench, soap, were-curse.
+
 ## 2026-12-08 00:55 - 0.84.0: each creature its own shape in the pictures (harness session)
 - Armour check after 0.83.0: 20 of 40 soldiers in full iron (was 9); of the 15 with none, 13 are resting wounded. Forging is not running away (no iron jobs; spares are free).
 - Pictures: dragons/hydras, titans/giants/ettins/cyclopes, were-beasts (brown, pale glow), undead (gaunt, green eyes) drawn in their own shapes; dwarves vary in helm/beard.

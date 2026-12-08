@@ -165,6 +165,24 @@ for _,room in ipairs(p.rooms or {}) do
   end
   r.status='flooded'
  elseif r.left>0 then
+  -- An urgent room (the hall of the dead while bodies wait, 0.85.0) is dug at the
+  -- game's highest priority (1), the way the designation priority screen sets it.
+  local function urgent_priority(t)
+   if not room.urgent then return end
+   pcall(function()
+    local block=dfhack.maps.getTileBlock(xyz(t))
+    local ev
+    for _,e in ipairs(block.block_events) do
+     if df.block_square_event_designation_priorityst:is_instance(e) then ev=e end
+    end
+    if not ev then
+     ev=df.block_square_event_designation_priorityst:new()
+     for i=0,15 do for j=0,15 do ev.priority[i][j]=4000 end end
+     block.block_events:insert('#',ev)
+    end
+    ev.priority[t.x%16][t.y%16]=1000
+   end)
+  end
   if p.designate then
    -- Stairs first, one at a time from the top: ground below an undug stair
    -- cannot be reached, and marking it would only sit there.
@@ -185,6 +203,9 @@ for _,room in ipairs(p.rooms or {}) do
     elseif stair_pending then  -- Wait for the stair.
     elseif not OPEN[shape(t)] and shape(t)=='WALL' and f.dig==df.tile_dig_designation.No then
      f.dig=df.tile_dig_designation.Default;dfhack.maps.getTileBlock(xyz(t)).flags.designated=true
+     urgent_priority(t)
+    elseif f.dig~=df.tile_dig_designation.No then
+     urgent_priority(t)
     end
    end
   end
