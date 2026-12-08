@@ -10,7 +10,7 @@ if not dfhack.isMapLoaded() or not dfhack.world.isFortressMode() then error('No 
 if df.global.world.cur_savegame.save_dir~=p.save or df.global.plotinfo.site_id~=p.site then
  error('Different fortress loaded') end
 local json=require('json')
-local out={ghosts={},queued=0,placed={},blank=0,memorials=0,built=0,engraving=0}
+local out={ghosts={},queued=0,placed={},blank=0,memorials=0,built=0,engraving=0,nameless=0}
 local civ=df.global.plotinfo.civ_id
 local function name(u) return dfhack.df2utf(dfhack.units.getReadableName(u)) end
 -- Memorial slabs: built (laid to rest) or lying ready; blank slabs.
@@ -18,8 +18,9 @@ local honoured,ready={},{}
 for _,it in ipairs(df.global.world.items.other.SLAB) do
  if it.engraving_type==df.slab_engraving_type.Memorial then
   out.memorials=out.memorials+1
+  if it.topic<0 then out.nameless=out.nameless+1 end
   if it.flags.in_building then honoured[it.topic]=true;out.built=out.built+1
-  elseif not (it.flags.forbid or it.flags.in_job or it.flags.trader) then table.insert(ready,it) end
+  elseif it.topic>=0 and not (it.flags.forbid or it.flags.in_job or it.flags.trader) then table.insert(ready,it) end
  elseif it.engraving_type==df.slab_engraving_type.Slab and not (it.flags.in_building or it.flags.forbid or it.flags.in_job or it.flags.trader) then
   out.blank=out.blank+1
  end
@@ -30,9 +31,9 @@ for _,w in ipairs(df.global.world.buildings.other.WORKSHOP_ANY) do
  for _,j in ipairs(w.jobs) do
   if j.job_type==df.job_type.EngraveSlab then
    out.engraving=out.engraving+1
-   for _,r in ipairs(j.general_refs) do
-    if df.general_ref_historical_figurest:is_instance(r) then queued[r.hist_figure_id]=true end
-   end
+   local hf=-1
+   pcall(function() hf=j.specdata.hist_figure_id end)
+   if hf>=0 then queued[hf]=true end
   end
  end
 end
@@ -53,7 +54,7 @@ for _,w in ipairs(df.global.world.buildings.other.WORKSHOP_ANY) do
 end
 local slabs=out.blank
 for _,u in ipairs(ghosts) do
- if p.act and mason and slabs>0 and not queued[u.hist_figure_id] and out.queued<(p.most or 3) then
+ if p.act and mason and slabs>0 and not queued[u.hist_figure_id] and out.queued+out.engraving<(p.most or 3) then
   local job=df.job:new()
   job.job_type=df.job_type.EngraveSlab
   job.mat_type=-1;job.mat_index=-1
@@ -62,9 +63,9 @@ for _,u in ipairs(ghosts) do
   ji.item_type=df.item_type.SLAB;ji.item_subtype=-1;ji.mat_type=-1;ji.mat_index=-1;ji.quantity=1
   ji.vector_id=df.job_item_vector_id.SLAB
   job.job_items.elements:insert('#',ji)
-  local ref=df.general_ref_historical_figurest:new()
-  ref.hist_figure_id=u.hist_figure_id
-  job.general_refs:insert('#',ref)
+  -- The subject is the job's own historical-figure field (0.86.1): a general
+  -- reference to the figure was ignored, and twenty memorials to no one were carved.
+  job.specdata.hist_figure_id=u.hist_figure_id
   dfhack.job.linkIntoWorld(job,true)
   dfhack.job.assignToWorkshop(job,mason)
   queued[u.hist_figure_id]=true;slabs=slabs-1;out.queued=out.queued+1

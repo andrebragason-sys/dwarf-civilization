@@ -64,12 +64,21 @@ def step(controller, snapshot):
         return None
     if not due(memory, game_now(snapshot), EVERY):
         return None
+    # A guard (0.86.1): if memorials are carved but carry no name, stop carving and say so.
+    act = not memory.get('halted')
     try:
-        result = run(controller.steward, snapshot, True, places(skills))
+        result = run(controller.steward, snapshot, act, places(skills))
     except Exception as exc:
         controller.loop.event('memorial_failed', error=str(exc))
         return None
-    memory['last'] = {k: result.get(k) for k in ('ghosts', 'blank', 'memorials', 'built', 'engraving', 'ready')}
+    memory['last'] = {k: result.get(k) for k in ('ghosts', 'blank', 'memorials', 'built', 'engraving', 'ready', 'nameless')}
+    nameless_before = memory.get('nameless')
+    memory['nameless'] = result.get('nameless', 0)
+    if nameless_before is not None and result.get('nameless', 0) > nameless_before and not memory.get('halted'):
+        memory['halted'] = True
+        controller.loop.event('memorials_halted', nameless=result.get('nameless'))
+        controller.loop.save()
+        return 'The dead: a memorial was carved with no name on it; the carving stops until the overseer learns how.'
     controller.loop.save()
     messages = []
     if result.get('queued'):

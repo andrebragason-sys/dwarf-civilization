@@ -990,6 +990,17 @@
       "learned": "A ghost needs no body to be laid to rest: a memorial slab in its name, set up anywhere in the fort, is enough.",
       "change": "every few game hours the overseer finds the ghosts of our people without a memorial, has blank slabs made and engraved in their names at the mason's (three at a time), and sets each memorial up in the hall of the dead. Why: the owner asked for a burial hall of its own; the dead it is for were returning as ghosts.",
       "during_run": true
+    },
+    {
+      "version": "0.86.1",
+      "date": "2026-12-08",
+      "time": "02:55",
+      "fort": "Phantomstandard",
+      "title": "Twenty memorials to no one",
+      "what_went_wrong": "The new memorial rule linked each engraving to its ghost the wrong way: the game ignored the link, and in forty minutes the masons carved twenty memorial slabs to no one, set eighteen of them up in the hall of the dead, and kept going, while the five ghosts walked on.",
+      "learned": "Check the first result of a new rule before trusting it to run on its own; and give every new rule a brake.",
+      "change": "each engraving now names its dead in the job's own field (checked in the game); the three engravings waiting were corrected in place; nameless memorials are not set up; no more than three engravings at a time; and if a memorial is ever carved without a name again, the carving stops and says so. Why: the five ghosts are still waiting for theirs.",
+      "during_run": true
     }
   ]
 }
