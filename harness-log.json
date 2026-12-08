@@ -1050,6 +1050,15 @@
       "went_wrong": "Forty minutes after the hospital emergency, 63 still waited to be diagnosed and no DiagnosePatient job was taken: 110 of 125 dwarves carried wounds, only four of the 31 diagnosers were unhurt, and all four were soldiers in squads at drill. Sparring had given 539 of the wounds (fellow citizens) against 98 from no one and 51 from elves.",
       "learned": "A hospital cannot empty while the drill fills it faster; with a third of the fort waiting, training costs more than it gives.",
       "tweak": "0.99.5: While more than a third of the fort waits to be diagnosed and no threat is being answered, every squad goes to the Off duty routine (not only the volunteers), unless a foe is in plain sight; training resumes by itself when it eases. The soldier-diagnosers are then free to diagnose."
+    },
+    {
+      "date": "2026-12-08",
+      "time": "20:14",
+      "fort": "Phantomstandard",
+      "title": "A drill that eases before the hospital fills",
+      "went_wrong": "Every member of every squad sparred in each training month, half the year: 75 of the 125 dwarves were in squads, 110 carried wounds (539 dealt by fellow dwarves) and 63 waited to be diagnosed. Until now the drill only stopped once the hospital was already overwhelmed.",
+      "learned": "Drill is worth having only in measure: watch the fresh wounds, not just the queue at the hospital.",
+      "tweak": "0.99.6: The drill is a dial. Normally half of each squad drills in its training months while the rest keep to their trades. It goes light (three in ten) when a tenth of the fort waits on the doctors or the week's sparring wounds pass a tenth of the fort; the volunteers rest at a sixth waiting (or a fifth in fresh wounds); every squad rests at a quarter, unless a foe is in sight or a threat is being answered. It eases at once and returns a step at a time, at most every 15 minutes, once the wounds and the queue have cleared. Why: the owner asked that drilling never fill the hospital."
     }
   ]
 }

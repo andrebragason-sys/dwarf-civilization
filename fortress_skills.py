@@ -1112,7 +1112,7 @@ def squad_count(citizens):
 
 
 def defence(steward, snapshot, act=False, size=0, gate=None, barracks=None, iron=False, squads=1, count_kit=False,
-            stance=None, volunteers=0, rota=None, stand_down=False, rest_all=False):
+            stance=None, volunteers=0, rota=None, stand_down=False, rest_all=False, train_share=0.5):
     import json
     from fortress_autonomy import lua_string
     payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act, 'size': size, 'squads': squads,
@@ -1122,6 +1122,7 @@ def defence(steward, snapshot, act=False, size=0, gate=None, barracks=None, iron
         payload['rota'] = rota  # Miners' and brewers' turn to drill (0.96.0).
     if stand_down:
         payload['stand_down'] = True  # The volunteers rest while the hospital is overwhelmed (0.99.1).
+    payload['train_share'] = train_share  # Share of a squad at drill in its training months (0.99.6).
     if rest_all:
         payload['rest_all'] = True  # Every squad rests while a third wait on the doctors, no foe in sight (0.99.4).
     if stance:
@@ -1181,6 +1182,8 @@ def defence_step(controller, snapshot):
     now = game_now(snapshot)
     if not due(memory, now, 100 if memory.get('status') == 'under_threat' else 600):
         return None
+    import time
+    drill_note = None
     if size == 0 and not memory.get('squad'):
         state = defence(controller.steward, snapshot, act=False)  # Too few dwarves to arm: only watch.
     else:
@@ -1196,8 +1199,23 @@ def defence_step(controller, snapshot):
                     # Volunteers who long to drill train in squads of their own (0.95.0).
                     volunteers=VOLUNTEER_SQUADS, rota=rota(memory, snapshot),
                     stand_down=hospital_full(controller, citizens))
-        if hospital_full(controller, citizens, 3) and memory.get('status') != 'under_threat':
+        # How hard to drill (0.99.6): a dial set from last week's sparring wounds and the
+        # queue at the hospital; it eases before the hospital fills.
+        from fortress_drill import intensity
+        needs = (((controller.a.get('skills') or {}).get('medical') or {}).get('last') or {}).get('needs') or {}
+        waiting = needs.get('rq_diagnosis', 0) if isinstance(needs, dict) else 0
+        spar = (memory.get('last') or {}).get('spar_week')
+        dial = intensity(memory, citizens, waiting, spar if isinstance(spar, int) else 0, time.time())
+        call['stand_down'] = call['stand_down'] or dial['volunteers_rest']
+        if dial['share'] != 0.5:
+            call['train_share'] = dial['share']
+        if (dial['all_rest'] or hospital_full(controller, citizens, 3)) and memory.get('status') != 'under_threat':
             call['rest_all'] = True  # 0.99.4: the fighting squads rest too while it is this bad.
+        if memory['drill'].get('previous') is not None and memory['drill'].get('told') != memory['drill']['level']:
+            memory['drill']['told'] = memory['drill']['level']
+            controller.loop.event('drill_level', level=dial['name'], waiting=waiting, spar_week=spar)
+            drill_note = ('Defence: the drill is now %s (%d wait to be diagnosed, %s sparring wounds this week).'
+                          % (dial['name'], waiting, spar if isinstance(spar, int) else 'no count of'))
         rule = lambda s: {} if s in (None, 'fight_if_strong') else {'stance': s}  # The rule needs no word.
         state = defence(controller.steward, snapshot, **rule(stance), **call)
         # Enemies newly seen outside (or grown by half): the game waits while the
@@ -1222,6 +1240,8 @@ def defence_step(controller, snapshot):
     memory.update(status=state['status'], last=state, squad=state.get('squad') or memory.get('squad'))
     controller.loop.save()
     messages = []
+    if drill_note:
+        messages.append(drill_note)
     if state.get('appointed'):
         controller.loop.event('militia_commander_appointed', name=state['appointed'])
         messages.append('Defence: %s is the militia commander.' % state['appointed'].split(',')[0])

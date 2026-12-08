@@ -99,6 +99,19 @@ pcall(function()
   end
  end
 end)
+-- Sparring wounds of the last week (0.99.6): wounds on citizens dealt by citizens.
+pcall(function()
+ local n=0
+ for _,u in ipairs(dfhack.units.getCitizens(true,true)) do
+  for _,w in ipairs(u.body.wounds) do
+   if w.age<8400 then
+    local a=df.unit.find(w.attacker_unit_id)
+    if a and dfhack.units.isCitizen(a) then n=n+1 end
+   end
+  end
+ end
+ out.spar_week=n
+end)
 local squads,vsquads={},{}
 for _,id in ipairs(ent.squads) do local s=df.squad.find(id)
  if s then table.insert(vol(s) and vsquads or squads,s) end end
@@ -668,6 +681,21 @@ for _,squad in ipairs(drilled) do if p.barracks then
     -- half the year: of forty soldiers nine wore their iron, though every piece of
     -- every uniform was made and assigned. Those months now keep the uniform on (as
     -- the game's Ready routine does): they work at their trades in iron.
+    -- How many of a squad drill in its training months (0.99.6): a share of its members,
+    -- set by the drill dial (half when all is well), so the rest keep to their trades
+    -- and the hospital is not filled by sparring.
+    if r.name=='Staggered training' and p.train_share then
+     pcall(function()
+      local members=0
+      for _,pos in ipairs(squad.positions) do if pos.occupant~=-1 then members=members+1 end end
+      local want=math.max(1,math.ceil(members*p.train_share))
+      for m=0,11 do
+       for _,o in ipairs(squad.schedule.routine[i].month[m].orders) do
+        if o.order:getType()==df.squad_order_type.TRAIN and o.min_count~=want then o.min_count=want;out.drill_set=(out.drill_set or 0)+1 end
+       end
+      end
+     end)
+    end
     if r.name=='Staggered training' and not vol(squad) then
      pcall(function()
       for m=0,11 do

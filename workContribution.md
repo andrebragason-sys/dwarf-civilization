@@ -27,6 +27,12 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-08 20:14 - 0.99.6: the drill dial (harness session)
+- fortress_drill: LEVELS steady (share 0.5) / light (0.3) / volunteers rest / all rest; wanted(citizens, waiting, spar_week): waiting > n/4 -> 3; > n/6 or spar > n/5 -> 2; > n/10 or spar > n/10 -> 1. intensity(): up at once, down one level per EASE_SECONDS=900; memory defence.drill. Tests: test_fortress_drill_dial.py.
+- defence.lua: out.spar_week (citizen-dealt wounds with age < 8400 on citizens); p.train_share sets min_count of TRAIN orders in every squad's Staggered training months to ceil(members*share) (was 10 of 10).
+- fortress_skills.defence_step: dial from medical rq_diagnosis + last spar_week; stand_down/rest_all/train_share from it; event drill_level + Defence message on change.
+- Found in passing: all four posted doctors and the chief medical dwarf lie wounded; 0 of 64 DiagnosePatient jobs taken even after squads stood down. Experiment: doctor occupation 1454 (loc 0) moved to Lolor atasterib (hale diagnoser), being watched.
+
 ## 2026-12-08 19:59 - 0.99.5: all squads rest while a third wait on the doctors (harness session)
 - fortress_skills: hospital_full(controller, citizens, part=4); when rq_diagnosis > citizens//3 and defence status != under_threat, defence(..., rest_all=True).
 - defence.lua: danger_in_sight (visible invader/great beast/undead, not caged); standing_down = (stand_down and volunteer squad) or (rest_all and no danger in sight) -> 'Off duty'; out.squads_rested -> event squads_rested + message. Found: 63 waiting, 0 of 62 DiagnosePatient jobs taken, the only 4 hale diagnosers were drilling soldiers; sparring 539 of the wounds.

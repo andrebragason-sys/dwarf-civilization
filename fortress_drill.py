@@ -50,3 +50,42 @@ def barracks(skills, records, core_barracks):
         z = hall['zones'][0]
         return {'x': z['x'], 'y': z['y'], 'z': z['z']}
     return core_barracks
+
+
+# How hard the squads drill (0.99.6; the owner, 2026-12-08: "let's make sure we are not
+# drilling the dwarves so much that the hospital fills up"). In 262 every member of
+# every squad sparred half the year: of 125 dwarves 110 carried wounds (539 of them
+# dealt by fellow dwarves) and 63 waited to be diagnosed. The drill is now a dial, set
+# from the wounds of the last week and the queue at the hospital: it eases as soon as
+# fresh sparring wounds mount, long before the hospital fills, and comes back a step at
+# a time once both have cleared.
+LEVELS = (
+    # share of a squad at drill in its training months, volunteers rest, fighting squads rest
+    {'name': 'steady', 'share': 0.5, 'volunteers_rest': False, 'all_rest': False},
+    {'name': 'light', 'share': 0.3, 'volunteers_rest': False, 'all_rest': False},
+    {'name': 'volunteers rest', 'share': 0.3, 'volunteers_rest': True, 'all_rest': False},
+    {'name': 'all rest', 'share': 0.3, 'volunteers_rest': True, 'all_rest': True},
+)
+EASE_SECONDS = 900            # A step back toward full drill, at most once in this long.
+
+
+def wanted(citizens, waiting, spar_week):
+    """The drill level the wounds call for (0 = steady)."""
+    n = max(citizens or 0, 1)
+    if waiting > n // 4:
+        return 3
+    if waiting > n // 6 or spar_week > n // 5:
+        return 2
+    if waiting > n // 10 or spar_week > n // 10:
+        return 1
+    return 0
+
+
+def intensity(memory, citizens, waiting, spar_week, now):
+    """The level to drill at: up at once, down one step at a time (EASE_SECONDS apart)."""
+    state = memory.setdefault('drill', {'level': 0, 'changed_at': 0})
+    target, level = wanted(citizens, waiting, spar_week), state.get('level', 0)
+    if target > level or (target < level and now - state.get('changed_at', 0) >= EASE_SECONDS):
+        state.update(level=target if target > level else level - 1, changed_at=now, previous=level)
+    state.update(waiting=waiting, spar_week=spar_week)
+    return LEVELS[state['level']]
