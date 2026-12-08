@@ -8,7 +8,8 @@ lists the game walks every step (jobs, by kind; items; units; animals; flows),
 and the speed of the game (game steps per real minute). A list grown past its
 bound, or a game crawling, is reported once when it starts, again every hour
 while it lasts, and once when it is over. Copies of digging, smoothing and
-engraving jobs (the same tile twice) are dropped whenever there are any.
+engraving jobs (the same tile twice) are dropped whenever there are any, and
+workshop work queued against no workshop (0.96.2) too.
 """
 import json
 import time
@@ -33,7 +34,7 @@ def bounds(citizens):
 
 def read(steward, snapshot, act):
     from fortress_autonomy import lua_string
-    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act, 'top': 6}
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act, 'act_orphans': True, 'top': 6}
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
     if 'VITALS_RESULT:' not in output:
         raise RuntimeError('No vitals receipt')
@@ -103,6 +104,10 @@ def step(controller, snapshot):
         if state['dropped'] >= 50:
             messages.append('Vitals: %d copies of the same digging, smoothing or engraving job were dropped (of %d jobs).' % (
                 state['dropped'], state.get('jobs') or 0))
+    if state.get('orphans_dropped'):
+        controller.loop.event('orphan_jobs_dropped', count=state['orphans_dropped'])
+        messages.append('Vitals: %d workshop jobs queued against no workshop were dropped; the stocks will ask again.' % (
+            state['orphans_dropped']))
     for key, words in found.items():
         told = open_.get(key)
         if not told or now - told.get('told', 0) >= REPEAT:

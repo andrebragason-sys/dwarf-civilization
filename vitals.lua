@@ -10,6 +10,15 @@ local out={jobs=0,worked=0,kinds={},copies=0,dropped=0}
 local TILE={Dig=true,CarveUpwardStaircase=true,CarveDownwardStaircase=true,CarveUpDownStaircase=true,
  CarveRamp=true,DigChannel=true,SmoothFloor=true,SmoothWall=true,DetailFloor=true,DetailWall=true}
 local by,once,copies={},{},{}
+-- Workshop work with no workshop (0.96.2): in 261, 89 chests, 84 doors and 42 cabinets
+-- were queued against no workshop at all and could never be made, while the
+-- stocks waited for them. A job of that kind with no workshop and nobody at it is dropped.
+local SHOP={EngraveSlab=true,PrepareMeal=true,BrewDrink=true,CustomReaction=true,MakeCrafts=true,
+ SmeltOre=true,MakeCharcoal=true,MakeBarrel=true,MakeBucket=true,MakeTool=true,MakeWeapon=true,MakeArmor=true,
+ MakeShield=true,MakeHelm=true,MakePants=true,MakeGloves=true,MakeShoes=true,CutGems=true,EncrustWithGems=true,
+ MillPlants=true,ProcessPlants=true,ProcessPlantsBag=true,MakeChain=true,MakeFlask=true,MakeGoblet=true}
+local orphans={}
+out.orphans=0
 local link=df.global.world.jobs.list.next
 while link do
  local j=link.item
@@ -19,6 +28,9 @@ while link do
   by[kind]=(by[kind] or 0)+1
   local worker=dfhack.job.getWorker(j)
   if worker then out.worked=out.worked+1 end
+  if not worker and (SHOP[kind] or (kind:match('^Construct') and kind~='ConstructBuilding')) and not dfhack.job.getHolder(j) then
+   out.orphans=out.orphans+1;orphans[#orphans+1]=j
+  end
   -- The same kind of job on the same tile twice: a copy.
   if TILE[kind] then
    local k=((j.job_type*512+j.pos.z)*512+j.pos.y)*512+j.pos.x
@@ -33,6 +45,10 @@ table.sort(list,function(a,b) return a.count>b.count end)
 for i=1,math.min(#list,tonumber(p.top) or 6) do out.kinds[i]=list[i] end
 if p.act then
  for _,j in ipairs(copies) do if pcall(dfhack.job.removeJob,j) then out.dropped=out.dropped+1 end end
+end
+out.orphans_dropped=0
+if p.act_orphans then
+ for _,j in ipairs(orphans) do if pcall(dfhack.job.removeJob,j) then out.orphans_dropped=out.orphans_dropped+1 end end
 end
 -- The other long lists.
 out.items=#df.global.world.items.all

@@ -56,6 +56,11 @@ class VitalsTests(unittest.TestCase):
         self.assertIn('back within bounds (jobs)', message)
         self.assertIn('vitals_recovered', [e[0] for e in self.c.loop.events])
 
+    def test_workshop_jobs_without_a_workshop_are_dropped_and_told(self):
+        message, read = self.run_with(reading(orphans=215, orphans_dropped=215))
+        self.assertIn('215 workshop jobs queued against no workshop', message)
+        self.assertTrue(read.call_args.kwargs['act'])
+
     def test_only_every_five_minutes(self):
         self.run_with(reading())
         message, read = self.run_with(reading(), advance=60)

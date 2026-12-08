@@ -1155,6 +1155,17 @@
       "learned": "Tell the model what is already done, and ask it only as often as the answer can change.",
       "change": "The priority model sees food in every form and per dwarf; an area whose need is met by rule (farming, when the farm is built and there are eight food and ten drinks a dwarf) is listed as met and not offered; the charter reads with each goal's standing (met or not, done or not yet); and the season's priority is asked at most once every ten real minutes as well as once a game day. Why: the owner asked that it be made smarter.",
       "during_run": true
+    },
+    {
+      "version": "0.96.2",
+      "date": "2026-12-08",
+      "time": "11:49",
+      "fort": "Phantomstandard",
+      "title": "Chests, doors and cabinets for no workshop",
+      "what_went_wrong": "215 jobs to make chests (89), doors (84) and cabinets (42) sat in the job list attached to no workshop: nobody could ever make them, and the stocks counted them as on the way. (Good news: the guild floor's streets, the second refuse pile and the second guildhall are all dug and finished, and the game holds at about 1,300 steps a minute with some 1,200 jobs.)",
+      "learned": "Work with nowhere to be done is not work in hand.",
+      "change": "The vitals watch drops any workshop job (made things, brewing, cooking, smelting, engraving) that is attached to no workshop and that nobody is working, and says how many; the stocks then ask again for what is still lacking.",
+      "during_run": true
     }
   ]
 }

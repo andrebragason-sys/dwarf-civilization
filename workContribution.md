@@ -27,6 +27,10 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-08 11:49 - 0.96.2: orphan workshop jobs (harness session)
+- vitals.lua: counts and (p.act_orphans) drops unworked jobs of workshop kinds (Construct* except ConstructBuilding, Make*, Brew, PrepareMeal, Smelt, CustomReaction, EngraveSlab...) with no holder; found 89 ConstructChest, 84 ConstructDoor, 42 ConstructCabinet with no workshop. fortress_vitals reports orphans_dropped. Source of the orphans not yet known.
+- Done since 11:04: guild_streets, civic_dump2, civic_guild2. Vitals: ~1,200 jobs, 1,300 steps/min.
+
 ## 2026-12-08 11:37 - 0.96.1: the farming obsession (harness session)
 - fortress_planner: food_facts (food_total/food_per_dwarf/drink_per_dwarf from FOOD+MEAT+FISH+PLANT+PLANT_GROWTH), met_needs (farming met when checks()['farm'] and >= 8 food and >= 10 drink a dwarf), met areas removed from the enum; prompt told met needs and met charter goals need no attention.
 - fortress_lore.charter_text: charters with goals use fortress_charter.status_text (each goal with its last count, met/done). fortress_autonomy.prioritize: fresh = a game day OR ASK_SECONDS=600 real seconds since strategy['asked'] (choose_focus was 367 of the last 400 Ollama calls, ~40 s each). test_story_learning_ladder resets 'asked' where it expects a re-ask.
