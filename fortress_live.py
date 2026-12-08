@@ -718,6 +718,50 @@ class Fort:
         atomic(self.dir / 'land.json', json.dumps(land, ensure_ascii=False, indent=1))
         return land
 
+    def observe_scene(self, info, where):
+        """Read-only: what is really at one place (scene_observe.lua), for a picture. `where`:
+        zone / unit / name / x,y,z and radius. Returns the reading."""
+        payload = {'save': info['save'], 'site': info['site']}
+        payload.update({k: where[k] for k in ('zone', 'unit', 'name', 'x', 'y', 'z', 'radius') if k in where})
+        code = 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + \
+            (ROOT / 'scene_observe.lua').read_text(encoding='utf-8')
+        settings = config()
+        folder = RUNTIME / 'commands'
+        folder.mkdir(parents=True, exist_ok=True)
+        script = folder / 'scene-observe.lua'
+        script.write_text(code, encoding='utf-8')
+        result = subprocess.run([settings['dfhack_executable'], 'lua', '-f', str(script)], cwd=settings.get('df_directory'),
+                                capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=60,
+                                creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+        output = (result.stdout or '') + (result.stderr or '')
+        marker = output.rfind('SCENE_RESULT:')
+        if marker < 0:
+            raise RuntimeError(output.strip()[-300:] or 'scene observation printed nothing')
+        scene = json.JSONDecoder().raw_decode(output[marker + len('SCENE_RESULT:'):].lstrip())[0]
+        for key in ('buildings', 'workshops', 'floor', 'walls', 'liquids', 'plants', 'others', 'failed', 'colours'):
+            if scene.get(key) == []:
+                scene[key] = {}
+        return scene
+
+    def scene_requests(self, info):
+        """Pictures redrawn from the chat or tests ask for a scene by dropping a request in
+        autonomy-runtime/scene-requests/<name>.json; the reading goes to scene-results/<name>.json."""
+        inbox, outbox = RUNTIME / 'scene-requests', RUNTIME / 'scene-results'
+        if not inbox.exists():
+            return
+        outbox.mkdir(parents=True, exist_ok=True)
+        for request in sorted(inbox.glob('*.json'))[:6]:
+            try:
+                where = json.loads(request.read_text(encoding='utf-8'))
+                answer = self.observe_scene(info, where)
+            except Exception as exc:
+                answer = {'status': 'failed', 'error': ('%s: %s' % (type(exc).__name__, exc))[-300:]}
+            atomic(outbox / request.name, json.dumps(answer, ensure_ascii=False, indent=1))
+            try:
+                request.unlink()
+            except OSError:
+                pass
+
     # -- writing everything -------------------------------------------------
     def write_status(self, now=None):
         info = self.identity()
@@ -1149,6 +1193,11 @@ def watch(interval=2.0, idle_exit=6 * 3600):
                     active.write_extras()
                 except Exception as exc:  # Try again in five minutes; the game may be busy.
                     stamps['map_error'] = ('%s: %s' % (type(exc).__name__, exc))[-300:]
+        if active and not active.info.get('fallen') and os.name == 'nt':
+            try:
+                active.scene_requests(active.info)
+            except Exception as exc:
+                print('scene requests: %s' % exc)
         if active and not active.info.get('fallen') and os.name == 'nt' and now - stamps.get('land_at', 0) > 1800:
             stamps['land_at'] = now
             try:

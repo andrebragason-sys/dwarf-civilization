@@ -14,7 +14,7 @@ their full strength.
 Moments pictured (once each):
   beast       a great beast in sight (the cavern, or at the gate): the beast,
               the squads ready, how many on each side;
-  siege       invaders seen: the host on the field, soldiers on the walls;
+  siege       invaders seen: the host on the field, the hold's real way in (hatch shut or open);
   followed    a dwarf newly followed for abnormal behaviour: the tavern, the
               onlookers on one side, the one they watch on the other (told
               through others' eyes);
@@ -387,10 +387,14 @@ def tree_shape(c, x, base, kind, season, colour_seed):
             c.put(x + dx, base + dy, '#e0c8d0' if season == 0 else '#b05a40')
 
 
-def landscape(c, look, horizon=40, fort_side='right'):
-    """Sky, the lie of the land, its trees and water: the land the dwarves live on."""
+def landscape(c, look, horizon=40, fort_side='right', clouds=None):
+    """Sky, the lie of the land, its trees and water: the land the dwarves live on.
+    Clouds only when the game's weather is rain or snow (owner, 2026-12-08: never draw
+    something that doesn't exist)."""
     c.bands(look['sky'], [max(4, horizon - 26), max(8, horizon - 14)], wave=True)
-    for k in range(c.r.randint(1, 3)):
+    if clouds is None:
+        clouds = look.get('weather') in ('Rain', 'Snow')
+    for k in range(c.r.randint(1, 3) if clouds else 0):
         c.cloud(c.r.randint(0, 90), c.r.randint(3, max(4, horizon - 22)), c.r.randint(12, 26),
                 '#e8e4dc' if look['weather'] == 'None' else '#b8bcc0')
     far = '#8a8aa0' if not look['snow'] else '#c8ccd4'
@@ -428,7 +432,7 @@ def landscape(c, look, horizon=40, fort_side='right'):
     return horizon
 
 
-def fort_entrance(c, look, horizon, x=84):
+def fort_entrance(c, look, horizon, x=84, marks=False):
     """How the hold meets the surface: a gate cut into the rock where the land rises, and a
     stone-framed stair down into the ground where it is flat."""
     stone = look['stone']
@@ -437,10 +441,6 @@ def fort_entrance(c, look, horizon, x=84):
         c.rect(x - 8, horizon + 13, 16, 7, '#1e1c1a')
         for k in range(4):
             c.rect(x - 7 + k, horizon + 13 + k * 2, 14 - 2 * k, 1, shade(hexc(stone), -20 - 6 * k))
-        c.rect(x - 10, horizon + 9, 1, 3, '#9a9aa0')
-        c.rect(x + 9, horizon + 9, 1, 3, '#9a9aa0')
-        c.rect(x + 9, horizon + 3, 1, 6, '#9a9aa8')
-        c.rect(x + 10, horizon + 3, 3, 2, '#9a3a3a')
         return (x - 4, horizon + 12)
     c.poly([(x - 30, 68), (x - 20, horizon - 10), (x - 6, horizon - 24), (x + 8, horizon - 18), (x + 20, horizon - 26),
             (x + 36, horizon - 20), (x + 36, 68)], stone, 12, light=lambda xx, yy: 10 if (xx + yy) < x + horizon else -10)
@@ -523,13 +523,16 @@ def scene_siege(facts):
     if facts.get('land'):
         look = land_look(facts['land'], facts.get('season', 0))
         horizon = landscape(c, look, horizon=36, fort_side='right')
-        stone = look['stone']
-        c.rect(78, horizon - 6, 42, 28, stone, 10)  # The hold's own wall and gate, of its own stone.
-        c.rect(92, horizon + 6, 8, 16, '#1a1416')
-        for x in range(78, 120, 4):
-            c.rect(x, horizon - 8, 2, 2, stone, 6)
-        for i in range(min(10, max(1, facts.get('soldiers') or 6))):
-            c.dwarf(80 + i * 4, horizon - 6, axe=True)
+        # No stock walls: the hold's real way in (fort_entrance: a stair down into flat ground, a gate in
+        # the rock only where there are mountains), its hatch shut or open as the defence left it, and
+        # the soldiers gathered at the head of the stair when it is open (owner, 2026-12-08: "do we have a wall?").
+        gx, gy = fort_entrance(c, look, horizon, x=92)
+        if facts.get('gate') == 'locked' and look['relief'] != 'mountains':
+            c.rect(gx - 4, gy + 1, 16, 7, shade(hexc(look['stone']), -10), 6)  # The hatch, shut over the stair.
+            c.rect(gx + 3, gy + 4, 2, 1, '#9a9aa0')
+        else:
+            for i in range(min(8, max(1, facts.get('soldiers') or 6))):
+                c.dwarf(gx - 14 + (i % 4) * 4, gy - 2 + (i // 4) * 4, axe=True, flip=True)
         for i in range(min(24, max(3, facts.get('enemies') or 10))):
             x, y = 4 + i * 3 + (i % 3), horizon + 14 + (i % 5) * 2
             c.dwarf(x, y, c='#1e2a22')
@@ -683,9 +686,18 @@ def make(directory, kind, facts, caption, event=None, people=None, year=None, ti
     if land and 'land' not in facts:  # The land the dwarves live on (land.json), for every scene.
         facts = dict(facts, land=land, season=facts.get('season', (tick or 0) // 100800 if tick is not None else 0))
     name = '%s-%s-%s.png' % (year if year is not None else 'x', tick if tick is not None else 'x', kind)
-    SCENES[kind](facts).png(folder / name)
+    image_prompt = None
+    if facts.get('scene'):  # Drawn only from what is really there (fortress_scene), with its image prompt.
+        import fortress_scene
+        extra = {k: facts.get(k) for k in ('seed', 'gate', 'enemies_in_sight')}
+        image_prompt = fortress_scene.prompt(kind, facts['scene'], land, caption, extra)
+        fortress_scene.draw(kind, facts['scene'], land, extra).png(folder / name)
+    else:
+        SCENES[kind](facts).png(folder / name)
     line = {'file': 'pictures/' + name, 'year': year, 'tick': tick, 'kind': kind, 'caption': caption,
             'people': people or [], 'event': event}
+    if image_prompt:
+        line['prompt'] = image_prompt
     with open(directory / 'pictures.jsonl', 'a', encoding='utf-8') as handle:
         handle.write(json.dumps(line, ensure_ascii=False) + '\n')
     return line
@@ -707,25 +719,30 @@ def moments(skills, snapshot, memory):
             if key not in done:
                 where = 'cavern' if t in shut else 'gate'
                 out.append((key, 'beast', {'beast': t.get('name'), 'soldiers': soldiers, 'where': where, 'seed': len(done) + 1},
-                            '%s, and the squads of the hold standing ready%s.' % (
-                                t.get('name', 'A great beast').split(',')[0],
-                                ' beyond the sealed stair' if where == 'cavern' else ' at the gate'), [t.get('name')]))
+                            # Only what was seen: the beast and where (owner, 2026-12-08: never draw what isn't there).
+                            '%s, seen %s.' % (t.get('name', 'A great beast').split(',')[0],
+                                              'in the caverns below the hold' if where == 'cavern' else 'at the gate'),
+                            [t.get('name')]))
     invaders = [t for t in threats if t.get('kind') == 'invader']
     if len(invaders) >= 5:
         key = 'siege:%s:%s' % (year, tick // 33600)
         if key not in done and not any(k.startswith('siege:%s:' % year) and int(k.split(':')[2]) >= tick // 33600 - 1
                                        for k in done if k.startswith('siege:')):
-            out.append((key, 'siege', {'enemies': last.get('threat_count') or len(invaders), 'soldiers': soldiers,
-                                       'seed': len(done) + 2},
-                        'The host at the gate: %d enemies in sight, the soldiers on the walls.' % (
-                            last.get('threat_count') or len(invaders)), []))
+            enemies = last.get('threat_count') or len(invaders)
+            shut = last.get('gate') == 'locked'
+            # Say only what the defence saw: the hatch over the stair shut or open, where the soldiers were.
+            caption = 'The host at the gate: %d enemies in sight; %s' % (enemies, (
+                'the hatch over the stair is shut, and the soldiers wait below.' if shut else
+                'the soldiers of the hold gather at the head of the stair.'))
+            out.append((key, 'siege', {'enemies': enemies, 'enemies_in_sight': enemies, 'soldiers': soldiers,
+                                       'gate': last.get('gate'), 'seed': len(done) + 2}, caption, []))
     for pid, person in ((skills.get('follow') or {}).get('people') or {}).items():
         key = 'followed:%s' % pid
         if key not in done:
             reasons = '; '.join(person.get('reasons') or [])
             out.append((key, 'followed', {'child': person.get('child'), 'blood': 'kill' in reasons,
                                           'were': 'were-beast' in reasons, 'seed': int(pid) % 97},
-                        'The others watch %s: %s.' % ((person.get('name') or '').split(',')[0], reasons),
+                        '%s: %s.' % ((person.get('name') or '').split(',')[0], reasons),
                         [person.get('name')]))
     records = ((skills.get('rooms') or {}).get('rooms') or {})
     if (records.get('burial_hall') or {}).get('status') == 'done' and 'burial' not in done:
@@ -741,6 +758,41 @@ def moments(skills, snapshot, memory):
     return out
 
 
+def scene_place(kind, key, facts, skills):
+    """Where the picture looks: the real place of its moment."""
+    rooms = (skills.get('rooms') or {})
+    gate = rooms.get('gate') or {}
+    if kind == 'followed':
+        return {'unit': int(key.split(':', 1)[1]), 'radius': 8}
+    if kind == 'beast':
+        return {'name': str(facts.get('beast') or '').split(',')[0].strip(), 'radius': 14}
+    if kind in ('burial', 'library'):
+        room = (rooms.get('rooms') or {}).get('burial_hall' if kind == 'burial' else 'library') or {}
+        if room.get('zone') is not None:
+            return {'zone': room['zone'], 'radius': 9}
+    if gate.get('x') is not None:
+        return {'x': gate['x'], 'y': gate['y'], 'z': gate['z'], 'radius': 18 if kind == 'siege' else 22}
+    raise ValueError('no place to look at for ' + kind)
+
+
+def observe_scene(steward, snapshot, where):
+    """Read-only: scene_observe.lua at that place."""
+    from fortress_autonomy import lua_string
+    from fortress_ai import ROOT
+    payload = dict(where, save=snapshot['save'], site=snapshot['site'])
+    source = (ROOT / 'scene_observe.lua').read_text(encoding='utf-8')
+    output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + source)
+    if 'SCENE_RESULT:' not in output:
+        raise RuntimeError((output or 'no scene')[-200:])
+    scene = json.JSONDecoder().raw_decode(output.split('SCENE_RESULT:', 1)[1].lstrip())[0]
+    for k in ('buildings', 'workshops', 'floor', 'walls', 'liquids', 'plants', 'others', 'colours'):
+        if scene.get(k) == []:
+            scene[k] = {}
+    if scene.get('status') != 'observed':
+        raise RuntimeError('scene not observed')
+    return scene
+
+
 def step(controller, snapshot):
     from fortress_rules import idle
     skills = controller.a.setdefault('skills', {})
@@ -753,7 +805,19 @@ def step(controller, snapshot):
         controller.loop.event('pictures_failed', error=str(exc))
         return None
     made = []
+    tries = memory.setdefault('tries', {})
     for key, kind, facts, caption, people in found[:2]:  # At most two a cycle: drawing takes a moment.
+        # Look at the real place first (owner, 2026-12-08: never draw something that doesn't exist).
+        where = scene_place(kind, key, facts, skills)
+        try:
+            facts = dict(facts, scene=observe_scene(controller.steward, snapshot, where))
+        except Exception as exc:
+            tries[key] = tries.get(key, 0) + 1
+            if tries[key] < 30:  # Not in sight now (a beast in the dark): try again later, never invent it.
+                continue
+            memory.setdefault('done', []).append(key)  # Never seen again: no picture rather than a made-up one.
+            controller.loop.event('picture_skipped', key=key, reason=str(exc)[:200])
+            continue
         try:
             line = make(controller.loop.directory, kind, facts, caption, event=key, people=people,
                         year=snapshot.get('year'), tick=snapshot.get('tick'))

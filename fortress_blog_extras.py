@@ -394,7 +394,7 @@ function tip(b,text){ var a=b.parentNode, s=a.querySelector('.share-tip'); if(s)
 document.addEventListener('click',function(e){
   var b=e.target.closest('.share'); if(!b) return; e.preventDefault();
   var a=b.closest('article[id]'); if(!a) return;
-  var url=base()+'#'+a.id, h=a.querySelector('h3,h4,.meta'), title=(h?h.textContent.trim().slice(0,80)+' · ':'')+'Dwarf Civilization';
+  var url=base()+'#'+a.id, h=a.querySelector('h3,h4,.meta'), title=(h?h.textContent.trim().slice(0,80)+' · ':'')+'DF Chronicles';
   if(navigator.share&&matchMedia('(pointer: coarse)').matches){
     navigator.share({title:title,url:url}).catch(function(err){ if(err&&err.name!=='AbortError') copy(url).then(function(){ tip(b,'Link copied'); }); });
     return; }
@@ -578,6 +578,9 @@ figure.pic{margin:8px 0 12px;padding:0}
 figure.pic img{display:block;width:100%;height:auto;image-rendering:pixelated;image-rendering:crisp-edges;
  border-radius:6px;border:1px solid var(--line);background:#111}
 figure.pic figcaption{margin-top:4px;font:italic 14px/1.4 Georgia,serif;color:var(--muted)}
+figure.pic details.picprompt{margin-top:4px;font:13px/1.45 Georgia,serif;color:var(--muted)}
+figure.pic details.picprompt summary{cursor:pointer;font-size:12px;letter-spacing:.03em}
+figure.pic details.picprompt p{margin:4px 0 0}
 article.story[data-picture] .kind{color:#5b4a8b}
 '''
 PICTURE_KINDS = {'beast': 'A great beast', 'siege': 'The host at the gate', 'followed': 'One to watch',
@@ -596,7 +599,7 @@ def drained_names(directory):
 
 def fair_picture(row, directory, drained=None):
     """Fair play: never a picture that names someone as the killer of a dwarf drained of blood."""
-    caption = str(row.get('caption') or '')
+    caption = str(row.get('caption') or '') + ' ' + str(row.get('prompt') or '')
     if 'kill' not in caption.lower():
         return True
     drained = drained if drained is not None else drained_names(directory)
@@ -633,8 +636,13 @@ def attach_pictures(stream, directories, window=33600):
     for pic in sorted(pictures, key=lambda p: (0 if p.get('kind') in ('beast', 'siege', 'portrait') else 1,
                                                p.get('year') or 0, p.get('tick') or 0)):
         at = (pic.get('year') or 0) * YEAR + (pic.get('tick') or 0)
-        figure = '<figure class="pic"><img src="%s" alt="%s" loading="lazy"><figcaption>%s</figcaption></figure>' % (
-            esc(pic['src']), esc(pic.get('caption') or ''), esc(pic.get('caption') or ''))
+        shows = ''
+        if pic.get('prompt'):  # The image prompt the picture was drawn from: what is really there (fortress_scene).
+            import fortress_grave
+            shows = '<details class="picprompt"><summary>What the picture shows</summary><p>%s</p></details>' % esc(
+                fortress_grave.scrub(pic['prompt']))
+        figure = '<figure class="pic"><img src="%s" alt="%s" loading="lazy"><figcaption>%s</figcaption>%s</figure>' % (
+            esc(pic['src']), esc(pic.get('caption') or ''), esc(pic.get('caption') or ''), shows)
         best = None
         for i, ((year, tick), card) in enumerate(stream):
             when = (year or 0) * YEAR + (tick or 0)
