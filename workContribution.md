@@ -27,6 +27,10 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-08 22:31 - 0.100.1: dispatcher takes the lightly wounded (harness session)
+- medical.lua dispatch: free = idle adults with not patient(u) (no rq_ flags, not on Rest); the #wounds==0 test is gone. Last dispatch had been 21:38.
+- Loop 22:30: STALLCHECK OK (785/min); orphan drops stopped after 0.99.12/0.100.0; splints 38 (21 free); rq_diagnosis 35; woodcutters still wounded/idle; a FellTree job at z118 (cavern).
+
 ## 2026-12-08 22:20 - 0.100.0: block masons, one-kind walls, rulers' rooms, garbage dump, waterskins (harness session; owner 22:11)
 - New masonry.lua + fortress_masonry.py (service 'masonry', daily): masons_wanted = (citizens-1)//42 past 42; repeating ConstructBlocks (BOULDER, mat set) at the least busy complete Masons workshop per wanted mason, kinds short of 200 nearest-first (not ore, not plotinfo.economic_stone), retarget/withdraw when 3 kinds reach 200; MASON taught to hale non-noble non-soldiers if too few. Test: test_fortress_masonry.py.
 - rooms.lua wall_up(): walls for cell.wall_sides / room.wall_sides take one block kind (mat_type:index, stone or wood) with enough for the room, items passed to constructBuilding; waits (walls_waiting) if no one kind suffices; buildingplan fallback only when no blocks at all. fortress_rooms.bedroom_walls: rooms with 'blocks' (city_rulers) get wall_sides = unplanned ring around each Bedroom zone.

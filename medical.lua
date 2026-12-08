@@ -119,7 +119,9 @@ local JOB_LABOR={DiagnosePatient='DIAGNOSE',Surgery='SURGERY',SetBone='BONE_SETT
 if p.act and p.dispatch then
  local free={}
  for _,u in ipairs(citizens) do
-  if not u.job.current_job and #u.body.wounds==0 and not patient(u) and dfhack.units.isAdult(u)
+  -- 0.100.1: a dwarf with a bruise who needs no care is fit to help (after the brawl of 263,
+  -- 130 of 136 carried some wound and the hospital's work went untaken for an hour).
+  if not u.job.current_job and not patient(u) and dfhack.units.isAdult(u)
     and not u.flags1.caged and not (u.flags1.chained or false) then
    table.insert(free,u)
   end

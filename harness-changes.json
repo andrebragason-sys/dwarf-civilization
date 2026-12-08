@@ -1386,6 +1386,17 @@
       "learned": "A wish for 'more walls' is a supply chain: stone, a mason at the blocks, a stock of one kind, then the wall.",
       "change": "Block masons: past 42 dwarves one repeating rock-block job at a mason's workshop, one more past each further 42, each of a kind still short of 200 (nearest first), until three kinds have 200; hale dwarves taught masonry if too few. Walls (bedrooms, cells, the rulers' rooms, whose ring around each room is now walled) are each built of one kind of block, given its blocks at once; a room waits for enough of one kind. A noble or office holder in a plain room moves into a free ruler's room. Refuse: a garbage dump zone laid out in the open by the gate (the wiki's advice: outside nothing rotting makes miasma), and the remains of beasts and vermin (never a person's body) marked for dumping, 150 at a time. Waterskins of leather: one for every second dwarf. Woodcutters waiting on the doctors no longer count as woodcutters.",
       "during_run": true
+    },
+    {
+      "version": "0.100.1",
+      "date": "2026-12-08",
+      "time": "22:31",
+      "fort": "Phantomstandard",
+      "title": "A bruise is no bar to helping",
+      "what_went_wrong": "After the brawl, 130 of 136 dwarves carried some wound, and the hospital's dispatcher took only dwarves with no wound at all: for an hour it handed out nothing, while 35 breaks waited for splinting (21 splints free) and 17 for diagnosis.",
+      "learned": "Ask whether a dwarf needs care, not whether it has a scratch.",
+      "change": "Hospital work is handed to idle adults who need no care themselves (no care flags, not resting), wounded or not.",
+      "during_run": true
     }
   ]
 }
