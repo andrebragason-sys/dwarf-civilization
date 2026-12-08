@@ -173,6 +173,18 @@ def matches(label, title):
     return bool(words) and str(label or '').lower().startswith(words[0])
 
 
+def byline(entry):
+    """Every diary page starts with who wrote it (owner, 2026-12-08): the dwarf for a page
+    from a dwarf, the overseer for the overseer's entries, dispatches and grave tidings."""
+    author = entry.get('author')
+    if entry.get('kind') == 'voice' and author:
+        name, _, role = str(author).partition(' the ')
+        who = '%s, the %s' % (name, role) if role else name
+    else:
+        who = author or 'The overseer'
+    return '<p class="byline">%s</p>' % esc(who)
+
+
 def diary_entries(directories, title):
     seen, entries = set(), []
     for directory in directories:
@@ -384,14 +396,14 @@ def timeline(history, log, directories, part='all'):
         # Diary entries and day checks share the game clock, so they interleave.
         stream = [((e.get('year', 0), e.get('tick', 0)),
                    # Grave tidings: a titan, a siege, the dead walking. A dark red header and a title of their own.
-                   '<article class="story" data-grave="%s"><p class="meta"><span class="kind">%s</span>%s%s</p><h4>%s</h4><p class="diary">%s</p></article>' % (
+                   '<article class="story" data-grave="%s"><p class="meta"><span class="kind">%s</span>%s%s</p><h4>%s</h4>%s<p class="diary">%s</p></article>' % (
                        esc(e.get('grave') or 'grave'), esc(e.get('heading') or 'Grave tidings'), esc(e.get('date')),
-                       written(e.get('written_at')), esc(e.get('title') or ''), esc(plain(e.get('text'))))
+                       written(e.get('written_at')), esc(e.get('title') or ''), byline(e), esc(plain(e.get('text'))))
                    if e.get('kind') == 'tidings' else
-                   '<article class="story"><p class="meta"><span class="kind">%s</span>%s%s</p><p class="diary">%s</p></article>' % (
+                   '<article class="story"><p class="meta"><span class="kind">%s</span>%s%s</p>%s<p class="diary">%s</p></article>' % (
                        'Dispatch' if e.get('kind') == 'dispatch' else
                        esc('A page from %s' % e.get('author')) if e.get('kind') == 'voice' else 'Diary', esc(e.get('date')), written(e.get('written_at')),
-                       esc(plain(e.get('text')))))
+                       byline(e), esc(plain(e.get('text')))))
                   for e in diary_entries(directories, title)] + checkup_cards(directories, title) + \
             chronicle_cards(directories, title) + stall_cards(directories, title) + \
             acceptance_cards(directories, title)

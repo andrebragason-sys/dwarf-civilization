@@ -27,6 +27,9 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-08 12:19 - 0.96.3: the chronicler is handed the fort's works (harness session)
+- New fortress_works.py: works(directory) reads the tail of history.jsonl since the last diary page's written_at and turns selected events (room_progress done/furnishing, volunteers_joined, reserve_called_up, rota_turn_over, memorial_placed, temple_dedicated, great_work_chosen, charter_renewed, season_graded, council_held, caravan_arrived, books_*, housing, squads_made, militia_commander_appointed, miners_added, squad_kit_counted, dwarves_followed...) into sentences, max 14; defence.lua name() now df2utf (names were garbled). fortress_autonomy adds them to the diary context as the_fort_at_work_since_last_page. Six of 261's pages began 'nothing new has reached me' (all 'entry' pages had events []).
+
 ## 2026-12-08 11:49 - 0.96.2: orphan workshop jobs (harness session)
 - vitals.lua: counts and (p.act_orphans) drops unworked jobs of workshop kinds (Construct* except ConstructBuilding, Make*, Brew, PrepareMeal, Smelt, CustomReaction, EngraveSlab...) with no holder; found 89 ConstructChest, 84 ConstructDoor, 42 ConstructCabinet with no workshop. fortress_vitals reports orphans_dropped. Source of the orphans not yet known.
 - Done since 11:04: guild_streets, civic_dump2, civic_guild2. Vitals: ~1,200 jobs, 1,300 steps/min.

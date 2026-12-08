@@ -427,7 +427,7 @@ class Diary:
         payload = job['payload']
         import time
         entry = {'year': job['year'], 'tick': job['tick'], 'date': payload['date'], 'written_at': time.time(),
-                 'kind': job['kind'], 'text': text, 'events': payload['events_since_last_entry']}
+                 'kind': job['kind'], 'author': 'The overseer', 'text': text, 'events': payload['events_since_last_entry']}
         with self.path.open('a', encoding='utf-8') as handle:
             handle.write(json.dumps(entry) + '\n')
         for name in ('diary.md',) + (('dispatches.md',) if job['kind'] == 'dispatch' else ()):

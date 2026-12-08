@@ -572,6 +572,8 @@ window.addEventListener('hashchange',function(){ var a=document.getElementById(d
 
 
 PICTURE_STYLE = '''
+p.byline{margin:2px 0 6px;font:600 13px/1.3 system-ui,sans-serif;letter-spacing:.04em;font-variant:small-caps;color:var(--muted)}
+p.byline::before{content:"\\2014\\00a0"}
 figure.pic{margin:8px 0 12px;padding:0}
 figure.pic img{display:block;width:100%;height:auto;image-rendering:pixelated;image-rendering:crisp-edges;
  border-radius:6px;border:1px solid var(--line);background:#111}

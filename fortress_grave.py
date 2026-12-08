@@ -334,7 +334,7 @@ def commit(controller, record, text):
     title = lines[0].strip().strip('#').strip() if len(lines) > 1 else job.get('heading')
     body = '\n'.join(lines[1:]).strip() if len(lines) > 1 else text.strip()
     entry = {'year': job.get('year'), 'tick': job.get('tick'), 'date': job.get('date'), 'written_at': time.time(),
-             'kind': 'tidings', 'grave': job.get('grave'), 'heading': job.get('heading'), 'title': title,
+             'kind': 'tidings', 'author': 'The overseer', 'grave': job.get('grave'), 'heading': job.get('heading'), 'title': title,
              'text': body, 'events': []}
     with controller.diary.path.open('a', encoding='utf-8') as handle:
         handle.write(json.dumps(entry) + '\n')

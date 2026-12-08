@@ -616,6 +616,11 @@ class AutonomousController:
                 'current_goal': goal_text(self.a.get('ladder', {})),
                 'lessons_from_fallen_fortresses': self.lessons.recent(3),
                 'earlier_fortresses_in_this_world': self.history.predecessors(s)[:3]}
+            try:  # What the fort built and did since the last page (0.96.3): a quiet month is not an empty one.
+                from fortress_works import works
+                context['the_fort_at_work_since_last_page'] = works(self.loop.directory)
+            except Exception as exc:
+                self.loop.event('works_failed', error=str(exc)[:200])
             if self.scribe:  # Claude writes: queue the entry and carry on.
                 from fortress_scribe import request_diary
                 try:

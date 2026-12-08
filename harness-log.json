@@ -924,6 +924,15 @@
       "went_wrong": "215 jobs to make chests (89), doors (84) and cabinets (42) sat in the job list attached to no workshop: nobody could ever make them, and the stocks counted them as on the way. (Good news: the guild floor's streets, the second refuse pile and the second guildhall are all dug and finished, and the game holds at about 1,300 steps a minute with some 1,200 jobs.)",
       "learned": "Work with nowhere to be done is not work in hand.",
       "tweak": "0.96.2: The vitals watch drops any workshop job (made things, brewing, cooking, smelting, engraving) that is attached to no workshop and that nobody is working, and says how many; the stocks then ask again for what is still lacking."
+    },
+    {
+      "date": "2026-12-08",
+      "time": "12:19",
+      "fort": "Phantomstandard",
+      "title": "Nothing new has reached me",
+      "went_wrong": "Six of year 261's chronicle pages began \"nothing new has reached me\" or the like. The pages are told from the saga's beats (deaths, births, moods, arrivals, the game's announcements); the fort's own work went only to the overseer's log. So in the weeks the guild floor's streets, the second refuse pile, the second guildhall and a great work were finished, volunteers began to drill, memorials were raised and the bookkeeper graded the season, the chronicler was told nothing.",
+      "learned": "The chronicler can only tell what it is handed: hand it the work, not only the deaths.",
+      "tweak": "0.96.3: Each page is now handed the fort's works since the last page, read from the event history as plain sentences (rooms finished or being furnished, volunteers, the reserve and the miners' turns, memorials, temples, great works, the charter, the season's council and reckoning, caravans, books, new squads and commanders, iron kit, followed dwarves), at most fourteen. Why: the owner asked why the chronicler kept writing that nothing new had reached it."
     }
   ]
 }

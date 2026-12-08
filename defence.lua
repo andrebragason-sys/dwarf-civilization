@@ -17,7 +17,7 @@ local out={threats={},added={}}
 local function emit() print('DEFENCE_RESULT:'..json.encode(out)) end
 local ent=df.historical_entity.find(df.global.plotinfo.group_id)
 if not ent then out.status='no_government' emit() return end
-local function name(u) return dfhack.units.getReadableName(u) end
+local function name(u) return dfhack.df2utf(dfhack.units.getReadableName(u)) end  -- In UTF-8 (0.96.3): names with accents came out garbled.
 
 -- Who holds an office, and who is already in a squad.
 local positions={}
