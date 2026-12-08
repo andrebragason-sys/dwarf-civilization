@@ -519,7 +519,10 @@ def wanted(controller, snapshot, memory):
             from fortress_variety import mine_pace
             deep_safe = survival(skills, snapshot, beds=False)
             before = None
+            from fortress_delve import allows
             for name in rooms_of(current(skills, quarry_plan, breached_level(records))):
+                if not allows(skills, name) and status_of(name) is None:  # Deeper only in a delving campaign (0.99.0).
+                    break
                 if before is None:
                     need[name] = stone and (status_of(name) is not None or deep_safe)
                 else:
@@ -527,6 +530,12 @@ def wanted(controller, snapshot, memory):
                     need[name] = stone and started(before) and (status_of(name) is not None or paced)
                 order.append(name)
                 before = name
+        # The passage to the cavern's ground floor (0.99.0), once a shaft reaches its level.
+        from fortress_delve import way
+        passage = way(skills, records)
+        if passage:
+            need['cavern_way'] = stone and (status_of('cavern_way') is not None or survival(skills, snapshot, beds=False))
+            order.append('cavern_way')
     # The civic floor (0.70.0): the jail and the refuse dump, in the institutions
     # council's order, before the rest of the city: they cost little and are overdue.
     from fortress_civic import layout as civic_layout, wanted_order as civic_order
@@ -540,6 +549,12 @@ def wanted(controller, snapshot, memory):
                 'guild_streets' if name in ['civic_guild%d' % n for n in range(3, 7)] + ['civic_dump2'] else 'civic_streets')
             need[name] = stone and (dep is None or settled(dep)) and (status_of(name) is not None or civic_safe)
             order.append(name)
+    # The drill hall (0.99.0): a hall of 135 tiles above the guild floor, for every squad.
+    from fortress_drill import layout as drill_layout
+    if drill_layout(skills):
+        need['drill_hall'] = stone and bool((skills.get('defence') or {}).get('squad')) and (
+            status_of('drill_hall') is not None or survival(skills, snapshot, beds=False))
+        order.append('drill_hall')
     # The burial floor (0.77.0): one level for the dead alone, shaped by the fort's character.
     from fortress_burial import layout as burial_layout
     if burial_layout(skills):
@@ -718,6 +733,8 @@ def step(controller, snapshot):
         plan.update(civic_layout(skills))
         from fortress_burial import layout as burial_layout
         plan.update(burial_layout(skills))  # The floor of the dead, alone on its level (0.77.0).
+        from fortress_drill import layout as drill_layout
+        plan.update(drill_layout(skills))  # Room for every squad to train (0.99.0).
     keep = bedroom_walls(plan)  # Bedroom walls: never dug for ore, and walled again if dug away.
     from fortress_burial import keep as burial_keep
     keep = set(keep) | burial_keep(skills)  # No vein is followed into the burial floor.
@@ -734,6 +751,8 @@ def step(controller, snapshot):
         if entrance_open(skills):
             plan['mine_seal'].update(lock=False, unlock=True)
         plan.update(deep_rooms(skills, records, (skills.get('quarry') or {}).get('plan') or {}, met))
+        from fortress_delve import way
+        plan.update(way(skills, records))  # The way down to the cavern's floor (0.99.0).
     want = [n for n in wanted(controller, snapshot, memory)
             if (records.get(n) or {}).get('status') not in ('flooded', 'skipped', 'breached')]
     # Everything already started goes on; new rooms are dug several at a time in a
@@ -767,7 +786,7 @@ def step(controller, snapshot):
     if met:  # A shaft beside the cavern that met it in turn: the next attempt, further off (0.74.0).
         from fortress_deep import advance, column
         for name in active:
-            if __import__('fortress_deep').is_shaft(name) and (state['rooms'].get(name) or {}).get('status') == 'breached':
+            if __import__('fortress_deep').is_shaft(name) and (state['rooms'].get(name) or {}).get('status') in ('breached', 'flooded'):
                 records[name] = state['rooms'][name]
         new = advance(skills, records, quarry_plan, met)
         if new:
@@ -832,7 +851,8 @@ def step(controller, snapshot):
     memory['wanted'] = want
     memory['gate'] = plan['gate']['furniture'][0]
     barracks = plan['barracks']['zones'][0]
-    memory['barracks'] = {k: barracks[k] for k in ('x', 'y', 'z')}
+    from fortress_drill import barracks as training_room  # The drill hall once it stands (0.99.0).
+    memory['barracks'] = training_room(skills, records, {k: barracks[k] for k in ('x', 'y', 'z')})
     controller.loop.save()
     return ('Rooms: ' + '; '.join(messages) + '.') if messages else None
 

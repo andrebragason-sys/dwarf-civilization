@@ -103,7 +103,8 @@ def advance(skills, records, quarry_plan, met):
     att = memory['attempts'][-1]
     letter = att['letter']
     names = ['deep%s%d' % (letter, k) for k in range(0, DEPTH + 1)]
-    breached = [n for n in names if (records.get(n) or {}).get('status') == 'breached']
+    # Water stops a level as open ground does (0.99.0: E6 met water and the shaft never moved again).
+    breached = [n for n in names if (records.get(n) or {}).get('status') in ('breached', 'flooded')]
     if not breached:
         return None
     level = int(breached[0][len('deep' + letter):])

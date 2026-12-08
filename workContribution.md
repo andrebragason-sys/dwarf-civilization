@@ -27,6 +27,11 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-08 18:19 - 0.99.0: drill hall, delving campaigns, the way to the cavern floor (harness session)
+- New fortress_drill.py: 'drill_hall' at guild_z+1 (z133; no aquifer there), stair at the centre, a 15x9 hall (135 tiles) under one Barracks zone, urgent; wanted when a squad exists; memory['barracks'] switches to it once furnishing/done (fortress_rooms.step). Core barracks was 3x3.
+- New fortress_delve.py + cavern.lua (service 'delve', each season): reads revealed cavern tiles (designation.feature_global, not hidden) below the mine's breach level: lowest floor z and nearest dry floor tile to each deep-shaft column; every 2nd season a campaign lowers delve.floor_z by campaign_levels(years since delving began) = 2..6; fortress_rooms.wanted stops at deep levels below floor_z (unless begun). way(): tunnel at the cavern floor z from a shaft column that reaches it to the nearest floor tile, Door at the shaft end with lock/unlock = entrance_open; the opening tile is held back until the door is built. rooms.lua: room.lock/unlock now also for Doors. fortress_deep.advance treats 'flooded' as 'breached' (E6 flooded at z116 had halted the shaft). Cavern seen: z122-z118, floor at 118; E reached z117.
+- fortress_works: drill_hall/cavern_way room words, delve_campaign and cavern_floor_seen sentences. Tests: test_fortress_delve.py.
+
 ## 2026-12-08 17:51 - 0.98.0: stalls caught and fixed within minutes (harness session)
 - 16:24-17:07 the game clock stood still: trade screen left open (main_interface.trade.open true, pause_state false). trade_screen.lua 'close' and pause_watch.lua LEAVESCREEN did not close it; pause_watch only acted when pause_state or popups. Now: pause_watch counts trade.open as a pause and sets trade.open=false after its 90 s; trade_screen close sets trade.open=false when still open.
 - New unstall.lua (closes trade/view_sheets/other main_interface panels with .open, cancels DFHack MessageBox, unpauses unless claude_pause_hold). fortress_watchdog.clock: after 300 s still, runs it every 300 s, reports 'clock:N' each attempt with what it did; event stall_over when time moves.

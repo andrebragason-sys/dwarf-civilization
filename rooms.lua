@@ -291,7 +291,7 @@ for _,room in ipairs(p.rooms or {}) do
     built=b:getBuildStage()==b:getMaxBuildStage()
     if built then r.built=r.built+1 end
     -- A hatch that seals (room.lock) is kept locked; the hatch over a working mine is kept open.
-    if built and f.type=='Hatch' and p.designate then
+    if built and (f.type=='Hatch' or (f.type=='Door' and (room.lock or room.unlock))) and p.designate then
      if room.lock then b.door_flags.forbidden=true;r.locked=true
      elseif room.unlock then b.door_flags.forbidden=false;r.locked=false  -- The cavern's one entrance, opened (0.74.0).
      elseif room.mine then b.door_flags.forbidden=false end

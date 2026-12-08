@@ -19,7 +19,8 @@ KEEP = 14
 TAIL_BYTES = 3_000_000  # The newest part of the history is enough.
 
 ROOM_WORDS = [
-    (r'^burial_hall$', 'the hall of the dead'), (r'^guild_streets$', "the guild floor's streets"),
+    (r'^burial_hall$', 'the hall of the dead'), (r'^drill_hall$', 'the drill hall'),
+    (r'^cavern_way$', "the way down to the cavern's floor"), (r'^guild_streets$', "the guild floor's streets"),
     (r'^civic_streets$', "the civic floor's streets"), (r'^civic_jail$', 'the jail'),
     (r'^civic_dump\d*$', 'a refuse stockpile'), (r'^civic_guild\d+$', 'a guildhall'),
     (r'^city_streets\d+$', 'streets of the grand city'), (r'^city_homes\d+$', 'homes in the grand city'),
@@ -168,6 +169,11 @@ def sentence(row):
     if kind == 'charter_checked':
         return 'The charter %s %s at the season\'s turn (%s seasons in a row).' % (
             get('charter'), 'held' if get('held') else 'was broken', get('kept_seasons'))
+    if kind == 'delve_campaign':
+        return 'The dwarves were called to delve deeper: %s more level%s, after gems and ore.' % (
+            get('levels'), '' if get('levels') == 1 else 's')
+    if kind == 'cavern_floor_seen':
+        return "The cavern's ground floor was seen at last, and a way down to it was planned."
     if kind == 'deep_shaft_moved':
         return 'The deep shaft met open ground; a new one was begun further off.'
     if kind == 'trade_screen' and isinstance(get('result'), dict) and get('result').get('traded'):
