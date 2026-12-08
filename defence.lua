@@ -84,8 +84,12 @@ out.commander=commander and name(commander) or nil
 
 -- 2. The squads: the commander's first, then one more under a captain for every
 -- `p.squads` asked (a full squad of ten for every thirty-three dwarves, up to six).
-local squads={}
-for _,id in ipairs(ent.squads) do local s=df.squad.find(id) if s then table.insert(squads,s) end end
+-- Volunteers' squads (0.95.0) are named apart and kept out of the fighting squads.
+local VOL='Volunteers'
+local function vol(s) local ok,a=pcall(function() return s.alias end) return ok and a==VOL end
+local squads,vsquads={},{}
+for _,id in ipairs(ent.squads) do local s=df.squad.find(id)
+ if s then table.insert(vol(s) and vsquads or squads,s) end end
 if #squads==0 and commander and p.act then
  local ok,made=pcall(dfhack.military.makeSquad,commander_assignment.id)
  if ok and made then table.insert(squads,made);out.squad_made=true else out.squad_error=tostring(made) end
@@ -99,7 +103,8 @@ local function appoint(a,idx,u)
  fig.entity_links:insert('#',{new=df.histfig_entity_link_positionst,entity_id=ent.id,link_strength=100,
   assignment_id=a.id,assignment_vector_idx=idx,start_year=df.global.cur_year})
 end
-while p.act and commander and captain_pos and #squads>0 and #squads<math.min(6,tonumber(p.squads) or 1) do
+-- A new squad under a captain's office left empty (a new office when none is free).
+local function make_squad()
  local a,idx
  for i,x in ipairs(ent.positions.assignments) do
   if x.position_id==captain_pos.id and x.squad_id<0 and x.histfig<0 then a,idx=x,i end
@@ -111,7 +116,10 @@ while p.act and commander and captain_pos and #squads>0 and #squads<math.min(6,t
   pcall(function() a.flags:assign(commander_assignment.flags) end)
   ent.positions.assignments:insert('#',a);idx=#ent.positions.assignments-1
  end
- local ok,made=pcall(dfhack.military.makeSquad,a.id)
+ return pcall(dfhack.military.makeSquad,a.id)
+end
+while p.act and commander and captain_pos and #squads>0 and #squads<math.min(6,tonumber(p.squads) or 1) do
+ local ok,made=make_squad()
  if not (ok and made) then out.squad_error=tostring(made) break end
  table.insert(squads,made);out.squads_made=(out.squads_made or 0)+1
 end
@@ -306,6 +314,93 @@ for sn,squad in ipairs(squads) do do
 end
 end
 
+-- 2d. Volunteers (0.95.0; the owner, 2026-12-08: "allow those who want to train
+-- to train"). In 261 sixty-four dwarves longed for martial training and sixty-
+-- three for a fight, while only the forty soldiers drilled. A dwarf whose need
+-- for either is unmet, and who is no soldier, officer, miner or brewer, joins a
+-- volunteers' squad: they drill and spar in the barracks on the staggered
+-- routine and work at their trades between turns. A volunteers' squad is never
+-- ordered to fight, never put in iron and never counted ready; its members keep
+-- their own clothes off duty, with a weapon of their choosing to drill with.
+out.volunteers={squads=#vsquads,members=0,wanting=0,joined={}}
+local function longs(u)
+ local soul=u.status.current_soul
+ if not soul then return false end
+ for _,n in ipairs(soul.personality.needs) do
+  local k=df.need_type[n.id]
+  if (k=='MartialTraining' or k=='Fight') and n.focus_level< -999 then return true end
+ end
+ return false
+end
+local keen={}
+for _,u in ipairs(citizens) do
+ if dfhack.units.isAdult(u) and u.hist_figure_id>=0 and not officers[u.hist_figure_id] and u.military.squad_id<0
+   and not u.status.labors.MINE and not u.status.labors.BREWER and not (commander and u.id==commander.id) and longs(u)
+   -- Not one so miserable (stress 90000 and over) that 3c would let them go again.
+   and not (u.status.current_soul and u.status.current_soul.personality.stress>=90000) then
+  table.insert(keen,u)
+ end
+end
+out.volunteers.wanting=#keen
+local function members(sq) local c=0 for _,pos in ipairs(sq.positions) do if pos.occupant>=0 then c=c+1 end end return c end
+local function enlist(sq,u)
+ for i=1,#sq.positions-1 do
+  if sq.positions[i].occupant<0 then
+   local ok,done=pcall(dfhack.military.addToSquad,u.id,sq.id,i)
+   if ok and done==true then return true end
+   break
+  end
+ end
+ if sq.positions[0].occupant<0 and u.military.squad_id<0 then  -- The leader's place, as the game records it.
+  sq.positions[0].occupant=u.hist_figure_id
+  u.military.squad_id=sq.id;u.military.squad_position=0
+  return true
+ end
+ return false
+end
+local most=math.max(0,math.min(4,tonumber(p.volunteers) or 0))
+local k=1
+if p.act and commander and captain_pos and #squads>0 then
+ for _,sq in ipairs(vsquads) do
+  while k<=#keen and members(sq)<#sq.positions do
+   if enlist(sq,keen[k]) then table.insert(out.volunteers.joined,name(keen[k])) end
+   k=k+1
+  end
+ end
+ while k<=#keen and #vsquads<most do
+  local ok,made=make_squad()
+  if not (ok and made) then out.volunteers.error=tostring(made) break end
+  pcall(function() made.alias=VOL end)
+  table.insert(vsquads,made);out.volunteers.made=(out.volunteers.made or 0)+1
+  while k<=#keen and members(made)<#made.positions do
+   if enlist(made,keen[k]) then table.insert(out.volunteers.joined,name(keen[k])) end
+   k=k+1
+  end
+ end
+ -- A weapon of their own choosing to drill with; no armour.
+ for _,sq in ipairs(vsquads) do
+  local issued=0
+  for _,pos in ipairs(sq.positions) do
+   if pos.occupant>=0 and #pos.equipment.uniform.weapon==0 then
+    local ok=pcall(function()
+     local spec=df.squad_uniform_spec:new()
+     spec.item=-1;spec.item_type=df.item_type.WEAPON;spec.item_subtype=-1;spec.material_class=-1
+     spec.mattype=-1;spec.matindex=-1;spec.color=-1;spec.indiv_choice.whole=0;spec.indiv_choice.melee=true
+     pos.equipment.uniform.weapon:insert('#',spec)
+     pos.equipment.flags.replace_clothing=false;pos.equipment.flags.exact_matches=false
+    end)
+    if ok then issued=issued+1 end
+   end
+  end
+  if issued>0 then
+   pcall(function() for kk in pairs(df.global.plotinfo.equipment.update) do df.global.plotinfo.equipment.update[kk]=true end end)
+   for _,u in ipairs(citizens) do if u.military.squad_id==sq.id then pcall(function() u.uniform.pickup_flags.update=true end) end end
+  end
+ end
+end
+for _,sq in ipairs(vsquads) do out.volunteers.members=out.volunteers.members+members(sq) end
+out.volunteers.squads=#vsquads
+
 -- 3. Threats the dwarves can see.
 local function seen(u)
  if dfhack.units.isHidden(u) then return false end
@@ -472,8 +567,12 @@ if p.gate then
 end
 
 -- 5. A barracks to train in: the squad is given the room and a staggered
--- training routine, so most of its members keep working.
-for _,squad in ipairs(squads) do if p.barracks then
+-- training routine, so most of its members keep working. The volunteers' squads
+-- train there too.
+local drilled={}
+for _,sq in ipairs(squads) do table.insert(drilled,sq) end
+for _,sq in ipairs(vsquads) do table.insert(drilled,sq) end
+for _,squad in ipairs(drilled) do if p.barracks then
  local zone
  for _,b in ipairs(df.global.world.buildings.other.ACTIVITY_ZONE) do
   if b.z==p.barracks.z and b.x1==p.barracks.x and b.y1==p.barracks.y and b:getSubtype()==df.civzone_type.Barracks then zone=b end
@@ -495,7 +594,7 @@ for _,squad in ipairs(squads) do if p.barracks then
     -- half the year: of forty soldiers nine wore their iron, though every piece of
     -- every uniform was made and assigned. Those months now keep the uniform on (as
     -- the game's Ready routine does): they work at their trades in iron.
-    if r.name=='Staggered training' then
+    if r.name=='Staggered training' and not vol(squad) then
      pcall(function()
       for m=0,11 do
        local e=squad.schedule.routine[i].month[m]

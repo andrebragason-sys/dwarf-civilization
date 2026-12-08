@@ -1099,12 +1099,12 @@ def squad_count(citizens):
 
 
 def defence(steward, snapshot, act=False, size=0, gate=None, barracks=None, iron=False, squads=1, count_kit=False,
-            stance=None):
+            stance=None, volunteers=0):
     import json
     from fortress_autonomy import lua_string
     payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act, 'size': size, 'squads': squads,
                'count_kit': count_kit,
-               'gate': gate, 'barracks': barracks, 'iron': iron}
+               'gate': gate, 'barracks': barracks, 'iron': iron, 'volunteers': volunteers}
     if stance:
         payload['stance'] = stance  # The war council's answer to the threat in sight (0.75.0).
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + DEFENCE_SOURCE)
@@ -1115,6 +1115,9 @@ def defence(steward, snapshot, act=False, size=0, gate=None, barracks=None, iron
         if result.get(key) == {}:
             result[key] = []
     return result
+
+
+VOLUNTEER_SQUADS = 4  # At most this many volunteers' squads of ten (0.95.0).
 
 
 def defence_step(controller, snapshot):
@@ -1141,7 +1144,9 @@ def defence_step(controller, snapshot):
         count_kit = memory.get('kit_counted') != list(season)
         stance = (memory.get('threat_answer') or {}).get('stance') if memory.get('status') == 'under_threat' else None
         call = dict(act=True, size=size, squads=count, gate=places.get('gate'), barracks=places.get('barracks'),
-                    iron=kit_complete(controller), count_kit=count_kit)
+                    iron=kit_complete(controller), count_kit=count_kit,
+                    # Volunteers who long to drill train in squads of their own (0.95.0).
+                    volunteers=VOLUNTEER_SQUADS)
         rule = lambda s: {} if s in (None, 'fight_if_strong') else {'stance': s}  # The rule needs no word.
         state = defence(controller.steward, snapshot, **rule(stance), **call)
         # Enemies newly seen outside (or grown by half): the game waits while the
@@ -1191,6 +1196,16 @@ def defence_step(controller, snapshot):
             squad.get('members', 0), squad.get('wanted', size),
             (' (joined: %s)' % ', '.join(n.split(',')[0] for n in state['added'][:6]) +
              (' and %d more' % (len(state['added']) - 6) if len(state['added']) > 6 else '')) if state.get('added') else ''))
+    volunteers = state.get('volunteers') if isinstance(state.get('volunteers'), dict) else {}
+    joined = volunteers.get('joined') if isinstance(volunteers.get('joined'), list) else []
+    if joined:
+        controller.loop.event('volunteers_joined', names=joined, members=volunteers.get('members'),
+                              squads=volunteers.get('squads'), made=volunteers.get('made'))
+        messages.append('Defence: %s joined the volunteers to drill, longing for martial training or a fight '
+                        '(%d volunteers in %d squad%s; they train in the barracks and are never sent to fight).' % (
+                            ', '.join(n.split(',')[0] for n in joined[:6]) + (' and %d more' % (len(joined) - 6) if len(joined) > 6 else ''),
+                            volunteers.get('members') or 0, volunteers.get('squads') or 0,
+                            '' if volunteers.get('squads') == 1 else 's'))
     shut = state.get('shut_out') if isinstance(state.get('shut_out'), list) else []
     shut_names = sorted(t.get('name', '') for t in shut)
     if shut_names != memory.get('shut_out_names'):

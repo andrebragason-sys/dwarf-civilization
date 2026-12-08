@@ -1,6 +1,7 @@
 """The fort's lore: the things that make one fortress a story and not a log.
 
-  - a charter: an ambition drawn once for each fortress, told to the planner;
+  - a charter: an ambition drawn once for each fortress, told to the planner,
+    and chosen anew by the council once it has been kept five years;
   - a prophecy: the overseer's own guess, made early, of how the fort will end;
   - the book of grudges: what the fallen fortresses taught, distilled;
   - followed dwarves: a handful the stories return to;
@@ -124,6 +125,9 @@ def charter_text(saga):
     c = saga.data.get('charter')
     if not c:
         return None
+    if c.get('ambition'):  # A charter the council chose (0.95.0): its goals, by rule.
+        from fortress_charter import goals_text
+        return '%s: "%s" It asks for %s.' % (c['name'], c['motto'], goals_text(c))
     from fortress_priorities import STEPS
     return '%s: "%s" It asks for %s as soon as survival allows.' % (
         c['name'], c['motto'], STEPS.get(c['favours'], c['favours']))
@@ -756,6 +760,11 @@ def step(controller, snapshot):
             saga.save()
             controller.loop.event('charter_adopted', charter=chosen)
             messages.append('Charter adopted: %s. %s' % (chosen['name'], chosen['motto']))
+        # Its goals measured each season; kept five years, the council chooses anew (0.95.0).
+        from fortress_charter import tend
+        message = tend(controller, snapshot)
+        if message:
+            messages.append(message)
 
     def following():
         added = follow(saga, snapshot)

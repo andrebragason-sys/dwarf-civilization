@@ -576,7 +576,7 @@
     {
       "version": "0.51.0",
       "date": "2026-12-07",
-      "time": "10:20",
+      "time": "09:57",
       "fort": "Phantomstandard",
       "title": "The stair hangs over a cavern",
       "what_went_wrong": "Mine level 15 opened into a great cavern twenty levels down. The rule stopped the mine but shut the hatch at the very top, locking the miners out of fourteen sound levels, and the city had no site because five clean levels at twenty or deeper no longer existed.",
@@ -1099,6 +1099,17 @@
       "what_went_wrong": "The guild floor's streets, which carry the stair to the second refuse pile, had 251 tiles still to dig after forty minutes, queued behind the guildhall and the rest of the work, while the first pile stayed full. (Good news: the scholars have their first seven blank quires; and miasma has fallen out of the commonest bad thoughts.)",
       "learned": "What clears the dead goes before what decorates the living.",
       "change": "the guild floor's streets and the second refuse pile are dug at the game's highest priority, as the hall of the dead was. Why: the owner asked that refuse and bones be cleared.",
+      "during_run": true
+    },
+    {
+      "version": "0.95.0",
+      "date": "2026-12-08",
+      "time": "09:57",
+      "fort": "Phantomstandard",
+      "title": "Volunteers drill, and a kept charter is renewed",
+      "what_went_wrong": "Sixty-four dwarves longed for martial training and sixty-three for a fight, the two needs most often unmet after trinkets, friends and a good meal, while only the forty soldiers drilled. And the fort's charter, The Deep Cellar, was drawn once and could never be kept or replaced: nothing measured it.",
+      "learned": "A need the fort can meet with a room it already has should not wait for a war; and an ambition reached is a reason to choose a greater one.",
+      "change": "Dwarves whose need for martial training or a fight is unmet, and who are no soldier, officer, miner or brewer, join volunteers' squads (up to four of ten) that drill and spar in the barracks on the staggered routine with a weapon of their choosing; they are never ordered to fight, never put in iron and never counted ready. Each charter now has goals measured by rule once a season (the Deep Cellar: ten drinks a dwarf and the underground farm, counted back from the graded seasons); kept twenty seasons in a row (five years), the four officers deliberate through the local model and the overseer picks a new ambition whose target is set by rule well above where the fort stands (half as much again). Why: the owner asked that those who want to train may train, and that a charter kept five years be replaced by a new, always ambitious one.",
       "during_run": true
     }
   ]
