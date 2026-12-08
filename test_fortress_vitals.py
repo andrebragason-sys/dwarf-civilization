@@ -61,6 +61,10 @@ class VitalsTests(unittest.TestCase):
         self.assertIn('215 workshop jobs queued against no workshop', message)
         self.assertTrue(read.call_args.kwargs['act'])
 
+    def test_things_left_in_workshops_are_told(self):
+        message, read = self.run_with(reading(released=465))
+        self.assertIn('465 things left sitting in workshops', message)
+
     def test_only_every_five_minutes(self):
         self.run_with(reading())
         message, read = self.run_with(reading(), advance=60)

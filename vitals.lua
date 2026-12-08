@@ -50,6 +50,33 @@ out.orphans_dropped=0
 if p.act_orphans then
  for _,j in ipairs(orphans) do if pcall(dfhack.job.removeJob,j) then out.orphans_dropped=out.orphans_dropped+1 end end
 end
+-- Things left in a workshop (0.97.3): brought for a job that is gone, and held there
+-- where nobody can use them (230 barrels and all the fort's drink sat in two
+-- kitchens). They are set down on the workshop's floor; loose drink goes back
+-- into a barrel first. Workshops with ten or more such things only.
+out.stranded=0;out.released=0
+for _,w in ipairs(df.global.world.buildings.other.WORKSHOP_ANY) do
+ local loose={}
+ for _,ci in ipairs(w.contained_items) do
+  if ci.use_mode==0 and not ci.item.flags.in_job then loose[#loose+1]=ci.item end
+ end
+ out.stranded=out.stranded+#loose
+ if p.act_stranded and #loose>=10 then
+  local pos=xyz2pos(w.centerx,w.centery,w.z)
+  local drinks,empty={},{}
+  for _,it in ipairs(loose) do
+   if it:getType()==df.item_type.DRINK then drinks[#drinks+1]=it
+   elseif it:getType()==df.item_type.BARREL and #dfhack.items.getContainedItems(it)==0 then empty[#empty+1]=it end
+  end
+  for _,it in ipairs(loose) do
+   if it:getType()~=df.item_type.DRINK and pcall(dfhack.items.moveToGround,it,pos) then out.released=out.released+1 end
+  end
+  for k,d in ipairs(drinks) do
+   local b=empty[((k-1)%math.max(1,#empty))+1]
+   if b and pcall(dfhack.items.moveToContainer,d,b) then out.released=out.released+1 end
+  end
+ end
+end
 -- The other long lists.
 out.items=#df.global.world.items.all
 out.units=#df.global.world.units.active

@@ -34,7 +34,7 @@ def bounds(citizens):
 
 def read(steward, snapshot, act):
     from fortress_autonomy import lua_string
-    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act, 'act_orphans': True, 'top': 6}
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act, 'act_orphans': True, 'act_stranded': True, 'top': 6}
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
     if 'VITALS_RESULT:' not in output:
         raise RuntimeError('No vitals receipt')
@@ -108,6 +108,10 @@ def step(controller, snapshot):
         controller.loop.event('orphan_jobs_dropped', count=state['orphans_dropped'])
         messages.append('Vitals: %d workshop jobs queued against no workshop were dropped; the stocks will ask again.' % (
             state['orphans_dropped']))
+    if state.get('released'):
+        controller.loop.event('stranded_released', count=state['released'])
+        messages.append('Vitals: %d things left sitting in workshops (brought for jobs long gone) were set down where '
+                        'the haulers can take them.' % state['released'])
     for key, words in found.items():
         told = open_.get(key)
         if not told or now - told.get('told', 0) >= REPEAT:

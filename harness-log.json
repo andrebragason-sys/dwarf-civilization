@@ -969,6 +969,15 @@
       "went_wrong": "Of 2,314 drinks, 2,292 were dwarven wine and 22 ale; 64 dwarves still had their need for drink unmet and the same booze was among what weighed on them. The brewing jobs left the plant to the game, which took the commonest every time.",
       "learned": "Plenty is not enough when it is all the same.",
       "tweak": "0.97.2: Each brewing job now names the plant (or growth) to brew: of those lying ready (five or more), the one whose drink the fort has least of; the next job looks to another. While one drink is over three fifths of the store and other plants lie ready, two jobs of each kind are brewed from them even when the store is full (up to three times the target). And the farms, which grew plump helmets alone on every plot (autofarm's default was nought for every other crop), now also keep sweet pods, cave wheat and pig tails in store, half a dwarf's worth of each and thirty at least, so the stills have something else to brew. Why: dwarves tire of the same drink, and the owner asked that the fort be run well."
+    },
+    {
+      "date": "2026-12-08",
+      "time": "14:49",
+      "fort": "Phantomstandard",
+      "title": "All the fort's drink in two kitchens",
+      "went_wrong": "A hundred and four dwarves longed for a drink while 2,314 drinks stood in the stores' count, and the count never moved: nobody drank. All of it sat in the two kitchens, with 230 empty barrels, held there as cooking ingredients for meal jobs long gone. The meal jobs (0.89.0) asked for anything cookable, and drink is cookable: the cooks carried the whole cellar into the kitchens a barrel at a time.",
+      "learned": "Anything cookable includes the beer.",
+      "tweak": "0.97.3: The drink was put back into its barrels and the barrels set down on the kitchen floors for the haulers (by hand, once). Meal jobs now ask for solid food only. The vitals watch sets down anything left sitting in a workshop (ten or more things, brought for jobs that are gone), putting loose drink back into a barrel first, and says so."
     }
   ]
 }

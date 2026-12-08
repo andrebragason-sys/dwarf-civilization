@@ -293,6 +293,10 @@ for name,count in pairs(p.want or {}) do
      local ji=df.job_item:new()
      ji.item_type=-1;ji.item_subtype=-1;ji.mat_type=-1;ji.mat_index=-1;ji.quantity=1;ji.min_dimension=-1
      ji.flags1.unrotten=true;ji.flags1.cookable=true
+     -- Solid food only (0.97.3): drinks are cookable too, and the cooks carried the
+     -- fort's whole store of drink, 2,314 of it, into the two kitchens, where it sat
+     -- unreachable while a hundred dwarves went without a drink.
+     ji.flags1.solid=true
      ji.vector_id=df.job_item_vector_id.ANY_COOKABLE
      job.job_items.elements:insert('#',ji)
     end
