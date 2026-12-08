@@ -482,6 +482,19 @@ for _,squad in ipairs(squads) do if p.barracks then
   if assigned and p.act then
    for i,r in ipairs(df.global.plotinfo.alerts.routines) do
     if r.name=='Staggered training' and squad.cur_routine_idx~=i then squad.cur_routine_idx=i;out.training_started=true end
+    -- Armour between training turns (0.83.0): in the staggered routine a squad's months
+    -- off training were left unset, and its members went back to civilian clothes for
+    -- half the year: of forty soldiers nine wore their iron, though every piece of
+    -- every uniform was made and assigned. Those months now keep the uniform on (as
+    -- the game's Ready routine does): they work at their trades in iron.
+    if r.name=='Staggered training' then
+     pcall(function()
+      for m=0,11 do
+       local e=squad.schedule.routine[i].month[m]
+       if e.uniform_mode==-1 and #e.orders==0 then e.uniform_mode=0;e.sleep_mode=0;out.armour_months=(out.armour_months or 0)+1 end
+      end
+     end)
+    end
    end
   end
   out.training=(out.training~=false) and assigned

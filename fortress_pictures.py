@@ -442,7 +442,7 @@ def step(controller, snapshot):
             controller.loop.event('picture_failed', kind=kind, error=str(exc))
             continue
         memory.setdefault('done', []).append(key)
-        controller.loop.event('picture', **line)
+        controller.loop.event('picture', **{('picture_kind' if k == 'kind' else k): v for k, v in line.items()})
         made.append(line)
     if made:
         controller.loop.save()

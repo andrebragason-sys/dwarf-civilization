@@ -946,6 +946,17 @@
       "learned": "A picture of the moment, with the parties in frame, carries a story further. Drawn from the game's own data, it never shows what the fort could not see.",
       "change": "the overseer draws a picture of each important moment in a low-resolution pixel style (flat colour, blocky shading, black dwarf silhouettes; the owner chose it from examples): a great beast and the squads facing it, a siege at the gate, a dwarf newly followed (seen through the onlookers' eyes), the finished hall of the dead, the first bookcases, and the hold itself at each turn of the year. Colours are kept muted; only lava, blood, magic and a beast's eyes keep their full strength. Pictures go to pictures/ with an index (pictures.jsonl) for the blog. Why: the owner asked for pictures of important events beside the stories, and chose the style and the muted colours.",
       "during_run": true
+    },
+    {
+      "version": "0.83.0",
+      "date": "2026-12-08",
+      "time": "00:15",
+      "fort": "Phantomstandard",
+      "title": "Forty uniforms made, nine worn",
+      "what_went_wrong": "Only nine of forty soldiers wore their full iron, so it looked like the forges could not keep up. They had: every uniform was made and assigned (hundreds of spare pieces lay in store). In the staggered training routine each squad's three months off training were left unset, and the soldiers went back to civilian clothes for half the year; many more were resting with wounds. A forgotten beast, a child with a knife or a goblin ambush would have found half the army in wool.",
+      "learned": "Count what is worn, and ask why before making more.",
+      "change": "in the staggered routine the months between training turns now keep the uniform on, as the game's Ready routine does: soldiers work at their trades in their iron and are armoured when the alarm sounds. (Also: the picture service's log entry no longer clashes with its own 'kind'.) Why: the owner asked to see the squads fully kitted out, and the count showed the kit was made but not worn.",
+      "during_run": true
     }
   ]
 }

@@ -27,6 +27,11 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-08 00:15 - 0.83.0: soldiers keep their iron between training turns (harness session)
+- in_iron 9/40 was not a forge problem: all 40 uniforms were assigned (10 items each) and hundreds of spare pieces lay free. The "Staggered training" routine left each squad's off months unset (uniform_mode -1), so half the army wore civilian clothes; many others were resting wounded. defence.lua now sets those months to uniform_mode 0 / sleep_mode 0 (like Ready). Applied live at 00:08.
+- Fix: pictures service event clashed on `kind` (event field is now picture_kind). 14 pictures so far (12 followed, library, Ovus).
+- Medical: rq_diagnosis 93 -> 54, rq_crutch 46 -> 13, crutches 3 -> 31.
+
 ## 2026-12-07 23:30 - 0.82.0: pictures of important moments (WEBSITE / CHRONICLER: please show them)
 - Owner asked for pictures of important events beside the stories; chose a low-res pixel style (flat colour, blocky shading, black dwarf silhouettes) and asked for muted colours except lava, blood and magic.
 - New service `pictures` (`fortress_pictures.py`, pure Python, no PIL): draws 1920x1088 PNGs into `phantomstandard-progress/pictures/` and appends one line per picture to `phantomstandard-progress/pictures.jsonl`: {file (relative, e.g. "pictures/260-303078-beast.png"), year, tick, kind, caption, people[], event}. Kinds: beast (great beast + squads; cavern or gate), siege (5+ invaders), followed (a newly followed dwarf, seen through onlookers' eyes), burial (burial floor finished), library (first bookcases), portrait (the hold at each turn of the year).
@@ -728,3 +733,4 @@ One line per writing round, newest last (see `STORYTELLER.md`, "The shared log")
 - 2026-12-07 19:07 · scheduled storyteller run · correction to the line above: the saved spring 260 chapter says the only death in the record was a stray dog; a stray donkey also starved that season. The queue would not take a second put for a saved story, so the chapter stands with that slip.
 - 2026-12-07 21:30 · scheduled storyteller run · 4 stories (2 dispatches, 1 tidings "The Fifth Cry", 1 diary entry), Sandstone-Timber 260: goblin thief dropped a hemp shoe and a cotton sock (16 Sandstone); snatcher cry; three new codices (24 Sandstone); Odishal missing from its place (11 Timber). 126 citizens. Facts disagreed on the snatcher date: the tidings brief says 14 Sandstone, the earlier saved dispatch told the cry on 15 Sandstone; I used 14 as supplied. The folder was again not connected at the start; the access request was granted.
 - 2026-12-07 23:24 · chat session (website work) · 12 stories (6 dispatches, 6 epitaphs), 4 to 12 Moonstone 260: the deaths by suffocation. Flags: the killers named are two children, a soap maker and a human beast hunter; told as the record gives it, with no reason guessed. The queue had waited up to 46 min because the hourly storyteller task cannot reach the folder.
+- 2026-12-08 00:02 · scheduled storyteller run · 2 stories (1 dispatch 23 Moonstone 260, 1 diary entry 3 Opal 260): new artifact The Dead Death, a steel scepter, with no maker in the facts; two new codices. 113 citizens. The folder was not connected at firing; the access request was granted. The task's prompt now allows this log line (owner's approval, 2026-12-08).
