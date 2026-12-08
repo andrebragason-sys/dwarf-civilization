@@ -163,9 +163,19 @@ class Chronicle:
         from fortress_readable import plain, readable
         from fortress_storyteller import system_prompt
         kind = job.get('kind', 'year')
+        payload = job['payload']
+        if kind == 'year' and job.get('path'):  # The council of the hold's leaders writes the year (fortress_desk).
+            try:
+                from pathlib import Path
+                from fortress_desk import council
+                members = council(Path(job['path']).parent.parent, job.get('year'))
+                if members:
+                    payload = dict(payload, the_council=members)
+            except Exception:
+                pass
         response = client.chat(model=model, messages=[
             {'role': 'system', 'content': system_prompt('chronicle' if kind == 'year' else 'season')},
-            {'role': 'user', 'content': json.dumps(readable(job['payload']), ensure_ascii=False)}], think=False,
+            {'role': 'user', 'content': json.dumps(readable(payload), ensure_ascii=False)}], think=False,
             options={'temperature': 0.5, 'num_predict': 1800 if kind == 'year' else 900})
         story = response.message.content.strip()
         words = re.findall(r'\S+', story)

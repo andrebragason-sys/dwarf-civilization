@@ -100,6 +100,16 @@ class Scribe:
             found.append('put a short title alone on the first line, then the story')
         return found
 
+    def fact_problems(self, record, text):
+        """The fact check (fortress_desk), unless the writer confirmed it at put."""
+        if (self.done / (record['id'] + '.checked.json')).exists():
+            return []
+        try:
+            from fortress_desk import check
+            return check(record, text, self.directory)
+        except Exception:
+            return []
+
     def reject(self, record, problems):
         """Send a story back with what is wrong; the writer sees it on the next round."""
         record.setdefault('rejected', []).append({'at': time.time(), 'problems': list(problems)})
@@ -117,7 +127,7 @@ class Scribe:
     def finish(self, record, text, writer):
         closed = {**record, 'text': text, 'written_by': writer, 'finished_at': time.time()}
         atomic_write(self.archive / (record['id'] + '.json'), closed)
-        for path in (self.path(record['id']), self.done / (record['id'] + '.md')):
+        for path in (self.path(record['id']), self.done / (record['id'] + '.md'), self.done / (record['id'] + '.checked.json')):
             try:
                 path.unlink()
             except OSError:
@@ -287,6 +297,11 @@ def start_fallback(controller, record):
     def done(text):
         if not scribe.has(record['id']):
             return None  # Claude's story arrived while the local model was writing.
+        try:  # The local model's story cannot be sent back: cut what the facts do not hold (fortress_desk).
+            from fortress_desk import mend
+            text = mend(record, text, controller.loop.directory) or text
+        except Exception as exc:
+            controller.loop.event('fact_check_failed', story=record['id'], error=str(exc)[:200])
         message = commit(controller, record, text, 'the local model')
         scribe.finish(record, text, 'ollama')
         return message
@@ -312,13 +327,18 @@ def step(controller, snapshot):
         text = scribe.text(record['id'])
         if not text:
             continue
-        problems = scribe.problems(record, text)
+        problems = scribe.problems(record, text) + scribe.fact_problems(record, text)
         if problems and len(record.get('rejected') or []) < MAX_REJECTS:
             scribe.reject(record, problems)
             controller.loop.event('story_sent_back', story=record['id'], problems=problems)
             continue
         if problems:
             text = trim(text, record.get('word_limit') or 500)
+            try:  # Sent back too often: keep what the facts hold, cut the rest (fortress_desk).
+                from fortress_desk import mend
+                text = mend(record, text, controller.loop.directory) or text
+            except Exception:
+                pass
         try:
             message = commit(controller, record, text, 'Claude')
         except Exception as exc:

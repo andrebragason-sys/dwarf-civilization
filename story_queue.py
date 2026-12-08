@@ -2,7 +2,7 @@
 
     python3 story_queue.py list          every story waiting, oldest first
     python3 story_queue.py show ID       the brief and the facts for one story
-    python3 story_queue.py put ID        save the story read from standard input
+    python3 story_queue.py put ID        save the story read from standard input (fact-checked first)
     python3 story_queue.py recent [N]    the last N stories already told (for continuity)
 
 The overseer writes requests to <fort folder>/story-queue/pending and takes
@@ -122,7 +122,12 @@ def main(argv):
                 ' | SENT BACK: ' + '; '.join(sent_back[-1].get('problems', [])) if sent_back else ''))
     elif command == 'show':
         queue, record = find(argv[2])
-        shown = {k: record.get(k) for k in ('id', 'kind', 'about', 'word_limit', 'brief', 'rejected', 'facts')}
+        try:  # The writer's desk: real scenes, the story so far, the council, repeats merged (fortress_desk.py).
+            from fortress_desk import enrich
+            record = enrich(record, queue.parent)
+        except Exception as exc:
+            record = dict(record, desk_error=str(exc)[:200])
+        shown = {k: record.get(k) for k in ('id', 'kind', 'about', 'word_limit', 'brief', 'rejected', 'fact_check', 'facts')}
         shown['facts'] = reader_words(shown['facts'])
         try:  # Stores and the plan's judgement in the fort's own words (fortress_inworld.py).
             from fortress_inworld import in_world
@@ -140,6 +145,21 @@ def main(argv):
             sys.exit('Too long: %d words, the limit is %d. Nothing saved; shorten it and put it again.' % (count(text), limit))
         if record.get('kind') in ('season', 'year') and len(text.splitlines()) < 2:
             sys.exit('A chapter needs a short title alone on its first line. Nothing saved.')
+        confirm = next((a for a in argv[3:] if a.startswith('--confirm=')), None)
+        try:  # The fact check (fortress_desk.py): what is not in the facts goes back to the writer.
+            from fortress_desk import check
+            problems = check(record, text, queue.parent)
+        except Exception as exc:
+            problems = []
+            print('(fact check could not run: %s)' % str(exc)[:200])
+        if problems and not confirm:
+            sys.exit('FACT CHECK. Nothing saved. Fix these and put it again:\n- ' + '\n- '.join(problems) +
+                     '\nIf an item truly is in the facts (show it), put again with --confirm="where it is in the facts".')
+        if problems:
+            (queue / 'done').mkdir(exist_ok=True)
+            (queue / 'done' / (record['id'] + '.checked.json')).write_text(json.dumps(
+                {'problems': problems, 'confirmed': confirm[len('--confirm='):], 'at': time.time()}, ensure_ascii=False),
+                encoding='utf-8')
         (queue / 'done').mkdir(exist_ok=True)
         (queue / 'done' / (record['id'] + '.md')).write_text(text + '\n', encoding='utf-8')
         print('Saved %s (%d words).' % (record['id'], count(text)))

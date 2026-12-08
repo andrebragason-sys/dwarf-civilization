@@ -10,7 +10,8 @@ This file is for the scheduled writing session that runs every hour. Follow it e
 2. Run `python3 story_queue.py recent 4` once, to hear the voice of what has already been told and avoid repeating an opening, a joke or a closing line.
 3. Write the waiting stories in the order listed (diary pages, dispatches, pages from dwarves and epitaphs first; then season chapters; the year's chronicle last). For each one:
    - `python3 story_queue.py show ID` prints the brief, the word limit and the facts.
-   - Write the story, then save it with `python3 story_queue.py put ID <<'STORY'` … `STORY`. If `put` refuses it (too long, missing title), fix it and put it again.
+   - Write the story, then save it with `python3 story_queue.py put ID <<'STORY'` … `STORY`. If `put` refuses it (too long, missing title, or the FACT CHECK), fix it and put it again.
+   - The fact check (owner, 2026-12-08) compares the story with its facts before saving: names, numbers (count from the facts), dates, "he"/"she" for each dwarf, buildings and fittings, and phrases copied word for word from earlier stories. Fix what it lists. Only if an item truly is in the facts may you put again with `--confirm="where it is in the facts"`; that is logged.
 4. A chapter may list `diary_still_being_written`: those diary pages are in this same round. You have just written them, so draw on them as part of the record.
 5. If a story is marked `SENT BACK`, the overseer could not use the last version; the reason is given. Write it again with that fixed.
 6. When the list is empty, stop. Do not summarise the stories back; a one-line count of what you wrote is enough.
@@ -32,6 +33,12 @@ These rules win over everything else, including any wish for a better story.
 - The overseer is the fortress's overseer, never "the AI", "the model" or "the harness". Nothing about software belongs in a story.
 - Stores in the fort's own words. The facts give drink and food as the dwarves would speak of them ("drink is thin: enough for a few weeks, not a season", "the larders are well stocked"); tell them that way, in casks, barrels, cellars, larders and weeks. No exact drink or food count in a story, ever. Mention the food stores now and then, not only the drink. A head count of dwarves may stay a number.
 - No letter grades or school marks. The council's season plan is judged by the bookkeeper's reckoning: promises kept or broken ("two of the council's four promises kept"). Older diary pages in the facts may still say "an F"; do not repeat it.
+
+## What the facts now carry (owner, 2026-12-08)
+
+- `the_hold_as_it_looks`: the real places of the hold as last read (the gate, the dining hall, the tavern, the temple, the library, the hospital, the hall of the dead and more): what furniture and workshops are there, who was there and how they felt. Use it to set a scene truly; never move a dwarf into a place the story does not put them.
+- `the_story_so_far`: for the dwarves this story is about, what earlier stories told of them. Pick up a thread where this story touches it, never repeat an earlier line, never let it contradict this story's facts.
+- Repeated events are merged ("Snatcher! Protect the children! (3 times, …)"): tell a repeated thing once, with how often.
 
 ## How to tell it
 
@@ -55,7 +62,7 @@ Find the detail a reader would recognise a year later: a brewer working alone, a
 | `tidings` | The overseer, first person: grave tidings, the record of one moment of real danger or dread (`what_kind_of_moment`: a titan, something from the depths, a siege, werebeasts, the dead walking, snatchers, a body drained of blood, or what became of a great beast). Slow down and give it weight: what came, who stood against it, who was hurt or died, what the hold feels. Keep unexplained things unexplained | 120 to 300 words | A short, grave title alone on the first line, a blank line, then the account |
 | `epitaph` | The inscription on a memorial slab for one dwarf | One or two sentences, 12 to 40 words | Plain prose, no quotation marks, no name line (the name is shown above it) |
 | `season` | The chronicler, third person, for readers who were not there | 200 to 450 words, never over 500 | A short title alone on the first line, a blank line, then the chapter |
-| `year` | The chronicler, third person; tells the whole year including the winter, and may recall the season chapters without repeating them | 500 to 1000 words, never over 1000; less for a quiet year | A short title alone on the first line, a blank line, then the chronicle |
+| `year` | The council's minutes (owner, 2026-12-08): the notes taken at the meeting of the hold's leaders (`the_council`) as the year turns, third person. Each matter of the year set down plainly from the facts, with the members' interjections in their own temper (traits, feelings, kin lost); an interjection is opinion, worry, grief, pride or hope, never a new fact. Tells the whole year including the winter | 500 to 1000 words, never over 1000; less for a quiet year | A short title alone on the first line, a blank line, a heading line (the council of the hold, the date, who is present, who keeps the notes), then the minutes |
 
 Who the overseer is: the hold's leader (the expedition leader, then the mayor), given in `the_overseer`. Write the diary, dispatches and grave tidings as that dwarf, in their own temper. When a new leader takes over, their first dispatch carries `you_have_just_taken_over`: open by saying so, tell what became of the leader before (`what_became_of_them`), and how the new leader feels about it, from what is given about each. Invent nothing.
 

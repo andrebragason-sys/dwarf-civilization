@@ -91,7 +91,11 @@ overseer's diary is the overseer's own voice; you may quote short phrases from i
 Earlier fortresses in the same world are this civilization's past and may be remembered.
 The year may be only partially observed: acknowledge gaps rather than filling them.
 Give the story a short title. Normally 500-1000 words, less if the evidence is sparse;
-never exceed 1000 words, and do not pad a quiet year.''',
+never exceed 1000 words, and do not pad a quiet year.
+Write it as the minutes of the council of the hold's leaders (the_council), met as the year
+turns: a heading line with who is present and who keeps the notes, then each matter of the
+year set down plainly, with the members' interjections in their own temper (their traits,
+feelings and losses). An interjection is opinion, worry, grief or hope, never a new fact.''',
     'season': '''You are the chronicler of Dwarf Civilization, writing one season's chapter of this
 fortress's story for readers who were not there, in the manner of the tales players tell.
 The overseer's diary is the overseer's own voice; you may quote short phrases from it.

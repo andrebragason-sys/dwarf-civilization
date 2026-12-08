@@ -12,6 +12,7 @@ silhouettes for the dwarves). Whatever the readings do not show is not drawn: no
 walls, flags, clouds, onlookers or tables.
 """
 import math
+import re
 
 import fortress_beastlook
 
@@ -53,13 +54,42 @@ def mood_of(scene):
     return {'common': common, 'counts': counts}
 
 
+def thought_words(about):
+    """'OfficeQuality' / 'officequality' -> words a reader knows."""
+    about = str(about or '')
+    if about in THOUGHT_WORDS:
+        return THOUGHT_WORDS[about]
+    try:
+        from story_queue import THOUGHTS, split_words
+        key = about.replace('_', '').lower()
+        if key in THOUGHTS:
+            return THOUGHTS[key]
+        if re.search(r'[a-z][A-Z]', about):
+            return re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', about).lower()
+        return split_words(key) or None
+    except Exception:
+        return re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', about).lower() or None
+
+
 def feeling_words(dwarf):
     f = dwarf.get('feeling') or {}
     emotion = str(f.get('emotion') or '').lower()
     if not emotion or emotion == 'anything':
         return None
-    about = THOUGHT_WORDS.get(f.get('about'), str(f.get('about') or '').lower() or None)
-    return emotion + (' at ' + about if about and about != 'none' else '')
+    about = thought_words(f.get('about')) if f.get('about') and f.get('about') != 'None' else None
+    return emotion + (' at ' + about if about else '')
+
+
+def cast_names(scene, cast):
+    """The names the stories use for everyone in a reading (the saga's cast, by unit id), so a picture
+    never shows a dwarf under a second name (fair play: a creature that hides among the dwarves
+    may go by another name in the game)."""
+    names = {str(k): v.get('name') for k, v in (cast or {}).items() if v.get('name')}
+    scene = dict(scene)
+    if scene.get('subject') and names.get(str(scene['subject'].get('id'))):
+        scene['subject'] = dict(scene['subject'], name=names[str(scene['subject']['id'])])
+    scene['dwarves'] = [dict(d, name=names.get(str(d.get('id')), d.get('name'))) for d in scene.get('dwarves') or []]
+    return scene
 
 
 def short(name):
@@ -313,14 +343,17 @@ def draw(kind, scene, land, extra=None):
         cavern(c, dict(look, magma=bool((scene.get('liquids') or {}).get('magma'))))
     else:
         interior(c, look, top=0, floor=40)
+    if scene.get('room_of'):  # A dwarf's own room, drawn close (their page's portrait).
+        return draw_portrait(c, scene, look)
     floor = 58
+    portrait = False
     order = ['Bookcase', 'Coffin', 'Table', 'Chair', 'Bed', 'Statue', 'Slab', 'Cabinet', 'Box', 'Door', 'Weaponrack', 'Armorstand', 'Well']
     present = [k for k in order if things.get(k)]
     slots = max(1, len(present))
-    width = W - 12
+    left, width = (32, 56) if portrait else (6, W - 12)
     for i, k in enumerate(present):
-        x0 = 6 + i * width // slots
-        x1 = 6 + (i + 1) * width // slots - 2
+        x0 = left + i * width // slots
+        x1 = left + (i + 1) * width // slots - 2
         col = DF_COLOURS[(scene.get('colours') or {}).get(k, 6) % 16]
         draw_furniture(c, k, things[k], floor if k != 'Bookcase' else 46, col, x0, x1)
     for i, (shop, n) in enumerate(list((scene.get('workshops') or {}).items())[:4]):
@@ -332,6 +365,134 @@ def draw(kind, scene, land, extra=None):
         c.rect(0, 64, W, 4, '#e0601a', special=True)
     for beast in (scene.get('beasts') or [])[:1]:
         draw_beast(c, beast, extra, 52 if in_cavern else 60)
-    figures(c, scene, 66, 8, 110, subject_at=(58, 64) if scene.get('subject') else None)
+    figures(c, scene, 66, 32 if portrait else 8, 88 if portrait else 110, subject_at=(58, 64) if scene.get('subject') else None)
     mood_light(c, scene, 60, 20)
+    return c
+
+
+def zoom(c, x0, y0, w, h):
+    """Bring a part of the picture nearer: that part, twice the size, fills the picture."""
+    part = [row[x0:x0 + w] for row in c.px[y0:y0 + h]]
+    for y in range(H):
+        for x in range(W):
+            sy, sx = min(h - 1, y * h // H), min(w - 1, x * w // W)
+            c.px[y][x] = part[sy][sx]
+
+
+def big_dwarf(c, x, ground, scale=1.0, child=False, soldier=False, colour='#101010'):
+    """A dwarf drawn close: head, beard, broad body, legs; an axe for a soldier."""
+    k = scale * (0.7 if child else 1.0)
+    head_r = 4 * k
+    hy = ground - 26 * k
+    c.ellipse(x - head_r, hy - head_r, x + head_r, hy + head_r, colour, 0)
+    if not child:  # The beard.
+        c.poly([(x - 3 * k, hy + 1), (x + 3 * k, hy + 1), (x, hy + 9 * k)], colour, 0)
+    c.poly([(x - 6 * k, hy + 5 * k), (x + 6 * k, hy + 5 * k), (x + 8 * k, ground - 6 * k), (x - 8 * k, ground - 6 * k)], colour, 0)
+    c.rect(int(x - 5 * k), int(ground - 6 * k), max(2, int(3 * k)), int(6 * k), colour)
+    c.rect(int(x + 2 * k), int(ground - 6 * k), max(2, int(3 * k)), int(6 * k), colour)
+    c.poly([(x - 6 * k, hy + 6 * k), (x - 10 * k, ground - 10 * k), (x - 8 * k, ground - 9 * k), (x - 5 * k, hy + 9 * k)], colour, 0)
+    c.poly([(x + 6 * k, hy + 6 * k), (x + 10 * k, ground - 10 * k), (x + 8 * k, ground - 9 * k), (x + 5 * k, hy + 9 * k)], colour, 0)
+    if soldier:
+        c.rect(int(x + 10 * k), int(hy - 2 * k), 1, int(18 * k), '#5a4430')
+        c.poly([(x + 10 * k, hy - 2 * k), (x + 15 * k, hy), (x + 15 * k, hy + 5 * k), (x + 10 * k, hy + 3 * k)], '#8a8a90', 0)
+
+
+def draw_portrait(c, scene, look):
+    """A dwarf in their own room: the room's real furniture, large, and the dwarf among it."""
+    stone = hexc(look['stone'])
+    c.bands([shade(stone, -58), shade(stone, -50), shade(stone, -44)], [16, 34])
+    smooth = any('smooth' in k for k in (scene.get('floor') or {}))
+    for y in range(46, H):
+        for x in range(W):
+            c.put(x, y, shade(stone, -20 + (0 if smooth else c.r.randint(-8, 8)) + (y - 46) // 3))
+    c.rect(0, 45, W, 1, shade(stone, -64))
+    things = scene.get('buildings') or {}
+    colours = scene.get('colours') or {}
+    col = lambda k: DF_COLOURS[colours.get(k, 6) % 16]
+    rows = {'back': [6, 52], 'front': [4, 64]}  # A row along the wall, and one nearer the viewer.
+    ground = 52
+
+    def room(w):
+        """Where the next piece goes: along the wall first, then nearer; the middle stays the dwarf's."""
+        nonlocal ground
+        for name in ('back', 'front'):
+            x, g = rows[name]
+            at = x
+            if at < 70 and at + w > 44:
+                at = 72
+            if at + w < W - 2:
+                rows[name][0] = at + w + 4
+                ground = g
+                return at
+        return None
+
+    for kind in ('Door', 'Bed', 'Bookcase', 'Cabinet', 'Table', 'Chair', 'Box', 'Coffin', 'Statue', 'Weaponrack', 'Armorstand'):
+        for _ in range(min(2, things.get(kind) or 0)):
+            if kind == 'Door':
+                at = room(12)
+                if at is None: break
+                c.rect(at, 22, 12, 24, col(kind), 6)
+                c.rect(at + 9, 34, 1, 2, '#c8b060')
+            elif kind == 'Bed':
+                at = room(26)
+                if at is None: break
+                c.rect(at, ground - 8, 26, 6, col(kind), 6)
+                c.rect(at, ground - 2, 2, 2, shade(hexc(col(kind)), -30))
+                c.rect(at + 24, ground - 2, 2, 2, shade(hexc(col(kind)), -30))
+                c.rect(at + 1, ground - 11, 7, 3, '#d8d0c0')
+                c.rect(at + 9, ground - 10, 16, 2, '#7a3a32')
+            elif kind == 'Bookcase':
+                at = room(14)
+                if at is None: break
+                c.rect(at, 18, 14, ground - 18, col(kind), 6)
+                for shelf in range(4):
+                    for b in range(12):
+                        c.put(at + 1 + b, 21 + shelf * 7, ('#8a3a3a', '#3a4a7a', '#b8a050', '#3a6a4a')[(b + shelf) % 4])
+                        c.put(at + 1 + b, 22 + shelf * 7, ('#8a3a3a', '#3a4a7a', '#b8a050', '#3a6a4a')[(b + shelf) % 4])
+            elif kind == 'Cabinet':
+                at = room(10)
+                if at is None: break
+                c.rect(at, ground - 20, 10, 20, col(kind), 6)
+                c.rect(at + 4, ground - 12, 2, 1, '#c8b060')
+            elif kind == 'Table':
+                at = room(18)
+                if at is None: break
+                c.rect(at, ground - 10, 18, 2, col(kind), 4)
+                c.rect(at + 1, ground - 8, 2, 8, col(kind))
+                c.rect(at + 15, ground - 8, 2, 8, col(kind))
+            elif kind == 'Chair':
+                at = room(8)
+                if at is None: break
+                c.rect(at, ground - 16, 2, 16, col(kind))
+                c.rect(at, ground - 7, 8, 2, col(kind))
+                c.rect(at + 6, ground - 5, 2, 5, col(kind))
+            elif kind == 'Box':
+                at = room(10)
+                if at is None: break
+                c.rect(at, ground - 7, 10, 7, col(kind), 6)
+                c.rect(at, ground - 8, 10, 1, shade(hexc(col(kind)), 20))
+            elif kind == 'Coffin':
+                at = room(22)
+                if at is None: break
+                c.rect(at, ground - 5, 22, 5, col(kind), 6)
+            elif kind == 'Statue':
+                at = room(8)
+                if at is None: break
+                c.rect(at, ground - 3, 8, 3, col(kind))
+                c.rect(at + 2, ground - 22, 4, 19, col(kind), 6)
+                c.ellipse(at + 1, ground - 27, at + 7, ground - 21, col(kind), 6)
+            elif kind in ('Weaponrack', 'Armorstand'):
+                at = room(8)
+                if at is None: break
+                c.rect(at, ground - 18, 2, 18, col(kind))
+                c.rect(at + 6, ground - 18, 2, 18, col(kind))
+                c.rect(at, ground - 18, 8, 2, col(kind))
+    subject = (scene.get('subject') or {}).get('id')
+    me = next((d for d in scene.get('dwarves') or [] if d.get('id') == subject), {})
+    others = [d for d in scene.get('dwarves') or [] if d.get('id') != subject][:2]
+    c.glow(58, 34, 16, 14)
+    for i, d in enumerate(others):  # Anyone else really there, further back.
+        big_dwarf(c, 30 + i * 70, 50, 0.7, child=d.get('child'), soldier=d.get('soldier'), colour='#2a2a2a')
+    big_dwarf(c, 58, 56, 1.0, child=me.get('child'), soldier=me.get('soldier'))
+    mood_light(c, scene, 58, 30)
     return c

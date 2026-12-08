@@ -25,6 +25,7 @@ STYLE = '''
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Georgia,"Iowan Old Style",serif}
 main{max-width:780px;margin:0 auto;padding:32px 16px 64px}
 header h1{font-size:34px;margin:0 0 4px}header p{color:var(--muted);margin:0 0 20px}
+header .about{margin:0 0 20px;max-width:880px}header .about p{margin:0 0 6px;line-height:1.5}header .about b{color:var(--ink,inherit)}
 .legend{display:flex;gap:16px;flex-wrap:wrap;font:13px system-ui,sans-serif;color:var(--muted);margin:0 0 8px}
 .legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
 .legend .s::before{background:var(--story-edge)}.legend .d::before{background:var(--diag-edge)}
@@ -490,7 +491,7 @@ def render():
         lesson_items = extra['lessons']
     # The story page holds the stories; charts and goals have their own page
     # (CHARTS, written below), linked from the menu.
-    charts_body = '''<main><header><h1>Dwarf Civilization: charts and goals</h1>
+    charts_body = '''<main><header><h1>DF Chronicles: charts and goals</h1>
 <p>Where the fortress stands against its goals, what needs a look, and how the forts compare.</p>
 %s</header>
 <h2 id="now">Right now</h2>%s%s
@@ -500,8 +501,9 @@ def render():
         ''.join(status_card(d) for d in directories[:1]) or '<p>No run is recorded yet.</p>', extra.get('now') or '',
         extra.get('compare') or '<p>Nothing to compare yet.</p>', time.strftime('%Y-%m-%d %H:%M'))
     body = '''<main><header><h1>DF Chronicles</h1>
-<p>The logs of a local AI learning to run dwarf fortress.</p>
-<p>And most importantly the stories and chronicles of the dwarves who lived in these fortresses, and their attempts at civilization.</p>
+<div class="about"><p><b>The overseer:</b> a local Ollama model that plays Dwarf Fortress through DFHack, deciding what to dig, brew, build and defend.</p>
+<p><b>The harness:</b> the scaffolding around it that reads the game, checks the overseer&rsquo;s orders and records everything. It is improved on a loop: it changes when the fort teaches it something, or when a human pokes it to improve. Ideally it gets good enough that no human input is needed.</p>
+<p><b>The chronicler:</b> Claude, writing the diary, dispatches, epitaphs and the council&rsquo;s yearly minutes, kept to the facts of the game. What you read below happened.</p></div>
 %s<div class="legend"><span class="s">The overseer's diary and dispatches</span><span class="d">Diagnostics and changes to the code</span></div></header>
 %s
 <h2 id="timeline">The story so far</h2>%s
@@ -528,7 +530,7 @@ def render():
     except Exception as exc:
         print('share buttons skipped: %s' % exc)
     try:  # Older forts are archived on their own page once a newer fort exists.
-        archive_body = '''<main><header><h1>Dwarf Civilization: older forts</h1>
+        archive_body = '''<main><header><h1>DF Chronicles: older forts</h1>
 <p>The archive: every fortress before the one being played now, with its whole story.</p>
 %s<div class="legend"><span class="s">The overseer's diary and dispatches</span><span class="d">Diagnostics and changes to the code</span></div></header>
 <h2 id="forts">The older forts</h2>%s
@@ -540,7 +542,7 @@ def render():
             time.strftime('%Y-%m-%d %H:%M'))
         archive = ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
                    '<meta name="viewport" content="width=device-width,initial-scale=1">'
-                   '<title>Dwarf Civilization: older forts</title><style>%s</style></head><body>%s</body></html>') % (
+                   '<title>DF Chronicles: older forts</title><style>%s</style></head><body>%s</body></html>') % (
             STYLE + (extra.get('style') or '') + (extra.get('notes_style') or ''), archive_body)
         try:
             import fortress_blog_extras
@@ -556,7 +558,7 @@ def render():
     try:  # The charts and goals page, written alongside the story page.
         charts = ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
                   '<meta name="viewport" content="width=device-width,initial-scale=1">'
-                  '<title>Dwarf Civilization: charts and goals</title><style>%s</style></head><body>%s</body></html>') % (
+                  '<title>DF Chronicles: charts and goals</title><style>%s</style></head><body>%s</body></html>') % (
             STYLE + (extra.get('style') or ''), charts_body)
         charts_path = ROOT / 'Dwarf Civilization Charts.html'
         charts_temp = charts_path.with_suffix('.tmp')
@@ -564,8 +566,34 @@ def render():
         charts_temp.replace(charts_path)
     except Exception as exc:
         print('charts page skipped: %s' % exc)
+    articles = []
+    try:  # Finding your way, each dwarf's stories, and the year in review (fortress_site.py).
+        import fortress_site
+        page = fortress_site.review_link(page)
+        articles = fortress_site.story_index(page, 'Dwarf Civilization Blog.html')
+        old = ROOT / 'Dwarf Civilization Older Forts.html'
+        if old.exists():
+            older = old.read_text(encoding='utf-8')
+            if 'fortress_site.py' not in older:
+                older = fortress_site.navigation(older)
+                old.write_text(older, encoding='utf-8')
+            articles += fortress_site.story_index(older, 'Dwarf Civilization Older Forts.html')
+        fortress_site.write_story_links(directories, articles)
+        review = fortress_site.year_in_review(directories, articles, STYLE + (extra.get('style') or ''), saga_title)
+        review_path = ROOT / fortress_site.REVIEW_PAGE
+        review_temp = review_path.with_suffix('.tmp')
+        review_temp.write_text(months(review), encoding='utf-8')
+        review_temp.replace(review_path)
+    except Exception as exc:
+        print('site extras skipped: %s' % exc)
+    page = months(page)
+    try:  # Year jumps, search, older years folded (fortress_site.navigation): after the stream layout exists.
+        import fortress_site
+        page = fortress_site.navigation(page)
+    except Exception as exc:
+        print('navigation skipped: %s' % exc)
     temp = PAGE.with_suffix('.tmp')
-    temp.write_text(months(page), encoding='utf-8')
+    temp.write_text(page, encoding='utf-8')
     temp.replace(PAGE)
     return PAGE
 

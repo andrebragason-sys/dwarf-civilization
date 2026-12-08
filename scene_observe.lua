@@ -17,6 +17,20 @@ local function bump(t,k,n) if k then t[k]=(t[k] or 0)+(n or 1) end end
 -- Where to look.
 local cx,cy,cz,R=p.x,p.y,p.z,p.radius or 10
 local x1,y1,x2,y2
+if p.room_of then
+ -- A dwarf's own bedroom (a portrait for their page): the bedroom zone assigned to them.
+ local u=df.unit.find(p.room_of)
+ if not u then error('No such dwarf') end
+ local room
+ for _,b in ipairs(df.global.world.buildings.all) do
+  if not room and try(function() return b:getType()==df.building_type.Civzone and b.assigned_unit_id==u.id
+     and b.type==df.civzone_type.Bedroom end) then room=b end
+ end
+ if not room then error('No room of their own') end
+ p.zone=room.id
+ out.subject={id=u.id,name=readable(u)}
+ out.room_of=u.id
+end
 if p.zone then
  local z=df.building.find(p.zone)
  if not z then error('No such zone') end

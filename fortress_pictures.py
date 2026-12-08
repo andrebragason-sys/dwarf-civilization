@@ -777,7 +777,7 @@ def scene_place(kind, key, facts, skills):
     raise ValueError('no place to look at for ' + kind)
 
 
-def observe_scene(steward, snapshot, where):
+def observe_scene(steward, snapshot, where, cast=None):
     """Read-only: scene_observe.lua at that place."""
     from fortress_autonomy import lua_string
     from fortress_ai import ROOT
@@ -792,7 +792,8 @@ def observe_scene(steward, snapshot, where):
             scene[k] = {}
     if scene.get('status') != 'observed':
         raise RuntimeError('scene not observed')
-    return scene
+    from fortress_scene import cast_names  # The stories' names for everyone: never a second name.
+    return cast_names(scene, cast)
 
 
 def step(controller, snapshot):
@@ -812,7 +813,8 @@ def step(controller, snapshot):
         # Look at the real place first (owner, 2026-12-08: never draw something that doesn't exist).
         where = scene_place(kind, key, facts, skills)
         try:
-            facts = dict(facts, scene=observe_scene(controller.steward, snapshot, where))
+            facts = dict(facts, scene=observe_scene(controller.steward, snapshot, where,
+                                                         cast=(getattr(controller, 'saga', None) and controller.saga.data.get('cast'))))
         except Exception as exc:
             tries[key] = tries.get(key, 0) + 1
             if tries[key] < 30:  # Not in sight now (a beast in the dark): try again later, never invent it.

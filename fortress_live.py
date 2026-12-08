@@ -569,13 +569,17 @@ class Fort:
 
     # -- cast -------------------------------------------------------------------
     def cast(self):
-        stamp = (mtime(self.dir / 'saga.json'), mtime(self.dir / 'diary.jsonl'))
+        stamp = (mtime(self.dir / 'saga.json'), mtime(self.dir / 'diary.jsonl'), mtime(self.dir / 'people.json'),
+                 mtime(self.dir / 'portraits.json'), mtime(self.dir / 'story-links.json'))
         if self._cast[0] == stamp:
             return self._cast[1]
         saga = read_json(self.dir / 'saga.json', {})
         diary = read_jsonl(self.dir / 'diary.jsonl')
         beats = saga.get('beats') or []
         people = []
+        known = (read_json(self.dir / 'people.json', {}) or {}).get('people') or {}
+        portraits = read_json(self.dir / 'portraits.json', {}) or {}
+        links = read_json(self.dir / 'story-links.json', {}) or {}
         for c in (saga.get('cast') or {}).values():
             first = (c.get('name') or '').split(' ')[0]
             mentions = []
@@ -600,6 +604,14 @@ class Fort:
                           for b in beats if c.get('id') in (b.get('who') or []) and b.get('kind') != 'founding'],
                 'mentions': mentions[-8:],
             })
+            extra = known.get(str(c.get('id'))) or {}  # Friends and grudges (people_observe.lua).
+            people[-1].update({'friends': extra.get('friends') or [], 'grudges': extra.get('grudges') or []})
+            portrait = portraits.get(str(c.get('id')))
+            if portrait and c.get('alive', True):
+                from fortress_grave import scrub
+                people[-1]['portrait'] = {'file': portrait.get('file'), 'date': portrait.get('date'),
+                                          'place': portrait.get('place'), 'prompt': scrub(portrait.get('prompt') or '')}
+            people[-1]['stories'] = links.get(str(c.get('id'))) or []
         people.sort(key=lambda p: (not p['alive'], list(p.get('first_seen') or [0, 0]), p.get('name') or ''))
         self._cast = (stamp, people)
         return people
@@ -722,7 +734,7 @@ class Fort:
         """Read-only: what is really at one place (scene_observe.lua), for a picture. `where`:
         zone / unit / name / x,y,z and radius. Returns the reading."""
         payload = {'save': info['save'], 'site': info['site']}
-        payload.update({k: where[k] for k in ('zone', 'unit', 'name', 'x', 'y', 'z', 'radius') if k in where})
+        payload.update({k: where[k] for k in ('zone', 'unit', 'name', 'x', 'y', 'z', 'radius', 'room_of') if k in where})
         code = 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + \
             (ROOT / 'scene_observe.lua').read_text(encoding='utf-8')
         settings = config()
@@ -741,7 +753,29 @@ class Fort:
         for key in ('buildings', 'workshops', 'floor', 'walls', 'liquids', 'plants', 'others', 'failed', 'colours'):
             if scene.get(key) == []:
                 scene[key] = {}
-        return scene
+        from fortress_scene import cast_names  # The stories' names for everyone: never a second name.
+        return cast_names(scene, (read_json(self.dir / 'saga.json', {}) or {}).get('cast'))
+
+    def observe_script(self, info, name, marker, payload=None, timeout=90):
+        """Run one read-only *_observe.lua of the project with `p` (save, site, payload); return its JSON."""
+        if not re.fullmatch(r'[a-z_]+_observe\.lua', name) or not (ROOT / name).is_file():
+            raise ValueError('not an observer: %s' % name)
+        data = dict(payload or {}, save=info['save'], site=info['site'])
+        code = 'local p=require("json").decode(' + lua_string(json.dumps(data)) + ');\n' + \
+            (ROOT / name).read_text(encoding='utf-8')
+        settings = config()
+        folder = RUNTIME / 'commands'
+        folder.mkdir(parents=True, exist_ok=True)
+        script = folder / name.replace('_', '-')
+        script.write_text(code, encoding='utf-8')
+        result = subprocess.run([settings['dfhack_executable'], 'lua', '-f', str(script)], cwd=settings.get('df_directory'),
+                                capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=timeout,
+                                creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+        output = (result.stdout or '') + (result.stderr or '')
+        at = output.rfind(marker)
+        if at < 0:
+            raise RuntimeError(output.strip()[-300:] or '%s printed nothing' % name)
+        return json.JSONDecoder().raw_decode(output[at + len(marker):].lstrip())[0]
 
     def scene_requests(self, info):
         """Pictures redrawn from the chat or tests ask for a scene by dropping a request in
@@ -753,7 +787,10 @@ class Fort:
         for request in sorted(inbox.glob('*.json'))[:6]:
             try:
                 where = json.loads(request.read_text(encoding='utf-8'))
-                answer = self.observe_scene(info, where)
+                if where.get('script'):  # Any read-only observer of the project, by name.
+                    answer = self.observe_script(info, where['script'], where.get('marker') or 'RESULT:', where.get('p'))
+                else:
+                    answer = self.observe_scene(info, where)
             except Exception as exc:
                 answer = {'status': 'failed', 'error': ('%s: %s' % (type(exc).__name__, exc))[-300:]}
             atomic(outbox / request.name, json.dumps(answer, ensure_ascii=False, indent=1))
@@ -761,6 +798,85 @@ class Fort:
                 request.unlink()
             except OSError:
                 pass
+
+    # The places the writers may describe (fortress_desk: the_hold_as_it_looks), one a turn.
+    PLACES = (('gate', 'the gate', None), ('dining', 'the dining hall', 9), ('city_tavern', 'the tavern', 9),
+              ('tavern', 'the old tavern', 8), ('city_temple', 'the temple', 9), ('city_library', 'the library', 8),
+              ('city_hospital', 'the hospital', 9), ('burial_hall', 'the hall of the dead', 9),
+              ('offices', 'the offices', 8), ('drill_hall', 'the drill hall', 9), ('great1', 'the great hall', 10),
+              ('civic_jail', 'the jail', 6))
+
+    def observe_places(self, info):
+        """Read one place of the hold (scene_observe.lua, read-only) into <fort>/scenes.json."""
+        skills = ((read_json(self.dir / 'progress.json', {}) or {}).get('autonomy') or {}).get('skills') or {}
+        rooms = (skills.get('rooms') or {})
+        scenes = read_json(self.dir / 'scenes.json', {}) or {}
+        places = scenes.setdefault('places', {})
+        turn = scenes.get('turn', 0)
+        choices = []
+        for key, label, radius in self.PLACES:
+            if key == 'gate':
+                gate = rooms.get('gate') or {}
+                if gate.get('x') is not None:
+                    choices.append((key, label, {'x': gate['x'], 'y': gate['y'], 'z': gate['z'], 'radius': 16}))
+                continue
+            room = (rooms.get('rooms') or {}).get(key) or {}
+            if room.get('zone') is not None and room.get('status') in ('done', 'furnishing'):
+                choices.append((key, label, {'zone': room['zone'], 'radius': radius}))
+        if not choices:
+            return None
+        key, label, where = choices[turn % len(choices)]
+        scenes['turn'] = turn + 1
+        try:
+            reading = self.observe_scene(info, where)
+            if reading.get('status') == 'observed':
+                places[key] = {'label': label, 'reading': reading, 'taken': time.time(),
+                               'date': game_date(reading.get('year'), reading.get('tick'))}
+        finally:
+            atomic(self.dir / 'scenes.json', json.dumps(scenes, ensure_ascii=False, indent=1))
+        return key
+
+    def portraits(self, info):
+        """One living dwarf a turn drawn in their own room, for their page (owner, 2026-12-08: "picture
+        in own room"). Only what is there is drawn (fortress_scene); a dwarf with no room of their own
+        is drawn where they are. Each portrait is renewed after three days."""
+        import fortress_scene
+        import fortress_beastlook
+        saga = read_json(self.dir / 'saga.json', {}) or {}
+        cast = [c for c in (saga.get('cast') or {}).values() if c.get('alive')]
+        if not cast:
+            return None
+        index = read_json(self.dir / 'portraits.json', {}) or {}
+        followed = set((saga.get('followed') or {}).keys())
+        lead = re.compile(r'leader|mayor|baron|count|duke|manager|bookkeeper|broker|militia|captain|sheriff|chief|hammerer', re.I)
+        ranked = sorted(cast, key=lambda c: (str(c['id']) not in followed, not lead.search(str(c.get('profession') or '')),
+                                             -(c.get('beats') or 0)))
+        due = [c for c in ranked if time.time() - (index.get(str(c['id'])) or {}).get('taken', 0) > 3 * 86400]
+        if not due:
+            return None
+        person = due[0]
+        try:
+            reading = self.observe_scene(info, {'room_of': person['id'], 'radius': 4})
+            place = 'in their own room'
+        except Exception:
+            reading = self.observe_scene(info, {'unit': person['id'], 'radius': 6})
+            place = 'where they were found'
+        if reading.get('status') != 'observed':
+            raise RuntimeError('not observed')
+        land = read_json(self.dir / 'land.json', {}) or {}
+        name = str(person.get('name') or '')
+        extra = {'seed': int(person['id']) % 97, 'looks': fortress_beastlook.known(self.dir),
+                 'note': 'A portrait of %s %s, as the hold stood on %s.' % (name, place,
+                                                                         game_date(reading.get('year'), reading.get('tick')))}
+        folder = self.dir / 'pictures'
+        folder.mkdir(exist_ok=True)
+        file = 'pictures/portrait-%s.png' % person['id']
+        fortress_scene.draw('followed', reading, land, extra).png(self.dir / file)
+        index[str(person['id'])] = {'file': file, 'taken': time.time(), 'place': place,
+                                    'date': game_date(reading.get('year'), reading.get('tick')),
+                                    'prompt': fortress_scene.prompt('followed', reading, land, name, extra)}
+        atomic(self.dir / 'portraits.json', json.dumps(index, ensure_ascii=False, indent=1))
+        return person['id']
 
     # -- writing everything -------------------------------------------------
     def write_status(self, now=None):
@@ -1026,6 +1142,8 @@ def export_pages(forts):
     copy(blog, PAGES_DIR / 'Dwarf Civilization Blog.html')
     copy(ROOT / 'Dwarf Civilization Charts.html', PAGES_DIR / 'Dwarf Civilization Charts.html')
     copy(ROOT / 'Dwarf Civilization Older Forts.html', PAGES_DIR / 'Dwarf Civilization Older Forts.html')
+    if (ROOT / 'Dwarf Civilization Year in Review.html').exists():  # fortress_site.year_in_review
+        copy(ROOT / 'Dwarf Civilization Year in Review.html', PAGES_DIR / 'Dwarf Civilization Year in Review.html')
     copy(DASHBOARD, PAGES_DIR / 'Dwarf Civilization Live.html')
     copy(ROOT / 'live-dashboard.js', PAGES_DIR / 'live-dashboard.js')
     for fort in forts:
@@ -1039,6 +1157,12 @@ def export_pages(forts):
             for row in read_jsonl(fort.dir / 'pictures.jsonl'):
                 path = fort.dir / str(row.get('file') or '')
                 if isinstance(row, dict) and row.get('file') and path.is_file() and fair_picture(row, fort.dir, drained):
+                    target = PAGES_DIR / fort.dir.name / row['file']
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(path, target)
+            for row in (read_json(fort.dir / 'portraits.json', {}) or {}).values():  # Portraits for the dwarves' pages.
+                path = fort.dir / str(row.get('file') or '')
+                if row.get('file') and path.is_file():
                     target = PAGES_DIR / fort.dir.name / row['file']
                     target.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copyfile(path, target)
@@ -1198,6 +1322,25 @@ def watch(interval=2.0, idle_exit=6 * 3600):
                 active.scene_requests(active.info)
             except Exception as exc:
                 print('scene requests: %s' % exc)
+        if active and not active.info.get('fallen') and os.name == 'nt' and now - stamps.get('places_at', 0) > 300:
+            stamps['places_at'] = now
+            for job in ('observe_places', 'portraits', 'portraits', 'portraits'):
+                try:  # The writers' view of the hold, and a portrait for one dwarf's page.
+                    getattr(active, job)(active.info)
+                    stamps[job + '_error'] = None
+                except Exception as exc:
+                    stamps[job + '_error'] = ('%s: %s' % (type(exc).__name__, exc))[-300:]
+        if active and not active.info.get('fallen') and os.name == 'nt' and now - stamps.get('people_at', 0) > 1800:
+            stamps['people_at'] = now
+            try:  # Friends and grudges for the dwarves' pages.
+                found = active.observe_script(active.info, 'people_observe.lua', 'PEOPLE_RESULT:')
+                if found.get('people') == []:
+                    found['people'] = {}
+                found['taken'] = time.time()
+                atomic(active.dir / 'people.json', json.dumps(found, ensure_ascii=False, indent=1))
+                stamps['people_error'] = None
+            except Exception as exc:
+                stamps['people_error'] = ('%s: %s' % (type(exc).__name__, exc))[-300:]
         if active and not active.info.get('fallen') and os.name == 'nt' and now - stamps.get('land_at', 0) > 1800:
             stamps['land_at'] = now
             try:
