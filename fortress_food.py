@@ -110,7 +110,29 @@ def step(controller, snapshot):
         memory['threshold_said'] = target
         controller.loop.event('farm_threshold', was=state['was'], now=target, citizens=citizens)
         messages.append('Food: the farms are told to keep %d plump helmets in store (it was %d).' % (target, state['was']))
+    # Other crops for other drinks (0.97.2): the farms grew plump helmets alone (every
+    # plot, every season; autofarm's default is nought), and 99% of the drink was one
+    # wine. Sweet pods, cave wheat and pig tails are kept too, so the stills have a choice.
+    keep = variety_keep(citizens)
+    if memory.get('variety_keep') != keep:
+        try:
+            controller.steward._run('lua', "dfhack.run_command_silent('autofarm','threshold','%d',%s)" % (
+                keep, ','.join("'%s'" % c for c in VARIETY_CROPS)))
+            memory['variety_keep'] = keep
+            controller.loop.event('farm_variety', keep=keep, crops=list(VARIETY_CROPS))
+            messages.append('Food: the farms also keep %d each of %s in store, for drinks of other kinds.' % (
+                keep, 'sweet pods, cave wheat and pig tails'))
+        except Exception as exc:
+            controller.loop.event('farm_variety_failed', error=str(exc)[:200])
     return ' '.join(messages) or None
+
+
+VARIETY_CROPS = ('POD_SWEET', 'GRASS_WHEAT_CAVE', 'GRASS_TAIL_PIG')  # Underground, and each brews its own drink.
+
+
+def variety_keep(citizens):
+    """How many of each other crop the farms keep: half a dwarf's worth each, thirty at least."""
+    return max(30, (citizens or 0) // 2)
 
 
 def brewing_waits(controller, drink, citizens):

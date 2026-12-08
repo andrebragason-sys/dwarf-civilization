@@ -1199,6 +1199,17 @@
       "learned": "A word in a dwarf's job title is not news: match the meaning, not the letters.",
       "change": "A siege operator's or engineer's name no longer makes a line a threat, and the fight's small change (retching, dropped loot, jobs broken off) counts as combat; the saga's fight lines kept as threats are cleared once (they had filled it), and a new beat is never the one dropped to make room.",
       "during_run": true
+    },
+    {
+      "version": "0.97.2",
+      "date": "2026-12-08",
+      "time": "13:57",
+      "fort": "Phantomstandard",
+      "title": "Two thousand barrels of the same wine",
+      "what_went_wrong": "Of 2,314 drinks, 2,292 were dwarven wine and 22 ale; 64 dwarves still had their need for drink unmet and the same booze was among what weighed on them. The brewing jobs left the plant to the game, which took the commonest every time.",
+      "learned": "Plenty is not enough when it is all the same.",
+      "change": "Each brewing job now names the plant (or growth) to brew: of those lying ready (five or more), the one whose drink the fort has least of; the next job looks to another. While one drink is over three fifths of the store and other plants lie ready, two jobs of each kind are brewed from them even when the store is full (up to three times the target). And the farms, which grew plump helmets alone on every plot (autofarm's default was nought for every other crop), now also keep sweet pods, cave wheat and pig tails in store, half a dwarf's worth of each and thirty at least, so the stills have something else to brew. Why: dwarves tire of the same drink, and the owner asked that the fort be run well.",
+      "during_run": true
     }
   ]
 }

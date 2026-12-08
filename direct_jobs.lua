@@ -49,8 +49,8 @@ local RECIPES={
  stone_crafts={ws=W.Craftsdwarfs,job='MakeCrafts',item='BOULDER'},  -- Stone trinkets (0.91.0): logs are kept for furniture.
  rope={ws=W.Clothiers,job='MakeChain',item='CLOTH',category='cloth'},
  charcoal={furnace='WoodFurnace',job='MakeCharcoal',item='WOOD'},
- brew_plants={ws=W.Still,reaction='BREW_DRINK_FROM_PLANT'},
- brew_growths={ws=W.Still,reaction='BREW_DRINK_FROM_PLANT_GROWTH'},
+ brew_plants={ws=W.Still,reaction='BREW_DRINK_FROM_PLANT',vary='PLANT'},
+ brew_growths={ws=W.Still,reaction='BREW_DRINK_FROM_PLANT_GROWTH',vary='PLANT_GROWTH'},
 }
 -- Metal and gems. Iron: charcoal from logs, ore smelted to bars (one fuel
 -- each), then the forge (one fuel each): a battle axe, shield, helm, mail
@@ -197,7 +197,61 @@ local function job_items_from_reaction(job,reaction,index)
   end
  end
 end
-local out={jobs={},added={},missing={},metal=metal,meals=0}
+-- Drink of many kinds (0.97.2): 2,292 of 2,314 drinks were dwarven wine, and dwarves
+-- tire of the same booze. Each brewing job names the plant to brew: the one whose
+-- drink the fort has least of, among those lying ready.
+local drinks_of={}
+for _,i in ipairs(df.global.world.items.other.DRINK) do
+ local m=dfhack.matinfo.decode(i)
+ if m and m.plant then drinks_of[m.plant.id]=(drinks_of[m.plant.id] or 0)+i:getStackSize() end
+end
+local function brewable(i)
+ local m=dfhack.matinfo.decode(i)
+ if not (m and m.plant and m.material) then return nil end
+ for _,id in ipairs(m.material.reaction_product.id) do if id.value=='DRINK_MAT' then return m end end
+ return nil
+end
+local function pick_brew(kind)
+ local ready={}
+ for _,i in ipairs(df.global.world.items.other[kind]) do
+  local f=i.flags
+  if not (f.forbid or f.in_job or f.trader or f.rotten or f.dump or f.garbage_collect) then
+   local m=brewable(i)
+   if m then
+    local r=ready[m.plant.id] or {count=0,mat_type=i:getMaterial(),mat_index=i:getMaterialIndex(),plant=m.plant.id}
+    r.count=r.count+i:getStackSize();ready[m.plant.id]=r
+   end
+  end
+ end
+ local best
+ for id,r in pairs(ready) do
+  if r.count>=5 then
+   local d=drinks_of[id] or 0
+   if not best or d<(drinks_of[best.plant] or 0) or (d==(drinks_of[best.plant] or 0) and r.count>best.count) then best=r end
+  end
+ end
+ if best then drinks_of[best.plant]=(drinks_of[best.plant] or 0)+5 end  -- The next job looks to another plant.
+ return best
+end
+local out={jobs={},added={},missing={},metal=metal,meals=0,brewed={}}
+-- How varied the drink is, and which other plants lie ready to brew (0.97.2).
+do
+ local total,top,topid=0,0,nil
+ for id,n in pairs(drinks_of) do total=total+n;if n>top then top,topid=n,id end end
+ local others={}
+ for _,kind in ipairs({'PLANT','PLANT_GROWTH'}) do
+  for _,i in ipairs(df.global.world.items.other[kind]) do
+   local f=i.flags
+   if not (f.forbid or f.in_job or f.trader or f.rotten) then
+    local m=brewable(i)
+    if m and m.plant.id~=topid then others[m.plant.id]=(others[m.plant.id] or 0)+i:getStackSize() end
+   end
+  end
+ end
+ local alt=0 for _,n in pairs(others) do if n>=5 then alt=alt+1 end end
+ out.variety={kinds=0,top=topid,top_share=total>0 and top/total or 0,alternatives=alt}
+ for _ in pairs(drinks_of) do out.variety.kinds=out.variety.kinds+1 end
+end
 for _,i in ipairs(df.global.world.items.other.FOOD) do
  if not (i.flags.trader or i.flags.forbid or i.flags.rotten) then out.meals=out.meals+i:getStackSize() end
 end
@@ -247,6 +301,14 @@ for name,count in pairs(p.want or {}) do
     if not reaction then job:delete();table.insert(out.missing,name);break end
     job.job_type=df.job_type.CustomReaction;job.reaction_name=r.reaction
     job_items_from_reaction(job,reaction,index)
+    if r.vary then
+     local best=pick_brew(r.vary)
+     local ji=job.job_items.elements[0]
+     if best and ji then
+      ji.mat_type=best.mat_type;ji.mat_index=best.mat_index
+      out.brewed[best.plant]=(out.brewed[best.plant] or 0)+1
+     end
+    end
    elseif r.items then
     -- A job with its material and exact ingredients (smelting, forging, gem cutting).
     job.job_type=df.job_type[r.job]

@@ -538,6 +538,15 @@ def brew_step(controller, snapshot):
             else 'Food: the store is back above four meals a dwarf; brewing goes on.')
     if food_message:
         watchdog = ((watchdog + ' ') if watchdog else '') + food_message
+    # Drink of other kinds (0.97.2): while one drink is most of the store and other plants
+    # lie ready, a little is brewed from them even when the store is full (dwarves tire of
+    # the same booze); direct_jobs picks the plant the fort has least drink of.
+    variety = memory.get('variety') or {}
+    if state['still'] and not hold and variety.get('alternatives') and (variety.get('top_share') or 0) > 0.6 \
+            and state['drink'] < 3 * target:
+        for name, stock in (('brew_plants', state['plants']), ('brew_growths', state['growths'])):
+            if stock >= 5:
+                want[name] = max(want.get(name, 0), 2)
     if state['still'] and (well_works or fallback) and state['drink'] < target and not hold:
         if state['empty_barrels'] < 2:
             want['barrel'] = 2
@@ -581,6 +590,8 @@ def brew_step(controller, snapshot):
         memory['stills'] = receipt['stills']
     if isinstance(receipt.get('metal'), dict):
         memory['metal'] = receipt['metal']
+    if isinstance(receipt.get('variety'), dict):
+        memory['variety'] = receipt['variety']
     added = receipt.get('added') or {}
     if not added:
         return watchdog
