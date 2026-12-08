@@ -18,6 +18,8 @@ local SKILLS={
  -- Justice (0.67.0): who reads a liar, keeps order and can hold a fight.
  SHERIFF={'JUDGING_INTENT','DISCIPLINE','MELEE_COMBAT'},
  CAPTAIN_OF_THE_GUARD={'DISCIPLINE','JUDGING_INTENT','MELEE_COMBAT'},
+ -- The hammerer (0.100.2): a steady hand with a hammer.
+ HAMMERER={'HAMMER','DISCIPLINE','MELEE_COMBAT'},
 }
 local function name(u) return dfhack.units.getReadableName(u) end
 local positions={}

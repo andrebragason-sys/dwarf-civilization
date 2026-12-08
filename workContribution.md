@@ -27,6 +27,12 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-08 22:41 - 0.100.2: loose beds placed, jail floor, justice record, hammerer metric (harness session; owner 22:35)
+- dig_watch.lua: unbuilt Bed/Table/Chair/Door/Cabinet/Box/Coffin/Statue whose ConstructBuilding job has no items and no worker -> deconstruct + constructBuilding with a free reachable item of that kind (<=40 a run); out.placed -> watchdog message/event furniture_placed.
+- New justice.lua + fortress_justice.py (service 'justice', daily): survey picks jail_z (first of drill_z+1..gate-3, then below the city, with 0 visible open/outside tiles within 22 of the stair and a stair beneath) -> 138; layout 'jail_floor' (stair DownStair at 138 + UpDownStair at 137, corridor, 13x13 hall, Dungeon zone 'j', chains = clamp(ceil(citizens/10),6,16) on CHAIN_SPOTS); fortress_civic drops civic_jail once jail_z is set; fortress_rooms wires need/plan. When jail_floor is done, other Dungeon zones (and their chains) are deconstructed unless someone is chained there. State: cases by kind, sentenced, punishments waiting/in prison, chains/cages, officers fit?, hammerer office/free.
+- Hammerer: fortress_skills.OFFICES + ('HAMMERER', 100), picked only if justice.hammerer_ok (office exists+empty, >=100 citizens, a discovered murder open, jail_floor done, chains >= wanted); nobles.lua SKILLS HAMMERER = HAMMER, DISCIPLINE, MELEE_COMBAT. Tests: test_fortress_justice.py.
+- DFHack probe (for the justice plan): hack/scripts/justice.lua = list/pardon only; job types InterrogateSubject (240) and BeatCriminal (29) exist; plotinfo.punishments (criminal, officer, beating, hammer_strikes, prison_counter, chain, time_to_assign) editable; crimes: flags needs_trial/sentenced/discovered, accused, witnesses (none on any case), crime.criminal is hidden truth (never used); justice screen keeps crimeflag SCHEDULED_FOR_INTERVIEW/ALREADY_INTERVIEWED per unit. One sentence waits (Vabok Fikodkivish, prison, chain -1, officer -1): both officers wounded.
+
 ## 2026-12-08 22:31 - 0.100.1: dispatcher takes the lightly wounded (harness session)
 - medical.lua dispatch: free = idle adults with not patient(u) (no rq_ flags, not on Rest); the #wounds==0 test is gone. Last dispatch had been 21:38.
 - Loop 22:30: STALLCHECK OK (785/min); orphan drops stopped after 0.99.12/0.100.0; splints 38 (21 free); rq_diagnosis 35; woodcutters still wounded/idle; a FellTree job at z118 (cavern).

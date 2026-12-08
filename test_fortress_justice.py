@@ -1,0 +1,30 @@
+import unittest
+import fortress_justice as fj
+
+
+class JusticeTest(unittest.TestCase):
+    def test_chains_a_tenth_six_to_sixteen(self):
+        self.assertEqual(fj.chains_wanted(30), 6)
+        self.assertEqual(fj.chains_wanted(137), 14)
+        self.assertEqual(fj.chains_wanted(400), 16)
+
+    def test_hammerer_metric(self):
+        state = {'hammerer_office': True, 'hammerer_free': True, 'murders': 2, 'chains': 14}
+        self.assertTrue(fj.hammerer_ok({}, state, 137, True))
+        self.assertFalse(fj.hammerer_ok({}, state, 99, True))
+        self.assertFalse(fj.hammerer_ok({}, state, 137, False))
+        self.assertFalse(fj.hammerer_ok({}, dict(state, murders=0), 137, True))
+        self.assertFalse(fj.hammerer_ok({}, dict(state, chains=6), 137, True))
+        self.assertFalse(fj.hammerer_ok({}, dict(state, hammerer_free=False), 137, True))
+
+    def test_jail_floor_alone(self):
+        sk = {'quarry': {'plan': {'start': {'x': 102, 'y': 85}}}, 'justice': {'jail_z': 138, 'below_z': 137, 'citizens': 137}}
+        room = fj.layout(sk)['jail_floor']
+        self.assertEqual({t['z'] for t in room['tiles']}, {137, 138})
+        self.assertEqual(len(room['furniture']), 14)
+        self.assertEqual(room['zones'][0]['type'], 'Dungeon')
+        self.assertEqual(fj.layout({}), {})
+
+
+if __name__ == '__main__':
+    unittest.main()

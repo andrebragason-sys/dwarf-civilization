@@ -148,6 +148,51 @@ for _,j in utils.listpairs(df.global.world.jobs.list) do
   elseif now-since>=1200 then j.flags.suspend=false;_G.claude_suspended[j.id]=nil;out.resumed=out.resumed+1 end
  end
 end
+-- Furniture placed in plan and waiting for "a matching item" (0.100.2; the owner:
+-- "suspended beds, don't wait for a matching bed, place the beds that are available").
+-- 30 beds stood suspended by DFHack's buildingplan while 25 beds lay loose in the fort.
+-- A planned bed, table, chair, door, cabinet, chest or coffin with no item yet is placed
+-- again with a free one of its kind that can be carried to it (any material, any quality).
+out.placed=0
+pcall(function()
+ local KIND={Bed='BED',Table='TABLE',Chair='CHAIR',Door='DOOR',Cabinet='CABINET',Box='BOX',Coffin='COFFIN',Statue='STATUE'}
+ local loose={}
+ local function free_item(i)
+  local f=i.flags
+  return not (f.in_building or f.in_job or f.forbid or f.trader or f.dump or f.garbage_collect or f.removed or f.in_inventory or f.hostile or f.construction)
+ end
+ local todo={}
+ for _,b in ipairs(df.global.world.buildings.all) do
+  local t=df.building_type[b:getType()]
+  if KIND[t] and b:getBuildStage()<b:getMaxBuildStage() then
+   local j=b.jobs[0]
+   if j and j.job_type==df.job_type.ConstructBuilding and #j.items==0 and not dfhack.job.getWorker(j) then table.insert(todo,{b=b,t=t}) end
+  end
+ end
+ for _,w in ipairs(todo) do
+  if out.placed>=40 then break end
+  local kind=KIND[w.t]
+  if not loose[kind] then
+   loose[kind]={}
+   for _,i in ipairs(df.global.world.items.other[kind]) do if free_item(i) then table.insert(loose[kind],i) end end
+  end
+  local b=w.b
+  local pos={x=b.x1,y=b.y1,z=b.z}
+  local pick
+  for n,i in ipairs(loose[kind]) do
+   local x,y,z=dfhack.items.getPosition(i)
+   if x and dfhack.maps.canWalkBetween(xyz2pos(x,y,z),pos) then pick=n break end
+  end
+  if pick then
+   local item=table.remove(loose[kind],pick)
+   local ok=pcall(dfhack.buildings.deconstruct,b)
+   if ok and not dfhack.buildings.findAtTile(pos.x,pos.y,pos.z) then
+    local done,nb=pcall(dfhack.buildings.constructBuilding,{type=df.building_type[w.t],pos=pos,items={item}})
+    if done and nb then out.placed=out.placed+1 end
+   end
+  end
+ end
+end)
 -- Dig jobs that nobody works and no miner can reach (a level sealed) are
 -- dropped: they only crowd the job list. Not every unworked job whose tile
 -- shows no mark (0.95.2): the game clears the mark when it posts the job, so

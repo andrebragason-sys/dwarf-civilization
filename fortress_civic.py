@@ -85,7 +85,10 @@ def layout(skills):
             rooms[name]['stockpiles'] = [dict(area, code=pile)]
 
     streets('civic_streets', z, 'the streets of the civic floor')
-    wing(0, 'civic_jail', 'the jail', ('j', 'Dungeon'), [('Chain', a, b) for a, b in JAIL_CHAINS])
+    # The jail on a floor of its own (0.100.2; the owner: "the dungeon is always on its own
+    # floor"): once fortress_justice has chosen its level, the civic floor keeps no jail.
+    if not (skills.get('justice') or {}).get('jail_z'):
+        wing(0, 'civic_jail', 'the jail', ('j', 'Dungeon'), [('Chain', a, b) for a, b in JAIL_CHAINS])
     # Refuse (0.71.0): a refuse stockpile (quickfort `y`: refuse, bodies, bones), not a dump
     # zone: a dump only takes what is marked for dumping, and the fort had no refuse pile at all.
     wing(1, 'civic_dump', 'the refuse stockpile', None, [], pile='y')

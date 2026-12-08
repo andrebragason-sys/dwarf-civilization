@@ -170,6 +170,10 @@ class Watchdog:
                 self.c.loop.event('miners_added', added=crew['added'], wanted=want)
                 messages.append('Miners: %s took up a pick (%d miners wanted for %d dwarves).' % (
                     ', '.join(m['name'] for m in crew['added']), want, snapshot.get('citizens') or 0))
+        if state.get('placed'):  # Planned furniture given a loose item of its kind (0.100.2).
+            self.c.loop.event('furniture_placed', count=state['placed'])
+            messages.append('Rooms: %d beds and other furniture that waited for a match were placed with the ones to hand.'
+                            % state['placed'])
         if state.get('copies'):  # Second jobs on one tile, dropped by dig_watch (0.95.2).
             self.c.loop.event('job_copies_dropped', count=state['copies'], jobs=state.get('job_count'))
             if state['copies'] >= 50:

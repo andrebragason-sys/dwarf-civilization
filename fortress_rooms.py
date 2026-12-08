@@ -572,6 +572,11 @@ def wanted(controller, snapshot, memory):
         need['drill_hall'] = stone and bool((skills.get('defence') or {}).get('squad')) and (
             status_of('drill_hall') is not None or survival(skills, snapshot, beds=False))
         order.append('drill_hall')
+    # The jail on a floor of its own (0.100.2).
+    from fortress_justice import layout as jail_layout
+    if jail_layout(skills):
+        need['jail_floor'] = stone and (status_of('jail_floor') is not None or survival(skills, snapshot, beds=False))
+        order.append('jail_floor')
     # The burial floor (0.77.0): one level for the dead alone, shaped by the fort's character.
     from fortress_burial import layout as burial_layout
     if burial_layout(skills):
@@ -752,6 +757,8 @@ def step(controller, snapshot):
         plan.update(burial_layout(skills))  # The floor of the dead, alone on its level (0.77.0).
         from fortress_drill import layout as drill_layout
         plan.update(drill_layout(skills))  # Room for every squad to train (0.99.0).
+        from fortress_justice import layout as jail_layout
+        plan.update(jail_layout(skills))  # The jail, alone on its floor (0.100.2).
     keep = bedroom_walls(plan)  # Bedroom walls: never dug for ore, and walled again if dug away.
     from fortress_burial import keep as burial_keep
     keep = set(keep) | burial_keep(skills)  # No vein is followed into the burial floor.

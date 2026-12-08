@@ -626,7 +626,9 @@ NOBLES_SOURCE = (ROOT / 'nobles.lua').read_text(encoding='utf-8')
 # chief medical dwarf runs the hospital.
 OFFICES = (('MANAGER', 1), ('BROKER', 1), ('BOOKKEEPER', 1), ('CHIEF_MEDICAL_DWARF', 10),
            # Justice (0.67.0): 30 crimes stood on the record with nobody to judge them.
-           ('SHERIFF', 20), ('CAPTAIN_OF_THE_GUARD', 50))
+           ('SHERIFF', 20), ('CAPTAIN_OF_THE_GUARD', 50),
+           # The hammerer (0.100.2): only when fortress_justice's metric is met (justice.hammerer_ok).
+           ('HAMMERER', 100))
 
 
 def nobles(steward, snapshot, mode, assign=None):
@@ -671,6 +673,8 @@ def nobles_step(controller, snapshot):
     memory['checked_at'] = now
     state = nobles(controller.steward, snapshot, 'inspect')
     picks = choose_officers(state, snapshot.get('citizens', 0))
+    if not ((controller.a.get('skills') or {}).get('justice') or {}).get('hammerer_ok'):
+        picks.pop('HAMMERER', None)  # The hammer waits for its metric (0.100.2).
     if not picks:
         controller.loop.save()
         return None

@@ -1,0 +1,152 @@
+"""Justice (0.100.2; the owner, 2026-12-08 22:35: "make sure the dungeon is always on its
+own floor. build your plan to fix the justice system, probe dfhack to find out what it
+can do, also appoint a hammerer when we hit a metric that makes sense, and that job
+becomes available").
+
+What the fort had: a sheriff and a captain of the guard, and a jail of six chains in a
+wing of the civic floor beside the refuse pile. 196 cases waited for trial and none was
+ever judged, and the one sentence passed waited for an officer, both officers lying
+wounded. DFHack has no command to interrogate or convict (its `justice` script only lists
+and pardons); the game's own records (crimes, the punishments waiting, the restraints)
+can be read and kept.
+
+What this does, once a game day:
+  * The jail on a floor of its own: the first level above the old fort with no open
+    ground within 22 tiles of the central stair (and the stair beneath it) is chosen
+    once; the jail is dug there, a hall of 13 by 13 under one Dungeon zone with a chain
+    for every ten dwarves (six to sixteen). Once it stands, the old jail on the civic
+    floor is taken down (its chains back to the stores).
+  * The record, kept for the overseer and the chronicle: open cases by kind, sentences
+    waiting and served, restraints, the officers and whether they can serve.
+  * The hammerer: appointed (through the nobles service) only once the office exists and
+    stands empty, the fort has 100 dwarves, a murder stands on the record, and the jail
+    on its own floor has its chains: the hammer is for the gravest crimes, and a hammering
+    needs a free restraint (without one it falls back to a beating).
+"""
+import json
+import math
+
+from fortress_ai import ROOT
+from fortress_rules import due, game_now, idle
+
+SOURCE = (ROOT / 'justice.lua').read_text(encoding='utf-8')
+DAY = 1200
+RADIUS = 22                 # Nothing else open this near the stair on the jail's floor.
+HALL = 13                   # The jail hall, tiles a side.
+CHAIN_SPOTS = [(u, v) for v in (4, 7, 10, 13) for u in (-5, -2, 1, 4)]   # Sixteen at most, three apart.
+HAMMERER_POPULATION = 100
+
+
+def chains_wanted(citizens):
+    """A restraint for every ten dwarves (the game's own guide asks a tenth), six to sixteen."""
+    return max(6, min(len(CHAIN_SPOTS), math.ceil((citizens or 0) / 10)))
+
+
+def centre(skills):
+    start = ((skills.get('quarry') or {}).get('plan') or {}).get('start')
+    return (start['x'] + 52, start['y']) if start else None
+
+
+def candidates(skills):
+    """Levels to try for the jail: above the drill hall up to three below the gate, then below the city."""
+    from fortress_drill import floor_z as drill_z
+    gate = ((skills.get('rooms') or {}).get('gate') or {}).get('z')
+    site = (skills.get('city') or {}).get('site') or {}
+    zs = []
+    top = drill_z(skills)
+    if top and gate:
+        zs += list(range(top + 1, gate - 2))
+    if site.get('bottom_z'):
+        zs += list(range(site['bottom_z'] - 1, site['bottom_z'] - 4, -1))
+    return zs
+
+
+def layout(skills):
+    """The jail floor ('jail_floor'), once its level is chosen; else {}."""
+    memory = skills.get('justice') or {}
+    z = memory.get('jail_z')
+    c = centre(skills)
+    if not (z and c):
+        return {}
+    cx, cy = c
+    world = lambda u, v, zz=z: {'x': cx + u, 'y': cy + v, 'z': zz}
+    half = HALL // 2
+    hall = [world(u, v) for v in range(3, 3 + HALL) for u in range(-half, half + 1)]
+    # The stair: carried up (or down) to the jail's level from the level beside it.
+    below = memory.get('below_z', z - 1)
+    tiles = [dict(world(0, 0), dig='UpDownStair' if below > z else 'DownStair'),
+             dict(world(0, 0, below), dig='UpDownStair'), world(0, 1), world(0, 2)] + hall
+    chains = chains_wanted(memory.get('citizens'))
+    zone = {'x': cx - half, 'y': cy + 3, 'z': z, 'w': HALL, 'h': HALL, 'code': 'j', 'type': 'Dungeon'}
+    return {'jail_floor': {'name': 'jail_floor', 'tiles': tiles, 'zones': [zone], 'finish': True,
+                           'furniture': [dict(world(u, v), type='Chain') for u, v in CHAIN_SPOTS[:chains]],
+                           'label': 'the jail, on a floor of its own (%d chains)' % chains}}
+
+
+def run(steward, snapshot, payload):
+    from fortress_autonomy import lua_string
+    payload = dict(payload, save=snapshot['save'], site=snapshot['site'])
+    output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
+    if 'JUSTICE_RESULT:' not in output:
+        raise RuntimeError('No justice receipt: ' + output[:600])
+    return json.JSONDecoder().raw_decode(output.split('JUSTICE_RESULT:', 1)[1].lstrip())[0]
+
+
+def hammerer_ok(memory, state, citizens, jail_done):
+    """The metric for a hammerer: the office exists and is empty, a hundred dwarves, a murder
+    on the record, and the jail on its own floor with its chains."""
+    return bool(state.get('hammerer_office') and state.get('hammerer_free') and (citizens or 0) >= HAMMERER_POPULATION
+                and (state.get('murders') or 0) > 0 and jail_done
+                and (state.get('chains') or 0) >= chains_wanted(citizens))
+
+
+def step(controller, snapshot):
+    skills = controller.a.setdefault('skills', {})
+    memory = skills.setdefault('justice', {})
+    if idle(controller):
+        return None
+    if not due(memory, game_now(snapshot), DAY):
+        return None
+    citizens = snapshot.get('citizens') or 0
+    memory['citizens'] = citizens
+    messages = []
+    try:
+        if not memory.get('jail_z'):
+            c = centre(skills)
+            zs = candidates(skills)
+            if c and zs:
+                found = run(controller.steward, snapshot, {'mode': 'survey', 'cx': c[0], 'cy': c[1], 'zs': zs, 'r': RADIUS})
+                if found.get('z'):
+                    memory['jail_z'] = found['z']
+                    memory['below_z'] = found['z'] - 1
+                    controller.loop.event('jail_floor_chosen', z=found['z'])
+                    messages.append('Justice: the jail is to have a floor of its own, level %d, by the central stair.' % found['z'])
+                else:
+                    memory['survey'] = found.get('levels')
+        records = ((skills.get('rooms') or {}).get('rooms') or {})
+        jail_done = (records.get('jail_floor') or {}).get('status') == 'done'
+        payload = {'mode': 'state', 'act': True}
+        if jail_done:
+            payload['retire_z'] = memory['jail_z']
+        state = run(controller.steward, snapshot, payload)
+    except Exception as exc:
+        controller.loop.event('justice_failed', error=str(exc)[:300])
+        return None
+    if state.get('retired'):
+        controller.loop.event('old_jail_retired', zones=state['retired'])
+        messages.append('Justice: the old jail on the civic floor is taken down; the jail stands on its own floor.')
+    memory['hammerer_ok'] = hammerer_ok(memory, state, citizens, jail_done)
+    before = memory.get('last') or {}
+    memory['last'] = {k: state.get(k) for k in ('cases', 'open', 'sentenced', 'murders', 'punishments', 'waiting',
+                                                 'in_prison', 'chains', 'cages', 'dungeons', 'officers',
+                                                 'hammerer_office', 'hammerer_free')}
+    controller.loop.save()
+    unfit = [o for o in state.get('officers') or [] if not o.get('fit')]
+    if unfit and not before.get('told_unfit'):
+        memory['last']['told_unfit'] = True
+        messages.append('Justice: %s cannot serve for now (wounded); %d sentence%s wait%s for an officer.' % (
+            ' and '.join('the %s' % o['role'].replace('_', ' ').lower() for o in unfit), state.get('waiting') or 0,
+            '' if state.get('waiting') == 1 else 's', 's' if state.get('waiting') == 1 else ''))
+    elif before.get('told_unfit') and unfit:
+        memory['last']['told_unfit'] = True
+    return ' '.join(messages) or None

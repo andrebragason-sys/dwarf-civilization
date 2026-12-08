@@ -1140,6 +1140,15 @@
       "went_wrong": "After the brawl, 130 of 136 dwarves carried some wound, and the hospital's dispatcher took only dwarves with no wound at all: for an hour it handed out nothing, while 35 breaks waited for splinting (21 splints free) and 17 for diagnosis.",
       "learned": "Ask whether a dwarf needs care, not whether it has a scratch.",
       "tweak": "0.100.1: Hospital work is handed to idle adults who need no care themselves (no care flags, not resting), wounded or not."
+    },
+    {
+      "date": "2026-12-08",
+      "time": "22:41",
+      "fort": "Phantomstandard",
+      "title": "Beds placed with what is to hand; the jail on a floor of its own; the hammerer's metric",
+      "went_wrong": "Thirty planned beds stood suspended by DFHack's buildingplan, waiting for 'a matching bed', while 25 beds lay loose in the fort. The jail was a wing of the civic floor beside the refuse pile, with six chains for 137 dwarves; 196 cases waited for trial and none was ever judged; the one sentence passed waited for an officer while the sheriff and the captain of the guard lay wounded; the hammerer's office stood empty. DFHack has no command to interrogate or convict (its justice script only lists and pardons).",
+      "learned": "A plan that waits for the perfect item waits forever; and a jail is a system (officers, restraints, a place apart), not a room.",
+      "tweak": "0.100.2: Planned furniture with no item yet (beds, tables, chairs, doors, cabinets, chests, coffins, statues) is placed again with a loose one of its kind that can be carried to it, any material. The jail gets a floor of its own: the first level above the old fort with nothing open within 22 tiles of the central stair (level 138), a 13x13 hall under a Dungeon zone with a chain for every ten dwarves (six to sixteen); the old civic-floor jail is taken down once it stands. A justice service keeps the record (open cases by kind, sentences waiting and served, restraints, whether the officers can serve). The hammerer is appointed only when the office exists and is empty, the fort has 100 dwarves, a murder is on the record, and the jail on its own floor has its chains."
     }
   ]
 }
