@@ -1067,6 +1067,17 @@
       "learned": "A need for doing is met by work, not by stock.",
       "change": "while one dwarf in five or more cannot acquire an object, the craftsdwarfs keep six more trinkets in hand beyond the store's need, up to four hundred in all. Why: the owner asked that moods be improved by the means the game offers.",
       "during_run": true
+    },
+    {
+      "version": "0.93.0",
+      "date": "2026-12-08",
+      "time": "08:15",
+      "fort": "Phantomstandard",
+      "title": "Eleven globs of pig-tail slurry, never pressed",
+      "what_went_wrong": "The paper chain stopped halfway: the quern ground eleven globs of pig-tail slurry, but the overseer looked for slurry by a name the game does not use (the slurry is the plant's own fibre), counted none, and never sent it to the screw press. The libraries still have no paper.",
+      "learned": "Look at what the game actually made before naming it in a rule.",
+      "change": "slurry is recognised by the plant it was ground from, so it is pressed into sheets and made into blank quires for the scholars. Why: the owner asked for books and scholars.",
+      "during_run": true
     }
   ]
 }

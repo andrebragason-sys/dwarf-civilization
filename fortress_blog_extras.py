@@ -569,6 +569,95 @@ window.addEventListener('hashchange',function(){ var a=document.getElementById(d
 </script>'''
 
 
+PICTURE_STYLE = '''
+figure.pic{margin:8px 0 12px;padding:0}
+figure.pic img{display:block;width:100%;height:auto;image-rendering:pixelated;image-rendering:crisp-edges;
+ border-radius:6px;border:1px solid var(--line);background:#111}
+figure.pic figcaption{margin-top:4px;font:italic 14px/1.4 Georgia,serif;color:var(--muted)}
+article.story[data-picture] .kind{color:#5b4a8b}
+'''
+PICTURE_KINDS = {'beast': 'A great beast', 'siege': 'The host at the gate', 'followed': 'One to watch',
+                 'burial': 'The hall of the dead', 'library': 'The library', 'portrait': 'The hold'}
+
+
+def drained_names(directory):
+    import json
+    try:
+        saga = json.loads((directory / 'saga.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return set()
+    return {str(p.get('name')) for p in (saga.get('cast') or {}).values()
+            if p.get('name') and str((p.get('death') or {}).get('cause') or '').upper() == 'DRAIN_BLOOD'}
+
+
+def fair_picture(row, directory, drained=None):
+    """Fair play: never a picture that names someone as the killer of a dwarf drained of blood."""
+    caption = str(row.get('caption') or '')
+    if 'kill' not in caption.lower():
+        return True
+    drained = drained if drained is not None else drained_names(directory)
+    return not any(name in caption for name in drained)
+
+
+def attach_pictures(stream, directories, window=3 * 33600):
+    """Each picture in <fort>/pictures.jsonl (fortress_pictures, harness 0.82) goes inside the story of
+    its moment: the first story told at or after the picture's game time, within a month, and one that
+    names someone in the picture if there is one. A picture no story is near gets a small card of its own.
+    stream: [((year, tick), html)]; returns the same list with the pictures in it."""
+    import json
+    import re
+    pictures = []
+    for directory in directories:
+        path = directory / 'pictures.jsonl'
+        if not path.exists():
+            continue
+        for line in path.read_text(encoding='utf-8', errors='replace').splitlines():
+            try:
+                row = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(row, dict) and row.get('file') and (directory / row['file']).exists() and fair_picture(row, directory):
+                row['src'] = '%s/%s' % (directory.name, row['file'])
+                pictures.append(row)
+    if not pictures:
+        return stream
+    stream = list(stream)
+    used = set()
+    YEAR = 403200
+    for pic in sorted(pictures, key=lambda p: (p.get('year') or 0, p.get('tick') or 0)):
+        at = (pic.get('year') or 0) * YEAR + (pic.get('tick') or 0)
+        figure = '<figure class="pic"><img src="%s" alt="%s" loading="lazy"><figcaption>%s</figcaption></figure>' % (
+            esc(pic['src']), esc(pic.get('caption') or ''), esc(pic.get('caption') or ''))
+        best = None
+        for i, ((year, tick), card) in enumerate(stream):
+            when = (year or 0) * YEAR + (tick or 0)
+            if i in used or not (0 <= when - at <= window) or 'class="story"' not in card or '<p class="diary">' not in card:
+                continue
+            kind = pic.get('kind')
+            yearly = 'class="yearly"' in card
+            if yearly != (kind == 'portrait'):
+                continue  # The portrait at the turn of the year goes with the year's chronicle, and only it.
+            fits = (kind == 'beast' and re.search(r'data-grave="(?:titan|beast|forgotten|werebeast)"', card)) or \
+                   (kind == 'siege' and 'data-grave="siege"' in card) or yearly
+            named = any(str(n).split(' "')[0].split(',')[0] in card for n in pic.get('people') or [] if n)
+            rank = (0 if fits else 1, 0 if named else 1, when - at)
+            if best is None or rank < best[0]:
+                best = (rank, i)
+        if best is not None:
+            i = best[1]
+            key, card = stream[i]
+            stream[i] = (key, card.replace('<p class="diary">', figure + '<p class="diary">', 1))
+            used.add(i)
+        else:
+            from fortress_grave import game_date
+            stream.append(((pic.get('year') or 0, pic.get('tick') or 0),
+                           '<article class="story" data-picture="%s"><p class="meta"><span class="kind">%s</span>%s</p>%s'
+                           '<p class="diary"></p></article>' % (
+                               esc(pic.get('kind') or 'picture'), esc(PICTURE_KINDS.get(pic.get('kind'), 'A picture')),
+                               esc(game_date(pic.get('year') or 0, pic.get('tick'))), figure)))
+    return stream
+
+
 def widescreen(page):
     """On a computer screen the story reads in a column with the filter beside it: wrap the
     filter bar in an aside and the stories after it (up to the next section) in a column.
@@ -675,7 +764,7 @@ def collapsible(page):
             r'(<div class="storyfilter" id="storyfilter">.*?)(</div>)', lambda m: m.group(1) + FOLD_BUTTONS + m.group(2),
             page, count=1, flags=re.S)
         page = page.replace('</body>', FOLD_SCRIPT + '</body>', 1)
-    return page.replace('</style>', COLLAPSE_STYLE + GRAVE_STYLE + '</style>', 1)
+    return page.replace('</style>', COLLAPSE_STYLE + GRAVE_STYLE + PICTURE_STYLE + '</style>', 1)
 
 
 # ----------------------------------------------------------------- how the forts fared: more of the tale

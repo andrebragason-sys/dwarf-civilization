@@ -71,6 +71,10 @@ KINDS = {
 person. Write one diary entry about what you knew on the given date. You may voice your own
 worry or hope about supplied facts. If a plan is supplied, say what you intend and why. If
 lessons from fallen fortresses are supplied, you may mention one that worries you.
+If the_overseers_own_mistake is supplied, you may confess it, dryly: something you got
+wrong in running the hold and what you have changed, told as a dwarf would see it (cups,
+casks, beds, squads), never as code, versions or machinery. Keep the humour dry and turned
+on yourself. Leave it out if the entry tells of a death or a grave moment.
 60 to 150 words. No heading.''',
     'dispatch': '''You are the overseer of this dwarven fortress, writing a dispatch: a short first-person
 note sent the moment something major happened (a death, an arrival, an attack, a caravan).

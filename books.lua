@@ -49,14 +49,16 @@ end
 out.works=0 for _ in pairs(titles) do out.works=out.works+1 end
 out.sheets=0
 for _,i in ipairs(df.global.world.items.other.SHEET) do if free(i) then out.sheets=out.sheets+i:getStackSize() end end
+local paper_plant={}
+for _,id in ipairs(p.paper_plants or {}) do paper_plant[id]=true end
+-- Slurry is a glob of the plant's own fibre (pig tail slurry is "THREAD" of the
+-- plant), so it is told by its plant (0.93.0: eleven globs lay unpressed).
 out.slurry=0
 for _,i in ipairs(df.global.world.items.other.GLOB) do
  local m=dfhack.matinfo.decode(i)
  local id=m and m.material and tostring(m.material.id) or ''
- if free(i) and (id:find('SLURRY') or id:find('PULP') or id:find('PAPER')) then out.slurry=out.slurry+1 end
+ if free(i) and ((m and m.plant and paper_plant[m.plant.id]) or id:find('SLURRY') or id:find('PULP') or id:find('PAPER')) then out.slurry=out.slurry+1 end
 end
-local paper_plant={}
-for _,id in ipairs(p.paper_plants or {}) do paper_plant[id]=true end
 out.paper_plants,out.paper_seeds=0,0
 for _,i in ipairs(df.global.world.items.other.PLANT) do
  local m=dfhack.matinfo.decode(i)

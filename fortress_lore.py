@@ -662,6 +662,25 @@ def waves(saga):
 
 # ---------- what the stories are told ----------
 
+def own_mistake(controller, saga):
+    """One harness note about this fort (harness-log.json: what went wrong, what was learned, the
+    change) that no diary entry has confessed yet; marked as told when handed out."""
+    lore = controller.a.setdefault('lore', {})
+    told = lore.setdefault('mistakes_told', [])
+    name = str(((saga.data.get('fort_name') or {}).get('english')) or '')
+    log = read_json(ROOT / 'harness-log.json') or {}
+    for entry in reversed(log.get('entries') or []):
+        title = entry.get('title')
+        if not title or title in told or (name and name not in str(entry.get('fort') or '')):
+            continue
+        told.append(title)
+        lore['mistakes_told'] = told[-200:]
+        return {'what_went_wrong': entry.get('went_wrong'), 'what_was_learned': entry.get('learned'),
+                'what_the_overseer_changed': re.sub(r'^\s*\d+\.\d+(\.\d+)?:\s*', '', str(entry.get('tweak') or ''))[:600],
+                'how_to_tell_it': 'Dry, first person, turned on yourself; in the hold\'s own terms, never code or versions.'}
+    return None
+
+
 def story_extras(controller, snapshot, kind, year=None, season=None):
     """More for the writer than the local model could hold: used only when
     Claude writes the stories."""
@@ -696,6 +715,11 @@ def story_extras(controller, snapshot, kind, year=None, season=None):
         extras['engravings_in_the_fortress'] = artworks(directory)
     else:
         extras['followed_dwarves'] = followed_profiles(saga, 3, lambda b: False)  # The living only.
+        if kind == 'entry':  # The overseer's own mistakes and lessons, for a dry confession (owner, 2026-12-08).
+            try:
+                extras['the_overseers_own_mistake'] = own_mistake(controller, saga)
+            except Exception as exc:
+                extras['the_overseers_own_mistake_error'] = str(exc)[:200]
         plan = lore.get('plan')
         if plan:
             extras['council_this_season'] = {'officers_said': plan.get('council'), 'plan': plan.get('plan'),

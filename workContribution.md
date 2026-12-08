@@ -27,6 +27,10 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-08 08:15 - 0.93.0: pig-tail slurry recognised (harness session)
+- Slurry globs are material THREAD of GRASS_TAIL_PIG; books.lua counted only SLURRY/PULP/PAPER names, so 11 globs were never pressed. Now recognised by plant.
+- Stone crafts now being made (3-6 jobs a cycle). Moods: content 3, getting by 64, unhappy 17, miserable 18. Unmet: AcquireObject 81, BeWithFriends 78, EatGoodMeal 72, MartialTraining 67, Fight 66. Bad thoughts: SameFood 46 (from 75), Miasma 41, GhostHaunt 18 (old).
+
 ## 2026-12-08 07:35 - 0.92.0: trinkets keep coming while dwarves cannot acquire (harness session)
 - Stores already held enough crafts, so 0.91.0 made none and AcquireObject stayed 81. Now, while AcquireObject unmet >= citizens/5, crafts need = max(need, have+6), cap 400.
 - Cooking effect: SameFood bad thoughts 75 -> 57. Paper: first slurry jobs (pig tails). Moods: content 6, getting by 60, unhappy 18, miserable 18. New unmet need high on the list: Fight 65 (sparring/training).

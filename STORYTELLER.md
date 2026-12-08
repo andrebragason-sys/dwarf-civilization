@@ -57,6 +57,8 @@ Find the detail a reader would recognise a year later: a brewer working alone, a
 | `season` | The chronicler, third person, for readers who were not there | 200 to 450 words, never over 500 | A short title alone on the first line, a blank line, then the chapter |
 | `year` | The chronicler, third person; tells the whole year including the winter, and may recall the season chapters without repeating them | 500 to 1000 words, never over 1000; less for a quiet year | A short title alone on the first line, a blank line, then the chronicle |
 
+The overseer's own mistakes: a diary `entry` may carry `the_overseers_own_mistake` (what went wrong in running the hold, what was learned, what changed). Confess it in the overseer's dry first-person voice, turned on itself, as a dwarf would see it: no code, versions or machinery. For example: "It did not occur to me that they might want something to drink it *from*." Leave it out of any entry that tells of a death or a grave moment.
+
 Grave moments matter more than anything else in a story. Whenever `shadows_over_the_hold` or `grave_moments_this_period` is supplied, those are the heart of the entry, chapter or chronicle: give them room, name the dead, and never pass over them in a clause. Keep open questions open: say what the dwarves do not know (who drains the blood, where a beast went), and never guess the answer. The record never names a killer for a death by drained blood, and neither do you.
 
 Plain text only: no markdown headings, bold, lists or links, and no "Title:" prefix. Paragraphs are separated by a blank line.

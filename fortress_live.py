@@ -952,6 +952,17 @@ def export_pages(forts):
             copy(fort.dir / name, PAGES_DIR / fort.dir.name / name)
         for path in (fort.dir / 'maps').glob('*.js'):
             copy(path, PAGES_DIR / fort.dir.name / 'maps' / path.name)
+        try:  # The harness's pictures of important moments; only those fair to show (fair_picture).
+            from fortress_blog_extras import drained_names, fair_picture
+            drained = drained_names(fort.dir)
+            for row in read_jsonl(fort.dir / 'pictures.jsonl'):
+                path = fort.dir / str(row.get('file') or '')
+                if isinstance(row, dict) and row.get('file') and path.is_file() and fair_picture(row, fort.dir, drained):
+                    target = PAGES_DIR / fort.dir.name / row['file']
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(path, target)
+        except Exception as exc:
+            print('pictures not exported: %s' % exc)
     (PAGES_DIR / '.nojekyll').write_text('', encoding='utf-8')
     return PAGES_DIR
 

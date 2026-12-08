@@ -395,6 +395,11 @@ def timeline(history, log, directories, part='all'):
                   for e in diary_entries(directories, title)] + checkup_cards(directories, title) + \
             chronicle_cards(directories, title) + stall_cards(directories, title) + \
             acceptance_cards(directories, title)
+        try:  # The harness's pictures of important moments, beside the story of that moment.
+            from fortress_blog_extras import attach_pictures
+            stream = attach_pictures(stream, [d for d in directories if saga_title(d) == title])
+        except Exception as exc:
+            print('pictures skipped: %s' % exc)
         cards = [card for _, card in sorted(stream, key=lambda pair: pair[0], reverse=True)]  # Newest first, like the forts.
         diag_cards = list(postmortem_cards(directories, title)) + [diagnosis_card(e) for e in during[i]]
         try:  # The story in front: runs of diagnostic cards fold into small expandables.

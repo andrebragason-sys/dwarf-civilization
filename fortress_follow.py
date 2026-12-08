@@ -68,6 +68,23 @@ def merge(people, found, now, year):
     return new_people, new_reasons
 
 
+def drop_hidden_killers(people, saga_data):
+    """Fair play: nobody is followed for deaths by drained blood, whose killer the dwarves never
+    saw (follow.lua skips them since 2026-12-08; this removes anyone followed for them before)."""
+    drained = {str(p.get('name') or '') for p in (saga_data.get('cast') or {}).values()
+               if str((p.get('death') or {}).get('cause') or '').upper() == 'DRAIN_BLOOD'}
+    drained.discard('')
+    for key in list(people):
+        victims = [str(v).split(' "')[0].split(',')[0].strip() for v in people[key].get('victims') or []]
+        if victims and all(v in drained for v in victims):
+            del people[key]
+            continue
+        if any(v in drained for v in victims):
+            people[key]['victims'] = [v for v in people[key].get('victims') or []
+                                      if str(v).split(' "')[0].split(',')[0].strip() not in drained]
+            people[key]['reasons'] = [r for r in people[key].get('reasons') or [] if not any(d in r for d in drained)]
+
+
 def step(controller, snapshot):
     memory = controller.a.setdefault('skills', {}).setdefault('follow', {})
     if idle(controller):
@@ -76,6 +93,7 @@ def step(controller, snapshot):
     if not due(memory, now, DAY):
         return None
     people = memory.setdefault('people', {})
+    drop_hidden_killers(people, controller.saga.data if getattr(controller, 'saga', None) else {})
     try:
         result = run(controller.steward, snapshot, [int(k) for k in people])
     except Exception as exc:

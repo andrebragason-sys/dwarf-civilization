@@ -22,6 +22,8 @@ pcall(function()
    local victim,killer=df.unit.find(inc.victim),df.unit.find(inc.criminal)
    local known=true
    pcall(function() if inc.flags.discovered==false then known=false end end)
+   -- Fair play: a body drained of blood is found, but nobody saw who did it.
+   pcall(function() if df.death_type[inc.death_cause]=='DRAIN_BLOOD' then known=false end end)
    if known and killer and victim and ours(killer) and (dfhack.units.isCitizen(victim) or dfhack.units.isOwnCiv(victim)) and victim.id~=killer.id then
     local k=kills[killer.id] or {unit=killer,victims={}}
     table.insert(k.victims,{name=name(victim),year=inc.event_year,tick=inc.event_time})
