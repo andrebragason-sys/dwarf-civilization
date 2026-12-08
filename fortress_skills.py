@@ -507,6 +507,11 @@ def brew_step(controller, snapshot):
     from fortress_medical import wants as medical_wants
     for name, count in medical_wants(controller).items():
         want[name] = max(want.get(name, 0), count)
+    # Cooked meals (0.89.0): 74 dwarves needed a good meal and 75 were sick of the same
+    # food; the fort had never cooked. Two meals a dwarf are kept, while food is not short.
+    if memory.get('meals') is not None and memory['meals'] < 2 * state['citizens'] and \
+            ((controller.a.get('skills', {}).get('food') or {}).get('food') or 0) >= 4 * state['citizens']:
+        want['meal'] = 6
     # Blank slabs for the ghosts' memorials (0.86.0).
     from fortress_memorial import wants as memorial_wants
     for name, count in memorial_wants(controller).items():
@@ -568,6 +573,8 @@ def brew_step(controller, snapshot):
     stone = favourite(controller.a.get('skills', {}), 'stone_token')
     receipt = direct_jobs(controller.steward, snapshot, want, **({'favourite_stone': stone} if stone else {}))
     memory['jobs'] = receipt.get('jobs')
+    if receipt.get('meals') is not None:
+        memory['meals'] = receipt['meals']
     if receipt.get('stills'):
         memory['stills'] = receipt['stills']
     if isinstance(receipt.get('metal'), dict):

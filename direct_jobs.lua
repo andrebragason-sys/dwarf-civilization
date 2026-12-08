@@ -34,6 +34,9 @@ local RECIPES={
  bookcase={ws=W.Masons,job='MakeTool',tool='ITEM_TOOL_BOOKCASE',item='BOULDER',hard=true},
  -- The hospital (0.80.0): crutches and splints of wood, for the wounded who wait for them.
  crutch={ws=W.Carpenters,job='ConstructCrutch',item='WOOD',category='wood'},
+ -- Cooking (0.89.0): an easy meal of two cookable ingredients at the kitchen, made the
+ -- way the kitchen's own task list makes it (the fort had never cooked a meal).
+ meal={ws=W.Kitchen,job='PrepareMeal',meal=2},
  splint={ws=W.Carpenters,job='ConstructSplint',item='WOOD',category='wood'},
  slurry={ws=W.Quern,reaction='MAKE_SLURRY_FROM_PLANT'},
  paper={ws=W.Custom,custom='SCREW_PRESS',reaction='PRESS_PLANT_PAPER'},  -- The screw press is a custom workshop.
@@ -190,7 +193,10 @@ local function job_items_from_reaction(job,reaction,index)
   end
  end
 end
-local out={jobs={},added={},missing={},metal=metal}
+local out={jobs={},added={},missing={},metal=metal,meals=0}
+for _,i in ipairs(df.global.world.items.other.FOOD) do
+ if not (i.flags.trader or i.flags.forbid or i.flags.rotten) then out.meals=out.meals+i:getStackSize() end
+end
 -- A workshop works one job at a time: brewing is queued three jobs to a still.
 local function complete(r)
  local n=0
@@ -222,7 +228,17 @@ for name,count in pairs(p.want or {}) do
    local job=df.job:new()
    job.mat_type=-1;job.mat_index=-1
    job.pos:assign({x=ws.centerx,y=ws.centery,z=ws.z})
-   if r.reaction then
+   if r.meal then
+    job.job_type=df.job_type.PrepareMeal
+    job.mat_type=r.meal
+    for _=1,r.meal do
+     local ji=df.job_item:new()
+     ji.item_type=-1;ji.item_subtype=-1;ji.mat_type=-1;ji.mat_index=-1;ji.quantity=1;ji.min_dimension=-1
+     ji.flags1.unrotten=true;ji.flags1.cookable=true
+     ji.vector_id=df.job_item_vector_id.ANY_COOKABLE
+     job.job_items.elements:insert('#',ji)
+    end
+   elseif r.reaction then
     local reaction,index=reaction_named(r.reaction)
     if not reaction then job:delete();table.insert(out.missing,name);break end
     job.job_type=df.job_type.CustomReaction;job.reaction_name=r.reaction

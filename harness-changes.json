@@ -1023,6 +1023,17 @@
       "learned": "Measure the thing itself: whether a place is under the hold's roof, not its height.",
       "change": "an enemy counts as inside the fort only where the game itself marks the ground as underground; on the open land, low or high, the war council is asked and the game waits for its answer. Why: the owner asked that the game pause while the council decides how to meet enemies.",
       "during_run": true
+    },
+    {
+      "version": "0.89.0",
+      "date": "2026-12-08",
+      "time": "05:30",
+      "fort": "Phantomstandard",
+      "title": "The first cooked meal",
+      "what_went_wrong": "Twenty-two dwarves were miserable and seventeen unhappy. Their commonest unmet needs and bad thoughts included a good meal (74 dwarves) and the same food every day (75): in five years the fort had never cooked a single meal, because the kitchen job the overseer once tried vanished unmade. (Better news: with the hall of the dead furnished, 21 more of the dead were buried, and no ghosts walk the fort now.)",
+      "learned": "A job made the way the game's own task list makes it is done; a guessed one quietly disappears. Test one by hand before trusting a rule with it.",
+      "change": "the kitchens cook easy meals of two ingredients (tested by hand first: the first meal came out at once), keeping two meals a dwarf in store, and only while the food store holds four meals a dwarf. Why: the owner asked that moods be improved by the means the game offers; varied, cooked food is one of the easiest.",
+      "during_run": true
     }
   ]
 }
