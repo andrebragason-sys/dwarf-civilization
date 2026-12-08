@@ -40,6 +40,27 @@ if p.mode=='survey' then
 end
 
 local site=df.global.plotinfo.site_id
+-- The way up to the jail's floor (0.100.4): a constructed up-stair on open floor below it.
+if p.stair and p.act then
+ local q=p.stair
+ local sh=shape(q.x,q.y,q.z)
+ local b=dfhack.buildings.findAtTile(q.x,q.y,q.z)
+ if sh and sh:find('STAIR') then out.stair='built'
+ elseif b then out.stair='waiting'
+ elseif sh=='FLOOR' then
+  local ok,nb=pcall(dfhack.buildings.constructBuilding,{type=df.building_type.Construction,
+   subtype=df.construction_type.UpStair,pos={x=q.x,y=q.y,z=q.z}})
+  if ok and nb then
+   pcall(function() require('plugins.buildingplan').addPlannedBuilding(nb) end)
+   out.stair='planned'
+  else out.stair='refused' end
+ else out.stair='not floor: '..tostring(sh) end
+end
+-- The first plan's stair mark at the jail's level, above the central stair, is withdrawn.
+if p.clear and p.act then
+ local f=dfhack.maps.getTileFlags(p.clear.x,p.clear.y,p.clear.z)
+ if f and f.dig~=df.tile_dig_designation.No then f.dig=df.tile_dig_designation.No;out.cleared=true end
+end
 -- The record of crimes.
 out.cases={};out.open=0;out.sentenced=0;out.murders=0
 for _,c in ipairs(df.global.world.crimes.all) do

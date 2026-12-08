@@ -1419,6 +1419,17 @@
       "learned": "A guard that fails closed must still be checked: 'kept everything' looked the same as 'nothing to do'.",
       "change": "The fort keeps for the tombs any dwarf and anyone of its own civilization; the remains of invaders, strangers, beasts and vermin go to the dump.",
       "during_run": true
+    },
+    {
+      "version": "0.100.4",
+      "date": "2026-12-08",
+      "time": "23:26",
+      "fort": "Phantomstandard",
+      "title": "A stair the miners could not dig",
+      "what_went_wrong": "The jail's floor (level 138) was planned to be reached by turning the down-stair at the top of the central stair (level 137) into an up-and-down stair; the game will not dig a stair into a tile already open, so no miner was ever given the job and the jail's level stayed solid rock for 40 minutes.",
+      "learned": "To go up from an open floor, build the stair; digging only works into rock.",
+      "change": "A stone up-stair is built on the open floor beside the central stair, and the jail's down-stair is dug right above it; the first plan's mark over the central stair is withdrawn.",
+      "during_run": true
     }
   ]
 }

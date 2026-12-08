@@ -72,10 +72,10 @@ def layout(skills):
     world = lambda u, v, zz=z: {'x': cx + u, 'y': cy + v, 'z': zz}
     half = HALL // 2
     hall = [world(u, v) for v in range(3, 3 + HALL) for u in range(-half, half + 1)]
-    # The stair: carried up (or down) to the jail's level from the level beside it.
-    below = memory.get('below_z', z - 1)
-    tiles = [dict(world(0, 0), dig='UpDownStair' if below > z else 'DownStair'),
-             dict(world(0, 0, below), dig='UpDownStair'), world(0, 1), world(0, 2)] + hall
+    # The way in (0.100.4): the central stair ends in a down stair on the level below, and
+    # an open stair cannot be dug again; so a stone up-stair is built on the floor beside it
+    # (fortress_justice.step) and the jail's down-stair is dug right above that.
+    tiles = [dict(world(0, 1), dig='DownStair'), world(0, 2)] + hall
     chains = chains_wanted(memory.get('citizens'))
     zone = {'x': cx - half, 'y': cy + 3, 'z': z, 'w': HALL, 'h': HALL, 'code': 'j', 'type': 'Dungeon'}
     return {'jail_floor': {'name': 'jail_floor', 'tiles': tiles, 'zones': [zone], 'finish': True,
@@ -126,12 +126,19 @@ def step(controller, snapshot):
         records = ((skills.get('rooms') or {}).get('rooms') or {})
         jail_done = (records.get('jail_floor') or {}).get('status') == 'done'
         payload = {'mode': 'state', 'act': True}
+        c = centre(skills)
+        if memory.get('jail_z') and c and not jail_done:
+            payload['stair'] = {'x': c[0], 'y': c[1] + 1, 'z': memory['jail_z'] - 1}
+            payload['clear'] = {'x': c[0], 'y': c[1], 'z': memory['jail_z']}
         if jail_done:
             payload['retire_z'] = memory['jail_z']
         state = run(controller.steward, snapshot, payload)
     except Exception as exc:
         controller.loop.event('justice_failed', error=str(exc)[:300])
         return None
+    if state.get('stair') == 'planned':
+        controller.loop.event('jail_stair_planned', at=payload.get('stair'))
+        messages.append('Justice: a stone stair is to be built up to the jail\'s floor.')
     if state.get('retired'):
         controller.loop.event('old_jail_retired', zones=state['retired'])
         messages.append('Justice: the old jail on the civic floor is taken down; the jail stands on its own floor.')

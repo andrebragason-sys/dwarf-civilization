@@ -20,7 +20,8 @@ class JusticeTest(unittest.TestCase):
     def test_jail_floor_alone(self):
         sk = {'quarry': {'plan': {'start': {'x': 102, 'y': 85}}}, 'justice': {'jail_z': 138, 'below_z': 137, 'citizens': 137}}
         room = fj.layout(sk)['jail_floor']
-        self.assertEqual({t['z'] for t in room['tiles']}, {137, 138})
+        self.assertEqual({t['z'] for t in room['tiles']}, {138})
+        self.assertEqual(room['tiles'][0], {'x': 154, 'y': 86, 'z': 138, 'dig': 'DownStair'})
         self.assertEqual(len(room['furniture']), 14)
         self.assertEqual(room['zones'][0]['type'], 'Dungeon')
         self.assertEqual(fj.layout({}), {})

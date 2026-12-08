@@ -1167,6 +1167,15 @@
       "went_wrong": "The garbage dump was laid out by the gate, yet nothing was carried to it: the test that keeps a person's body for the tombs read a creature flag the wrong way, failed every time, and so kept back every remain in the fort (1,342: 572 bodies and 508 pieces of people, most of them the fallen of the goblin, elf and human attacks, and 262 of beasts).",
       "learned": "A guard that fails closed must still be checked: 'kept everything' looked the same as 'nothing to do'.",
       "tweak": "0.100.3: The fort keeps for the tombs any dwarf and anyone of its own civilization; the remains of invaders, strangers, beasts and vermin go to the dump."
+    },
+    {
+      "date": "2026-12-08",
+      "time": "23:26",
+      "fort": "Phantomstandard",
+      "title": "A stair the miners could not dig",
+      "went_wrong": "The jail's floor (level 138) was planned to be reached by turning the down-stair at the top of the central stair (level 137) into an up-and-down stair; the game will not dig a stair into a tile already open, so no miner was ever given the job and the jail's level stayed solid rock for 40 minutes.",
+      "learned": "To go up from an open floor, build the stair; digging only works into rock.",
+      "tweak": "0.100.4: A stone up-stair is built on the open floor beside the central stair, and the jail's down-stair is dug right above it; the first plan's mark over the central stair is withdrawn."
     }
   ]
 }

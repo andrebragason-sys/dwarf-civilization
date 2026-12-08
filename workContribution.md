@@ -27,6 +27,11 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-08 23:26 - 0.100.4: the jail's stair built, not dug (harness session)
+- fortress_justice.layout: jail_floor tiles start with DownStair at (cx, cy+1, jail_z) + corridor; justice.lua p.stair constructs Construction:UpStair at (cx, cy+1, jail_z-1) (buildingplan), p.clear withdraws the old DownStair mark at (cx, cy, jail_z). Found: z137 centre STAIR_DOWN (with a building), dig 'UpDownStair' never became a job.
+- Research tool (gitignored, _claude/): jsnap.lua + jsnap.py before/after/diff snapshots of crimes, punishments, justice jobs, the subject's and officers' unit data, plotinfo justice fields, for the owner's one-time manual interrogation (to learn what to script).
+- Loop 23:24: STALLCHECK OK (677/min). Hospital: rq_diagnosis 0 left (immobilize 5, traction 5); drill dial back to 'steady'. 693 remains carried to the dump.
+
 ## 2026-12-08 22:58 - 0.100.3: the dump takes enemies' and beasts' remains (harness session)
 - refuse.lua person(): kept = race == plotinfo.race_id, or hist fig of plotinfo.civ_id; was creature_raw.flags.CAN_SPEAK (not a field: pcall failed, everything kept, 0 marked).
 - Loop 22:57: STALLCHECK OK (672/min). Masonry goal met (siltstone 240, bauxite 228, shale 224): block jobs withdrawn. city_rulers1-4 and city_homes2-4 done. 87 flasks. rq_diagnosis 7, drill dial 'light'. jail_floor digging at z138. Interrogation probe: a hand-made InterrogateSubject job (general_ref_unit_interrogateest, captain as worker) was taken and then ended with no HF_INTERROGATED event and no report.
