@@ -26,8 +26,11 @@ DAY = 1200
 PER_HOSPITAL = 5
 
 
-def diagnosers_wanted(citizens):
-    return max(4, (citizens or 0) // 15)
+def diagnosers_wanted(citizens, waiting=0):
+    """One in fifteen citizens, at least four; more while many wait (one for every four
+    waiting, up to one in six citizens): after the elf siege of 261, 77 waited."""
+    base = max(4, (citizens or 0) // 15)
+    return max(base, min((waiting or 0) // 4, max(4, (citizens or 0) // 6)))
 
 
 def run(steward, snapshot, act, want):
@@ -69,7 +72,8 @@ def step(controller, snapshot):
     if not due(memory, game_now(snapshot), DAY):
         return None
     try:
-        result = run(controller.steward, snapshot, True, diagnosers_wanted(snapshot.get('citizens')))
+        waiting = ((memory.get('last') or {}).get('needs') or {}).get('rq_diagnosis', 0)
+        result = run(controller.steward, snapshot, True, diagnosers_wanted(snapshot.get('citizens'), waiting))
     except Exception as exc:
         controller.loop.event('medical_failed', error=str(exc))
         return None

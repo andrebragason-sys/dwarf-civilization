@@ -93,7 +93,9 @@ for _,i in ipairs(df.global.world.items.other.WEAPON) do
 end
 out.unequipped=0
 for _,u in ipairs(dfhack.units.getCitizens(true,true)) do
- if u.status.labors.MINE then
+ local resting=false  -- A miner lying wounded is not counted (0.87.0).
+ pcall(function() resting=(u.job.current_job and u.job.current_job.job_type==df.job_type.Rest) or u.health.flags.rq_diagnosis end)
+ if u.status.labors.MINE and not resting then
   out.miners=out.miners+1
   local has=false
   for _,inv in ipairs(u.inventory) do if is_pick[inv.item.id] then has=true end end

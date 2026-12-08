@@ -7,9 +7,19 @@ if df.global.world.cur_savegame.save_dir~=p.save or df.global.plotinfo.site_id~=
  error('Different fortress loaded') end
 local json=require('json')
 local citizens=dfhack.units.getCitizens(true,true)
-local miners,others={},{}
+local miners,others,resting={},{},0
+-- A miner lying wounded does not dig (0.87.0: after the elf siege of 261, eight of
+-- nine miners rested and the hall of the dead stood half dug): they are not counted.
+local function laid_up(u)
+ local j=u.job.current_job
+ if j and j.job_type==df.job_type.Rest then return true end
+ local hurt=false
+ pcall(function() hurt=u.health and (u.health.flags.rq_diagnosis or u.health.flags.needs_healthcare) end)
+ return hurt
+end
 for _,u in ipairs(citizens) do
- if u.status.labors.MINE then table.insert(miners,u)
+ if u.status.labors.MINE and laid_up(u) then resting=resting+1
+ elseif u.status.labors.MINE then table.insert(miners,u)
  elseif dfhack.units.isAdult(u) and #(dfhack.units.getNoblePositions(u) or {})==0 and u.military.squad_id==-1 then
   table.insert(others,u)
  end
@@ -21,7 +31,7 @@ for _,i in ipairs(df.global.world.items.other.WEAPON) do
  if def and def.skill_melee==df.job_skill.MINING and not (f.forbid or f.in_job or f.owned or f.trader or f.removed or f.garbage_collect)
   and not dfhack.items.getHolderUnit(i) then picks=picks+1 end
 end
-local out={miners=#miners,spare_picks=picks,added={}}
+local out={miners=#miners,resting=resting,spare_picks=picks,added={}}
 local detail
 for _,d in ipairs(df.global.plotinfo.labor_info.work_details) do
  if d.allowed_labors.MINE then detail=d;break end

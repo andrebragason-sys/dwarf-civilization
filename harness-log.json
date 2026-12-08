@@ -789,6 +789,15 @@
       "went_wrong": "The new memorial rule linked each engraving to its ghost the wrong way: the game ignored the link, and in forty minutes the masons carved twenty memorial slabs to no one, set eighteen of them up in the hall of the dead, and kept going, while the five ghosts walked on.",
       "learned": "Check the first result of a new rule before trusting it to run on its own; and give every new rule a brake.",
       "tweak": "0.86.1: each engraving now names its dead in the job's own field (checked in the game); the three engravings waiting were corrected in place; nameless memorials are not set up; no more than three engravings at a time; and if a memorial is ever carved without a name again, the carving stops and says so. Why: the five ghosts are still waiting for theirs."
+    },
+    {
+      "date": "2026-12-08",
+      "time": "03:35",
+      "fort": "Phantomstandard",
+      "title": "After the elves: the wounded and the diggers",
+      "went_wrong": "Year 261 opened with an elf siege: thirty-seven elves, and three soldiers dead. Afterwards 77 dwarves waited to be diagnosed and 27 for crutches, while only eight dwarves could diagnose. Eight of the nine miners lay wounded, so the hall of the dead (87 tiles left) stopped being dug, and the rule that keeps enough miners counted the wounded as diggers. The named memorials worked: four were carved and set up, and the ghosts fell from five to two.",
+      "learned": "A rule that counts heads must count only the ones who can work.",
+      "tweak": "0.87.0: more dwarves may diagnose while many wait (one for every four waiting, up to one citizen in six); miners lying wounded are no longer counted, so others take up the spare picks and the digging goes on. Why: the hospital and the hall of the dead the owner asked for both stalled behind the wounded."
     }
   ]
 }
