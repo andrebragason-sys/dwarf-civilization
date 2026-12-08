@@ -28,11 +28,25 @@ NEED_DEATHS = {'THIRST', 'HUNGER'}
 DAY = 1200
 
 
+# A siege operator is a profession, not a siege (0.97.0: every line of a sparring siege
+# operator was taken for a siege and kept as a threat; 542 of the saga's 600 beats).
+SIEGE_JOB = re.compile(r'siege (operator|engineer)s?', re.I)
+# More of the fight's small change: sickness in the fight, dropped loot, jobs broken off.
+SCUFFLE = re.compile(r'\b(retches|vomits|trouble breathing|loses hold of|releases the grip|is having trouble|'
+                     r'takes the .{1,60} down by)\b|cancels .{1,60}: Interrupted by', re.I)
+
+
 def blow(text):
     """True for a line of the combat log or a fighter's remark."""
+    text = SIEGE_JOB.sub('', text)
     if re.search(r'has (come|arrived)|ambush|siege', text, re.I):
         return False  # An arrival is news, whatever verbs its warning uses.
-    return bool(COMBAT.search(text) or SPEECH.search(text))
+    return bool(COMBAT.search(text) or SPEECH.search(text) or SCUFFLE.search(text))
+
+
+def threat(text):
+    """True for news of enemies (not a siege operator's day at work)."""
+    return bool(THREAT.search(SIEGE_JOB.sub('', text)))
 MAX_BEATS = 600
 WEEK, MONTH = 8400, 33600
 KIN_ORDER = {'SPOUSE': 0, 'DECEASED_SPOUSE': 0, 'LOVER': 1, 'MOTHER': 2, 'FATHER': 3, 'CHILD': 4}
@@ -157,8 +171,8 @@ class Saga:
             # left, index 0, the founding, went first, and with it the charts' start.)
             beats = self.data['beats']
             drop = next((i for i, b in enumerate(beats) if b['kind'] == 'threat' and blow(b.get('text') or '')), None)
-            if drop is None:
-                drop = next((i for i, b in enumerate(beats) if b['kind'] not in MAJOR), None)
+            if drop is None:  # Never the beat just told (0.97.0: a lone minor beat dropped itself).
+                drop = next((i for i, b in enumerate(beats[:-1]) if b['kind'] not in MAJOR), None)
             if drop is None:
                 drop = next((i for i, b in enumerate(beats) if b['kind'] != 'founding'), None)
             if drop is not None:
@@ -257,7 +271,7 @@ class Saga:
         for item in announcements:
             text = ' '.join(str(item.get('text', '')).replace('[B]', ' ').split())
             if text:
-                kind = 'threat' if THREAT.search(text) else 'announcement'
+                kind = 'threat' if threat(text) else 'announcement'
                 new.append(self.beat(kind, item.get('year') or 0, item.get('tick') or 0, text))
         if new:
             self.save()
@@ -271,7 +285,10 @@ class Saga:
         person = self.data['cast'].get(str(unit_id))
         if not person:
             return None
-        return {'name': label(person), 'age': person.get('age'), 'sex': person.get('sex'),
+        age = person.get('age')
+        if isinstance(age, (int, float)) and age > 170:
+            age = None  # Fair play: no dwarf lives so long; the true age of something hiding among them is not known.
+        return {'name': label(person), 'age': age, 'sex': person.get('sex'),
                 'traits': [t['name'].replace('_', ' ').lower() + (' (high)' if t['value'] > 50 else ' (low)')
                            for t in person.get('traits') or []],
                 'best_skills': [s['name'].replace('_', ' ').lower() for s in person.get('skills') or []],
@@ -363,6 +380,9 @@ class Diary:
         pending = [b for b in data['beats'] if b['n'] > data['diary_cursor']]
         if any(b['kind'] in MAJOR for b in pending):
             return 'dispatch'
+        from fortress_overseer import takeover_due
+        if takeover_due(self.directory):
+            return 'dispatch'  # A new leader says so in their first dispatch.
         now = snapshot['year'] * YEAR + snapshot['tick']
         since = now - data['last_entry_at'] if data['last_entry_at'] is not None else MONTH
         # News earns an entry a week; a changed plan with no news, one a fortnight.
@@ -382,7 +402,9 @@ class Diary:
         grave = [b for b in major if b['kind'] not in ('death', 'missing') and grave_key(b)][-10:]
         room = 10 - len(grave)  # Ten in all, as before, but the grave ones are never pushed out.
         other = [b for b in major if b['kind'] not in ('death', 'missing') and b not in grave][-room:] if room else []
-        chosen = sorted(losses + grave + other + [b for b in pending if b['kind'] not in MAJOR][-12:], key=lambda b: b['n'])
+        # Up to twenty-four lesser beats (0.97.0: the game's reports and the overseer's works
+        # are beats now, and a quiet month is seldom empty; twelve dropped too many).
+        chosen = sorted(losses + grave + other + [b for b in pending if b['kind'] not in MAJOR][-24:], key=lambda b: b['n'])
         involved = []
         for beat in chosen:
             for unit_id in beat['who'][:2]:
@@ -427,7 +449,8 @@ class Diary:
         payload = job['payload']
         import time
         entry = {'year': job['year'], 'tick': job['tick'], 'date': payload['date'], 'written_at': time.time(),
-                 'kind': job['kind'], 'author': 'The overseer', 'text': text, 'events': payload['events_since_last_entry']}
+                 'kind': job['kind'], 'author': (payload.get('the_overseer') or {}).get('name') or 'The overseer',
+                 'text': text, 'events': payload['events_since_last_entry']}
         with self.path.open('a', encoding='utf-8') as handle:
             handle.write(json.dumps(entry) + '\n')
         for name in ('diary.md',) + (('dispatches.md',) if job['kind'] == 'dispatch' else ()):

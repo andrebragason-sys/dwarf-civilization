@@ -616,11 +616,6 @@ class AutonomousController:
                 'current_goal': goal_text(self.a.get('ladder', {})),
                 'lessons_from_fallen_fortresses': self.lessons.recent(3),
                 'earlier_fortresses_in_this_world': self.history.predecessors(s)[:3]}
-            try:  # What the fort built and did since the last page (0.96.3): a quiet month is not an empty one.
-                from fortress_works import works
-                context['the_fort_at_work_since_last_page'] = works(self.loop.directory)
-            except Exception as exc:
-                self.loop.event('works_failed', error=str(exc)[:200])
             if self.scribe:  # Claude writes: queue the entry and carry on.
                 from fortress_scribe import request_diary
                 try:
@@ -708,6 +703,8 @@ class AutonomousController:
         service('follow', lambda: follow_step(self, s))  # Dwarves of abnormal behaviour, followed for the stories.
         from fortress_medical import step as medical_step
         service('medical', lambda: medical_step(self, s))  # Doctors who may diagnose; crutches and splints.
+        from fortress_reports import step as feed_step
+        service('chronicle_feed', lambda: feed_step(self, s))  # Game reports and the overseer's works become beats (0.97.0).
         from fortress_vitals import step as vitals_step
         service('vitals', lambda: vitals_step(self, s))  # The job list and the game's speed kept in bounds (0.96.0).
         from fortress_housing import step as housing_step

@@ -933,6 +933,33 @@
       "went_wrong": "Six of year 261's chronicle pages began \"nothing new has reached me\" or the like. The pages are told from the saga's beats (deaths, births, moods, arrivals, the game's announcements); the fort's own work went only to the overseer's log. So in the weeks the guild floor's streets, the second refuse pile, the second guildhall and a great work were finished, volunteers began to drill, memorials were raised and the bookkeeper graded the season, the chronicler was told nothing.",
       "learned": "The chronicler can only tell what it is handed: hand it the work, not only the deaths.",
       "tweak": "0.96.3: Each page is now handed the fort's works since the last page, read from the event history as plain sentences (rooms finished or being furnished, volunteers, the reserve and the miners' turns, memorials, temples, great works, the charter, the season's council and reckoning, caravans, books, new squads and commanders, iron kit, followed dwarves), at most fourteen. Why: the owner asked why the chronicler kept writing that nothing new had reached it."
+    },
+    {
+      "date": "2026-12-08",
+      "time": "12:45",
+      "fort": "Phantomstandard",
+      "title": "Whose hand is on the diary",
+      "went_wrong": "The overseer's diary was written by nobody in particular. The hold has had three leaders, and the pages never said whose they were, or that the hand had changed.",
+      "learned": "A diary is someone's. The leader of the hold keeps it, and a new leader should say so in their first dispatch.",
+      "tweak": "The overseer is now the hold's leader: the expedition leader, then the mayor. Each page is written in that dwarf's own temper and signed with their name; the line of leaders is kept, and older pages are signed by whoever led on that day. When the leader changes, the next page is a dispatch in which the new leader says they have taken over, what became of the one before, and how they feel about it. Ages no dwarf could reach are left out of what the writers are told. Why: the owner asked for the expedition leader to keep the diary, and for each new leader to note the change."
+    },
+    {
+      "date": "2026-12-08",
+      "time": "12:27",
+      "fort": "Phantomstandard",
+      "title": "Everything that could make a story, handed to the chronicler",
+      "went_wrong": "The chronicle was told from deaths, births, moods, arrivals and the game's popups. The game's own reports went past unseen: in the last few thousand there were 37 strikes of ore and gems, 23 masterpieces, 29 visitors, petitions ignored, ghosts risen, a dwarf grown attached to her axe, soldiers made and unmade, a diplomat who left unhappy. The overseer's own works (halls finished, volunteers, memorials, the war council's answers, pictures taken) reached only its log.",
+      "learned": "A story is made of small things as much as deaths: the chronicler should be handed them all, and choose.",
+      "tweak": "0.97.0: Every two minutes the game's reports since the last reading become beats (fight-by-fight lines and bookkeeping left out; strikes and visitors gathered into one line; four masterpieces told and the rest counted), and so do the overseer's works, now some sixty kinds (rooms, militia, the war council, temples, petitions, hospital staff, the charter, the councils, pictures, the city's plan...). A line already told is not told again. They reach every page: dispatches and diary, the season's chapter and the year's chronicle; a diary page now takes up to twenty-four lesser beats, not twelve. Why: the owner asked that everything that could make for interesting parts of stories be logged and handed to the chronicler."
+    },
+    {
+      "date": "2026-12-08",
+      "time": "12:33",
+      "fort": "Phantomstandard",
+      "title": "A siege operator is not a siege",
+      "went_wrong": "The new beats from the game's reports and the overseer's works never reached the saga: it was full, 600 beats, 542 of them 'threats' that were only the lines of sparring and fights, because every line naming a Siege Operator matched the word 'siege' (and so was never taken for a line of combat either). With room made by dropping the oldest lesser beat, and no lesser beat but the new one, each new beat dropped itself.",
+      "learned": "A word in a dwarf's job title is not news: match the meaning, not the letters.",
+      "tweak": "0.97.1: A siege operator's or engineer's name no longer makes a line a threat, and the fight's small change (retching, dropped loot, jobs broken off) counts as combat; the saga's fight lines kept as threats are cleared once (they had filled it), and a new beat is never the one dropped to make room."
     }
   ]
 }
