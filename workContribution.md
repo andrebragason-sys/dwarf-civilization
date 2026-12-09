@@ -27,6 +27,9 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-09 03:55 - 0.100.14: every report read again for the agents it names (harness session)
+- fortress_justice: once (memory['agents_rescanned']), the state call asks for reports from 0; reports with index below the old reports_from only feed agents_named (no message, no event); confessions keep 30 findings (was 12).
+- Loop 03:47: STALLCHECK OK (582/min). 0.100.13 put Ast Gorgedeeps first; he confessed (theft 263, by own confession). Udib Gateflashes was not in memory['agents']: Geb's confession named him past finding 12.
 ## 2026-12-09 03:30 - 0.100.13: agents named in a confession questioned first (harness session)
 - fortress_justice.agents_named(details): 'corrupted <First> <Surname> in order' and ', <First> <Surname> plotted|began|attempted', skipping subject/unidentified/creature; kept in memory['agents'] (backfilled once from memory['confessions'] details) and sent as payload 'agents'.
 - justice.lua state: out.agents = living citizens whose first name and quoted surname match; fortress_justice puts them at the head of the interrogation queue (score 10^6, tell 'named in a confession as ...').

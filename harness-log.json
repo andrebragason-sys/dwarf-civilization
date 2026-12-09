@@ -1266,6 +1266,15 @@
       "went_wrong": "Two things: the 0.100.12 cases block had been pasted before every JUSTICE_RESULT print in justice.lua (five copies) and its list overwrote the jail state's own count of crimes by kind; and dwarves the confessions named as corrupted agents (Udib Gateflashes, Ingish Keskalustan) waited behind the ledger's never-seen-eating suspects, so no case was ever opened against them.",
       "learned": "A confession names its accomplices, and the accomplice's own confession is what puts a case before the court: question the named first. And replace text by its one place, not everywhere it appears.",
       "tweak": "0.100.13: fortress_justice.agents_named reads 'corrupted X Y in order' and ', X Y plotted/began/attempted' from report findings (backfilled from kept confessions) into memory['agents']; justice.lua state resolves them to living citizens by first name and quoted surname (out.agents); they lead the interrogation queue. The trial cases list is out.trial_cases, once, in the state mode only."
+    },
+    {
+      "date": "2026-12-09",
+      "time": "03:55",
+      "fort": "Phantomstandard",
+      "title": "The agent further down the confession",
+      "went_wrong": "0.100.13 questioned Ast Gorgedeeps first (and he confessed: a theft case by his own confession), but never Udib Gateflashes: Geb Engduledin's confession named Udib past its twelfth finding, and only twelve findings of each confession were kept to search.",
+      "learned": "Long confessions bury the most useful line; read the whole report, not a sample of it.",
+      "tweak": "0.100.14: fortress_justice reads every report once more (reports_from 0, memory['agents_rescanned']) and harvests the agents named from those already told, without telling them again; confessions now keep up to 30 findings."
     }
   ]
 }

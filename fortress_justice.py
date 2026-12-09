@@ -218,6 +218,11 @@ def step(controller, snapshot):
                     memory['no_jail_level'] = True
         jail_done = (records.get(room_name(memory)) or {}).get('status') == 'done'
         payload = {'mode': 'state', 'act': True, 'reports_from': memory.get('reports_from', 0)}
+        # Once (0.100.14): read every report again for the agents it names; the confessions kept
+        # only twelve findings each, and the long ones named their agents further down.
+        told_upto = memory.get('reports_from', 0)
+        if not memory.get('agents_rescanned'):
+            payload['reports_from'] = 0
         if 'agents' not in memory:  # Backfill from the confessions already kept (0.100.13).
             memory['agents'] = []
             for c in memory.get('confessions') or []:
@@ -272,6 +277,11 @@ def step(controller, snapshot):
             memory['reports_from'] = 0  # The game was reloaded: its list starts again.
         else:
             for r in state.get('reports') or []:
+                if (r.get('index') or 0) < told_upto:  # Already told: harvest the agents only.
+                    for n in agents_named(r.get('details')):
+                        if n not in memory.setdefault('agents', []):
+                            memory['agents'].append(n)
+                    continue
                 subject = (r.get('title') or '').replace('Interrogation Report: ', '').split(',')[0].strip().strip('"')
                 found = [d for d in r.get('details') or [] if 'no new pertinent' not in d.lower()]
                 controller.loop.event('interrogation_report', subject=subject, officer=r.get('officer'),
@@ -287,8 +297,9 @@ def step(controller, snapshot):
                 if r.get('confessed_crimes') or r.get('identities') or r.get('agreements'):
                     memory.setdefault('confessions', []).append({'subject': subject, 'crimes': r.get('confessed_crimes'),
                                                                  'identities': r.get('identities'), 'agreements': r.get('agreements'),
-                                                                 'year': r.get('year'), 'details': found[:12]})
+                                                                 'year': r.get('year'), 'details': found[:30]})
             memory['reports_from'] = count
+            memory['agents_rescanned'] = True
     # Cases ready for trial (0.100.12): told once each, kept for the overseer.
     fresh_cases, line = cases_ready(state, memory)
     if fresh_cases:
