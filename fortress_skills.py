@@ -1150,12 +1150,15 @@ def squad_count(citizens):
 
 
 def defence(steward, snapshot, act=False, size=0, gate=None, barracks=None, iron=False, squads=1, count_kit=False,
-            stance=None, volunteers=0, rota=None, stand_down=False, rest_all=False, train_share=0.5):
+            stance=None, volunteers=0, rota=None, stand_down=False, rest_all=False, train_share=0.5,
+            keep_miners=None):
     import json
     from fortress_autonomy import lua_string
     payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act, 'size': size, 'squads': squads,
                'count_kit': count_kit,
                'gate': gate, 'barracks': barracks, 'iron': iron, 'volunteers': volunteers}
+    if keep_miners is not None:
+        payload['keep_miners'] = keep_miners  # The miners the digging needs stay out of the squads (0.100.23).
     if rota is not None:
         payload['rota'] = rota  # Miners' and brewers' turn to drill (0.96.0).
     if stand_down:
@@ -1232,10 +1235,12 @@ def defence_step(controller, snapshot):
         season = (snapshot.get('year', 0), snapshot.get('tick', 0) // (403200 // 4))
         count_kit = memory.get('kit_counted') != list(season)
         stance = (memory.get('threat_answer') or {}).get('stance') if memory.get('status') == 'under_threat' else None
+        from fortress_metal import miners_wanted
         call = dict(act=True, size=size, squads=count, gate=places.get('gate'), barracks=places.get('barracks'),
                     iron=kit_complete(controller), count_kit=count_kit,
                     # Volunteers who long to drill train in squads of their own (0.95.0).
                     volunteers=VOLUNTEER_SQUADS, rota=rota(memory, snapshot),
+                    keep_miners=miners_wanted(citizens),
                     stand_down=hospital_full(controller, citizens))
         # How hard to drill (0.99.6): a dial set from last week's sparring wounds and the
         # queue at the hospital; it eases before the hospital fills.
@@ -1372,6 +1377,16 @@ def defence_step(controller, snapshot):
         controller.loop.event('gate_locked', outside=state.get('outside'))
         messages.append('Defence: the hatch over the entrance is locked%s.' % (
             '; %d dwarves are still outside' % state['outside'] if state.get('outside') else ''))
+    # How often each squad drills, from how trained it is (0.100.23); told when it changes.
+    plan = state.get('squad_training') if isinstance(state.get('squad_training'), list) else []
+    if plan:
+        shape = {str(t.get('id')): t.get('every') for t in plan}
+        if shape != memory.get('training_every'):
+            memory['training_every'] = shape
+            controller.loop.event('squad_training_plan', squads=plan)
+            messages.append('Defence: drill by training: %s.' % '; '.join(
+                'squad %s (weapon skill %.1f) drills one month in %d' % (t.get('id'), t.get('level') or 0, t.get('every') or 0)
+                for t in plan[:8]))
     if state.get('training_started'):
         controller.loop.event('squad_training_started')
         messages.append('Defence: the squad has its barracks and trains in turns.')

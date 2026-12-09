@@ -13,6 +13,8 @@ if not dfhack.isMapLoaded() or not dfhack.world.isFortressMode() then error('No 
 if df.global.world.cur_savegame.save_dir~=p.save or df.global.plotinfo.site_id~=p.site then
  error('Different fortress loaded') end
 local json=require('json')
+local WEAPON_SKILLS={df.job_skill.AXE,df.job_skill.SWORD,df.job_skill.MACE,df.job_skill.HAMMER,df.job_skill.SPEAR,
+ df.job_skill.CROSSBOW,df.job_skill.DAGGER,df.job_skill.PIKE,df.job_skill.WHIP,df.job_skill.BOW,df.job_skill.MELEE_COMBAT}
 local out={threats={},added={}}
 local function emit() print('DEFENCE_RESULT:'..json.encode(out)) end
 local ent=df.historical_entity.find(df.global.plotinfo.group_id)
@@ -45,16 +47,32 @@ local function working(u)
 end
 local candidates={}
 local citizens=dfhack.units.getCitizens(true,true)
+-- The miners the digging needs (the best diggers, p.keep_miners of them) stay out of the squads;
+-- the rest may be taken last, keeping their picks and their digging when off duty (0.100.23:
+-- after the losses of 264, 31 of 59 dwarves were miners and no one else was left to recruit).
+local keep_miner={}
+do
+ local ms={}
+ for _,u in ipairs(citizens) do if u.status.labors.MINE and u.military.squad_id<0 then table.insert(ms,u) end end
+ table.sort(ms,function(a,b) return dfhack.units.getEffectiveSkill(a,df.job_skill.MINING)>dfhack.units.getEffectiveSkill(b,df.job_skill.MINING) end)
+ for k=1,math.min(#ms,tonumber(p.keep_miners) or #ms) do keep_miner[ms[k].id]=true end
+end
 for _,u in ipairs(citizens) do
  if dfhack.units.isAdult(u) and u.hist_figure_id>=0 and not officers[u.hist_figure_id]
-   and not u.status.labors.MINE and not u.status.labors.BREWER and u.military.squad_id<0
-   -- Not a dwarf already unhappy (stress 50000 and over): the wiki's advice, and our moods record.
-   and not (u.status.current_soul and u.status.current_soul.personality.stress>=50000) then
+   and not keep_miner[u.id] and not u.status.labors.BREWER and u.military.squad_id<0
+   -- Not a miserable dwarf (stress 90000 and over); the unhappy (50000) only after the calm.
+   and not (u.status.current_soul and u.status.current_soul.personality.stress>=90000) then
   local f=fighting(u)
-  table.insert(candidates,{u=u,fight=f,work=working(u)-f})
+  local uneasy=(u.status.current_soul and u.status.current_soul.personality.stress>=50000) and true or false
+  table.insert(candidates,{u=u,fight=f,work=working(u)-f,uneasy=uneasy,miner=u.status.labors.MINE and true or false})
  end
 end
-table.sort(candidates,function(a,b) if a.fight~=b.fight then return a.fight>b.fight end return a.work<b.work end)
+-- Calm dwarves first (the wiki's advice); the unhappy, never the miserable, only when no calm
+-- one is left (0.100.23; the owner: "We must maintain squad member count").
+table.sort(candidates,function(a,b)
+ if a.miner~=b.miner then return not a.miner end
+ if a.uneasy~=b.uneasy then return not a.uneasy end
+ if a.fight~=b.fight then return a.fight>b.fight end return a.work<b.work end)
 
 -- 1. The commander.
 local commander
@@ -431,7 +449,8 @@ for _,u in ipairs(citizens) do
   if #out.volunteers.trade_keen<30 then table.insert(out.volunteers.trade_keen,u.id) end
  end
 end
-if p.act and p.rota then
+-- Nobody whose turn is over is sent back any more (0.100.23: soldiers are never dismissed).
+if false and p.act and p.rota then
  for _,sq in ipairs(vsquads) do for _,pos in ipairs(sq.positions) do
   local u=occupant(pos)
   if u and trade(u) and not rota[u.id] and leave(u) then table.insert(out.volunteers.rotated_out,name(u)) end
@@ -635,7 +654,9 @@ out.stance=p.stance
 -- Never the fortress guard (0.100.22): it does not drill, and letting its captain go emptied
 -- the captain's office, which was filled again the same hour, nine times over.
 out.discharged={}
-if p.act and #targets==0 then
+-- 0.100.23 (the owner, 2026-12-09 14:56: "Never dismiss soldiers from squads ... We must
+-- maintain squad member count"): no soldier is let go any more; the rule stays off.
+if false and p.act and #targets==0 then
  for _,u in ipairs(citizens) do
   local soul=u.status.current_soul
   if #out.discharged<2 and u.military.squad_id>=0 and soul and soul.personality.stress>=90000
@@ -718,9 +739,29 @@ for _,squad in ipairs(drilled) do if p.barracks then
       local members=0
       for _,pos in ipairs(squad.positions) do if pos.occupant~=-1 then members=members+1 end end
       local want=math.max(1,math.ceil(members*p.train_share))
+      -- How trained the squad is (0.100.23; the owner: "figure out how trained the squad is and
+      -- have it train every now and then but not continually"): the mean of each member's best
+      -- weapon skill. A green squad drills one month in two, a seasoned one one in three, a
+      -- veteran one one in six; the other months nobody need drill. Squads are staggered by id.
+      local sum,n=0,0
+      for _,pos in ipairs(squad.positions) do
+       local hf=pos.occupant>=0 and df.historical_figure.find(pos.occupant)
+       local u=hf and df.unit.find(hf.unit_id)
+       if u then
+        local best=0
+        for _,sk in ipairs(WEAPON_SKILLS) do best=math.max(best,dfhack.units.getNominalSkill(u,sk) or 0) end
+        sum=sum+best;n=n+1
+       end
+      end
+      local level=n>0 and sum/n or 0
+      local every=level>=10 and 6 or (level>=5 and 3 or 2)
+      out.squad_training=out.squad_training or {}
+      table.insert(out.squad_training,{id=squad.id,level=math.floor(level*10+0.5)/10,every=every})
       for m=0,11 do
+       local on=((m+squad.id)%every)==0
        for _,o in ipairs(squad.schedule.routine[i].month[m].orders) do
-        if o.order:getType()==df.squad_order_type.TRAIN and o.min_count~=want then o.min_count=want;out.drill_set=(out.drill_set or 0)+1 end
+        local w=on and want or 0
+        if o.order:getType()==df.squad_order_type.TRAIN and o.min_count~=w then o.min_count=w;out.drill_set=(out.drill_set or 0)+1 end
        end
       end
      end)
