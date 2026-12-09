@@ -1694,6 +1694,17 @@
       "learned": "The DF wiki (Temple, Pray): under 2,000 a temple is a shrine and answers no petition; at 10,000 it is a temple complex, needed for a high priesthood; value comes from what stands in it (statues, pedestals, fine floors).",
       "change": "0.100.28: faith.lua plans statues in every temple worth under 10,000, two at a time while no more than two wait, on open floor off the walls and off every other row; fortress_stocks has the masons make the statues the temples wait for. Told with the temples' values.",
       "during_run": true
+    },
+    {
+      "version": "0.100.29",
+      "date": "2026-12-09",
+      "time": "18:12",
+      "fort": "Phantomstandard",
+      "title": "Every squad has a name",
+      "what_went_wrong": "The fort's nine squads had no names (the harness made them without; the game names a squad only when the player does it); the four fighting squads showed as blank, the others only by their working labels.",
+      "learned": "A squad's name is part of the story; the game's own name generator gives one in the fort's tongue.",
+      "change": "0.100.29: defence.lua gives every squad without a name one in the fort's language from the words of war (dfhack.translation.generateName, name type Squad, War word tables), once; the volunteers' and guard's labels stay as they are. Told as 'Defence: the squads are named'.",
+      "during_run": true
     }
   ]
 }

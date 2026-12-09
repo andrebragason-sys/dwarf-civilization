@@ -16,7 +16,25 @@ local json=require('json')
 local WEAPON_SKILLS={df.job_skill.AXE,df.job_skill.SWORD,df.job_skill.MACE,df.job_skill.HAMMER,df.job_skill.SPEAR,
  df.job_skill.CROSSBOW,df.job_skill.DAGGER,df.job_skill.PIKE,df.job_skill.WHIP,df.job_skill.BOW,df.job_skill.MELEE_COMBAT}
 local out={threats={},added={}}
-local function emit() print('DEFENCE_RESULT:'..json.encode(out)) end
+local function emit() -- Every squad has a name (0.100.29; the owner, 2026-12-09 18:05: "also make sure we are naming
+-- the squads"). Squads made by the harness had none (the game names one only when the player
+-- does it in the squad screen); each is given a name in the fort's own tongue from the words of
+-- war, as the game names its companies. A name once given is kept.
+out.named={}
+if p.act then pcall(function()
+ local fe=df.global.plotinfo.main.fortress_entity
+ local wt=df.global.world.raws.language.word_table
+ local WAR=df.language_name_category.War
+ for _,sid in ipairs(fe.squads) do
+  local s=df.squad.find(sid)
+  if s and not s.name.has_name then
+   local ok=pcall(dfhack.translation.generateName,s.name,fe.name.language,df.language_name_type.Squad,wt[0][WAR],wt[1][WAR])
+   if ok and s.name.has_name then table.insert(out.named,{id=s.id,name=dfhack.df2utf(dfhack.translation.translateName(s.name,true)),
+    native=dfhack.df2utf(dfhack.translation.translateName(s.name,false))}) end
+  end
+ end
+end) end
+print('DEFENCE_RESULT:'..json.encode(out)) end
 local ent=df.historical_entity.find(df.global.plotinfo.group_id)
 if not ent then out.status='no_government' emit() return end
 local function name(u) return dfhack.df2utf(dfhack.units.getReadableName(u)) end  -- In UTF-8 (0.96.3): names with accents came out garbled.

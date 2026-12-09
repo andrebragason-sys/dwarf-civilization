@@ -1389,6 +1389,11 @@ def defence_step(controller, snapshot):
             messages.append('Defence: drill by training: %s.' % '; '.join(
                 'squad %s (weapon skill %.1f) drills one month in %d' % (t.get('id'), t.get('level') or 0, t.get('every') or 0)
                 for t in plan[:8]))
+    named = state.get('named') if isinstance(state.get('named'), list) else []
+    if named:
+        controller.loop.event('squads_named', squads=named)
+        messages.append('Defence: the squads are named: %s.' % '; '.join(
+            '%s (%s)' % (n.get('name'), n.get('native')) for n in named[:10]))
     if state.get('training_started'):
         controller.loop.event('squad_training_started')
         messages.append('Defence: the squad has its barracks and trains in turns.')
