@@ -150,6 +150,24 @@ def agents_named(details):
     return names
 
 
+CONVICT = True  # 0.100.18: confessed cases are tried by the overseer, one a game day.
+
+
+def conviction_next(memory, now):
+    """The next confessed case to convict (0.100.18): a living accused on the map who confessed it
+    himself; one a game day; never the same case twice. Returns (crime_id, unit_id, name) or None."""
+    if now - memory.get('convicted_at', -10 ** 9) < DAY:
+        return None
+    done = set(memory.get('convicted_cases') or [])
+    for case in memory.get('cases') or []:
+        if case['crime_id'] in done:
+            continue
+        for n in case.get('named') or []:
+            if n.get('by') == 'confession' and n.get('here') and n.get('id') is not None:
+                return case['crime_id'], n['id'], n['name']
+    return None
+
+
 def cases_ready(state, memory):
     """Crimes awaiting trial that the witness reports or a confession name someone for (0.100.12).
     Keeps memory['cases'] (the living accused, for the overseer) and returns the cases not told
@@ -305,6 +323,25 @@ def step(controller, snapshot):
     if fresh_cases:
         controller.loop.event('cases_ready', cases=fresh_cases[:12])
         messages.append(line)
+    # Trial (0.100.18): a confessed case a game day, convicted as the justice screen does it.
+    pick = conviction_next(memory, now) if CONVICT else None
+    if pick:
+        crime_id, unit_id, name = pick
+        try:
+            verdict = run(controller.steward, snapshot, {'mode': 'convict', 'act': True, 'crime': crime_id, 'unit': unit_id})
+        except Exception as exc:
+            verdict = {'status': 'error: ' + str(exc)[:200]}
+        memory['convicted_cases'] = (memory.get('convicted_cases') or []) + [crime_id]
+        memory['last_conviction'] = verdict.get('status')
+        if verdict.get('status') == 'convicted':
+            memory['convicted_at'] = now
+            controller.loop.event('convicted', crime_id=crime_id, unit=unit_id, verdict=verdict)
+            sentence = ', '.join(x for x in (
+                'death' if verdict.get('death') else '',
+                '%d hammerstrikes' % verdict['hammer'] if verdict.get('hammer') else '',
+                'prison (%s)' % verdict['prison'] if verdict.get('prison') else '') if x) or 'no punishment set'
+            messages.append('Justice: %s is convicted of %s (%s) on their own confession; the sentence: %s.' % (
+                (verdict.get('name') or name).split(',')[0], (verdict.get('crime') or 'a crime').lower(), verdict.get('year'), sentence))
     # Interrogation (0.100.6): the ledger's suspects, most suspected first, one at a time.
     # Questioned only once a report names them (0.100.9): an interrogation cut short (the
     # subject out of reach, the officer replaced) is tried again, three times at most, a day apart.

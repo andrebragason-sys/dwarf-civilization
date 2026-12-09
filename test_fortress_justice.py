@@ -64,3 +64,18 @@ class AgentsNamedTest(unittest.TestCase):
                    'In the late spring of 263, subject corrupted Udib Gateflashes in order to have an agent in Phantomstandard.',
                    'Subject revealed that in the early autumn of 250, an unidentified creature plotted to steal The Speechless Tresses.']
         self.assertEqual(fj.agents_named(details), ['Ast Gorgedeeps', 'Udib Gateflashes'])
+
+
+class ConvictionTest(unittest.TestCase):
+    def test_one_confessed_case_a_day(self):
+        memory = {'cases': [
+            {'crime_id': 4, 'named': [{'id': 1, 'name': 'Tulon', 'by': 'Gel', 'here': True}]},
+            {'crime_id': 250, 'named': [{'id': 1, 'name': 'Tulon', 'by': 'confession', 'here': True}]},
+            {'crime_id': 9, 'named': [{'id': 2, 'name': 'Gone', 'by': 'confession', 'here': False}]}]}
+        self.assertEqual(fj.conviction_next(memory, 5000), (250, 1, 'Tulon'))
+        memory['convicted_cases'] = [250]
+        self.assertIsNone(fj.conviction_next(memory, 5000))
+        memory['convicted_cases'] = []
+        memory['convicted_at'] = 4500
+        self.assertIsNone(fj.conviction_next(memory, 5000))
+        self.assertEqual(fj.conviction_next(memory, 4500 + fj.DAY), (250, 1, 'Tulon'))

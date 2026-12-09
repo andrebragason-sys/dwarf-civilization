@@ -171,6 +171,42 @@ end
 -- player reads in the Intelligence tab). A hand-made InterrogateSubject job, naming the
 -- subject and given to a fit, idle officer, is carried out exactly so (two reports on
 -- Ast Lolokudar in Summer 263 proved it). `p.unit`: the subject; `p.officer`: a role.
+-- Convict (0.100.18), as the justice screen does (learned from the overseer's own conviction of
+-- crime 5, 08:00 on 2026-12-09): the accused, and the identity the witness report saw, are copied
+-- from that witness report onto the crime, and the crime is sentenced. Only on a confession: the
+-- report's witness and accused must be the same unit.
+if p.mode=='convict' then
+ local out={status='no such case'}
+ for _,c in ipairs(df.global.world.crimes.all) do
+  if c.id==p.crime then
+   if c.flags.sentenced then out.status='already sentenced'
+   elseif not c.flags.needs_trial then out.status='not awaiting trial'
+   else
+    local w
+    for _,x in ipairs(c.witnesses) do if x.accused_id==p.unit and x.witness_id==p.unit then w=x end end
+    local u=df.unit.find(p.unit)
+    if not w then out.status='no confession'
+    elseif not u or dfhack.units.isDead(u) then out.status='accused not here'
+    elseif p.act then
+     c.accused=p.unit
+     c.accused_hf.hfid=w.accused_ihf.hfid
+     c.accused_hf.visual_hfid=w.accused_ihf.visual_hfid
+     c.accused_hf.historical_hfid=w.accused_ihf.historical_hfid
+     c.accused_hf.all_witnessed_ident:resize(0)
+     for _,id in ipairs(w.accused_ihf.all_witnessed_ident) do c.accused_hf.all_witnessed_ident:insert('#',id) end
+     c.flags.sentenced=true
+     out.status='convicted'
+     out.name=dfhack.df2utf(dfhack.units.getReadableName(u))
+     out.crime=df.crime_type[c.mode] or tostring(c.mode)
+     out.year=c.event_year
+     out.prison=c.punishment.prison_time;out.hammer=c.punishment.hammerstrikes;out.death=c.punishment.flags.death_sentence
+    else out.status='would convict' end
+   end
+  end
+ end
+ print('JUSTICE_RESULT:'..json.encode(out))
+ return
+end
 if p.mode=='interrogate' then
  local subj=df.unit.find(p.unit)
  local officer

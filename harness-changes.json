@@ -1573,6 +1573,17 @@
       "learned": "Before trusting a find, look at what it is: depth and floor told plainly that it was a puddle.",
       "change": "0.100.17: water_access.lua counts as fresh water only tiles at least 3/7 deep.",
       "during_run": true
+    },
+    {
+      "version": "0.100.18",
+      "date": "2026-12-09",
+      "time": "08:12",
+      "fort": "Phantomstandard",
+      "title": "The first trial, and the recipe it taught",
+      "what_went_wrong": "Confessed cases sat waiting for trial with no one to try them: the harness could question and list cases, but not convict. The overseer convicted one by hand at 08:00 (the abbot Gel Inowarosp, for the theft of the crossbow Gangtoe) without finding his own name in the convict list, only a 'dead' one: the list shows the identity the crime was seen under, and Gel's was an assumed one.",
+      "learned": "A conviction is the witness report made the verdict: the accused and the identity the report saw are copied onto the crime, and the crime is marked sentenced. The game then sets the punishment itself.",
+      "change": "0.100.18: justice.lua mode 'convict' (crime, unit): only on a confession (a witness report whose witness and accused are that unit), accused living; copies accused_ihf (hfid, visual, historical, witnessed identities) to accused_hf, sets accused and flags.sentenced. fortress_justice.conviction_next: one confessed case a game day from memory['cases'], never the same case twice; tells the verdict and sentence.",
+      "during_run": true
     }
   ]
 }
