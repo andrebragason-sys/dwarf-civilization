@@ -1,0 +1,123 @@
+"""Down through the deep aquifer (0.100.36; owner, 2026-12-09 21:01: "why has the fort not
+dug any deeper, it feels like that should have happened by now").
+
+Past the cavern the deep shafts (fortress_deep) try eight columns, A to H. Under this
+fort's first cavern lies an aquifer six levels thick (about half the rock at z117-z114
+is wet): shaft E went six levels down and met water, and F, G and H, started from E's
+deepest sound level, all flooded in their first tunnel. With eight attempts spent the
+fort never dug deeper again, though the delving campaigns kept asking.
+
+Water is no dead end for a dwarf: the quarry shaft went down through the surface
+aquifer by sealing it (quarry.lua: each wet level's ring around the stair dug at once
+and walled with constructed walls, so the stair stays dry). The same is done here: once
+the deep shafts are spent and the last of them flooded, one sealed shaft goes down from
+the deepest sound level, from a dug floor tile of that level's cross of tunnels away
+from the flooded column, through the aquifer, to the delving campaign's floor (or until
+it meets open ground: the next cavern). Fair play as in the quarry: only uncovered
+tiles are judged; hidden ground is dug into blind.
+"""
+from fortress_rules import due, game_now, idle
+
+PACE, RACING = 400, 150   # Seconds between passes; sealing is a race against the water.
+MOST = 24                 # Levels one sealed shaft may go down (quarry.lua stops at 25).
+MESSAGES = {
+    'started': 'Delving: the eight shafts beside the cavern are spent and the last flooded in a deep aquifer; '
+               'a sealed shaft goes down through it from {z}, each wet level walled as the quarry shaft was.',
+    'sealing': 'Delving: the sealed shaft met the deep aquifer at level {bottom}; its ring is dug at once and walled.',
+    'sealed': 'Delving: a wet level of the deep aquifer is walled off; the sealed shaft goes on down.',
+    'waiting_material': 'Delving: the sealed shaft waits for building material for a whole floor of walls '
+                        '({material} of {need}) before it digs deeper.',
+    'done': 'Delving: the sealed shaft is through the deep aquifer, down to {bottom}.',
+    'blocked': 'Delving: the sealed shaft cannot go further ({reason}).',
+}
+
+
+def memory_of(skills):
+    return skills.setdefault('sealed_shaft', {})
+
+
+def spent(skills, records):
+    """The deep shafts are spent: every attempt made, and the last one stopped by water."""
+    from fortress_deep import LETTERS, attempts, DEPTH
+    tries = attempts(skills)
+    if len(tries) < len(LETTERS):
+        return False
+    last = tries[-1]['letter']
+    return any((records.get('deep%s%d' % (last, k)) or {}).get('status') == 'flooded' for k in range(DEPTH + 1))
+
+
+def origin(skills, records):
+    """(z, candidate start tiles) at the deepest sound deep-shaft level: its cross of
+    tunnels, the tiles three and four from the column first (away from the water)."""
+    from fortress_deep import attempts, column, DEPTH, REACH
+    best = None
+    for att in attempts(skills):
+        for k in range(1, DEPTH + 1):
+            if (records.get('deep%s%d' % (att['letter'], k)) or {}).get('status') in ('done', 'furnishing'):
+                z = att['origin']['z'] - k
+                if best is None or z < best[0]:
+                    best = (z, column(att))
+    if best is None:
+        return None, []
+    z, c = best
+    tiles = [{'x': c['x'] + d * sx, 'y': c['y'] + d * sy, 'z': z}
+             for d in range(REACH, 2, -1) for sx, sy in ((1, 0), (-1, 0), (0, 1), (0, -1))]
+    return z, tiles
+
+
+def step(controller, snapshot):
+    skills = controller.a.setdefault('skills', {})
+    records = (skills.get('rooms') or {}).get('rooms') or {}
+    memory = memory_of(skills)
+    floor = (skills.get('delve') or {}).get('floor_z')
+    plan = memory.get('plan') or {}
+    if memory.get('status') == 'done' and floor is not None and plan.get('bottom') is not None and \
+            floor < plan['bottom'] and (plan.get('levels') or 0) < MOST:
+        # A later campaign asks for more: the same shaft goes on down.
+        plan['phase'], plan['target_z'] = 'down', max(floor, plan['bottom'] - (MOST - (plan.get('levels') or 0)))
+        memory['status'] = 'digging'
+    if memory.get('status') in ('done', 'blocked') or idle(controller):
+        return None
+    if not memory.get('plan') and not spent(skills, records):
+        return None
+    now = game_now(snapshot)
+    if not due(memory, now, RACING if memory.get('status') == 'sealing' else PACE):
+        return None
+    from fortress_skills import quarry
+    previous = memory.get('status')
+    if not memory.get('plan'):
+        z, tiles = origin(skills, records)
+        if z is None:
+            return None
+        target = max(floor if floor is not None else z - MOST, z - MOST)
+        if target >= z:
+            return None  # The campaign has not asked for anything deeper yet.
+        started = quarry(controller.steward, snapshot, 'start', candidates=tiles)
+        if not started.get('plan'):
+            memory['status'] = 'blocked'
+            memory['reason'] = started.get('reason', 'no dug floor beside the deepest shaft level')
+            controller.loop.save()
+            return MESSAGES['blocked'].format(reason=memory['reason'])
+        plan = started['plan']
+        plan['through'] = True     # Through stone too: quarry.lua stops at the target, not at stone.
+        plan['target_z'] = target
+        memory.update(plan=plan, status='started', target_z=target)
+        controller.loop.event('sealed_shaft_started', start=plan['start'], target_z=target)
+        controller.loop.save()
+        return MESSAGES['started'].format(z=z)
+    state = quarry(controller.steward, snapshot, 'advance', plan=memory['plan'], designate=True)
+    memory['plan'] = state.pop('plan', memory['plan'])
+    memory['status'] = state['status']
+    memory['last'] = state
+    if state['status'] in ('digging', 'sealing') and not 0 <= now - memory.get('miners_checked_at', -9999) < 1200:
+        from fortress_skills import miners
+        memory['miners_checked_at'] = now
+        miners(controller.steward, snapshot, 2, assign=True)
+    controller.loop.save()
+    if state['status'] != previous:
+        controller.loop.event('sealed_shaft', status=state['status'], detail=state)
+        template = MESSAGES.get(state['status'])
+        if template:
+            return template.format(bottom=memory['plan'].get('bottom'), reason=memory['plan'].get('reason', ''),
+                                   material=state.get('material', 0), need=state.get('need', 8))
+    return None

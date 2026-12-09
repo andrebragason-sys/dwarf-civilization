@@ -1771,6 +1771,17 @@
       "learned": "Lending a storage pile meets the first need; a fort that makes trinkets by the hundred needs a room of its own for them, dug when they have nowhere to go.",
       "change": "0.100.35: fortress_city lays out 'city_goods', a 13x6 storeroom behind the storage wing beneath the craftsdwarfs and jewellers (wing 2, rows 14-19, entered through that wing) with a finished-goods stockpile (quickfort g). fortress_rooms digs it only when city_store2 is done and goods_homeless: the refuse pass counts trinkets lying loose (not in a stockpile, the depot or anyone's hands; in workshops too) and the finished-goods piles' free tiles; >= 60 loose and < 10 free tiles. refuse.lua counts every pass (out.goods loose/free/has), fortress_refuse keeps them (skills.refuse.goods). Tests: the storeroom touches its wing ('via'); goods_homeless.",
       "during_run": true
+    },
+    {
+      "version": "0.100.36",
+      "date": "2026-12-09",
+      "time": "21:15",
+      "fort": "Phantomstandard",
+      "title": "Down through the deep aquifer with a sealed shaft",
+      "what_went_wrong": "Owner 21:01: 'why has the fort not dug any deeper, it feels like that should have happened by now'. The mine met the first cavern; the deep shafts beside it (fortress_deep) have eight tries, A-H. Under the cavern lies an aquifer six levels thick (z117-z112, wet in about half the rock): E went six levels down and met water at z116, and F, G and H, all started from E5 (z117), flooded in their first tunnel. With eight tries spent, advance() returned None and the fort never dug deeper, while the delving campaigns (5 so far, floor z98) kept asking.",
+      "learned": "Water is no dead end: the quarry shaft already passed the surface aquifer by walling each wet level's ring as it was dug. The deep shafts only knew how to go around trouble, and an aquifer layer cannot be gone around.",
+      "change": "0.100.36: fortress_sealed.py (service 'sealed_shaft', after delve): once every deep shaft is spent and the last flooded, one sealed shaft is started with quarry.lua from a dug floor tile of the deepest sound shaft level's cross (3-4 tiles from the flooded column; check 21:10: 158,181,117 from E5) and goes down to the delving campaign's floor (24 levels at most), each aquifer level's ring dug at once and walled (quarry.lua's sealing and seal watcher), stopping at open ground (the next cavern). A later campaign lets the same shaft go on. quarry.lua: plan.through (not stopped by stone), target without a connect ends 'done'. Tests: test_fortress_sealed (spent, origin), services list.",
+      "during_run": true
     }
   ]
 }

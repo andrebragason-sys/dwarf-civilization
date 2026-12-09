@@ -137,7 +137,8 @@ if plan.phase=='down' then
  for _,z in ipairs(plan.sealed or {}) do if z==stair.z then sealed_here=true end end
  if plan.levels>0 and not sealed_here then
   -- The new level is open: what did the digging uncover?
-  if STONE[material(stair)] then
+  -- A shaft sent through (0.100.36: the sealed shaft past the deep aquifer) does not stop at stone.
+  if STONE[material(stair)] and not plan.through then
    plan.phase='quarry';plan.quarry_z=stair.z
    table.insert(plan.log,'stone at level '..stair.z)
   else
@@ -150,7 +151,7 @@ if plan.phase=='down' then
   end
  end
  if plan.phase=='down' and plan.target_z and plan.bottom<=plan.target_z then
-  plan.phase='connect'
+  plan.phase=plan.connect and 'connect' or 'done'
  end
  if plan.phase=='down' then
   if plan.levels>=25 then plan.phase='blocked';plan.reason='no stone within 25 levels' out.status='blocked' emit(out) return end

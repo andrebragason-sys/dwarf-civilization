@@ -27,6 +27,9 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-09 21:15 - 0.100.36: down through the deep aquifer with a sealed shaft (harness session)
+- Owner 21:01: 'why has the fort not dug any deeper'. Records: mine1 done, mine2-14 breached (a cavern), mine15 breached (open ground); mine_seal done; deep attempts A-H (A from 154,85,123; B-E from 154,125,122; F-H from 154,181,117): A2/B0/C1/D1 breached open ground, E1-E5 done, E6 flooded, F0/G0/H0 flooded; cavern_way done. delve: campaigns 5, floor_z 98. Map sample (p65, every 6th tile): aquifer z117 459/961, z116 498, z115 559, z114 539, z113 86, z112 37, none above z117 or below z112; second cavern z107-103.
+- New fortress_sealed.py (spent, origin, step) + service 'sealed_shaft' in fortress_autonomy after delve; quarry.lua plan.through and target-without-connect -> done. Read-only start check 21:10 (quarry.lua start with origin's candidates): started at 158,181,117. test_fortress_sealed.py; services list in test_fortress_autonomy.
 ## 2026-12-09 21:08 - 0.100.35: a storeroom for crafts and trinkets (harness session)
 - Owner 21:00: 'maybe there should also be a rule about building a stockpile room for trinkets when it makes sense'. Dry run of the new count 21:03: goods has true, free 1 (pile 1359 full since 20:46), loose 407.
 - fortress_city: rooms['city_goods'] (block(1, storage floor), b 14..19, a -6..6; stockpiles [g]; via city_store2). fortress_rooms: GOODS_LOOSE 60, GOODS_ROOM 10, goods_homeless(skills); city loop: city_goods needs city_store2 done and goods_homeless (or begun). refuse.lua step 7 counts every pass; lend-a-pile part unchanged (act only). fortress_refuse: memory['goods'] = has/loose/free. test_fortress_city: 'via' rooms touch their wing; test_fortress_rooms: goods_homeless.
