@@ -146,7 +146,7 @@ if p.act and #dumps>0 then
  local gone={}
  for _,i in ipairs(g.world.items.other.IN_PLAY) do
   local f=i.flags
-  if (f.dump or f.forbid) and f.on_ground and not (f.in_job or f.in_inventory or f.in_building or f.trader or f.owned or f.removed) then
+  if (f.dump or f.forbid) and f.on_ground and not (f.in_job or f.in_inventory or f.in_building or f.trader or f.owned or f.removed or f.dead_dwarf) then
    local x,y,z=dfhack.items.getPosition(i)
    if x and on_dump(x,y,z) then table.insert(gone,i) end
   end
@@ -176,6 +176,43 @@ for _,i in ipairs(g.world.items.other.IN_PLAY) do
    if p.act then f.forbid=false end
    out.unforbidden=out.unforbidden+1
   end
+ end
+end
+-- 7. A home for finished goods (0.100.33): the need to acquire something is met when a dwarf
+--    carries a trinket to a stockpile, a bin or the depot (wiki, Need). The fort had no stockpile
+--    that took finished goods: 278 trinkets lay in the workshops that made them and 133 on the
+--    floor, and 62 dwarves wanted to acquire something. When none takes them, the emptiest
+--    storage stockpile (not food, corpses or refuse) also takes finished goods, as a player sets
+--    it on the stockpile screen; what it took before stays.
+if p.act then
+ local piles,has={},false
+ for _,b in ipairs(g.world.buildings.other.STOCKPILE) do
+  local f=b.settings.flags
+  if f.finished_goods then has=true
+  elseif not (f.food or f.corpses or f.refuse) then
+   piles[b.id]={b=b,size=(b.x2-b.x1+1)*(b.y2-b.y1+1),used={},n=0}
+  end
+ end
+ out.goods={has=has}
+ if not has and next(piles) then
+  for _,i in ipairs(g.world.items.other.IN_PLAY) do
+   if i.flags.on_ground then
+    local x,y,z=dfhack.items.getPosition(i)
+    local b=x and dfhack.buildings.findAtTile(xyz2pos(x,y,z))
+    local e=b and piles[b.id]
+    if e then local k=x..','..y if not e.used[k] then e.used[k]=true;e.n=e.n+1 end end
+   end
+  end
+  local best
+  for _,e in pairs(piles) do
+   local free=e.size-e.n
+   if free>=20 and (not best or free>best.size-best.n) then best=e end
+  end
+  if best then
+   pcall(dfhack.run_command_silent,'stockpiles','import','-s',tostring(best.b.id),'-m','enable','library/cat_finished_goods')
+   if best.b.settings.flags.finished_goods then out.goods.pile=best.b.id;out.goods.free=best.size-best.n
+   else out.goods.error='the stockpile would not take finished goods' end
+  else out.goods.error='no storage stockpile with twenty free tiles' end
  end
 end
 print('REFUSE_RESULT:'..json.encode(out))

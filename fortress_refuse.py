@@ -86,4 +86,13 @@ def step(controller, snapshot):
         controller.loop.event('dump_cleared', removed=memory['removed'], clothes=memory['clothes'])
         messages.append('Refuse: the dump has taken %d things so far (old clothes, bones and remains), and the '
                         'halls are the lighter for it.' % memory['removed'])
+    goods = result.get('goods') if isinstance(result.get('goods'), dict) else {}
+    if goods.get('pile'):  # Finished goods given a stockpile (0.100.33).
+        controller.loop.event('finished_goods_pile', pile=goods['pile'], free=goods.get('free'))
+        messages.append('Storage: crafts and trinkets now have a stockpile (%s, %s tiles free); the dwarves carry '
+                        'them there, and the carrying is what their wish to acquire things asks for.' % (
+                            goods['pile'], goods.get('free')))
+    elif goods.get('error') and not memory.get('goods_told'):
+        memory['goods_told'] = True
+        controller.loop.event('finished_goods_pile_failed', error=goods['error'])
     return ' '.join(messages) or None

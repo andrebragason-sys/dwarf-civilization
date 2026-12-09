@@ -27,6 +27,10 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-09 20:45 - 0.100.34: a stockpile for finished goods (harness session)
+- Loop 20:35: STALLCHECK OK (841/min). Meals 158 for 72; Brawl lines since 0.100.33: 0; skills.brawl.locked 0. Moods 20:3x: 8 content, 53 getting by, 10 unhappy, 8 miserable; needs unmet: acquire object 62, craft object 54, pray 44.
+- Trinkets (p57/p58): ~760 unowned (goblets 183, amulets 87, scepters 86, crowns 84, bracelets 79, earrings 79, figurines 79, rings 68, instruments 18): 278 in workshops, 133 on the floor, 304 at the trade depot, 10 in food piles. No stockpile with flags.finished_goods. Storage floor z126 (p59/p61): 1070 bars, 1071 gems (13 tiles used), 1096 stone, 1097 wood, 1098 food, 1099 armor, 1358 food (the 'c' wing), 1359 leather (3 of 78 tiles used); all others full. Craftsdwarf shops 2, jobs 0. Wiki Need: AcquireObject met by Store item in stockpile/bin or Bring item to depot on a trade good.
+- refuse.lua step 7 + fortress_refuse message/event. Dry run (act false) 20:40 OK. Device refuse.lua lacked 0.100.20's 'or f.dead_dwarf' in step 5 (stale file then); now carried.
 ## 2026-12-09 20:10 - 0.100.33: a dwarf fighting a giant rat is no brawl (harness session)
 - Loop 20:06: STALLCHECK OK (871/min). Meals 123 for 72 (77 at 19:43); kitchen list 220, no empties; drink 1,940-1,958 of 1,000. Deaths (p23): the 9 of last year (8 SUFFOCATE, killers incl. mayor Doren Konosdaros x3, mostly MeetingHall z137), none new since the door rule.
 - Log 20:0x: 'Brawl: a fight among 1 of ours (..., Giant Rat) on level 119/137/136 ... 85 doors nearby are locked'. brawl.lua: ours >= 2 and every other living unit citizen or resident (dfhack.units.isResident); else no brawl. Dry run (act false) 20:07: fights 2, brawls 0; skills.brawl.locked was 0.
