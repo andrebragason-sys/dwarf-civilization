@@ -426,7 +426,9 @@ pcall(function() out.suspects=suspects() end)
 -- The interrogation reports (what the Intelligence tab shows), after `p.reports_from`.
 out.reports={}
 pcall(function()
- local list=df.global.game.main_interface.info.justice.interrogation_report
+ -- The game's own store (0.100.11): world.status.interrogation_reports. The justice screen's
+ -- list is only a copy, filled while the screen is open (it showed 2 when there were 12).
+ local list=df.global.world.status.interrogation_reports
  out.report_count=#list
  for i=(tonumber(p.reports_from) or 0),#list-1 do
   local r=list[i]

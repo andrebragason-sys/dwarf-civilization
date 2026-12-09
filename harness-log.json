@@ -1239,6 +1239,15 @@
       "went_wrong": "The jail's level (138) was wet soil and the room was given up as flooded; and the new captain of the guard took the interrogation job and then went off to collect webs, leaving it unworked, which blocked every other interrogation for half an hour.",
       "learned": "Choose ground by what it is (dry stone), not only by what is near it; and a job without its worker is a job nobody is doing.",
       "tweak": "0.100.10: The jail now takes the first level (downward from the old fort's floors to just above the cavern floor) with dry stone for a 13x13 hall and nothing else open near it, reached by a shaft dug down from open floor at most three levels above; a level that floods is given up and another sought. An interrogation left without its officer is handed to a free officer again."
+    },
+    {
+      "date": "2026-12-09",
+      "time": "01:58",
+      "fort": "Phantomstandard",
+      "title": "The interrogations were working all along",
+      "went_wrong": "The harness read interrogation reports from the justice screen's copy (main_interface.info.justice.interrogation_report), which the game fills only while that screen is open: it held 2 reports when the game had 12, so ten interrogations looked like they had come to nothing and suspects were questioned again.",
+      "learned": "Read the game's own store, not the screen's copy: the reports live in world.status.interrogation_reports. They had named two disguised visitors, the two fort dwarves they corrupted, and a dwarf living under a false name.",
+      "tweak": "0.100.11: justice.lua state reads world.status.interrogation_reports. fortress_justice tells each report with at most six findings, records revealed agreements as well as identities and crimes under 'confessions' (with the findings), and strips quotes from report subjects. By hand at 01:23: captain Zaneg given office zone 178, sheriff Imush zone 179."
     }
   ]
 }

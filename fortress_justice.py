@@ -218,23 +218,26 @@ def step(controller, snapshot):
             memory['reports_from'] = 0  # The game was reloaded: its list starts again.
         else:
             for r in state.get('reports') or []:
-                subject = (r.get('title') or '').replace('Interrogation Report: ', '').split(',')[0]
+                subject = (r.get('title') or '').replace('Interrogation Report: ', '').split(',')[0].strip().strip('"')
                 found = [d for d in r.get('details') or [] if 'no new pertinent' not in d.lower()]
                 controller.loop.event('interrogation_report', subject=subject, officer=r.get('officer'),
                                       details=r.get('details'), confessed_crimes=r.get('confessed_crimes'),
                                       identities=r.get('identities'), agreements=r.get('agreements'))
                 messages.append('Justice: %s questioned %s. %s' % (
-                    (r.get('officer') or 'an officer').split(',')[0], subject or 'a suspect', ' '.join(r.get('details') or [])))
-                if r.get('confessed_crimes') or r.get('identities'):
+                    (r.get('officer') or 'an officer').split(',')[0], subject or 'a suspect',
+                    ' '.join(found[:6]) + (' (and %d more findings)' % (len(found) - 6) if len(found) > 6 else '')
+                    if found else 'Nothing new came of it.'))
+                if r.get('confessed_crimes') or r.get('identities') or r.get('agreements'):
                     memory.setdefault('confessions', []).append({'subject': subject, 'crimes': r.get('confessed_crimes'),
-                                                                 'identities': r.get('identities'), 'year': r.get('year')})
+                                                                 'identities': r.get('identities'), 'agreements': r.get('agreements'),
+                                                                 'year': r.get('year'), 'details': found[:12]})
             memory['reports_from'] = count
     # Interrogation (0.100.6): the ledger's suspects, most suspected first, one at a time.
     # Questioned only once a report names them (0.100.9): an interrogation cut short (the
     # subject out of reach, the officer replaced) is tried again, three times at most, a day apart.
     questioned = set(memory.setdefault('questioned', []))
     for r in state.get('reports') or []:
-        who = (r.get('title') or '').replace('Interrogation Report: ', '').split(',')[0].strip()
+        who = (r.get('title') or '').replace('Interrogation Report: ', '').split(',')[0].strip().strip('"')
         if who and who not in questioned:
             questioned.add(who)
     memory['questioned'] = sorted(questioned)[-200:]
