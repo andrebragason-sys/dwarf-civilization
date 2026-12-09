@@ -25,6 +25,7 @@ What this does, once a game day:
 """
 import json
 import math
+import re
 
 from fortress_ai import ROOT
 from fortress_rules import due, game_now, idle
@@ -129,19 +130,39 @@ def hammerer_ok(memory, state, citizens, jail_done):
                 and (state.get('chains') or 0) >= chains_wanted(citizens))
 
 
+AGENT_PATTERNS = (re.compile(r"corrupted (\S+ \S+) in order"),
+                  re.compile(r"\d+, (\S+ \S+) (?:plotted|began|attempted)"))
+NOT_A_NAME = ('subject', 'unidentified', 'creature', 'the ', 'an ')
+
+
+def agents_named(details):
+    """Fort members an interrogation names as corrupted agents or plotters (0.100.13), from the
+    report's own words: 'corrupted Ast Gorgedeeps in order to...', '..., Udib Gateflashes plotted to'."""
+    names = []
+    for d in details or []:
+        for pat in AGENT_PATTERNS:
+            for m in pat.finditer(d):
+                n = m.group(1)
+                if any(w in n.lower() for w in NOT_A_NAME) or not n.split()[1][:1].isupper():
+                    continue
+                if n not in names:
+                    names.append(n)
+    return names
+
+
 def cases_ready(state, memory):
     """Crimes awaiting trial that the witness reports or a confession name someone for (0.100.12).
     Keeps memory['cases'] (the living accused, for the overseer) and returns the cases not told
     before, with one line telling them. Conviction stays the overseer's own act."""
     told = memory.setdefault('cases_told', [])
     ready = []
-    for case in state.get('cases') or []:
+    for case in state.get('trial_cases') or []:
         named = [n for n in case.get('named') or [] if n.get('name') and not n.get('dead')]
         if named:
             ready.append({'crime_id': case.get('id'), 'crime': case.get('crime') or 'crime', 'year': case.get('year'),
                           'named': [{'id': n.get('id'), 'name': n['name'], 'citizen': n.get('citizen'),
                                      'here': n.get('here'), 'by': n.get('by') or 'a witness'} for n in named]})
-    if 'cases' in state:
+    if 'trial_cases' in state:
         memory['cases'] = ready[:40]
     fresh = [c for c in ready if c['crime_id'] not in told]
     if not fresh:
@@ -197,6 +218,14 @@ def step(controller, snapshot):
                     memory['no_jail_level'] = True
         jail_done = (records.get(room_name(memory)) or {}).get('status') == 'done'
         payload = {'mode': 'state', 'act': True, 'reports_from': memory.get('reports_from', 0)}
+        if 'agents' not in memory:  # Backfill from the confessions already kept (0.100.13).
+            memory['agents'] = []
+            for c in memory.get('confessions') or []:
+                for n in agents_named(c.get('details')):
+                    if n not in memory['agents']:
+                        memory['agents'].append(n)
+        if memory.get('agents'):
+            payload['agents'] = memory['agents'][-40:]  # Named in confessions (0.100.13).
         if citizens >= GUARD_FROM:
             payload['guard'] = GUARD_SIZE  # The fortress guard (0.100.7).
         if jail_done:
@@ -252,6 +281,9 @@ def step(controller, snapshot):
                     (r.get('officer') or 'an officer').split(',')[0], subject or 'a suspect',
                     ' '.join(found[:6]) + (' (and %d more findings)' % (len(found) - 6) if len(found) > 6 else '')
                     if found else 'Nothing new came of it.'))
+                for n in agents_named(r.get('details')):
+                    if n not in memory.setdefault('agents', []):
+                        memory['agents'].append(n)
                 if r.get('confessed_crimes') or r.get('identities') or r.get('agreements'):
                     memory.setdefault('confessions', []).append({'subject': subject, 'crimes': r.get('confessed_crimes'),
                                                                  'identities': r.get('identities'), 'agreements': r.get('agreements'),
@@ -273,6 +305,13 @@ def step(controller, snapshot):
     memory['questioned'] = sorted(questioned)[-200:]
     tries = memory.setdefault('tries', {})
     key = lambda x: x['name'].split(',')[0].split(' "')[0].strip()
+    # Agents named in a confession (0.100.13) are questioned before any ledger suspect: their
+    # own confession is what puts a case before the court.
+    ledger_ids = {x.get('id') for x in suspects}
+    for a in state.get('agents') or []:
+        if a.get('id') not in ledger_ids:
+            suspects.append({'id': a['id'], 'name': a['name'], 'score': 10 ** 6,
+                             'tells': ['named in a confession as %s' % a.get('as', 'an agent')]})
     queue = sorted((x for x in suspects if key(x) not in questioned
                     and (tries.get(str(x.get('id'))) or {}).get('n', 0) < 3
                     and now - (tries.get(str(x.get('id'))) or {}).get('at', -10 ** 9) >= 2 * DAY),

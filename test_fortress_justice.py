@@ -39,7 +39,7 @@ class JusticeTest(unittest.TestCase):
 
 
     def test_cases_ready_told_once(self):
-        state = {'cases': [{'id': 214, 'crime': 'Theft', 'year': 263, 'named': [
+        state = {'trial_cases': [{'id': 214, 'crime': 'Theft', 'year': 263, 'named': [
             {'id': 1, 'name': 'Ast Eribthol "Gorgedeeps", Stonecutter', 'citizen': True, 'by': 'Isdi Tumwistodi "Machinedive", chieftain'}]},
             {'id': 208, 'crime': 'Espionage', 'year': 261, 'named': [{'id': 2, 'name': 'Geb Engduledin', 'by': 'confession'}]},
             {'id': 9, 'crime': 'Murder', 'year': 262, 'named': [{'id': 3, 'name': 'Dead One', 'dead': True}]},
@@ -54,3 +54,13 @@ class JusticeTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class AgentsNamedTest(unittest.TestCase):
+    def test_names_from_report_words(self):
+        details = ['In the midspring of 263, subject, as "the human the dancer Isdi Machinedive of The Sly Union", corrupted Ast Gorgedeeps in order to have an agent in Phantomstandard.',
+                   'Subject revealed that in the midspring of 263, Ast Gorgedeeps plotted to steal The Queen of Dunes under the influence of subject.',
+                   'In the early autumn of 227, an unidentified creature corrupted fellow believer subject in order to have someone.',
+                   'In the late spring of 263, subject corrupted Udib Gateflashes in order to have an agent in Phantomstandard.',
+                   'Subject revealed that in the early autumn of 250, an unidentified creature plotted to steal The Speechless Tresses.']
+        self.assertEqual(fj.agents_named(details), ['Ast Gorgedeeps', 'Udib Gateflashes'])

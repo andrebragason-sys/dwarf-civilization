@@ -1518,6 +1518,17 @@
       "learned": "An interrogation's confession files a crime with a witness report (the confessor accusing himself or the agent he corrupted); those reports are the in-game evidence a trial rests on.",
       "change": "0.100.12: justice.lua state lists crimes awaiting trial that a witness report names someone for (witness reports only, never crime.criminal). fortress_justice.cases_ready keeps the living accused in memory['cases'] and tells each case once. Conviction itself is left to the overseer (owner) until its recipe is learned.",
       "during_run": true
+    },
+    {
+      "version": "0.100.13",
+      "date": "2026-12-09",
+      "time": "03:30",
+      "fort": "Phantomstandard",
+      "title": "Agents named in a confession are questioned first",
+      "what_went_wrong": "Two things: the 0.100.12 cases block had been pasted before every JUSTICE_RESULT print in justice.lua (five copies) and its list overwrote the jail state's own count of crimes by kind; and dwarves the confessions named as corrupted agents (Udib Gateflashes, Ingish Keskalustan) waited behind the ledger's never-seen-eating suspects, so no case was ever opened against them.",
+      "learned": "A confession names its accomplices, and the accomplice's own confession is what puts a case before the court: question the named first. And replace text by its one place, not everywhere it appears.",
+      "change": "0.100.13: fortress_justice.agents_named reads 'corrupted X Y in order' and ', X Y plotted/began/attempted' from report findings (backfilled from kept confessions) into memory['agents']; justice.lua state resolves them to living citizens by first name and quoted surname (out.agents); they lead the interrogation queue. The trial cases list is out.trial_cases, once, in the state mode only.",
+      "during_run": true
     }
   ]
 }

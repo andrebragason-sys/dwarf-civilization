@@ -198,31 +198,7 @@ if p.mode=='interrogate' then
    out.officer=dfhack.df2utf(dfhack.units.getReadableName(officer))
    for _,r in ipairs(orphan.general_refs) do pcall(function() local u=df.unit.find(r.unit_id) if u then out.subject=dfhack.df2utf(dfhack.units.getReadableName(u)) end end) end
   else out.status='waiting for an officer' end
-  -- Cases (0.100.12): crimes awaiting trial that a witness or a confession names someone for.
--- These are the justice screen's own witness reports (in-game evidence), never crime.criminal.
-out.cases={}
-pcall(function()
- local site=df.global.plotinfo.site_id
- local function who(id)
-  local u=df.unit.find(id)
-  if not u then return {id=id} end
-  return {id=id,name=dfhack.df2utf(dfhack.units.getReadableName(u)),citizen=dfhack.units.isCitizen(u),
-          dead=dfhack.units.isDead(u),here=dfhack.units.isActive(u)}
- end
- for _,c in ipairs(df.global.world.crimes.all) do
-  if c.site==site and c.flags.needs_trial and not c.flags.sentenced and #c.witnesses>0 then
-   local case={id=c.id,crime=df.crime_type[c.mode] or tostring(c.mode),year=c.event_year,agreement=c.agreement_id,named={}}
-   for _,w in ipairs(c.witnesses) do
-    if w.accused_id>=0 then
-     local a=who(w.accused_id);a.by=(w.witness_id==w.accused_id) and 'confession' or (who(w.witness_id).name or 'a witness')
-     table.insert(case.named,a)
-    end
-   end
-   if #case.named>0 then table.insert(out.cases,case) end
-  end
- end
-end)
-print('JUSTICE_RESULT:'..json.encode(out))
+  print('JUSTICE_RESULT:'..json.encode(out))
   return
  end
  if not subj or not dfhack.units.isActive(subj) or dfhack.units.isDead(subj) then out.status='no subject'
@@ -244,31 +220,7 @@ print('JUSTICE_RESULT:'..json.encode(out))
    out.subject=dfhack.df2utf(dfhack.units.getReadableName(subj))
   else pcall(dfhack.job.removeJob,j);out.status='refused' end
  end
- -- Cases (0.100.12): crimes awaiting trial that a witness or a confession names someone for.
--- These are the justice screen's own witness reports (in-game evidence), never crime.criminal.
-out.cases={}
-pcall(function()
- local site=df.global.plotinfo.site_id
- local function who(id)
-  local u=df.unit.find(id)
-  if not u then return {id=id} end
-  return {id=id,name=dfhack.df2utf(dfhack.units.getReadableName(u)),citizen=dfhack.units.isCitizen(u),
-          dead=dfhack.units.isDead(u),here=dfhack.units.isActive(u)}
- end
- for _,c in ipairs(df.global.world.crimes.all) do
-  if c.site==site and c.flags.needs_trial and not c.flags.sentenced and #c.witnesses>0 then
-   local case={id=c.id,crime=df.crime_type[c.mode] or tostring(c.mode),year=c.event_year,agreement=c.agreement_id,named={}}
-   for _,w in ipairs(c.witnesses) do
-    if w.accused_id>=0 then
-     local a=who(w.accused_id);a.by=(w.witness_id==w.accused_id) and 'confession' or (who(w.witness_id).name or 'a witness')
-     table.insert(case.named,a)
-    end
-   end
-   if #case.named>0 then table.insert(out.cases,case) end
-  end
- end
-end)
-print('JUSTICE_RESULT:'..json.encode(out))
+ print('JUSTICE_RESULT:'..json.encode(out))
  return
 end
 -- The way in, dug down from above (0.100.9): the game will not dig up through a stair into
@@ -317,31 +269,7 @@ if p.mode=='entry' then
  if best then break end
  end
  out.entry=best
- -- Cases (0.100.12): crimes awaiting trial that a witness or a confession names someone for.
--- These are the justice screen's own witness reports (in-game evidence), never crime.criminal.
-out.cases={}
-pcall(function()
- local site=df.global.plotinfo.site_id
- local function who(id)
-  local u=df.unit.find(id)
-  if not u then return {id=id} end
-  return {id=id,name=dfhack.df2utf(dfhack.units.getReadableName(u)),citizen=dfhack.units.isCitizen(u),
-          dead=dfhack.units.isDead(u),here=dfhack.units.isActive(u)}
- end
- for _,c in ipairs(df.global.world.crimes.all) do
-  if c.site==site and c.flags.needs_trial and not c.flags.sentenced and #c.witnesses>0 then
-   local case={id=c.id,crime=df.crime_type[c.mode] or tostring(c.mode),year=c.event_year,agreement=c.agreement_id,named={}}
-   for _,w in ipairs(c.witnesses) do
-    if w.accused_id>=0 then
-     local a=who(w.accused_id);a.by=(w.witness_id==w.accused_id) and 'confession' or (who(w.witness_id).name or 'a witness')
-     table.insert(case.named,a)
-    end
-   end
-   if #case.named>0 then table.insert(out.cases,case) end
-  end
- end
-end)
-print('JUSTICE_RESULT:'..json.encode(out))
+ print('JUSTICE_RESULT:'..json.encode(out))
  return
 end
 if p.mode=='survey' then
@@ -359,31 +287,7 @@ if p.mode=='survey' then
   table.insert(out.levels,row)
   if open==0 and below:find('STAIR') and not out.z then out.z=z end
  end
- -- Cases (0.100.12): crimes awaiting trial that a witness or a confession names someone for.
--- These are the justice screen's own witness reports (in-game evidence), never crime.criminal.
-out.cases={}
-pcall(function()
- local site=df.global.plotinfo.site_id
- local function who(id)
-  local u=df.unit.find(id)
-  if not u then return {id=id} end
-  return {id=id,name=dfhack.df2utf(dfhack.units.getReadableName(u)),citizen=dfhack.units.isCitizen(u),
-          dead=dfhack.units.isDead(u),here=dfhack.units.isActive(u)}
- end
- for _,c in ipairs(df.global.world.crimes.all) do
-  if c.site==site and c.flags.needs_trial and not c.flags.sentenced and #c.witnesses>0 then
-   local case={id=c.id,crime=df.crime_type[c.mode] or tostring(c.mode),year=c.event_year,agreement=c.agreement_id,named={}}
-   for _,w in ipairs(c.witnesses) do
-    if w.accused_id>=0 then
-     local a=who(w.accused_id);a.by=(w.witness_id==w.accused_id) and 'confession' or (who(w.witness_id).name or 'a witness')
-     table.insert(case.named,a)
-    end
-   end
-   if #case.named>0 then table.insert(out.cases,case) end
-  end
- end
-end)
-print('JUSTICE_RESULT:'..json.encode(out))
+ print('JUSTICE_RESULT:'..json.encode(out))
  return
 end
 
@@ -536,7 +440,7 @@ pcall(function()
 end)
 -- Cases (0.100.12): crimes awaiting trial that a witness or a confession names someone for.
 -- These are the justice screen's own witness reports (in-game evidence), never crime.criminal.
-out.cases={}
+out.trial_cases={}
 pcall(function()
  local site=df.global.plotinfo.site_id
  local function who(id)
@@ -554,7 +458,23 @@ pcall(function()
      table.insert(case.named,a)
     end
    end
-   if #case.named>0 then table.insert(out.cases,case) end
+   if #case.named>0 then table.insert(out.trial_cases,case) end
+  end
+ end
+end)
+-- Agents named in confessions (0.100.13): 'Udib Gateflashes' is the unit whose first name is Udib
+-- and whose nickname (the translated surname) is Gateflashes; living, on the map, of the fort.
+out.agents={}
+pcall(function()
+ if not p.agents or #p.agents==0 then return end
+ local want={}
+ for _,n in ipairs(p.agents) do local f,l=n:match('^(%S+) (%S+)$') if f then want[f..'|'..l]=n end end
+ for _,u in ipairs(df.global.world.units.active) do
+  if dfhack.units.isCitizen(u) and not dfhack.units.isDead(u) then
+   local nm=dfhack.df2utf(dfhack.units.getReadableName(u))
+   local first=nm:match('^(%S+)') local nick=nm:match('"([^"]+)"')
+   local n=first and nick and want[first..'|'..nick]
+   if n then table.insert(out.agents,{id=u.id,name=nm,as=n}) end
   end
  end
 end)
