@@ -260,6 +260,10 @@ def step(controller, snapshot):
     if state.get('stair') == 'planned':
         controller.loop.event('jail_stair_planned', at=payload.get('stair'))
         messages.append('Justice: a stone stair is to be built up to the jail\'s floor.')
+    if state.get('guard_captain'):
+        controller.loop.event('guard_captain_placed', captain=state['guard_captain'])
+        messages.append('Justice: %s takes the lead of the fortress guard, so the sentences can be carried out.' % (
+            state['guard_captain'].split(',')[0]))
     if state.get('guard_added'):
         controller.loop.event('fortress_guard', made=bool(state.get('guard_made')), added=state['guard_added'])
         messages.append('Justice: %s %s the fortress guard under the captain of the guard (off duty at their trades; for the jail\'s work).' % (

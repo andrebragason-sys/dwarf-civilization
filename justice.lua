@@ -359,6 +359,16 @@ if p.guard and p.act then pcall(function()
   if ok and made then sq=made;sq.alias='Fortress guard';out.guard_made=true else out.guard='refused: '..tostring(made) return end
  end
  pcall(function() sq.alias='Fortress guard' end)
+ -- The captain leads the guard from its first place (0.100.19). makeSquad left that place empty,
+ -- and with no captain in the guard no sentence was ever carried out (Vabok's waited for an
+ -- officer for days). The API refuses the leader's place, so it is written as the game records it.
+ local capu
+ pcall(function() local hf=df.historical_figure.find(a.histfig) capu=hf and df.unit.find(hf.unit_id) end)
+ if capu and sq.positions[0].occupant<0 and capu.military.squad_id<0 then
+  sq.positions[0].occupant=capu.hist_figure_id
+  capu.military.squad_id=sq.id;capu.military.squad_position=0
+  out.guard_captain=dfhack.df2utf(dfhack.units.getReadableName(capu))
+ end
  for i,r in ipairs(df.global.plotinfo.alerts.routines) do if r.name=='Off duty' then sq.cur_routine_idx=i end end
  local members=0 for i=1,#sq.positions-1 do if sq.positions[i].occupant>=0 then members=members+1 end end
  local miner={}

@@ -1584,6 +1584,17 @@
       "learned": "A conviction is the witness report made the verdict: the accused and the identity the report saw are copied onto the crime, and the crime is marked sentenced. The game then sets the punishment itself.",
       "change": "0.100.18: justice.lua mode 'convict' (crime, unit): only on a confession (a witness report whose witness and accused are that unit), accused living; copies accused_ihf (hfid, visual, historical, witnessed identities) to accused_hf, sets accused and flags.sentenced. fortress_justice.conviction_next: one confessed case a game day from memory['cases'], never the same case twice; tells the verdict and sentence.",
       "during_run": true
+    },
+    {
+      "version": "0.100.19",
+      "date": "2026-12-09",
+      "time": "09:30",
+      "fort": "Phantomstandard",
+      "title": "A guard without its captain",
+      "what_went_wrong": "Nine sentences waited and none was carried out: the one punishment the game queued (Vabok's) kept retrying for an officer. The jail, the chains and the sheriff were all ready; the fortress guard squad, made for the captain of the guard, had his place (the leader's, slot 0) empty, so the captain was in no squad at all.",
+      "learned": "In this version the guard carries out the sentences, and the guard is the captain's squad: a squad made for a position is not the same as that officer standing in it.",
+      "change": "0.100.19: justice.lua's guard step puts the captain of the guard into the guard's first place (written as the game records a leader, since the API refuses that place) when it is empty and he is in no squad; fortress_justice tells it.",
+      "during_run": true
     }
   ]
 }
