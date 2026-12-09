@@ -27,6 +27,9 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-09 15:22 - 0.100.24: rest yields to a foe in sight (harness session)
+- fortress_skills defence_step: the mood council's 'rest' (volunteers stand down, train_share <= 0.3) only while memory status != 'under_threat'.
+- Loop 15:17: STALLCHECK OK (878/min); 'Appointed ... captain of the guard' still 11 in all (none since 0.100.22); squads 40 of 40; 59 citizens; drink 2194.
 ## 2026-12-09 15:05 - 0.100.23: soldiers never let go; drill by how trained a squad is (harness session)
 - Owner 14:56: "Never dismiss soldiers from squads, figure out how trained the squad is and have it train every now and then but not continually. We must maintain squad member count".
 - defence.lua: 3c (miserable soldiers let go) and the volunteers' rota rotate-out are off (if false). The reserve still moves drilled volunteers into short fighting squads (a transfer, not a dismissal); werebeast-cursed dwarves are still sent away (safety).

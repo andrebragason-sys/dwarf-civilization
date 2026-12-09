@@ -1365,6 +1365,15 @@
       "went_wrong": "The harness let miserable soldiers go from their squads (two a check) and sent miners and brewers back when their turn was over; with the fighting and the year's losses the squads thinned, and the captain of the guard was let go nine times. Training was a fixed share of every squad in every training month, whatever the squad already knew.",
       "learned": "The owner's rule: never dismiss soldiers, keep the squads full, and let training follow how trained a squad is, never continual.",
       "tweak": "0.100.23: defence.lua no longer discharges miserable soldiers (3c off) nor rotates volunteers out. Each squad's training level is the mean of its members' best weapon skill; a squad under 5 drills one month in two, 5 to 9 one month in three, 10 and over one month in six (staggered by squad id); the other months the TRAIN order asks for no one. The drill dial and the hospital still set how many drill in a drilling month. Told as 'Defence: drill by training' when the plan changes. Recruits: miserable dwarves are never taken; the unhappy only once no calm adult is left, so the squads are kept full. With 31 of 59 dwarves miners and nobody else free, miners beyond the ones the digging needs (miners_wanted, the best diggers kept) may now be recruited, last."
+    },
+    {
+      "date": "2026-12-09",
+      "time": "15:22",
+      "fort": "Phantomstandard",
+      "title": "Rest yields to a foe in sight",
+      "went_wrong": "The mood council's 'rest' remedy stood the volunteers down and cut the drill whatever the danger; it was in force when the ambush of 264 came.",
+      "learned": "A comfort for low spirits must give way to defence when a foe is in sight.",
+      "tweak": "0.100.24: the mood council's rest remedy applies only while the defence is not under threat. Loop 15:17: no more captain re-appointments since 0.100.22; squads 40 of 40; 59 citizens; 878 steps a minute."
     }
   ]
 }
