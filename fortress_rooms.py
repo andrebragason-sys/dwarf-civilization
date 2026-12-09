@@ -574,9 +574,9 @@ def wanted(controller, snapshot, memory):
         order.append('drill_hall')
     # The jail on a floor of its own (0.100.2).
     from fortress_justice import layout as jail_layout
-    if jail_layout(skills):
-        need['jail_floor'] = stone and (status_of('jail_floor') is not None or survival(skills, snapshot, beds=False))
-        order.append('jail_floor')
+    for jail_name in jail_layout(skills):
+        need[jail_name] = stone and (status_of(jail_name) is not None or survival(skills, snapshot, beds=False))
+        order.append(jail_name)
     # The burial floor (0.77.0): one level for the dead alone, shaped by the fort's character.
     from fortress_burial import layout as burial_layout
     if burial_layout(skills):

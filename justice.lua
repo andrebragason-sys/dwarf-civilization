@@ -182,8 +182,25 @@ if p.mode=='interrogate' then
   end
  end
  local busy=false
+ local orphan
  local link=df.global.world.jobs.list.next
- while link do local j=link.item if j and j.job_type==df.job_type.InterrogateSubject then busy=true end link=link.next end
+ while link do local j=link.item
+  if j and j.job_type==df.job_type.InterrogateSubject then
+   if dfhack.job.getWorker(j) then busy=true else orphan=orphan or j end
+  end
+  link=link.next end
+ -- An interrogation left without its officer (0.100.10: the captain went off to collect webs
+ -- and the job sat unworked, blocking every other) is handed to a free officer again.
+ if orphan and not busy then
+  if officer and p.act and dfhack.job.addWorker(orphan,officer) then
+   officer.job.current_job=orphan
+   out.status='resumed'
+   out.officer=dfhack.df2utf(dfhack.units.getReadableName(officer))
+   for _,r in ipairs(orphan.general_refs) do pcall(function() local u=df.unit.find(r.unit_id) if u then out.subject=dfhack.df2utf(dfhack.units.getReadableName(u)) end end) end
+  else out.status='waiting for an officer' end
+  print('JUSTICE_RESULT:'..json.encode(out))
+  return
+ end
  if not subj or not dfhack.units.isActive(subj) or dfhack.units.isDead(subj) then out.status='no subject'
  elseif busy then out.status='an interrogation is under way'
  elseif not officer then out.status='no officer free'
@@ -212,9 +229,18 @@ end
 -- three tiles past the shaft) solid too; the one nearest p.cx, p.cy within p.r.
 if p.mode=='entry' then
  local function sh(x,y,z) local tt=dfhack.maps.getTileType(x,y,z) return tt and df.tiletype_shape[df.tiletype.attrs[tt].shape] end
- local function dry(x,y,z) local f=dfhack.maps.getTileFlags(x,y,z) return f and not f.water_table and f.flow_size==0 and not f.outside end
+ -- Dry stone only (0.100.10: the first jail level, 138, was soil in a wet layer and flooded).
+ local STONE={STONE=true,MINERAL=true,LAVA_STONE=true,FEATURE=true,FROZEN_LIQUID=false}
+ local function dry(x,y,z)
+  local f=dfhack.maps.getTileFlags(x,y,z)
+  local tt=dfhack.maps.getTileType(x,y,z)
+  local mat=tt and df.tiletype_material[df.tiletype.attrs[tt].material]
+  return f and not f.water_table and f.flow_size==0 and not f.outside and (STONE[mat] or mat=='CONSTRUCTION')
+ end
  local best,bd
- for _,L in ipairs(p.levels or {}) do
+ for _,Z in ipairs(p.zs or {p.z}) do
+ p.z=Z
+ for _,L in ipairs(p.levels_of and p.levels_of[tostring(Z)] or p.levels or {}) do
   for x=p.cx-p.r,p.cx+p.r do for y=p.cy-p.r,p.cy+p.r do
    if sh(x,y,L)=='WALL' and not dfhack.buildings.findAtTile(x,y,L) then
     local open=false
@@ -234,11 +260,13 @@ if p.mode=='entry' then
        if ok and f and not f.hidden and sh(qx,qy,p.z)~='WALL' then ok=false end
       end end
      end
-     if ok then best,bd={x=x,y=y,top=L},d end
+     if ok then best,bd={x=x,y=y,top=L,z=Z},d end
     end
    end
   end end
   if best then break end
+ end
+ if best then break end
  end
  out.entry=best
  print('JUSTICE_RESULT:'..json.encode(out))

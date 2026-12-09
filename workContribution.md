@@ -27,6 +27,11 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-09 00:54 - 0.100.10: dry jail level; orphan interrogation resumed (harness session)
+- fortress_justice: room_name() = 'jail_floor<z>' once entry has z; jail_levels() = gate-6 down to cavern floor+2; a jail room 'flooded' adds jail_z to bad_levels and clears jail_z/entry; entry search over all candidate levels (zs, levels_of z+1..z+3); the old 'survey' and built-stair path no longer used. fortress_rooms wires any jail layout name.
+- justice.lua entry: column and hall must be dry STONE/MINERAL/LAVA_STONE/FEATURE (or CONSTRUCTION) tiles, not soil; returns entry.z. interrogate: an InterrogateSubject job without a worker is given to a free officer ('resumed'), else 'waiting for an officer'.
+- Loop 00:52: STALLCHECK OK (555/min). jail_floor (z138) flooded: (103,86) z138-141 soil. Captain Zaneg on CollectWebs while job 615638 (Obok Buketuzol) sat unworked.
+
 ## 2026-12-09 00:27 - 0.100.9: jail shaft dug from above; interrogation retries (harness session)
 - justice.lua mode 'entry': nearest WALL tile on levels jail_z+1..gate-1 within 80 of the centre, 4-adjacent to a visible inside FLOOR, column solid+dry down to jail_z, hall rect (x-7..x+7, y+1..y+16) solid+dry, no visible open tile on jail_z within 20 of the hall. fortress_justice.layout with memory.entry: DownStair at top, UpDownStair between, UpStair at jail_z, corridor 2, 13x13 hall at the foot (zone, chains). Probe found (103,86) top 141. The 0.100.4 built stair at (154,86,137) stays; its DownStair mark at 138 is cleared. Found: designating DownStair/UpDownStair at z138 above ConstructedStairU, even revealed, never made a dig job (46 miners, 22 with picks, idle).
 - Interrogation: interrogate mode refuses an unreachable subject; fortress_justice keeps 'questioned' (names from report titles) and 'tries' (n, at): retried up to 3 times, 2 days apart. Seen: 'cancels Interrogate Aspu Snerosle: Animal inaccessible'; 5 marked but 0 new reports; the guard formed (4); offices: Imush Endokuthar sheriff, Zaneg Inethzareth captain of the guard.

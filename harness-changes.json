@@ -1485,6 +1485,17 @@
       "learned": "Dig down, never up; and count a question as asked only when its answer is written down.",
       "change": "The jail's shaft is dug down from a rock tile beside open floor on a level above (the nearest found: level 141 at the old fort's start), rock and dry all the way down to the jail's level, with the hall at its foot and nothing else open on that level within 20 tiles of it. A suspect counts as questioned only once a report names them; an interrogation cut short is tried again, three times at most, two days apart; and only a suspect the officer can walk to is chosen.",
       "during_run": true
+    },
+    {
+      "version": "0.100.10",
+      "date": "2026-12-09",
+      "time": "00:54",
+      "fort": "Phantomstandard",
+      "title": "A dry level for the jail; an interrogation handed back",
+      "what_went_wrong": "The jail's level (138) was wet soil and the room was given up as flooded; and the new captain of the guard took the interrogation job and then went off to collect webs, leaving it unworked, which blocked every other interrogation for half an hour.",
+      "learned": "Choose ground by what it is (dry stone), not only by what is near it; and a job without its worker is a job nobody is doing.",
+      "change": "The jail now takes the first level (downward from the old fort's floors to just above the cavern floor) with dry stone for a 13x13 hall and nothing else open near it, reached by a shaft dug down from open floor at most three levels above; a level that floods is given up and another sought. An interrogation left without its officer is handed to a free officer again.",
+      "during_run": true
     }
   ]
 }

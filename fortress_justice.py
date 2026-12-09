@@ -64,6 +64,20 @@ def candidates(skills):
     return zs
 
 
+def room_name(memory):
+    """The jail room's name: 'jail_floor' for the first plan, then one for each level tried (0.100.10)."""
+    entry = memory.get('entry') or {}
+    return 'jail_floor%d' % entry['z'] if entry.get('z') else 'jail_floor'
+
+
+def jail_levels(skills):
+    """Levels to try for the jail (0.100.10): down from the old fort's floors to just above the
+    cavern floor; the own-floor test leaves out any with something else near."""
+    gate = ((skills.get('rooms') or {}).get('gate') or {}).get('z') or 142
+    floor = (((skills.get('delve') or {}).get('cavern') or {}).get('floor_z')) or 118
+    return list(range(gate - 6, floor + 2, -1))
+
+
 def layout(skills):
     """The jail floor ('jail_floor'), once its level is chosen; else {}."""
     memory = skills.get('justice') or {}
@@ -92,7 +106,8 @@ def layout(skills):
         tiles = [dict(world(0, 1), dig='DownStair'), world(0, 2)] + hall
     chains = chains_wanted(memory.get('citizens'))
     zone = {'x': cx - half, 'y': cy + 3, 'z': z, 'w': HALL, 'h': HALL, 'code': 'j', 'type': 'Dungeon'}
-    return {'jail_floor': {'name': 'jail_floor', 'tiles': tiles, 'zones': [zone], 'finish': True,
+    name = room_name(memory)
+    return {name: {'name': name, 'tiles': tiles, 'zones': [zone], 'finish': True,
                            'furniture': [dict(world(u, v), type='Chain') for u, v in CHAIN_SPOTS[:chains]],
                            'label': 'the jail, on a floor of its own (%d chains)' % chains}}
 
@@ -133,34 +148,32 @@ def step(controller, snapshot):
     memory['citizens'] = citizens
     messages = []
     try:
-        if not memory.get('jail_z'):
-            c = centre(skills)
-            zs = candidates(skills)
-            if c and zs:
-                found = run(controller.steward, snapshot, {'mode': 'survey', 'cx': c[0], 'cy': c[1], 'zs': zs, 'r': RADIUS})
-                if found.get('z'):
-                    memory['jail_z'] = found['z']
-                    memory['below_z'] = found['z'] - 1
-                    controller.loop.event('jail_floor_chosen', z=found['z'])
-                    messages.append('Justice: the jail is to have a floor of its own, level %d, by the central stair.' % found['z'])
-                else:
-                    memory['survey'] = found.get('levels')
         records = ((skills.get('rooms') or {}).get('rooms') or {})
-        jail_done = (records.get('jail_floor') or {}).get('status') == 'done'
+        # A jail level that flooded is given up (0.100.10: level 138 was wet soil), and another chosen.
+        if memory.get('jail_z') and (records.get(room_name(memory)) or {}).get('status') == 'flooded':
+            memory.setdefault('bad_levels', []).append(memory['jail_z'])
+            controller.loop.event('jail_floor_flooded', z=memory['jail_z'])
+            messages.append('Justice: the jail\'s level %d is wet; another level is sought.' % memory['jail_z'])
+            for k in ('jail_z', 'entry', 'below_z'):
+                memory.pop(k, None)
+        if not memory.get('entry'):
+            c = centre(skills)
+            zs = [z for z in jail_levels(skills) if z not in (memory.get('bad_levels') or [])]
+            if c and zs:
+                found = run(controller.steward, snapshot, {'mode': 'entry', 'cx': c[0], 'cy': c[1], 'r': 80, 'zs': zs,
+                                                           'levels_of': {str(z): [z + 1, z + 2, z + 3] for z in zs}})
+                if found.get('entry'):
+                    memory['entry'] = found['entry']
+                    memory['jail_z'] = found['entry']['z']
+                    controller.loop.event('jail_floor_chosen', z=memory['jail_z'], entry=found['entry'])
+                    messages.append('Justice: the jail is to have level %d to itself, dry stone, reached by a shaft from level %d.' % (
+                        memory['jail_z'], found['entry']['top']))
+                else:
+                    memory['no_jail_level'] = True
+        jail_done = (records.get(room_name(memory)) or {}).get('status') == 'done'
         payload = {'mode': 'state', 'act': True, 'reports_from': memory.get('reports_from', 0)}
         if citizens >= GUARD_FROM:
             payload['guard'] = GUARD_SIZE  # The fortress guard (0.100.7).
-        c = centre(skills)
-        if memory.get('jail_z') and c and not jail_done and not memory.get('entry'):
-            # The shaft from above (0.100.9), found once; the marks of the earlier ways in withdrawn.
-            gate = ((skills.get('rooms') or {}).get('gate') or {}).get('z') or (memory['jail_z'] + 4)
-            found = run(controller.steward, snapshot, {'mode': 'entry', 'z': memory['jail_z'], 'cx': c[0], 'cy': c[1], 'r': 80,
-                                                       'levels': list(range(memory['jail_z'] + 1, gate))})
-            if found.get('entry'):
-                memory['entry'] = found['entry']
-                payload['clear'] = {'x': c[0], 'y': c[1] + 1, 'z': memory['jail_z']}
-                controller.loop.event('jail_entry_chosen', at=found['entry'])
-                messages.append('Justice: the jail\'s shaft is to be dug down from level %d, its hall at the foot.' % found['entry']['top'])
         if jail_done:
             payload['retire_z'] = memory['jail_z']
         state = run(controller.steward, snapshot, payload)

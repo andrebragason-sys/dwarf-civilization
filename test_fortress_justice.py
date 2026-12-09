@@ -28,8 +28,8 @@ class JusticeTest(unittest.TestCase):
 
     def test_jail_by_a_shaft_from_above(self):
         sk = {'quarry': {'plan': {'start': {'x': 102, 'y': 85}}},
-              'justice': {'jail_z': 138, 'citizens': 137, 'entry': {'x': 103, 'y': 86, 'top': 141}}}
-        room = fj.layout(sk)['jail_floor']
+              'justice': {'jail_z': 138, 'citizens': 137, 'entry': {'x': 103, 'y': 86, 'top': 141, 'z': 138}}}
+        room = fj.layout(sk)['jail_floor138']
         self.assertEqual(room['tiles'][:4], [{'x': 103, 'y': 86, 'z': 141, 'dig': 'DownStair'},
                                              {'x': 103, 'y': 86, 'z': 140, 'dig': 'UpDownStair'},
                                              {'x': 103, 'y': 86, 'z': 139, 'dig': 'UpDownStair'},
