@@ -6,6 +6,8 @@ from types import SimpleNamespace
 
 import fortress_moodcouncil as mc
 
+REAL_ASK = mc.ask  # Other tests replace mc.ask.
+
 LINE = {'citizens': 143, 'bands': {'content': 15, 'getting_by': 87, 'unhappy': 25, 'miserable': 16},
         'needs': [['AcquireObject', 117], ['EatGoodMeal', 111], ['CraftObject', 101], ['BeWithFriends', 92],
                   ['DrinkAlcohol', 84], ['PrayOrMeditate', 74]],
@@ -62,6 +64,23 @@ class MoodCouncilTest(unittest.TestCase):
             message = mc.consider(c, LINE, 5000)
             self.assertIn('by the needs', message)
             self.assertEqual(c.a['skills']['moodcouncil']['chosen']['by'], 'table')
+
+    def test_rest_is_not_chosen_while_training_is_a_top_need(self):
+        line = {'bands': LINE['bands'], 'citizens': 75,
+                'needs': [['CraftObject', 52], ['MartialTraining', 49], ['BeWithFriends', 44], ['AcquireObject', 41]],
+                'bad_thoughts': [['Rest', 19], ['MajorInjuries', 20], ['Trauma', 18]]}
+        self.assertNotIn('rest', mc.by_table(line))                          # The table counts what it worsens.
+        self.assertEqual(mc.by_table(line)[0], 'workshops')
+        with tempfile.TemporaryDirectory() as d:
+            reply = SimpleNamespace(message=SimpleNamespace(content=json.dumps(
+                {'remedies': ['company', 'rest', 'crafts'], 'reason': 'x'})))
+            client = SimpleNamespace(chat=lambda **kw: reply)
+            c = SimpleNamespace(steward=SimpleNamespace(client=lambda: client, model='m'), loop=FakeLoop(d))
+            chosen, _ = REAL_ASK(c, line)
+            self.assertNotIn('rest', chosen)                                  # Overruled...
+            self.assertEqual(chosen[:2], ['company', 'crafts'])
+            self.assertEqual(len(chosen), 3)                                  # ...and filled from the table.
+            self.assertEqual(c.loop.events[0][0], 'mood_council_overruled')
 
     def test_season_choice_override(self):
         import fortress_seasoncouncil as sc

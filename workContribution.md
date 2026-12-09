@@ -27,6 +27,10 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-09 23:30 - 0.100.40: the mood council weighs what a remedy makes worse (harness session)
+- Loop 23:18: STALLCHECK OK (427/min; fps 9; speed alarm closed at 22:5x after 47 min). The refuse item count costs 0.085 s (18,279 items) - not the slowdown. Sealed ring 158,181,116: corner (159,182) built (ConstructedWallL2D) after the east side (159,181) came down (StoneFloor1); rows done, the side goes up next.
+- Teacher reviews 23:10 (decision-reviews.jsonl): moods 9295d8c79d, 17830e4f2d, 79e7808b0c, eb577e87f3 all 'better' (agreement 0.0): rest chosen 4/4 while MartialTraining 43-49 unmet; workshops missed 3/4.
+- fortress_moodcouncil: REMEDIES rest worsens [MartialTraining]; payload shows 'worsens'; PROMPT counts dwarves and forbids a remedy that worsens a top-three need; by_table subtracts worsened needs (score > 0 only); ask() overrules such a choice and fills from by_table (event mood_council_overruled). test_fortress_moodcouncil: REAL_ASK kept; new test.
 ## 2026-12-09 23:15 - 0.100.39: decision journal and teacher reviews (harness session)
 - Owner 22:55: 'when it comes to the local ollama model, are there ways the model itself can be improved by you over time to play dwarf fortress?' Answered: prompts/lessons (done), a decision log with outcomes, Claude as teacher, LoRA fine-tuning of qwen3:8b on the reviewed examples (needs the owner's GPU; asked for its VRAM), or a bigger model. Owner 23:04: 'lets go with 2 and 3 for now then.'
 - fortress_model: CONTEXT stamped as record['fort'] on every call. fortress_autonomy.cycle sets it (guarded). fortress_decisions.py: KINDS map of decision callers; journal/reviews/review/stats/export; reviews in phantomstandard-progress/decision-reviews.jsonl. Loop iterations now review a few decisions each (teacher), mostly the councils first, then samples of the planner's focus choices.

@@ -1815,6 +1815,17 @@
       "learned": "Fine-tuning needs examples of good answers to the harness's own questions, and any change of prompt or model needs a yardstick; both come from judged decisions with their outcomes.",
       "change": "0.100.39: fortress_model.CONTEXT (set by the overseer each cycle: save, year, tick, game time, citizens, drink, food, mood bands, mean stress) is stamped on every logged call ('fort'). New fortress_decisions.py: journal (decision calls only, by kind: focus, priorities, institutions, season, moods, threat, greatworks, expansion, charter, lessons; each with an id, what the model saw and replied, and the fort a season later from the first later stamped call); reviews in <state>/decision-reviews.jsonl ('agree' or 'better' with the teacher's answer in the model's own reply form and why); stats (agreement by kind); export (reviewed decisions as chat examples for fine-tuning). CLI: list/show/review/stats/export. test_fortress_decisions.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.40",
+      "date": "2026-12-09",
+      "time": "23:30",
+      "fort": "Phantomstandard",
+      "title": "The mood council weighs what a remedy makes worse",
+      "what_went_wrong": "The teacher's first reviews (0.100.39) of the mood council: 0 of 4 agreed. All four answers chose 'rest' (ease the drills) for 15-19 Rest thoughts while MartialTraining was among the needs most often unmet (43-49) — easing the drills makes that worse — and three left out 'workshops' though CraftObject was the first or third need (41-53).",
+      "learned": "The council was told only what each remedy answers, not what it costs; an 8B model then picks the remedy with the longest list of answers. Telling it the cost, asking it to count dwarves, and refusing a remedy that worsens a top need follows directly from the reviews.",
+      "change": "0.100.40: fortress_moodcouncil: 'rest' carries worsens ['MartialTraining'], shown to the council; the prompt asks it to count the dwarves each remedy answers and never to choose one that worsens a need among the three most often unmet; the table (no model) subtracts what a remedy worsens; a model choice that worsens a top-three need is set aside for the table's next pick (event mood_council_overruled). Test: rest not chosen while training is a top need.",
+      "during_run": true
     }
   ]
 }
