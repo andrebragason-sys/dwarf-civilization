@@ -1383,6 +1383,15 @@
       "went_wrong": "243 dwarves lay unburied: the burial hall had room for 28, and 54 coffins stood in all (49 full). Death (146) and Miasma (42) were among the commonest bad thoughts; only 2 of 51 were content, and the miserable fought: 7 suffocated in brawls in two game weeks, most in the meeting hall.",
       "learned": "A hall of the dead sized for a quiet fort is no use after a war; graves must follow the dead.",
       "tweak": "0.100.25: fortress_burial adds 'burial_catacomb' beside the hall once it is done: a spine east from the hall's edge with seven galleries north and south, 250 coffins each with its own tomb (433 tiles); the burial floor's kept rock leaves its ground free. fortress_rooms builds it urgently like the hall. Test CatacombTest. The first catacomb (east) met one wet tile and was given up as flooded; it now turns west, then south, then north, a new way each time water is met (catacomb_turn)."
+    },
+    {
+      "date": "2026-12-09",
+      "time": "17:30",
+      "fort": "Phantomstandard",
+      "title": "Fights among our own stopped before anyone is choked",
+      "went_wrong": "Since 263, 51 of the fort's dwarves suffocated, 41 at the hands of fellow dwarves (29), their children (8) or their pets (4): fist fights that grew as bystanders joined ('This is my fight too'), with punches and grips to the neck. JoinConflict (272) had been the second commonest bad thought. Nothing in the harness watched for a fight among our own.",
+      "learned": "The wiki's first advice against tantrums is fewer stressors (burials, rooms, seats, friends); against a melee already begun, players separate it at once. DFHack's fix/loyaltycascade halts every fight involving citizens (real enemies re-engage) and mends a dwarf who counts his own civilisation as the enemy.",
+      "tweak": "0.100.26: new service 'brawl' (brawl.lua, fortress_brawl.py): every 100 game ticks it finds Conflict activities whose units include a citizen and no danger or invader, and runs fix/loyaltycascade at once; once a game day it runs the fix anyway, for a cascade not yet come to blows. Each fight told once (who, how many, which level). Test test_fortress_brawl.py."
     }
   ]
 }

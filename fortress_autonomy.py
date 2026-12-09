@@ -713,6 +713,8 @@ class AutonomousController:
         service('masonry', lambda: masonry_step(self, s))  # Block masons by population, until 3 kinds have 200 (0.100.0).
         from fortress_justice import step as justice_step
         service('justice', lambda: justice_step(self, s))  # The jail on its own floor; the record; the hammerer's metric (0.100.2).
+        from fortress_brawl import step as brawl_step
+        service('brawl', lambda: brawl_step(self, s))  # Fights among our own stopped before anyone is choked (0.100.26).
         from fortress_housing import step as housing_step
         service('housing', lambda: housing_step(self, s))  # Rooms of the dead freed; every citizen a bedroom.
         from fortress_books import step as books_step

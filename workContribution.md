@@ -27,6 +27,9 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-09 17:30 - 0.100.26: fights among our own stopped (harness session)
+- Owner 17:17: "A lot of dwarves died of suffocation, read up on what we can do about it and improve". Incidents since 263: 51 dwarves SUFFOCATE; killers own adults 29, own children 8, animals 4, other 1, none 9 (mayor 3, administrators 5, axe lords 3, children 8, piglets 2...). Reports: COMBAT_STRIKE_DETAILS punches/scratches to the neck ('bruising the upper spine', 'the force bends the neck'), COMBAT_WRESTLE_LOCK; earlier CONFLICT_CONVERSATION 'This is my fight too'. Bad thought JoinConflict 272 (12:00). Research: DF wiki Tantrum (fewer stressors first; isolate the stressed); Steam: fights spread as bystanders take sides, 13-50 deaths a fight, players forbid doors around it; DFHack fix/loyaltycascade halts all fights involving citizens and mends cascade units.
+- New brawl.lua + fortress_brawl.py (service 'brawl', after justice): every 100 ticks, world.activities Conflict entries; unit ids from events' sides (unit_ids); a brawl = at least one citizen and no isDanger/isInvader unit; then fix/loyaltycascade. Daily sweep runs the fix anyway ('No loyalty cascade found.' at 17:20). Told once per activity id. test_fortress_brawl.py; services list in test_fortress_autonomy.
 ## 2026-12-09 17:08 - loop: the dead buried (harness session, no code change)
 - Catacomb (west, catacomb_turn 1): 250 tomb zones; 191 coffins built, 59 to make. Dwarves' bodies: 211 in coffins (49 at 15:44), 73 lying (243). Moods: 3 content, 27 getting by, 12 unhappy, 8 miserable (27 unhappy/miserable at 15:44). 50 citizens. STALLCHECK OK (401-554/min). No soldier let go since 0.100.23.
 ## 2026-12-09 16:15 - 0.100.25: a catacomb for the unburied (harness session)
