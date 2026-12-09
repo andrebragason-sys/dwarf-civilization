@@ -178,39 +178,53 @@ for _,i in ipairs(g.world.items.other.IN_PLAY) do
   end
  end
 end
--- 7. A home for finished goods (0.100.33): the need to acquire something is met when a dwarf
+-- 7. A home for finished goods (0.100.34): the need to acquire something is met when a dwarf
 --    carries a trinket to a stockpile, a bin or the depot (wiki, Need). The fort had no stockpile
 --    that took finished goods: 278 trinkets lay in the workshops that made them and 133 on the
 --    floor, and 62 dwarves wanted to acquire something. When none takes them, the emptiest
 --    storage stockpile (not food, corpses or refuse) also takes finished goods, as a player sets
---    it on the stockpile screen; what it took before stays.
-if p.act then
- local piles,has={},false
+--    it on the stockpile screen; what it took before stays. Counted every pass (0.100.35): the
+--    trinkets lying loose and the free tiles of the finished-goods stockpiles, for the storeroom
+--    rule in fortress_rooms.
+do
+ local TRINKET={}
+ for _,k in ipairs({'AMULET','BRACELET','CROWN','EARRING','FIGURINE','GOBLET','RING','SCEPTER','TOTEM','TOY','INSTRUMENT'}) do
+  if df.item_type[k] then TRINKET[df.item_type[k]]=true end
+ end
+ local piles,fg,has={},{},false
  for _,b in ipairs(g.world.buildings.other.STOCKPILE) do
   local f=b.settings.flags
-  if f.finished_goods then has=true
-  elseif not (f.food or f.corpses or f.refuse) then
-   piles[b.id]={b=b,size=(b.x2-b.x1+1)*(b.y2-b.y1+1),used={},n=0}
+  local e={b=b,size=(b.x2-b.x1+1)*(b.y2-b.y1+1),used={},n=0}
+  if f.finished_goods then has=true;fg[b.id]=e
+  elseif not (f.food or f.corpses or f.refuse) then piles[b.id]=e end
+ end
+ local loose=0
+ for _,i in ipairs(g.world.items.other.IN_PLAY) do
+  if i.flags.on_ground then
+   local x,y,z=dfhack.items.getPosition(i)
+   local b=x and dfhack.buildings.findAtTile(xyz2pos(x,y,z))
+   local e=b and (piles[b.id] or fg[b.id])
+   if e then local k=x..','..y if not e.used[k] then e.used[k]=true;e.n=e.n+1 end end
+   if TRINKET[i:getType()] and not (i.flags.trader or i.flags.owned or i.flags.forbid or i.flags.dump)
+    and not (b and b:getType()==df.building_type.Stockpile) and not (b and b:getType()==df.building_type.TradeDepot) then
+    loose=loose+1
+   end
+  elseif i.flags.in_building and TRINKET[i:getType()] and not (i.flags.trader or i.flags.owned or i.flags.in_job) then
+   local b=dfhack.items.getHolderBuilding(i)
+   if b and b:getType()==df.building_type.Workshop then loose=loose+1 end
   end
  end
- out.goods={has=has}
- if not has and next(piles) then
-  for _,i in ipairs(g.world.items.other.IN_PLAY) do
-   if i.flags.on_ground then
-    local x,y,z=dfhack.items.getPosition(i)
-    local b=x and dfhack.buildings.findAtTile(xyz2pos(x,y,z))
-    local e=b and piles[b.id]
-    if e then local k=x..','..y if not e.used[k] then e.used[k]=true;e.n=e.n+1 end end
-   end
-  end
+ local free=0 for _,e in pairs(fg) do free=free+math.max(0,e.size-e.n) end
+ out.goods={has=has,loose=loose,free=free}
+ if p.act and not has and next(piles) then
   local best
   for _,e in pairs(piles) do
-   local free=e.size-e.n
-   if free>=20 and (not best or free>best.size-best.n) then best=e end
+   local f2=e.size-e.n
+   if f2>=20 and (not best or f2>best.size-best.n) then best=e end
   end
   if best then
    pcall(dfhack.run_command_silent,'stockpiles','import','-s',tostring(best.b.id),'-m','enable','library/cat_finished_goods')
-   if best.b.settings.flags.finished_goods then out.goods.pile=best.b.id;out.goods.free=best.size-best.n
+   if best.b.settings.flags.finished_goods then out.goods.pile=best.b.id;out.goods.free=best.size-best.n;out.goods.has=true
    else out.goods.error='the stockpile would not take finished goods' end
   else out.goods.error='no storage stockpile with twenty free tiles' end
  end

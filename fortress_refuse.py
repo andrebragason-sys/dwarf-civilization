@@ -87,6 +87,8 @@ def step(controller, snapshot):
         messages.append('Refuse: the dump has taken %d things so far (old clothes, bones and remains), and the '
                         'halls are the lighter for it.' % memory['removed'])
     goods = result.get('goods') if isinstance(result.get('goods'), dict) else {}
+    if goods:  # For the storeroom rule (fortress_rooms.goods_homeless, 0.100.35).
+        memory['goods'] = {k: goods.get(k) for k in ('has', 'loose', 'free')}
     if goods.get('pile'):  # Finished goods given a stockpile (0.100.33).
         controller.loop.event('finished_goods_pile', pile=goods['pile'], free=goods.get('free'))
         messages.append('Storage: crafts and trinkets now have a stockpile (%s, %s tiles free); the dwarves carry '

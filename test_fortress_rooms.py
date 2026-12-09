@@ -223,6 +223,13 @@ class DeepQuarterTests(unittest.TestCase):
         records['city_tavern'] = {'status': 'digging'}   # A room begun goes on even in a lean season.
         self.assertIn('city_tavern', wanted(c, {'citizens': 30, 'supplies': {'DRINK': 0}}, skills['rooms']))
 
+    def test_a_storeroom_for_trinkets_only_when_they_have_nowhere_to_go(self):
+        from fortress_rooms import goods_homeless
+        self.assertFalse(goods_homeless({}))
+        self.assertFalse(goods_homeless({'refuse': {'goods': {'loose': 400, 'free': 75}}}))   # A pile has room.
+        self.assertFalse(goods_homeless({'refuse': {'goods': {'loose': 10, 'free': 0}}}))     # Few lying about.
+        self.assertTrue(goods_homeless({'refuse': {'goods': {'loose': 400, 'free': 3}}}))
+
     def test_an_array_of_workshops_after_the_overseer_s_optimism(self):
         from fortress_city import array_threshold
         from fortress_rooms import ARRAY, deep_layout, wanted

@@ -603,6 +603,9 @@ def wanted(controller, snapshot, memory):
         for name in names:
             gate = beds_ok if name.startswith('city_rulers') else safe
             need[name] = stone and (dep.get(name) is None or settled(dep[name])) and (status_of(name) is not None or gate)
+            if name == 'city_goods':  # Only when finished goods have nowhere to go (0.100.35).
+                need[name] = need[name] and (status_of(name) is not None or (
+                    status_of('city_store2') == 'done' and goods_homeless(skills)))
         order += names
     # Great works (0.69.0) and the civic floor (0.70.0): each wing waits only for its floor's streets.
     from fortress_greatworks import layout as great_layout
@@ -622,6 +625,17 @@ def breached_level(records):
         if (records.get(name) or {}).get('status') == 'breached':
             return level
     return None
+
+
+GOODS_LOOSE = 60    # Trinkets lying outside any stockpile...
+GOODS_ROOM = 10     # ...while the finished-goods stockpiles have fewer free tiles than this.
+
+
+def goods_homeless(skills):
+    """Finished goods with nowhere to go (0.100.35): many trinkets lying loose (in workshops,
+    on floors) and the finished-goods stockpiles all but full, as the refuse pass last counted."""
+    goods = (skills.get('refuse') or {}).get('goods') or {}
+    return (goods.get('loose') or 0) >= GOODS_LOOSE and (goods.get('free') or 0) < GOODS_ROOM
 
 
 def city_rooms(skills):

@@ -305,6 +305,14 @@ def city_layout(found, chosen, centre):
         rooms['city_store%d' % (index + 1)] = {
             'tiles': tiles, 'city': True, 'label': 'a storage wing beneath the workshops',
             'stockpiles': [dict(rect(-WING, 1, WING, 6), code=near), dict(rect(-WING, 8, WING, 13), code=far)]}
+    # A storeroom for crafts and trinkets (0.100.35; owner, 2026-12-09 21:00: "maybe there should
+    # also be a rule about building a stockpile room for trinkets when it makes sense"): six rows
+    # behind the storage wing beneath the craftsdwarfs and jewellers, entered through that wing.
+    # It is dug only when finished goods have nowhere to go (fortress_rooms.goods_homeless).
+    at, rect, _ = block(1, floors[2])
+    rooms['city_goods'] = {'tiles': [at(a, b) for b in range(14, 20) for a in range(-WING, WING + 1)], 'city': True,
+                           'via': 'city_store2', 'label': 'a storeroom for crafts and trinkets behind the storage wing',
+                           'stockpiles': [dict(rect(-WING, 14, WING, 19), code='g')]}
     # Floors 4 and 5: homes, and the rulers' rooms (beside the homes, or apart below them).
     def homes(index, z, name):
         at, rect, tiles = block(index, z)

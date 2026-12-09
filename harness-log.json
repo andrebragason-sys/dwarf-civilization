@@ -1473,6 +1473,15 @@
       "went_wrong": "62 dwarves wanted to acquire something and 54 to craft, with 763 trinkets lying unowned: no stockpile in the fort took finished goods (the city's storage floor has food, stone, wood, gems, bars, armour, leather; its 'c' wing came out a second food pile), so 278 trinkets lay in the workshops that made them, 133 on the floor, 304 at the depot, and no dwarf ever carried one to storage, which is what meets the need.",
       "learned": "The need to acquire something is met by hauling a trinket to a stockpile, a bin or the depot (wiki, Need), not by trinkets merely existing; a fort without a finished-goods stockpile starves it.",
       "tweak": "0.100.34: refuse.lua (every quarter day): when no stockpile takes finished goods, the emptiest storage stockpile that is not food, corpses or refuse, with 20 free tiles or more, also takes them (DFHack 'stockpiles import -s ID -m enable library/cat_finished_goods', the stockpile screen's setting; what it took before stays). Told once as 'Storage: crafts and trinkets now have a stockpile'. Also carries the dead_dwarf exclusion on dump removal (0.100.20's, never reached the device)."
+    },
+    {
+      "date": "2026-12-09",
+      "time": "21:08",
+      "fort": "Phantomstandard",
+      "title": "A storeroom for crafts and trinkets when they have nowhere to go",
+      "went_wrong": "Owner 21:00: 'maybe there should also be a rule about building a stockpile room for trinkets when it makes sense'. The leather pile lent to finished goods at 20:46 was full by 21:03 (1 free tile; the dwarves did carry trinkets there), and 407 trinkets still lay loose in workshops and on floors.",
+      "learned": "Lending a storage pile meets the first need; a fort that makes trinkets by the hundred needs a room of its own for them, dug when they have nowhere to go.",
+      "tweak": "0.100.35: fortress_city lays out 'city_goods', a 13x6 storeroom behind the storage wing beneath the craftsdwarfs and jewellers (wing 2, rows 14-19, entered through that wing) with a finished-goods stockpile (quickfort g). fortress_rooms digs it only when city_store2 is done and goods_homeless: the refuse pass counts trinkets lying loose (not in a stockpile, the depot or anyone's hands; in workshops too) and the finished-goods piles' free tiles; >= 60 loose and < 10 free tiles. refuse.lua counts every pass (out.goods loose/free/has), fortress_refuse keeps them (skills.refuse.goods). Tests: the storeroom touches its wing ('via'); goods_homeless."
     }
   ]
 }

@@ -90,6 +90,8 @@ class LayoutTests(unittest.TestCase):
                     z = room['tiles'][0]['z']
                     streets = {(t['x'], t['y']) for n, r in rooms.items() if n.startswith('city_streets') for t in r['tiles'] if t['z'] == z}
                     mine = {(x, y) for x, y, _ in self.own(room)}
+                    if room.get('via'):   # Entered through another room (the storeroom through its wing).
+                        streets = {(x, y) for x, y, _ in self.own(rooms[room['via']])}
                     self.assertTrue(any((x + dx, y + dy) in streets for x, y in mine for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))), (plan, name))
 
     def test_floors_hold_what_the_brief_asks(self):
