@@ -13,7 +13,7 @@ def skills(**leanings):
 class BurialTests(unittest.TestCase):
     def test_own_floor_three_above_the_public_floor(self):
         rooms = fb.layout(skills(faith=90))
-        self.assertEqual(list(rooms), ['burial_hall'])
+        self.assertEqual(list(rooms), ['burial_hall', 'burial_catacomb'])  # The catacomb beside it (0.100.25).
         hall = rooms['burial_hall']
         self.assertTrue(all(t['z'] == 131 for t in hall['tiles'] + hall['furniture'] + hall['zones']))
         coffins = [f for f in hall['furniture'] if f['type'] == 'Coffin']
@@ -62,3 +62,16 @@ class BurialTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class CatacombTest(unittest.TestCase):
+    def test_catacomb_beside_the_hall(self):
+        import fortress_burial as b
+        for kind in b.ORDER:
+            start = b.catacomb_start(kind)
+            floor, coffins = b.catacomb_shape(start)
+            self.assertEqual(len(coffins), b.CATACOMB)
+            hall = b.shape(kind)[0]
+            self.assertFalse(floor & hall)  # Its own ground, off the hall's edge.
+            self.assertIn((start - 1, 0), hall)  # Joined to the hall's east side.
+            self.assertTrue(all(c in floor for c in coffins))

@@ -1650,6 +1650,17 @@
       "learned": "A comfort for low spirits must give way to defence when a foe is in sight.",
       "change": "0.100.24: the mood council's rest remedy applies only while the defence is not under threat. Loop 15:17: no more captain re-appointments since 0.100.22; squads 40 of 40; 59 citizens; 878 steps a minute.",
       "during_run": true
+    },
+    {
+      "version": "0.100.25",
+      "date": "2026-12-09",
+      "time": "16:15",
+      "fort": "Phantomstandard",
+      "title": "A catacomb for the unburied",
+      "what_went_wrong": "243 dwarves lay unburied: the burial hall had room for 28, and 54 coffins stood in all (49 full). Death (146) and Miasma (42) were among the commonest bad thoughts; only 2 of 51 were content, and the miserable fought: 7 suffocated in brawls in two game weeks, most in the meeting hall.",
+      "learned": "A hall of the dead sized for a quiet fort is no use after a war; graves must follow the dead.",
+      "change": "0.100.25: fortress_burial adds 'burial_catacomb' beside the hall once it is done: a spine east from the hall's edge with seven galleries north and south, 250 coffins each with its own tomb (433 tiles); the burial floor's kept rock leaves its ground free. fortress_rooms builds it urgently like the hall. Test CatacombTest.",
+      "during_run": true
     }
   ]
 }

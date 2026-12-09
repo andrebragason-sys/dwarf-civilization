@@ -143,6 +143,46 @@ def shape(kind):
     return floor, coffins, statues, slabs
 
 
+# The catacomb (0.100.24; 2026-12-09: 243 dwarves lay unburied with 54 coffins, and Death
+# and Miasma were the commonest bad thoughts). Begun once the hall is done: a spine running
+# east from the hall's edge, with galleries north and south off it, a coffin and its tomb on
+# either side of each gallery tile, room for CATACOMB coffins in all.
+CATACOMB = 250
+
+
+def catacomb_shape(start=10):
+    """(floor cells, coffins) in (u, v) offsets from the burial stair; the spine begins at
+    u = start, the tile east of the hall's own floor on its middle row."""
+    floor = {(u, 0) for u in range(start, start + 29)}
+    coffins = []
+    for u in range(start + 3, start + 29, 4):
+        for sign in (1, -1):
+            for k in range(1, 12):
+                v = sign * k
+                floor.add((u, v))
+                for side in (-1, 1):
+                    coffins.append((u + side, v))
+    coffins = coffins[:CATACOMB]
+    floor |= set(coffins)
+    return floor, coffins
+
+
+def catacomb_start(kind):
+    hall = shape(kind)[0]
+    return max([p[0] for p in hall if p[1] == 0] or [0]) + 1
+
+
+def catacomb(skills, start, z):
+    floor, coffins = catacomb_shape(catacomb_start(chosen_shape(skills)))
+    cx, cy = start['x'] + 52, start['y']
+    world = lambda p: {'x': cx + p[0], 'y': cy + p[1], 'z': z}
+    return {'name': 'burial_catacomb', 'tiles': [world(p) for p in sorted(floor)],
+            'zones': [dict(world(p), w=1, h=1, code='T', type='Tomb') for p in coffins],
+            'furniture': [dict(world(p), type='Coffin') for p in coffins],
+            'finish': True, 'burial': True, 'urgent': True,
+            'label': 'a catacomb beside the hall of the dead, room for %d more' % len(coffins)}
+
+
 def layout(skills):
     """The burial floor's one room ('burial_hall'), or {} before the city has a site."""
     z = floor_z(skills)
@@ -162,7 +202,8 @@ def layout(skills):
                             # Dug first (0.85.0): 23 of 26 coffins were full, 26 bodies lay
                             # unburied and four ghosts walked while it waited its turn.
                             'urgent': True,
-                            'label': '%s, alone on its own floor' % NAMES[kind]}}
+                            'label': '%s, alone on its own floor' % NAMES[kind]},
+            'burial_catacomb': catacomb(skills, start, z)}
 
 
 def keep(skills):
@@ -173,7 +214,7 @@ def keep(skills):
     if not (z and start):
         return set()
     floor, _, _, _ = shape(chosen_shape(skills))
-    floor = floor | {(0, 0)}
+    floor = floor | {(0, 0)} | catacomb_shape(catacomb_start(chosen_shape(skills)))[0]  # The catacomb's ground is dug, not kept (0.100.25).
     us, vs = [p[0] for p in floor], [p[1] for p in floor]
     cx, cy = start['x'] + 52, start['y']
     out = set()

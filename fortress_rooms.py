@@ -582,6 +582,10 @@ def wanted(controller, snapshot, memory):
     if burial_layout(skills):
         need['burial_hall'] = stone and (status_of('burial_hall') is not None or survival(skills, snapshot, beds=False))
         order.append('burial_hall')
+        # The catacomb, once the hall is done (0.100.24): more graves for the unburied.
+        need['burial_catacomb'] = stone and status_of('burial_hall') == 'done' and (
+            status_of('burial_catacomb') is not None or survival(skills, snapshot, beds=False))
+        order.append('burial_catacomb')
     # The grand city, once it has a site and a style: slowly, one room at a time,
     # a floor's streets before its wings, and only while the fort is safe.
     city = city_rooms(skills)
