@@ -1540,6 +1540,17 @@
       "learned": "Long confessions bury the most useful line; read the whole report, not a sample of it.",
       "change": "0.100.14: fortress_justice reads every report once more (reports_from 0, memory['agents_rescanned']) and harvests the agents named from those already told, without telling them again; confessions now keep up to 30 findings.",
       "during_run": true
+    },
+    {
+      "version": "0.100.15",
+      "date": "2026-12-09",
+      "time": "04:48",
+      "fort": "Phantomstandard",
+      "title": "A held room told once",
+      "what_went_wrong": "The first expansion room has been held since long ago (its parent room is not a verified dry natural floor), yet every cycle the overseer looked at it again and said so again: 59 of the last 300 log lines.",
+      "learned": "A held thing needs a slower eye: look again once a day, and speak only when the reason changes.",
+      "change": "0.100.15: fortress_expansion re-inspects a blocked room at most once a game day (held_checked) and tells the hold only when its reason changes (held_reason). Test test_held_room_told_once_and_looked_at_daily.",
+      "during_run": true
     }
   ]
 }

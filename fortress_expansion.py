@@ -85,6 +85,10 @@ def step(controller,snapshot):
     graph=controller.a.setdefault('expansion',seed(starter))
     active=next((n for n in graph['nodes'] if n['status']!='complete'),None)
     if active:
+        # A held room is looked at again once a game day, and told only when its reason changes
+        # (0.100.15: it was re-inspected and told on every cycle, 60 lines in half an hour).
+        now=snapshot['year']*403200+snapshot['tick']
+        if active['status']=='blocked' and 0<=now-active.get('held_checked',-10**9)<1200:return None
         state=run(controller.steward,snapshot,'inspect',active['block'],graph['entrance'])
         active['observation']=state;controller.loop.save()
         if state['status']=='complete':
@@ -92,8 +96,9 @@ def step(controller,snapshot):
             controller.loop.save()
             return 'Expansion excavated and connected; furnishing and room function are not yet verified.'
         if state['status']=='blocked':
-            active['status']='blocked';controller.loop.save()
-            return 'Expansion held at original footprint: '+state['reason']
+            told=active.get('status')=='blocked' and active.get('held_reason')==state['reason']
+            active.update(status='blocked',held_checked=now,held_reason=state['reason']);controller.loop.save()
+            return None if told else 'Expansion held at original footprint: '+state['reason']
         tick=(snapshot['year'],snapshot['tick'])
         if active.get('last_complete')!=state['complete']:
             active.update(last_complete=state['complete'],last_progress=list(tick))

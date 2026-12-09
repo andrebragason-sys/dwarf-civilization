@@ -132,6 +132,15 @@ class ExpansionTests(unittest.TestCase):
         self.assertEqual(self.active['status'], 'blocked')
         self.assertEqual([call.args[2] for call in native.call_args_list], ['inspect'])
 
+    def test_held_room_told_once_and_looked_at_daily(self):
+        with patch('fortress_expansion.run', return_value={'status': 'blocked', 'reason': 'Water table'}) as native:
+            self.assertIn('Water table', step(self.controller, self.snapshot))
+            self.assertIsNone(step(self.controller, self.snapshot))
+            self.assertEqual(native.call_count, 1)
+            self.snapshot['tick'] += 1200
+            self.assertIsNone(step(self.controller, self.snapshot))
+            self.assertEqual(native.call_count, 2)
+
     def test_complete_native_state_marks_node_complete_without_furnishing_claim(self):
         with patch('fortress_expansion.run', return_value={
                 'status': 'complete', 'complete': len(self.block['targets']),
