@@ -65,7 +65,8 @@ def sentence(row):
         # The sheriff's ledger (0.100.5): only what anyone could see, never who they truly are.
         rows = [s_ for s_ in get('suspects') if isinstance(s_, dict) and s_.get('name')][:4]
         return 'The sheriff\'s ledger noted ' + '; '.join(
-            '%s, %s: %s' % (s_['name'].split(',')[0], (s_.get('profession') or 'a visitor').lower(), ', '.join(s_.get('tells') or []))
+            '%s, %s: %s%s' % (s_['name'].split(',')[0], (s_.get('profession') or 'a visitor').lower(), ', '.join(s_.get('tells') or []),
+                              (' (noticed by %s)' % ' and '.join(s_['noticed_by'][:2])) if s_.get('noticed_by') else '')
             for s_ in rows) + '.'
     if kind == 'interrogation_report' and get('subject'):
         said = ' '.join(get('details') or [])

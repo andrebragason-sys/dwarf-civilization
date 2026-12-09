@@ -26,11 +26,13 @@ end
 --   * a name not in the language of its bearer's people (an elf with a goblin name);
 --   * a performer or scholar who goes armed;
 --   * a practised liar or schemer (LYING, INTRIGUE) among visitors and newcomers;
---   * a dwarf of the fort never once seen to eat, drink or sleep in two weeks of watching
+--   * a dwarf of the fort never once seen to eat, drink or sleep in a week of watching
 --     (the sign of the undead; five dwarves had been found drained of blood).
 _G.claude_needs_seen=_G.claude_needs_seen or {}
 local W_ROLE=(df.inv_item_role_type and df.inv_item_role_type.Weapon) or 1
 local S_ROLE=(df.inv_item_role_type and df.inv_item_role_type.Strapped) or 10
+local ARTS={BARD=true,POET=true,DANCER=true,SCHOLAR=true,PHILOSOPHER=true,HISTORIAN=true,ASTRONOMER=true,MATHEMATICIAN=true,
+ NATURALIST=true,CHEMIST=true,GEOGRAPHER=true,SCRIBE=true,MONK=true,PERFORMER=true,MUSICIAN=true}
 local NEEDS={Eat=true,Drink=true,DrinkItem=true,Sleep=true,EatItem=true}
 local function people()
  local list={}
@@ -41,56 +43,127 @@ local function people()
  return list
 end
 local now=df.global.cur_year*403200+df.global.cur_year_tick
+-- Suspicion is built, not declared (0.100.8; the owner: "the suspicion needs to build over
+-- time ... based on dwarves observing oddities ... and how well [they] have skills in areas
+-- that would deduct discrepancies"). Each look (a quarter day), every citizen awake within
+-- ten tiles of someone odd adds to the suspicion: one point, and as many again as their
+-- skill in what would show it (a judge of intent hears the lie; a reader knows a tongue; an
+-- observer sees the weapon or the meals never eaten). It fades by a fiftieth a day, so it
+-- must be kept up; a suspect is noted at THRESHOLD points.
+if _G.claude_suspicion_v~=2 then _G.claude_suspicion={};_G.claude_suspicion_v=2 end  -- 0.100.9: the first scores ran away.
+_G.claude_suspicion=_G.claude_suspicion or {}
+local THRESHOLD=tonumber(p.threshold) or 25
+-- The never-eats sign is trusted only while the watching is good: if more than a tenth of
+-- the fort's adults would show it, the looks are too few, not the fort full of the undead.
+local NEVER_OK=false
+pcall(function()
+ local watched,never=0,0
+ for _,c in ipairs(dfhack.units.getCitizens(true,true)) do
+  local r=_G.claude_needs_seen[c.id]
+  if dfhack.units.isAdult(c) and r and (r.looks or 0)>=40 then
+   watched=watched+1
+   if r.last<0 then never=never+1 end
+  end
+ end
+ NEVER_OK=watched>=20 and never*10<=watched
+end)
+local function tells_of(u,usual)
+ local tells={}
+ local vis=dfhack.units.getVisibleName(u)
+ if usual[u.race] and vis.language~=usual[u.race] then
+  table.insert(tells,{text='a name not in the tongue of their people',skills={'READING','WRITING','SITUATIONAL_AWARENESS'}}) end
+ local prof=df.profession[u.profession] or ''
+ if ARTS[prof] then
+  for _,inv in ipairs(u.inventory) do
+   if inv.item:getType()==df.item_type.WEAPON and (inv.mode==W_ROLE or inv.mode==S_ROLE) then
+    table.insert(tells,{text='a '..prof:lower()..' who goes armed',skills={'SITUATIONAL_AWARENESS'}}) break end
+  end
+ end
+ if not dfhack.units.isCitizen(u) or (u.flags2.visitor or false) then
+  for _,sk in ipairs({'LYING','INTRIGUE'}) do
+   if dfhack.units.getNominalSkill(u,df.job_skill[sk],true)>=6 then
+    table.insert(tells,{text='a practised '..(sk=='LYING' and 'liar' or 'schemer'),skills={'JUDGING_INTENT'}}) end
+  end
+ end
+ local r=_G.claude_needs_seen[u.id]
+ if r and NEVER_OK and dfhack.units.isCitizen(u) and dfhack.units.isAdult(u) and r.last<0 and now-r.first>=8400 and (r.looks or 0)>=40 then
+  table.insert(tells,{text='never seen to eat, drink or sleep in a week',skills={'SITUATIONAL_AWARENESS'}})
+ end
+ return tells
+end
+local function usual_tongues(ppl)
+ local lang={}
+ for _,u in ipairs(ppl) do
+  local l=dfhack.units.getVisibleName(u).language
+  lang[u.race]=lang[u.race] or {}
+  lang[u.race][l]=(lang[u.race][l] or 0)+1
+ end
+ local usual={}
+ for race,t in pairs(lang) do local best,bn for l,n in pairs(t) do if not bn or n>bn then best,bn=l,n end end usual[race]=best end
+ usual[df.global.plotinfo.race_id]=df.historical_entity.find(df.global.plotinfo.civ_id).name.language
+ return usual
+end
 if p.mode=='watch' then
  local seen=_G.claude_needs_seen
- for _,u in ipairs(people()) do
-  local r=seen[u.id] or {first=now,last=-1}
+ local ppl=people()
+ for _,u in ipairs(ppl) do
+  local r=seen[u.id] or {first=now,last=-1,looks=0}
+  r.looks=(r.looks or 0)+1
   local j=u.job.current_job
   if j and NEEDS[df.job_type[j.job_type] or ''] then r.last=now end
   seen[u.id]=r
+ end
+ local usual=usual_tongues(ppl)
+ local citizens=dfhack.units.getCitizens(true,true)
+ for id,rec in pairs(_G.claude_suspicion) do rec.score=rec.score*0.995 end
+ for _,u in ipairs(ppl) do
+  local tells=tells_of(u,usual)
+  if #tells>0 then
+   local rec=_G.claude_suspicion[u.id] or {score=0,by={}}
+   for _,c in ipairs(citizens) do
+    local j=c.job.current_job
+    if c.id~=u.id and c.pos.z==u.pos.z and math.abs(c.pos.x-u.pos.x)<=10 and math.abs(c.pos.y-u.pos.y)<=10
+      and not (j and (df.job_type[j.job_type]=='Sleep' or df.job_type[j.job_type]=='Rest')) and dfhack.units.isAdult(c) then
+     for _,t in ipairs(tells) do
+      local best=0
+      for _,sk in ipairs(t.skills) do best=math.max(best,dfhack.units.getEffectiveSkill(c,df.job_skill[sk])) end
+      local day=math.floor(now/1200)
+      rec.seen=rec.seen or {}
+      local key=c.id..'|'..t.text
+      if rec.seen[key]~=day then
+       rec.seen[key]=day
+       local pts=1+best
+       rec.score=rec.score+pts
+       local nm=dfhack.df2utf(dfhack.units.getReadableName(c)):match('^[^,]+')
+       rec.by[nm]=(rec.by[nm] or 0)+pts
+      end
+     end
+    end
+   end
+   _G.claude_suspicion[u.id]=rec
+  end
  end
  print('JUSTICE_RESULT:'..json.encode({mode='watch'}))
  return
 end
 local function suspects()
- local list,lang={}, {}
+ local list={}
  local ppl=people()
+ local usual=usual_tongues(ppl)
  for _,u in ipairs(ppl) do
-  local race=u.race
-  local l=dfhack.units.getVisibleName(u).language
-  lang[race]=lang[race] or {}
-  lang[race][l]=(lang[race][l] or 0)+1
- end
- local usual={}
- for race,t in pairs(lang) do local best,bn for l,n in pairs(t) do if not bn or n>bn then best,bn=l,n end end usual[race]=best end
- usual[df.global.plotinfo.race_id]=df.historical_entity.find(df.global.plotinfo.civ_id).name.language
- local ARTS={BARD=true,POET=true,DANCER=true,SCHOLAR=true,PHILOSOPHER=true,HISTORIAN=true,ASTRONOMER=true,MATHEMATICIAN=true,
-  NATURALIST=true,CHEMIST=true,GEOGRAPHER=true,SCRIBE=true,MONK=true,PERFORMER=true,MUSICIAN=true}
- for _,u in ipairs(ppl) do
-  local tells={}
-  local vis=dfhack.units.getVisibleName(u)
-  if usual[u.race] and vis.language~=usual[u.race] then table.insert(tells,'a name not in the tongue of their people') end
-  local prof=df.profession[u.profession] or ''
-  if ARTS[prof] then
-   for _,inv in ipairs(u.inventory) do
-    if inv.item:getType()==df.item_type.WEAPON and (inv.mode==W_ROLE or inv.mode==S_ROLE) then
-     table.insert(tells,'a '..prof:lower()..' who goes armed') break end
-   end
-  end
-  if not dfhack.units.isCitizen(u) or (u.flags2.visitor or false) then
-   for _,sk in ipairs({'LYING','INTRIGUE'}) do
-    if dfhack.units.getNominalSkill(u,df.job_skill[sk],true)>=6 then table.insert(tells,'a practised '..(sk=='LYING' and 'liar' or 'schemer')) end
-   end
-  end
-  local r=_G.claude_needs_seen[u.id]
-  if r and dfhack.units.isCitizen(u) and dfhack.units.isAdult(u) and r.last<0 and now-r.first>=16800 then
-   table.insert(tells,'never seen to eat, drink or sleep in two weeks')
-  end
-  if #tells>0 then
+  local rec=_G.claude_suspicion[u.id]
+  local tells=tells_of(u,usual)
+  if rec and #tells>0 and rec.score>=THRESHOLD then
+   local by={} for nm,pts in pairs(rec.by) do table.insert(by,{nm,pts}) end
+   table.sort(by,function(a,b) return a[2]>b[2] end)
+   local names={} for i=1,math.min(3,#by) do names[i]=by[i][1] end
+   local texts={} for _,t in ipairs(tells) do table.insert(texts,t.text) end
    table.insert(list,{id=u.id,name=dfhack.df2utf(dfhack.units.getReadableName(u)),citizen=dfhack.units.isCitizen(u),
-    race=dfhack.df2utf(dfhack.units.getRaceReadableName(u) or ''),profession=dfhack.units.getProfessionName(u),tells=tells})
+    race=dfhack.df2utf(dfhack.units.getRaceReadableName(u) or ''),profession=dfhack.units.getProfessionName(u),
+    tells=texts,score=math.floor(rec.score),noticed_by=names})
   end
  end
+ table.sort(list,function(a,b) return a.score>b.score end)
  return list
 end
 -- Interrogation (0.100.6). The game's own job: the captain of the guard (or the sheriff)

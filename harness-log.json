@@ -1212,6 +1212,15 @@
       "went_wrong": "Two citizens hiding a curse and ten visitors under false identities were told by their own names, which the hold has never heard.",
       "learned": "Anyone may wear a false identity. The hold knows only the name it is shown, and finding someone out is a great moment.",
       "tweak": "identity_observe.lua and justice_observe.lua (read-only, syncer every 30 min) feed fortress_masks.py, which keeps <fort>/revelations.json. Every page and the writers use only the shown name. A mask falls only when the hold finds out: its justice accuses them (blood drinking, espionage, treason, bribery, theft under a false name, or a drained death), the game drops the false identity while they are here, or a report says so. Then fortress_grave.step asks for grave tidings 'A mask falls', and stories call them 'Own Name, who was known to us as Shown Name the cover'. Harness session: loads at your next restart."
+    },
+    {
+      "date": "2026-12-09",
+      "time": "00:04",
+      "fort": "Phantomstandard",
+      "title": "Suspicion that builds, and officers who talk rather than strike",
+      "went_wrong": "The sheriff's ledger named a suspect the moment an odd detail could be seen, whoever saw it; and the officers of justice were chosen for reading intent, discipline and melee: the captain of the guard had killed the weaponsmith in the brawl, and strong soldiers in those offices beat convicts to death. Interrogation is the captain's social skills against the suspect's.",
+      "learned": "Suspicion is what someone notices, as well as they are able; and a jailer's strength is a danger, not a merit.",
+      "tweak": "0.100.8: Suspicion builds: each look (a quarter day), every citizen awake within ten tiles of someone odd adds a point and as many again as their skill in what would show it (judging intent for lies and scheming; reading, writing or observation for a name in a foreign tongue; observation for arms or meals never eaten); each dwarf counts once a day for each oddity; it fades by a fiftieth a day, and a suspect is noted (with who noticed) at 25 points; interrogation takes the most suspected first. The never-eats sign needs a week of good watching (and is set aside when too many would show it, a sign the looks were too few). The sheriff, captain of the guard and hammerer are chosen by social skill (judging intent counting double, intimidation, flattery, consoling, pacifying, persuasion; the hammerer by hammer, discipline and judging intent), less a penalty for great strength, fighting skill and a fighting squad; a holder whom a free candidate outscores by 8 is replaced, each office at most once a year."
     }
   ]
 }

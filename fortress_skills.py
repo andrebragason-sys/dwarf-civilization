@@ -662,6 +662,32 @@ def choose_officers(state, citizens):
     return picks
 
 
+JUSTICE_OFFICES = ('SHERIFF', 'CAPTAIN_OF_THE_GUARD', 'HAMMERER')
+RECONSIDER_MARGIN = 8   # A better officer of justice by this much replaces the holder (once a year an office).
+
+
+def reconsider_justice(state, memory, year):
+    """The officers of justice chosen for their social skill, not their strength (0.100.8; the
+    owner: interrogation is the captain's social skills against the suspect's; strong soldiers
+    beat convicts to death). A holder whom a free candidate outscores by RECONSIDER_MARGIN is
+    replaced, each office at most once a game year."""
+    done = memory.setdefault('reconsidered', {})
+    offices = {o['code']: o for o in state.get('offices', [])}
+    busy = {(o.get('holder') or {}).get('id') for o in offices.values()}
+    picks = {}
+    for code in JUSTICE_OFFICES:
+        office = offices.get(code) or {}
+        holder = (office.get('holder') or {}).get('id')
+        if not holder or done.get(code) == year or office.get('holder_score') is None:
+            continue
+        best = next((c for c in office.get('candidates') or [] if c['id'] not in busy and not c.get('offices')), None)
+        if best and best['score'] >= office['holder_score'] + RECONSIDER_MARGIN:
+            picks[code] = best['id']
+            busy.add(best['id'])
+            done[code] = year
+    return picks
+
+
 def nobles_step(controller, snapshot):
     """Fill the fortress offices through DFHack: no noble screen, no pause."""
     memory = controller.a.setdefault('skills', {}).setdefault('nobles', {})
@@ -673,6 +699,8 @@ def nobles_step(controller, snapshot):
     memory['checked_at'] = now
     state = nobles(controller.steward, snapshot, 'inspect')
     picks = choose_officers(state, snapshot.get('citizens', 0))
+    for code, uid in reconsider_justice(state, memory, snapshot.get('year')).items():
+        picks.setdefault(code, uid)
     if not ((controller.a.get('skills') or {}).get('justice') or {}).get('hammerer_ok'):
         picks.pop('HAMMERER', None)  # The hammer waits for its metric (0.100.2).
     if not picks:

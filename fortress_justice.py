@@ -177,7 +177,8 @@ def step(controller, snapshot):
             fresh.append(sus)
     if fresh:
         controller.loop.event('suspects_noted', suspects=fresh[:12])
-        lines = ['%s (%s): %s' % (f['name'].split(',')[0], (f.get('profession') or '').lower(), '; '.join(f['tells'])) for f in fresh[:6]]
+        lines = ['%s (%s): %s%s' % (f['name'].split(',')[0], (f.get('profession') or '').lower(), '; '.join(f['tells']),
+                                    (', noticed by ' + ', '.join(f['noticed_by'])) if f.get('noticed_by') else '') for f in fresh[:6]]
         messages.append('Justice: the sheriff\'s ledger notes %s.' % ' | '.join(lines))
     # The interrogation reports (0.100.6): each new one told once, for the overseer and the chronicle.
     count = state.get('report_count')
@@ -199,7 +200,7 @@ def step(controller, snapshot):
             memory['reports_from'] = count
     # Interrogation (0.100.6): the ledger's suspects, most tells first, one at a time.
     interviewed = memory.setdefault('interviewed', {})
-    queue = sorted((x for x in suspects if str(x.get('id')) not in interviewed), key=lambda x: (-len(x.get('tells') or []), x.get('id')))
+    queue = sorted((x for x in suspects if str(x.get('id')) not in interviewed), key=lambda x: (-(x.get('score') or 0), -len(x.get('tells') or []), x.get('id')))
     if queue:
         try:
             done = run(controller.steward, snapshot, {'mode': 'interrogate', 'act': True, 'unit': queue[0]['id']})

@@ -22,6 +22,40 @@ local SKILLS={
  HAMMERER={'HAMMER','DISCIPLINE','MELEE_COMBAT'},
 }
 local function name(u) return dfhack.units.getReadableName(u) end
+-- The officers of justice (0.100.8; the owner, 2026-12-09: interrogation pits the captain's
+-- social skills against the suspect's, so choose a dwarf with high social skills; and keep
+-- strong soldiers out of the sheriff's, captain's and hammerer's offices, or they beat
+-- convicts to death). The score: social skills (reading intent counts double), less a
+-- penalty for great strength, a fighting squad and fighting skill.
+local JUSTICE={SHERIFF=true,CAPTAIN_OF_THE_GUARD=true,HAMMERER=true}
+local SOCIAL={'JUDGING_INTENT','JUDGING_INTENT','INTIMIDATION','FLATTERY','CONSOLE','PACIFY','PERSUASION'}
+local function fighting_squad(u)
+ if u.military.squad_id<0 then return false end
+ local sq=df.squad.find(u.military.squad_id)
+ local ok,a=pcall(function() return sq.alias end)
+ return not (ok and (a=='Fortress guard' or a=='Volunteers'))
+end
+function justice_score(code,u)
+ local skills={}
+ local total=0
+ local list=code=='HAMMERER' and {'HAMMER','DISCIPLINE','JUDGING_INTENT'} or SOCIAL
+ for _,s in ipairs(list) do
+  local level=df.job_skill[s] and dfhack.units.getEffectiveSkill(u,df.job_skill[s]) or 0
+  skills[s]=level;total=total+level
+ end
+ local strength=0
+ pcall(function() strength=u.body.physical_attrs.STRENGTH.value end)
+ skills.STRENGTH=strength
+ total=total-math.max(0,math.floor((strength-1250)/100))*2
+ local melee=0
+ for _,s in ipairs({'MELEE_COMBAT','WRESTLING','STRIKING','AXE','SWORD','MACE','HAMMER','SPEAR'}) do
+  if df.job_skill[s] and not (code=='HAMMERER' and s=='HAMMER') then melee=math.max(melee,dfhack.units.getEffectiveSkill(u,df.job_skill[s])) end
+ end
+ skills.MELEE=melee
+ total=total-melee
+ if fighting_squad(u) then total=total-20;skills.SOLDIER=1 end
+ return total,skills
+end
 local positions={}
 for _,pos in ipairs(ent.positions.own) do positions[pos.id]=pos end
 local citizens={}
@@ -80,10 +114,14 @@ for code,office in pairs(offices) do
   for _,u in pairs(citizens) do
    local skills={}
    local total=0
+   if JUSTICE[code] then total,skills=justice_score(code,u)
+   else
    for i,s in ipairs(SKILLS[code]) do
     local level=dfhack.units.getEffectiveSkill(u,df.job_skill[s])
     skills[s]=level;total=total+level*(4-i)
    end
+   end
+   if office.holder and office.holder.id==u.id then item.holder_score=total end
    table.insert(item.candidates,{id=u.id,name=name(u),profession=dfhack.units.getProfessionName(u),
     skills=skills,score=total,offices=holders[u.hist_figure_id] or 0})
   end
