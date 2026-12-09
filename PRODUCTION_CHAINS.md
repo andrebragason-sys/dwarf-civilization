@@ -1,0 +1,93 @@
+# Production chains
+
+Owner, 2026-12-09 23:49: "we should also be continuing to make the harness and ollama capable of
+building out every production chain in game and putting it to use, make a list of them, check off
+the ones we have completed, and start ticking off one by one until it is all figured out."
+
+A chain counts as **done** when the harness builds its workshops, queues its jobs from what the fort
+needs, and the product is put to use, without anyone stepping in. **Partly** means some of it
+happens: a workshop stands, a game standing order covers a step, or one product is made, but the
+chain is not run as a whole. The loop takes the chains marked *next* in order, one at a time; each
+finished chain gets the version that finished it.
+
+Status as of 0.100.41 (2026-12-09), from the harness code (direct_jobs.lua recipes, rooms, stocks).
+
+## Food and drink
+
+| | Chain | Status | What there is / what is missing |
+|---|---|---|---|
+| [x] | Underground farming (seeds, plots, harvest) | done | fortress_food, farm plots, harvest |
+| [x] | Brewing (plants and growths to drink, barrels) | done | brew_plants / brew_growths, drink variety, brewers |
+| [x] | Cooking (meals) | done 0.100.32 | two kitchens; plump helmets cooked while drink is plentiful |
+| [ ] | Plant gathering and tree fruit | partly | growths brewed; no herbalist gathering plan |
+| [ ] | Milling (quern/millstone: flour, plant dyes, sugar) | partly | quern used for paper slurry only |
+| [ ] | Plant processing (farmer's workshop: thread from pig tails, rope reed) | not yet *next 1* | farmer's workshop exists; no ProcessPlants jobs |
+| [ ] | Butchery (meat, fat, bones, skins) | partly | butcher's shop; game's auto-butcher order only; no slaughter planning |
+| [ ] | Fishing and fish cleaning | partly | fishery; game's auto-fishery order only |
+| [ ] | Animal husbandry (pastures, breeding, milk, cheese, shearing, eggs) | partly | pastures as an institution project; no milking, cheese, nest boxes |
+| [ ] | Rendering fat to tallow | not yet | (feeds soap and candles) |
+| [ ] | Beekeeping (hives, honey, mead, wax) | not yet | |
+
+## Stone, wood and metal
+
+| | Chain | Status | What there is / what is missing |
+|---|---|---|---|
+| [x] | Woodcutting | done | logs kept stocked |
+| [x] | Carpentry (furniture, bins, barrels, buckets, coffins) | done | |
+| [x] | Masonry (stone furniture, statues, slabs, querns, bookcases) | done | |
+| [ ] | Stone blocks (for walls, floors, seals) | partly | wood blocks made; mason's block-making not queued |
+| [x] | Charcoal (wood furnace) | done | |
+| [x] | Smelting ore to bars | done | every ore at hand, iron first |
+| [x] | Iron arms and armour | done | the squads' iron kit |
+| [ ] | Steel (pig iron + flux) | not yet | |
+| [ ] | Other metalwork (anvils, metal furniture, trap parts, chains) | partly | iron chains for the jail only |
+| [ ] | Bronze, brass and other alloys | not yet | |
+| [x] | Gem cutting | done | every rough gem cut |
+| [ ] | Gem encrusting (jeweller) | not yet | |
+| [ ] | Mechanisms and their use (levers, bridges, traps) | partly | mechanisms made; no levers, traps or drawbridges |
+| [ ] | Magma forges and furnaces | not yet | needs magma reached |
+
+## Crafts, cloth and leather
+
+| | Chain | Status | What there is / what is missing |
+|---|---|---|---|
+| [x] | Crafts for trade and to own (wood, stone) | done | crafts, stone crafts, finished-goods storage 0.100.34/35 |
+| [ ] | Bone, shell and horn crafts | not yet | |
+| [ ] | Tanning hides to leather | partly | tannery; game's auto-tan order only |
+| [ ] | Leather goods (bags, quivers, armour, flasks) | partly | flasks only |
+| [ ] | Thread, weaving and clothing (plant fibre, wool, cave spider silk) | partly *next 2* | loom and clothier; rope only; webs collected by standing order |
+| [ ] | Dyeing | not yet | dyer's shop built |
+| [ ] | Musical instruments | not yet | temples and taverns want them |
+| [ ] | Toys, figurines and decorations from every material | partly | |
+
+## Fire, earth and chemistry
+
+| | Chain | Status | What there is / what is missing |
+|---|---|---|---|
+| [ ] | Ash, lye and potash (ashery) | not yet *next 3* | ashery built |
+| [ ] | Soap (lye + tallow) for the hospital | not yet *next 3* | |
+| [ ] | Glassmaking (sand, glass furnace: vials, windows, goblets) | not yet | kiln and glass furnace built |
+| [ ] | Pottery and porcelain (clay, kiln) | not yet | |
+| [ ] | Plaster for casts (gypsum) | not yet | hospital |
+
+## Learning, health and war
+
+| | Chain | Status | What there is / what is missing |
+|---|---|---|---|
+| [x] | Paper and books (slurry, pressed paper, quires, bookcases) | done | libraries |
+| [ ] | Hospital supplies (thread, cloth, splints, crutches, soap, traction benches) | partly | splints and crutches only |
+| [ ] | Bows, crossbows and bolts for marksdwarves | not yet *next 4* | bowyer's shop built; no ammunition made |
+| [ ] | Siege engines (ballista, catapult) | not yet | siege workshop built |
+| [ ] | Animal training (war and hunting animals) | not yet | |
+
+## Order of work
+
+1. Plant processing to thread (farmer's workshop), the first link of cloth, rope and hospital thread.
+2. Weaving and clothing, so worn-out clothes are replaced from the fort's own cloth.
+3. Ash, lye, tallow and soap, so the hospital has soap.
+4. Bolts (and crossbows), so marksdwarves can fight and train.
+5. Then: stone blocks, tanning to leather goods, butchery planning, glass, steel, mechanisms in use,
+   and the rest of the table.
+
+For each chain the local model gets a say where it is a choice (how much to make, what for); the
+harness rules carry it out. A chain is ticked here when its product is seen in use in the fort.

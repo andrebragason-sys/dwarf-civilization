@@ -1826,6 +1826,17 @@
       "learned": "The council was told only what each remedy answers, not what it costs; an 8B model then picks the remedy with the longest list of answers. Telling it the cost, asking it to count dwarves, and refusing a remedy that worsens a top need follows directly from the reviews.",
       "change": "0.100.40: fortress_moodcouncil: 'rest' carries worsens ['MartialTraining'], shown to the council; the prompt asks it to count the dwarves each remedy answers and never to choose one that worsens a need among the three most often unmet; the table (no model) subtracts what a remedy worsens; a model choice that worsens a top-three need is set aside for the table's next pick (event mood_council_overruled). Test: rest not chosen while training is a top need.",
       "during_run": true
+    },
+    {
+      "version": "0.100.41",
+      "date": "2026-12-09",
+      "time": "23:55",
+      "fort": "Phantomstandard",
+      "title": "Councils decide afresh each season; the production chains listed",
+      "what_went_wrong": "Teacher reviews 23:46: the priorities, institutions and season councils each returned last season's answer word for word (reason and all); the season council shifted the devout leaning +5 again with no new event (the drift caps at +20). Priorities kept survival stocks at 2.0 with 27 drink a dwarf; institutions put justice first with nothing waiting while 6 petitions waited and 30 dwarves felt their temple petition ignored. Owner 23:49: list every production chain, tick off the done ones, and work through the rest one by one.",
+      "learned": "Showing a small model its previous answer anchors it; it must be told the answer is context to be re-decided, and to say what changed.",
+      "change": "0.100.41: fortress_priorities, fortress_institutions, fortress_seasoncouncil prompts: last season's answer is for reference only, decide afresh from this season's facts, keep a part only where the facts still support it, say what changed; season council: shift a leaning only for something that happened this season, else shift_by 0. New PRODUCTION_CHAINS.md (also in the claude.ai project): 46 chains by group, 14 done, the rest partly or not yet, and the order of work (plant processing to thread; weaving and clothing; ash, lye, tallow and soap; bolts and crossbows; then the rest).",
+      "during_run": true
     }
   ]
 }
