@@ -97,7 +97,10 @@ never exceed 1000 words, and do not pad a quiet year.
 Write it as the minutes of the council of the hold's leaders (the_council), met as the year
 turns: a heading line with who is present and who keeps the notes, then each matter of the
 year set down plainly, with the members' interjections in their own temper (their traits,
-feelings and losses). An interjection is opinion, worry, grief or hope, never a new fact.''',
+feelings and losses). An interjection is opinion, worry, grief or hope, never a new fact.
+They speak of the hold's progress and accomplishments (the_state_of_the_hold) and name the
+year as what_kind_of_year says: in a dark age, the hard work of recovery and of keeping the
+balance, and still what was achieved.''',
     'season': '''You are the chronicler of Dwarf Civilization, writing one season's chapter of this
 fortress's story for readers who were not there, in the manner of the tales players tell.
 The overseer's diary is the overseer's own voice; you may quote short phrases from it.

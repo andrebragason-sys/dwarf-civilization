@@ -210,8 +210,15 @@ def justice_charts(directory):
     year = lambda c: c.get('discovered_year') if (c.get('discovered_year') or -1) >= 0 else c.get('year')
     years = sorted({year(c) for c in crimes if year(c) is not None})
     per = lambda pred: [sum(1 for c in crimes if year(c) == y and pred(c)) for y in years]
+    questioned = {}
+    try:  # The guard's interrogations (the harness's interrogation reports), by the year they took place.
+        import fortress_desk
+        questioned = fortress_desk.interrogations_by_year(directory)
+    except Exception:
+        pass
     chart = bars(['year %d' % y for y in years], [
         ('Crimes discovered', '#7a6a58', per(lambda c: True)),
+        ('Suspects questioned by the guard', '#b08a1e', [questioned.get(y, 0) for y in years]),
         ('Witnesses heard or reports taken', '#3a8f8f', per(lambda c: (c.get('reports') or 0) + (c.get('witnesses') or 0)
                                                       + (c.get('counterintelligence') or 0) > 0)),
         ('Solved: someone accused', '#2f7fb8', per(lambda c: (c.get('accused') or -1) >= 0)),

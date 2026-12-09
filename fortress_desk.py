@@ -316,6 +316,12 @@ def enrich(record, fort):
             facts['the_council'] = members
             if record.get('kind') == 'year':
                 record['brief'] = (record.get('brief') or '') + '\n\n' + COUNCIL_BRIEF
+        if record.get('kind') == 'year' and year is not None:
+            try:  # Progress and accomplishments, and what kind of year it was.
+                facts['the_state_of_the_hold'] = state_of_the_hold(fort, int(year))
+                record['brief'] = (record.get('brief') or '') + '\n\n' + STATE_BRIEF
+            except Exception as exc:
+                facts['the_state_of_the_hold_error'] = str(exc)[:200]
             else:  # The season chapter may give a leader's view, as the council's record shows it.
                 facts['the_council'].append({'note': 'The hold\'s leaders. A chapter may give their views as '
                                                      'councils_and_plans records them; never put new words in their mouths.'})
@@ -856,4 +862,156 @@ def variety(record, fort, facts):
     f = focus(record, fort, facts)
     if f:
         out['todays_focus'] = f
+    return out
+
+
+# ---------- the state of the hold, for the council's minutes (owner, 2026-12-09: "the council speaks
+# about the progress of the fort and its accomplishments, for example in this year the fortress lost a
+# huge amount of its people, this must mean a dark age of the fort is upon it, and that they will need
+# to work hard to recover and maintain balance. But at least we accomplished burying our dead.")
+
+def year_times(fort, year):
+    """The span of real time over which the game was in that year (series.jsonl)."""
+    rows = [r for r in read_jsonl(Path(fort) / 'series.jsonl') if r.get('year') == year and r.get('time')]
+    return (min(r['time'] for r in rows), max(r['time'] for r in rows)) if rows else (None, None)
+
+
+def history_in(fort, year):
+    """The harness's events during that year, and each room's first 'done' ever (to tell new rooms from old)."""
+    start, end = year_times(fort, year)
+    if start is None:
+        return []
+    out, first_done = [], {}
+    try:
+        with open(Path(fort) / 'history.jsonl', encoding='utf-8') as f:
+            for line in f:
+                if '"time"' not in line:
+                    continue
+                try:
+                    r = json.loads(line)
+                except ValueError:
+                    continue
+                if r.get('event') == 'room_progress' and r.get('status') == 'done':
+                    first_done.setdefault(r.get('room'), r.get('time') or 0)
+                if start <= (r.get('time') or 0) <= end + 600:
+                    out.append(r)
+    except OSError:
+        pass
+    return [r for r in out if not (r.get('event') == 'room_progress' and r.get('status') == 'done'
+                                   and first_done.get(r.get('room')) != r.get('time'))]
+
+
+def state_of_the_hold(fort, year):
+    """The year in the record: how the people fared, what was built and done, and what kind of age it was."""
+    fort = Path(fort)
+    saga = read_json(fort / 'saga.json', {}) or {}
+    cast = saga.get('cast') or {}
+    series = [r for r in read_jsonl(fort / 'series.jsonl') if r.get('year') == year and r.get('citizens')]
+    start = series[0]['citizens'] if series else None
+    end = series[-1]['citizens'] if series else None
+    deaths = [p for p in cast.values() if (p.get('death') or {}).get('year') == year]
+    arrived = [p for p in cast.values() if (p.get('first_seen') or [None])[0] == year]
+    founded = min([tuple(p.get('first_seen') or (9999, 0))[0] for p in cast.values()] or [year])
+    born = [p for p in arrived if isinstance(p.get('age'), (int, float)) and year > founded
+            and p['age'] - (((p.get('death') or {}).get('year') or (p.get('last_seen') or [year])[0]) - year) <= 1]
+    people = {'at_the_start_of_the_year': start, 'at_its_end': end, 'died': len(deaths), 'born_here': len(born),
+              'came_from_elsewhere': len(arrived) - len(born)}
+    causes = {}
+    for p in deaths:
+        c = str((p.get('death') or {}).get('cause') or 'unknown').replace('_', ' ').lower()
+        c = {'suffocate': 'suffocated', 'bleed': 'bled to death', 'drain blood': 'found drained of blood',
+             'scare': 'frightened to death', 'drown': 'drowned', 'hunger': 'starved'}.get(c, c)
+        causes[c] = causes.get(c, 0) + 1
+    people['how_they_died'] = dict(sorted(causes.items(), key=lambda kv: -kv[1]))
+    # What kind of year it was, judged from the numbers alone.
+    lost = len(deaths) / start if start else 0
+    change = (end - start) / start if start and end is not None else 0
+    if start and (lost >= 0.4 or change <= -0.4):
+        era = ('a dark age', 'the hold lost %d of the %d it began the year with; %d are left. The council must name it a '
+                             'dark age, and speak of the hard work of recovery and of keeping the balance.' % (len(deaths), start, end))
+    elif start and (lost >= 0.2 or change <= -0.2):
+        era = ('a hard year', 'the hold lost %d of %d; it must rebuild.' % (len(deaths), start))
+    elif start and change >= 0.2 and lost < 0.1:
+        era = ('an age of growth', 'the hold grew from %d to %d and lost few.' % (start, end))
+    else:
+        era = ('a steady year', 'the hold held its numbers (%s to %s).' % (start, end))
+    done = []
+    events = history_in(fort, year)
+    finished = []
+    for e in events:
+        if e.get('event') == 'room_progress' and e.get('status') == 'done' and e.get('room') not in finished:
+            finished.append(e.get('room'))
+    if finished:
+        done.append('Rooms finished: %s.' % ', '.join(re.sub(r'\d+$', '', str(r).replace('_', ' ')).strip() for r in finished[:12]))
+    count = lambda name: sum(1 for e in events if e.get('event') == name)
+    memorials = count('memorial_placed')
+    epitaphs = count('epitaph_written')
+    coffins = sum(1 for b in saga.get('beats') or [] if b.get('year') == year and 'coffin' in str(b.get('text') or '').lower())
+    catacomb = any('burial catacomb' in str(b.get('text') or '') for b in saga.get('beats') or [] if b.get('year') == year)
+    if memorials or epitaphs or coffins or catacomb:
+        done.append('The dead were honoured: %s.' % '; '.join(x for x in (
+            ('%d memorial slabs set up' % memorials) if memorials else '',
+            ('%d epitaphs written' % epitaphs) if epitaphs else '',
+            ('%d coffins made' % coffins) if coffins else '',
+            'a burial catacomb dug' if catacomb else '') if x))
+    arts = [a for a in (saga.get('artifacts') or {}).values() if (a.get('first_seen') or [None])[0] == year]
+    if arts:
+        done.append('%d %s came to light (%s).' % (
+            len(arts), 'work of legend, book or relic' if len(arts) == 1 else 'works of legend, books or relics', ', '.join(str(a.get('name_english') or a.get('name')) for a in arts[:4])))
+    masterpieces = sum(1 for b in saga.get('beats') or [] if b.get('year') == year and 'masterpiece' in str(b.get('text') or ''))
+    if masterpieces:
+        done.append('%d %s made.' % (masterpieces, 'masterpiece' if masterpieces == 1 else 'masterpieces'))
+    graded = [e for e in events if e.get('event') == 'season_graded']
+    if graded:
+        kept = sum((e.get('grade') or {}).get('met', 0) for e in graded)
+        total = sum((e.get('grade') or {}).get('of', 0) for e in graded)
+        done.append('The council kept %d of its %d seasonal promises.' % (kept, total))
+    charter = [e for e in events if e.get('event') == 'charter_checked']
+    if charter:
+        held = sum(1 for e in charter if e.get('held'))
+        done.append('The charter, %s, held in %d of %d seasons checked.' % (charter[-1].get('charter'), held, len(charter)))
+    convicted, questioned = count('convicted'), count('interrogation_report')
+    if convicted or questioned:
+        done.append('Justice: %d questioned by the guard, %d convicted.' % (questioned, convicted))
+    kills = (read_json(fort / 'kills.json', {}) or {}).get('deaths') or []
+    slain = sum(1 for d in kills if d.get('year') == year and d.get('victim') in ('enemy', 'undead') and d.get('killer') == 'ours')
+    beasts = sum(1 for d in kills if d.get('year') == year and d.get('victim') in ('forgotten beast', 'great beast'))
+    if slain or beasts:
+        done.append('The hold\'s defenders slew %d enemies and walking dead%s.' % (slain, (' and %d great beasts' % beasts) if beasts else ''))
+    if born:
+        done.append('%d %s born in the hold.' % (len(born), 'child was' if len(born) == 1 else 'children were'))
+    return {'the_people': people, 'what_kind_of_year': era[0], 'why': era[1], 'what_was_achieved': done,
+            'note': 'Counted from the record. The council speaks of these: the progress of the hold and its accomplishments, '
+                    'and names the year as given in what_kind_of_year, with what must be done next.'}
+
+
+STATE_BRIEF = '''THE STATE OF THE HOLD (owner, 2026-12-09). The council must speak of the hold's progress and its
+accomplishments, from `the_state_of_the_hold`: how many it began with and how many are left, how they
+died, what was built and done. Name the year as `what_kind_of_year` says and why. In a dark age they
+speak of the hard work of recovery and of keeping the balance, and still mark what was achieved (the
+dead buried and remembered, the works made). In a good year they speak of what made it so. Every
+number and achievement from the record; their feelings about it in their own temper.'''
+
+
+def interrogations_by_year(fort):
+    """{year: interrogation reports}, in one pass over history.jsonl (for the charts)."""
+    spans = {}
+    for r in read_jsonl(Path(fort) / 'series.jsonl'):
+        if r.get('year') is None or not r.get('time'):
+            continue
+        lo, hi = spans.get(r['year'], (r['time'], r['time']))
+        spans[r['year']] = (min(lo, r['time']), max(hi, r['time']))
+    out = {}
+    try:
+        with open(Path(fort) / 'history.jsonl', encoding='utf-8') as f:
+            for line in f:
+                if '"interrogation_report"' not in line:
+                    continue
+                t = json.loads(line).get('time') or 0
+                for y, (lo, hi) in spans.items():
+                    if lo <= t <= hi + 600:
+                        out[y] = out.get(y, 0) + 1
+                        break
+    except (OSError, ValueError):
+        pass
     return out

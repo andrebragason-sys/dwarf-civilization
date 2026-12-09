@@ -167,10 +167,11 @@ class Chronicle:
         if kind == 'year' and job.get('path'):  # The council of the hold's leaders writes the year (fortress_desk).
             try:
                 from pathlib import Path
-                from fortress_desk import council
+                from fortress_desk import council, state_of_the_hold
                 members = council(Path(job['path']).parent.parent, job.get('year'))
                 if members:
                     payload = dict(payload, the_council=members)
+                payload = dict(payload, the_state_of_the_hold=state_of_the_hold(Path(job['path']).parent.parent, int(job.get('year'))))
             except Exception:
                 pass
         response = client.chat(model=model, messages=[

@@ -139,6 +139,29 @@ def update(directory, identities=None, justice=None, beats=None, now=None):
                 role = 'vampire' if re.search(r'vampire|blood', text, re.I) else (
                     'agent' if re.search(r'spy|agent|treason', text, re.I) else m.get('role') or 'impostor')
                 reveal(key, role, 'the record says so: ' + text[:200], b.get('year'), b.get('tick'))
+    # 4. The guard questioned them and they gave themselves away (the harness's interrogation reports).
+    try:
+        path_h = directory / 'history.jsonl'
+        with open(path_h, 'rb') as f:
+            f.seek(max(0, path_h.stat().st_size - 3_000_000))
+            tail = f.read().decode('utf-8', 'replace').splitlines()[1:]
+        for line in tail:
+            if '"interrogation_report"' not in line:
+                continue
+            r = json.loads(line)
+            confessed = ' '.join(str(c) for c in r.get('confessed_crimes') or []).lower()
+            if not (r.get('identities') or confessed):
+                continue
+            subject = str(r.get('subject') or '')
+            for key, m in masks.items():
+                if key in revealed or not subject or not (m['shown'] in subject or m['own'] in subject):
+                    continue
+                role = ('vampire' if 'blood' in confessed else 'agent' if re.search(r'espionage|treason|brib', confessed)
+                        else 'outlaw' if re.search(r'theft|robbery', confessed) else m.get('role') or 'impostor')
+                reveal(key, role, 'questioned by %s and confessed' % (r.get('officer') or 'the guard'),
+                       r.get('year') or (identities or {}).get('year'), r.get('tick') or (identities or {}).get('tick'))
+    except (OSError, ValueError):
+        pass
     data['updated'] = now or time.time()
     temp = path.with_suffix('.tmp')
     temp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding='utf-8')
