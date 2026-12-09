@@ -137,15 +137,16 @@ if p.act and #dumps>0 and not p.threat then
   end
  end
 end
--- 5. What the dwarves have carried to the dump is gone (0.100.20): items marked for dumping
---    and lying on a dump tile are removed from the world, as a pit or a smasher would, so the
---    game no longer carries them. Never an item in a job, held, built in, or not marked.
+-- 5. What the dwarves have carried to the dump is gone (0.100.20): items lying on a dump tile
+--    and forbidden there (as the game leaves what was dumped; 805 lay on it) or still marked
+--    are removed from the world, as a pit or a smasher would, so the game no longer carries
+--    them. Never an item in a job, held, built in or owned.
 out.dump.removed=0
 if p.act and #dumps>0 then
  local gone={}
  for _,i in ipairs(g.world.items.other.IN_PLAY) do
   local f=i.flags
-  if f.dump and f.on_ground and not (f.in_job or f.in_inventory or f.in_building or f.trader or f.owned or f.removed) then
+  if (f.dump or f.forbid) and f.on_ground and not (f.in_job or f.in_inventory or f.in_building or f.trader or f.owned or f.removed) then
    local x,y,z=dfhack.items.getPosition(i)
    if x and on_dump(x,y,z) then table.insert(gone,i) end
   end
