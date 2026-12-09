@@ -26,6 +26,17 @@ class JusticeTest(unittest.TestCase):
         self.assertEqual(room['zones'][0]['type'], 'Dungeon')
         self.assertEqual(fj.layout({}), {})
 
+    def test_jail_by_a_shaft_from_above(self):
+        sk = {'quarry': {'plan': {'start': {'x': 102, 'y': 85}}},
+              'justice': {'jail_z': 138, 'citizens': 137, 'entry': {'x': 103, 'y': 86, 'top': 141}}}
+        room = fj.layout(sk)['jail_floor']
+        self.assertEqual(room['tiles'][:4], [{'x': 103, 'y': 86, 'z': 141, 'dig': 'DownStair'},
+                                             {'x': 103, 'y': 86, 'z': 140, 'dig': 'UpDownStair'},
+                                             {'x': 103, 'y': 86, 'z': 139, 'dig': 'UpDownStair'},
+                                             {'x': 103, 'y': 86, 'z': 138, 'dig': 'UpStair'}])
+        self.assertEqual(room['zones'][0]['x'], 97)
+        self.assertEqual(room['furniture'][0]['y'], 90)
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -75,10 +75,21 @@ def layout(skills):
     world = lambda u, v, zz=z: {'x': cx + u, 'y': cy + v, 'z': zz}
     half = HALL // 2
     hall = [world(u, v) for v in range(3, 3 + HALL) for u in range(-half, half + 1)]
-    # The way in (0.100.4): the central stair ends in a down stair on the level below, and
-    # an open stair cannot be dug again; so a stone up-stair is built on the floor beside it
-    # (fortress_justice.step) and the jail's down-stair is dug right above that.
-    tiles = [dict(world(0, 1), dig='DownStair'), world(0, 2)] + hall
+    entry = memory.get('entry')
+    if entry:
+        # The way in (0.100.9): a shaft dug down from a rock tile beside open floor on a level
+        # above (the game would not dig up through the stair built at 0.100.4); the hall at its foot.
+        ex, ey, top = entry['x'], entry['y'], entry['top']
+        tiles = [{'x': ex, 'y': ey, 'z': top, 'dig': 'DownStair'}]
+        tiles += [{'x': ex, 'y': ey, 'z': zz, 'dig': 'UpDownStair'} for zz in range(top - 1, z, -1)]
+        tiles += [{'x': ex, 'y': ey, 'z': z, 'dig': 'UpStair'}, {'x': ex, 'y': ey + 1, 'z': z}, {'x': ex, 'y': ey + 2, 'z': z}]
+        hall = [{'x': ex + u, 'y': ey + v, 'z': z} for v in range(3, 3 + HALL) for u in range(-half, half + 1)]
+        tiles += hall
+        cx, cy = ex, ey
+        world = lambda u, v, zz=z: {'x': cx + u, 'y': cy + v, 'z': zz}
+    else:
+        # The way in (0.100.4): a stone up-stair built beside the central stair, the down-stair dug above it.
+        tiles = [dict(world(0, 1), dig='DownStair'), world(0, 2)] + hall
     chains = chains_wanted(memory.get('citizens'))
     zone = {'x': cx - half, 'y': cy + 3, 'z': z, 'w': HALL, 'h': HALL, 'code': 'j', 'type': 'Dungeon'}
     return {'jail_floor': {'name': 'jail_floor', 'tiles': tiles, 'zones': [zone], 'finish': True,
@@ -140,9 +151,16 @@ def step(controller, snapshot):
         if citizens >= GUARD_FROM:
             payload['guard'] = GUARD_SIZE  # The fortress guard (0.100.7).
         c = centre(skills)
-        if memory.get('jail_z') and c and not jail_done:
-            payload['stair'] = {'x': c[0], 'y': c[1] + 1, 'z': memory['jail_z'] - 1}
-            payload['clear'] = {'x': c[0], 'y': c[1], 'z': memory['jail_z']}
+        if memory.get('jail_z') and c and not jail_done and not memory.get('entry'):
+            # The shaft from above (0.100.9), found once; the marks of the earlier ways in withdrawn.
+            gate = ((skills.get('rooms') or {}).get('gate') or {}).get('z') or (memory['jail_z'] + 4)
+            found = run(controller.steward, snapshot, {'mode': 'entry', 'z': memory['jail_z'], 'cx': c[0], 'cy': c[1], 'r': 80,
+                                                       'levels': list(range(memory['jail_z'] + 1, gate))})
+            if found.get('entry'):
+                memory['entry'] = found['entry']
+                payload['clear'] = {'x': c[0], 'y': c[1] + 1, 'z': memory['jail_z']}
+                controller.loop.event('jail_entry_chosen', at=found['entry'])
+                messages.append('Justice: the jail\'s shaft is to be dug down from level %d, its hall at the foot.' % found['entry']['top'])
         if jail_done:
             payload['retire_z'] = memory['jail_z']
         state = run(controller.steward, snapshot, payload)
@@ -198,15 +216,31 @@ def step(controller, snapshot):
                     memory.setdefault('confessions', []).append({'subject': subject, 'crimes': r.get('confessed_crimes'),
                                                                  'identities': r.get('identities'), 'year': r.get('year')})
             memory['reports_from'] = count
-    # Interrogation (0.100.6): the ledger's suspects, most tells first, one at a time.
+    # Interrogation (0.100.6): the ledger's suspects, most suspected first, one at a time.
+    # Questioned only once a report names them (0.100.9): an interrogation cut short (the
+    # subject out of reach, the officer replaced) is tried again, three times at most, a day apart.
+    questioned = set(memory.setdefault('questioned', []))
+    for r in state.get('reports') or []:
+        who = (r.get('title') or '').replace('Interrogation Report: ', '').split(',')[0].strip()
+        if who and who not in questioned:
+            questioned.add(who)
+    memory['questioned'] = sorted(questioned)[-200:]
+    tries = memory.setdefault('tries', {})
+    key = lambda x: x['name'].split(',')[0].split(' "')[0].strip()
+    queue = sorted((x for x in suspects if key(x) not in questioned
+                    and (tries.get(str(x.get('id'))) or {}).get('n', 0) < 3
+                    and now - (tries.get(str(x.get('id'))) or {}).get('at', -10 ** 9) >= 2 * DAY),
+                   key=lambda x: (-(x.get('score') or 0), -len(x.get('tells') or []), x.get('id')))
     interviewed = memory.setdefault('interviewed', {})
-    queue = sorted((x for x in suspects if str(x.get('id')) not in interviewed), key=lambda x: (-(x.get('score') or 0), -len(x.get('tells') or []), x.get('id')))
     if queue:
         try:
             done = run(controller.steward, snapshot, {'mode': 'interrogate', 'act': True, 'unit': queue[0]['id']})
         except Exception as exc:
             done = {'status': 'error: ' + str(exc)[:200]}
         memory['last_interrogation'] = done.get('status')
+        if done.get('status') in ('begun', 'unreachable'):
+            t = tries.setdefault(str(queue[0]['id']), {'n': 0})
+            t.update(n=t['n'] + 1, at=now)
         if done.get('status') == 'begun':
             interviewed[str(queue[0]['id'])] = now
             controller.loop.event('interrogation_begun', subject=done.get('subject'), officer=done.get('officer'),

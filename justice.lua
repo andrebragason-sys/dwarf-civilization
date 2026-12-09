@@ -187,6 +187,7 @@ if p.mode=='interrogate' then
  if not subj or not dfhack.units.isActive(subj) or dfhack.units.isDead(subj) then out.status='no subject'
  elseif busy then out.status='an interrogation is under way'
  elseif not officer then out.status='no officer free'
+ elseif not dfhack.maps.canWalkBetween(officer.pos,subj.pos) then out.status='unreachable'
  elseif p.act then
   local j=df.job:new()
   j.job_type=df.job_type.InterrogateSubject
@@ -202,6 +203,44 @@ if p.mode=='interrogate' then
    out.subject=dfhack.df2utf(dfhack.units.getReadableName(subj))
   else pcall(dfhack.job.removeJob,j);out.status='refused' end
  end
+ print('JUSTICE_RESULT:'..json.encode(out))
+ return
+end
+-- The way in, dug down from above (0.100.9): the game will not dig up through a stair into
+-- rock, so the jail's shaft is dug down from a rock tile beside open floor on a level above
+-- (p.levels), rock all the way down to the jail's level (p.z) and dry, and the hall (13x13,
+-- three tiles past the shaft) solid too; the one nearest p.cx, p.cy within p.r.
+if p.mode=='entry' then
+ local function sh(x,y,z) local tt=dfhack.maps.getTileType(x,y,z) return tt and df.tiletype_shape[df.tiletype.attrs[tt].shape] end
+ local function dry(x,y,z) local f=dfhack.maps.getTileFlags(x,y,z) return f and not f.water_table and f.flow_size==0 and not f.outside end
+ local best,bd
+ for _,L in ipairs(p.levels or {}) do
+  for x=p.cx-p.r,p.cx+p.r do for y=p.cy-p.r,p.cy+p.r do
+   if sh(x,y,L)=='WALL' and not dfhack.buildings.findAtTile(x,y,L) then
+    local open=false
+    for _,d in ipairs({{1,0},{-1,0},{0,1},{0,-1}}) do
+     local f=dfhack.maps.getTileFlags(x+d[1],y+d[2],L)
+     if sh(x+d[1],y+d[2],L)=='FLOOR' and f and not f.hidden and not f.outside then open=true end
+    end
+    local d=math.abs(x-p.cx)+math.abs(y-p.cy)
+    if open and (not bd or d<bd) then
+     local ok=true
+     for z=p.z,L-1 do if sh(x,y,z)~='WALL' or not dry(x,y,z) then ok=false end end
+     for hx=x-7,x+7 do for hy=y+1,y+16 do if ok and (sh(hx,hy,p.z)~='WALL' or not dry(hx,hy,p.z)) then ok=false end end end
+     -- A floor of its own: nothing open on the jail's level within 20 tiles of the hall.
+     if ok then
+      for qx=x-20,x+20 do for qy=y-11,y+29 do
+       local f=dfhack.maps.getTileFlags(qx,qy,p.z)
+       if ok and f and not f.hidden and sh(qx,qy,p.z)~='WALL' then ok=false end
+      end end
+     end
+     if ok then best,bd={x=x,y=y,top=L},d end
+    end
+   end
+  end end
+  if best then break end
+ end
+ out.entry=best
  print('JUSTICE_RESULT:'..json.encode(out))
  return
 end
