@@ -34,10 +34,12 @@ def automation_step(controller, snapshot):
 WATER_SOURCE = (ROOT / 'water_access.lua').read_text(encoding='utf-8')
 
 
-def water_access(steward, snapshot, mode):
+def water_access(steward, snapshot, mode, known=None):
     import json
     from fortress_autonomy import lua_string
     payload = {'save': snapshot['save'], 'site': snapshot['site'], 'mode': mode}
+    if known:
+        payload['known'] = known
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + WATER_SOURCE)
     if 'WATER_RESULT:' not in output:
         raise RuntimeError('No water access receipt')
@@ -58,7 +60,11 @@ def water_step(controller, snapshot):
     if memory.get('checked_at') is not None and 0 <= now - memory['checked_at'] < 1200:
         return None  # Once a game day: rivers freeze and thaw.
     memory['checked_at'] = now
-    result = water_access(controller.steward, snapshot, 'inspect')
+    before = memory.get('known') or memory.get('result') or {}
+    known = {'water': before['water'], 'shore': before['shore']} if before.get('shore') and before.get('water') else None
+    result = water_access(controller.steward, snapshot, 'inspect', known)
+    if result.get('status') == 'reachable':
+        memory['known'] = {'water': result.get('water'), 'shore': result.get('shore')}
     status = 'reachable' if result['status'] == 'reachable' else 'unreachable'
     previous = memory['status']
     memory.update(status=status, result=result)

@@ -291,7 +291,7 @@ class ControllerTests(unittest.TestCase):
         from fortress_skills import water_step
         answers = iter([{'status': 'no_site'}, {'status': 'reachable', 'shore': {}}])
         modes = []
-        def fake(steward, snapshot, mode):
+        def fake(steward, snapshot, mode, known=None):
             modes.append(mode)
             return next(answers)
         with patch('fortress_skills.water_access', side_effect=fake):

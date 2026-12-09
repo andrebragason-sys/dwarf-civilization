@@ -1284,6 +1284,15 @@
       "went_wrong": "The first expansion room has been held since long ago (its parent room is not a verified dry natural floor), yet every cycle the overseer looked at it again and said so again: 59 of the last 300 log lines.",
       "learned": "A held thing needs a slower eye: look again once a day, and speak only when the reason changes.",
       "tweak": "0.100.15: fortress_expansion re-inspects a blocked room at most once a game day (held_checked) and tells the hold only when its reason changes (held_reason). Test test_held_room_told_once_and_looked_at_daily."
+    },
+    {
+      "date": "2026-12-09",
+      "time": "05:20",
+      "fort": "Phantomstandard",
+      "title": "The river does not move when the dwarf does",
+      "went_wrong": "The overseer kept telling the hold that fresh water came and went: the shore search is centred on the first citizen in the list, 40 tiles around, so whenever that dwarf was far from the river the answer was 'no site' and the water was called unreachable, then reachable again a day later.",
+      "learned": "Look for a thing where it is, not around whoever is nearest to hand: remember the shore once found and check that first.",
+      "tweak": "0.100.16: fortress_skills.water_step keeps the last reachable shore (memory['known']) and passes it to water_access.lua, which accepts it while the water is still fresh and some citizen can walk to the dry tile beside it, before searching around the first citizen."
     }
   ]
 }

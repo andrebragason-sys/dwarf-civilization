@@ -21,9 +21,19 @@ local function reached_by_all(q)
  return true
 end
 local best,shore,pending
+-- The shore found before (0.100.16): still fresh water beside a dry tile some citizen can walk to
+-- counts, wherever the first citizen happens to stand (the search is centred on one dwarf, and
+-- answered 'no site' whenever that dwarf was far from the river).
+if p.known and p.known.water and p.known.shore then
+ local w,n=p.known.water,p.known.shore
+ local nf=dfhack.maps.getTileFlags(n)
+ if fresh_water(w) and nf and nf.flow_size==0 and not nf.hidden then
+  for _,u in ipairs(citizens) do if dfhack.maps.canWalkBetween(u.pos,n) then shore={water=w,shore=n} break end end
+ end
+end
 for z=anchor.z-2,anchor.z+2 do for x=anchor.x-40,anchor.x+40 do for y=anchor.y-40,anchor.y+40 do
  local w={x=x,y=y,z=z}
- if fresh_water(w) then
+ if not shore and fresh_water(w) then
   for _,d in ipairs(sides) do
    local n={x=x+d[1],y=y+d[2],z=z}
    local nf=dfhack.maps.getTileFlags(n)
