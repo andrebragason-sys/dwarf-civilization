@@ -10,6 +10,10 @@ import time
 # history page. fortress_loop sets it to <state folder>/ollama-calls.jsonl.
 # Recording can never make a call fail.
 CALL_LOG = None
+# The fort as it stood when the call was made (0.100.39, the decision journal: game time,
+# citizens, drink, food, mood bands). The overseer sets it once a cycle; fortress_decisions
+# reads it back to see how each decision turned out a season later.
+CONTEXT = None
 _LOG_LOCK = threading.Lock()
 _SEEN = set()  # (log, prompt id) pairs already written in full.
 
@@ -48,6 +52,8 @@ def record_call(kwargs, started, response=None, error=None, caller='unknown'):
                   'caller': caller, 'model': kwargs.get('model'), 'options': kwargs.get('options'),
                   'format': 'schema' if isinstance(kwargs.get('format'), dict) else kwargs.get('format'),
                   'messages': messages}
+        if CONTEXT:
+            record['fort'] = dict(CONTEXT)
         if response is not None:
             message = getattr(response, 'message', None)
             record['reply'] = _text(getattr(message, 'content', '') or '')

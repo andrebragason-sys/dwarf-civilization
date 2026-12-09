@@ -476,6 +476,18 @@ class AutonomousController:
 
     def cycle(self):
         s = self.observation()
+        try:  # The fort as it stands, stamped on every model call (0.100.39, the decision journal).
+            import fortress_model
+            from fortress_rules import game_now
+            skills = self.a.get('skills') or {}
+            moods = (skills.get('moods') or {}).get('last') or {}
+            fortress_model.CONTEXT = {
+                'save': s.get('save'), 'year': s.get('year'), 'tick': s.get('tick'), 'game': game_now(s),
+                'citizens': s.get('citizens'), 'drink': (s.get('supplies') or {}).get('DRINK'),
+                'food': (skills.get('food') or {}).get('food'), 'bands': moods.get('bands'),
+                'stress': moods.get('mean_stress')}
+        except Exception:
+            pass
         self.fresh_announcements = self.read_announcements()
         self.a['model_cycle'] = (self.a.get('model_cycle', 0) + 1) % 4
         # Survival stays first, but recurring gathering must not monopolize

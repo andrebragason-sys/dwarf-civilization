@@ -1804,6 +1804,17 @@
       "learned": "Owner, 22:10: 'we have to build one side wall fully for both sides, then fill in the remaining two walls, this holds true for all building, so from now on only build walls in lines, opposite sides first, then fill in the lines between those'.",
       "change": "0.100.38: seal_watch.lua walls a ring's two opposite rows (corners too) first, and the two sides between them only once both rows are walled; a row tile already shut in on every side has the side wall beside it taken down (dfhack.constructions.designateRemove, the game's remove-construction), is built from there, and the side goes up again after the rows. rooms.lua wall_up (walls for gaps in bedroom walls) the same: the first and last row of the sides first, the tiles between once no row tile is open. quarry.lua rewrites the watcher from the new file on its next pass.",
       "during_run": true
+    },
+    {
+      "version": "0.100.39",
+      "date": "2026-12-09",
+      "time": "23:15",
+      "fort": "Phantomstandard",
+      "title": "A decision journal and a teacher's reviews for the local model",
+      "what_went_wrong": "Owner 22:55 asked whether the local Ollama model (qwen3:8b) can be improved over time; 23:04: 'lets go with 2 and 3 for now' (a decision log with outcomes; Claude as teacher writing the answer it would have given). Every call was already logged (ollama-calls.jsonl, 1,549 since 12-06: 1,177 planner focus choices, the councils, and story writing) but nothing said what the fort was like when a decision was made or after it, and nobody judged the answers.",
+      "learned": "Fine-tuning needs examples of good answers to the harness's own questions, and any change of prompt or model needs a yardstick; both come from judged decisions with their outcomes.",
+      "change": "0.100.39: fortress_model.CONTEXT (set by the overseer each cycle: save, year, tick, game time, citizens, drink, food, mood bands, mean stress) is stamped on every logged call ('fort'). New fortress_decisions.py: journal (decision calls only, by kind: focus, priorities, institutions, season, moods, threat, greatworks, expansion, charter, lessons; each with an id, what the model saw and replied, and the fort a season later from the first later stamped call); reviews in <state>/decision-reviews.jsonl ('agree' or 'better' with the teacher's answer in the model's own reply form and why); stats (agreement by kind); export (reviewed decisions as chat examples for fine-tuning). CLI: list/show/review/stats/export. test_fortress_decisions.py.",
+      "during_run": true
     }
   ]
 }
