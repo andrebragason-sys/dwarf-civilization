@@ -1738,6 +1738,17 @@
       "learned": "The game re-applies its kitchen default by itself (no DFHack repeat, no standing order does it); an entry banning nothing must be taken out, as the Kitchen screen does, and dfhack.kitchen.addExclusion({Cook=true}, ...) is the way to put a ban back (a bitfield vector takes no direct insert).",
       "change": "0.100.32: direct_jobs.lua lifts the cook ban on plants fit to eat cooked on every pass and erases entries left empty; forbidding again (drink short) re-bans each such plant the fort holds with dfhack.kitchen.addExclusion. fortress_skills tells the kitchen's rule only when it changes (memory skills.supply cook_plants).",
       "during_run": true
+    },
+    {
+      "version": "0.100.33",
+      "date": "2026-12-09",
+      "time": "20:10",
+      "fort": "Phantomstandard",
+      "title": "A dwarf fighting a giant rat is no brawl",
+      "what_went_wrong": "The brawl door rule (0.100.26) took any fight with one of ours and no foe the game marks dangerous as a brawl among our own; giant rats are neither danger nor invader, so a dwarf swatting a rat locked doors around it (85 at once at 20:0x) and dwarves were shut in or out for nothing.",
+      "learned": "A brawl among our own needs two of our own and nobody from outside; an animal or visitor in the fight makes it something else, which the doors do not help.",
+      "change": "0.100.33: brawl.lua counts a Conflict as a brawl only with at least two citizens and every other living unit a citizen or resident; any other unit (wild animal, visitor, invader) leaves the doors alone. Doors it had locked are opened on the next pass. Dry run 20:07: 2 fights (rats), no brawl.",
+      "during_run": true
     }
   ]
 }

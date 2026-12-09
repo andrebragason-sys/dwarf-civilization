@@ -36,10 +36,14 @@ for _,a in ipairs(df.global.world.activities.all) do
    if u and not dfhack.units.isDead(u) then
     if dfhack.units.isDanger(u) or dfhack.units.isInvader(u) then foe=true end
     if dfhack.units.isCitizen(u) then ours=ours+1;where=where or {x=u.pos.x,y=u.pos.y,z=u.pos.z} end
+    -- Anyone not of the fort (a giant rat, a wild beast, a visitor): no brawl among our own.
+    if not dfhack.units.isCitizen(u) and not (dfhack.units.isResident and dfhack.units.isResident(u)) then foe=true end
     if #names<8 then table.insert(names,dfhack.df2utf(dfhack.units.getReadableName(u))) end
    end
   end
-  if ours>=1 and not foe and where then
+  -- Two of ours at least, and nobody else (0.100.33: a dwarf against a giant rat was taken
+  -- for a brawl and 85 doors were locked around it).
+  if ours>=2 and not foe and where then
    table.insert(out.brawls,{id=a.id,citizens=ours,people=names,where=where})
    table.insert(spots,where)
   end
