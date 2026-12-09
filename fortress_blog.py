@@ -473,7 +473,7 @@ def months(page):
 def numbers_html(directories):
     try:  # Wealth, foes and their fates, crime and justice (fortress_numbers).
         import fortress_numbers
-        return fortress_numbers.charts(directories)
+        return fortress_numbers.charts(directories) + fortress_numbers.people_charts(directories)
     except Exception as exc:
         print('numbers skipped: %s' % exc)
         return ''

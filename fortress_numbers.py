@@ -66,6 +66,8 @@ def collect(fort, info):
         kills['taken'] = time.time()
         (fort.dir / 'kills.json').write_text(json.dumps(kills), encoding='utf-8')
         done.append('kills')
+    if record_trades(fort.dir):  # Who does what, for the trades over time.
+        done.append('trades')
     justice = fort.observe_script(info, 'justice_observe.lua', 'JUSTICE_RESULT:')
     if justice.get('status') == 'observed':
         justice['taken'] = time.time()
@@ -242,3 +244,298 @@ def charts(directories):
     parts = [wealth_chart(d), foes_chart(d), justice_charts(d)]
     body = ''.join(p for p in parts if p)
     return ('<h2 id="numbers">The hold in numbers</h2>' + body) if body else ''
+
+
+# ---------------------------------------------------------------- the people of the hold
+# (owner, 2026-12-09: "Do number 2 and 3 and 4 and 6": who does what, the friendships, the age
+# pyramid with born against arrived, and how long dwarves live here.)
+
+TRADES = (  # Each trade family, and the words its professions contain.
+    ('Children', '#c8a96a', ('child', 'baby')),
+    ('Leaders and officers', '#6b3fa0', ('mayor', 'manager', 'bookkeeper', 'broker', 'commander', 'captain', 'sheriff',
+                                         'hammerer', 'baron', 'count', 'duke', 'king', 'queen', 'liaison', 'clerk', 'administrator')),
+    ('Healers', '#c0612b', ('doctor', 'surgeon', 'diagnos', 'suturer', 'bone setter', 'chief medical')),
+    ('Soldiers', '#a33d5c', ('axe', 'spear', 'sword', 'marks', 'hammerdwarf', 'mace', 'recruit', 'wrestler', 'lasher', 'pike',
+                             'lord', 'champion', 'siege operator', 'hunter', 'crossbow', 'bowman', 'master')),
+    ('Miners and stoneworkers', '#7a6a58', ('miner', 'stonecutter', 'stoneworker', 'mason', 'engraver', 'stone carver')),
+    ('Smiths and furnaces', '#5a5a6e', ('smith', 'furnace', 'smelter', 'armorer', 'metal', 'glassmaker', 'potash', 'wax')),
+    ('Craftsdwarves', '#2f7fb8', ('craft', 'carver', 'jeweler', 'gem', 'carpenter', 'bowyer', 'mechanic', 'potter', 'clothier',
+                                  'weaver', 'tanner', 'leather', 'dyer', 'spinner', 'woodcutter', 'woodworker')),
+    ('Food and farms', '#5d8a3a', ('planter', 'farmer', 'brewer', 'cook', 'butcher', 'fish', 'thresher', 'miller', 'herbalist',
+                                   'cheese', 'milker', 'shearer', 'presser', 'animal', 'gelder', 'trapper', 'beekeeper')),
+    ('Scholars and artists', '#3a8f8f', ('scholar', 'poet', 'bard', 'dancer', 'musician', 'scribe', 'philosopher', 'historian',
+                                         'mathematician', 'astronomer', 'chemist', 'geographer', 'naturalist', 'librarian')),
+    ('Peasants and others', '#9a9a8c', ()),
+)
+LEVELS = (('dabbling to skilled', 0, '#d9cdb4'), ('proficient to professional', 5, '#a9b98a'),
+          ('accomplished to grand master', 10, '#5d8a3a'), ('legendary', 15, '#2d4f1e'))  # The game's own skill names.
+
+
+def trade(profession):
+    p = str(profession or '').lower()
+    for name, colour, words in TRADES:
+        if any(w in p for w in words):
+            return name
+    return 'Peasants and others'
+
+
+def best(person):
+    return max([s.get('rating') or 0 for s in person.get('skills') or []] + [0])
+
+
+def level(rating):
+    return [name for name, low, _ in LEVELS if rating >= low][-1]
+
+
+def record_trades(directory, saga=None):
+    """One reading of who does what, for the line over time (<fort>/trades.jsonl)."""
+    directory = Path(directory)
+    saga = saga if saga is not None else (read_json(directory / 'saga.json', {}) or {})
+    alive = [p for p in (saga.get('cast') or {}).values() if p.get('alive')]
+    if not alive:
+        return None
+    counts = {}
+    for p in alive:
+        counts[trade(p.get('profession'))] = counts.get(trade(p.get('profession')), 0) + 1
+    rows = read_jsonl(directory / 'trades.jsonl')
+    year, tick = max(tuple(p.get('last_seen') or (0, 0)) for p in alive)
+    if rows and (rows[-1].get('year'), rows[-1].get('tick', 0) // 8400) == (year, tick // 8400):
+        return None
+    row = {'time': time.time(), 'year': year, 'tick': tick, 'trades': counts,
+           'levels': {name: sum(1 for p in alive if level(best(p)) == name) for name, _, _ in LEVELS}}
+    with open(directory / 'trades.jsonl', 'a', encoding='utf-8') as f:
+        f.write(json.dumps(row) + '\n')
+    return row
+
+
+def stacked(groups, series, title, note=''):
+    """Horizontal bars, one per group, split into the series: [(name, colour, [value per group])]."""
+    if not groups:
+        return ''
+    W, L, R, row, T = 900, 190, 60, 22, 6
+    H = T + row * len(groups) + 8
+    top = max(sum(v[i] for _, _, v in series) for i in range(len(groups))) or 1
+    svg = ''
+    for gi, label in enumerate(groups):
+        y0 = T + gi * row
+        svg += '<text x="%d" y="%.1f" text-anchor="end" font-size="12" fill="var(--ink,#333)">%s</text>' % (L - 8, y0 + 14, esc(label))
+        x = L
+        total = 0
+        for name, colour, values in series:
+            v = values[gi]
+            if v:
+                w = v / top * (W - L - R)
+                svg += '<rect x="%.1f" y="%d" width="%.1f" height="%d" fill="%s"><title>%s, %s: %s</title></rect>' % (
+                    x, y0 + 2, w, row - 6, colour, esc(label), esc(name), v)
+                x += w
+                total += v
+        svg += '<text x="%.1f" y="%.1f" font-size="11" fill="var(--muted)">%d</text>' % (x + 6, y0 + 14, total)
+    key = ''.join('<span><i style="background:%s"></i>%s</span>' % (c, esc(n)) for n, c, _ in series)
+    return box(title, note, svg, W, H, key)
+
+
+def trades_charts(directory):
+    saga = read_json(Path(directory) / 'saga.json', {}) or {}
+    alive = [p for p in (saga.get('cast') or {}).values() if p.get('alive')]
+    if not alive:
+        return ''
+    names = [n for n, _, _ in TRADES if any(trade(p.get('profession')) == n for p in alive)]
+    series = [(lv, colour, [sum(1 for p in alive if trade(p.get('profession')) == n and level(best(p)) == lv) for n in names])
+              for lv, _, colour in LEVELS]
+    now = stacked(names, series, 'Who does what, and how well',
+                  'Every dwarf of the hold by trade, shaded by the game&rsquo;s rank of their best skill.')
+    rows = read_jsonl(Path(directory) / 'trades.jsonl')
+    over = ''
+    if len(rows) >= 2:
+        t = lambda r: r['year'] + r['tick'] / YEAR
+        over = lines([(n, c, [(t(r), (r.get('trades') or {}).get(n, 0)) for r in rows]) for n, c, _ in TRADES
+                      if any((r.get('trades') or {}).get(n) for r in rows)], 'The trades over time',
+                     'How many dwarves follow each trade, at each reading.')
+    elif rows:
+        over = ('<div class="cchart"><h4>The trades over time</h4><p class="meta">Counting began on 9 December 2026; '
+                'the lines appear with the second reading.</p></div>')
+    return now + over
+
+
+def friendship_web(directory):
+    """Who counts whom a friend, and who holds a grudge: a web of the living."""
+    import math
+    import random
+    directory = Path(directory)
+    people = (read_json(directory / 'people.json', {}) or {}).get('people') or {}
+    saga = read_json(directory / 'saga.json', {}) or {}
+    cast = {str(k): v for k, v in (saga.get('cast') or {}).items() if v.get('alive')}
+    edges = {}
+    for uid, row in people.items():
+        if uid not in cast:
+            continue
+        for kind in ('friends', 'grudges'):
+            for f in row.get(kind) or []:
+                other = str(f.get('unit_id'))
+                if other in cast and other != uid:
+                    key = tuple(sorted((uid, other)))
+                    if kind == 'grudges' or key not in edges:
+                        edges[key] = 'grudge' if kind == 'grudges' else ('close' if (f.get('love') or 0) >= 90 else 'friend')
+    nodes = sorted({u for e in edges for u in e})
+    if len(nodes) < 3:
+        return ''
+    W, H = 900, 640
+    r = random.Random(7)
+    pos = {u: [r.uniform(60, W - 60), r.uniform(40, H - 40)] for u in nodes}
+    k = math.sqrt(W * H / len(nodes)) * 0.45
+    for step in range(300):  # A small force layout: friends pull together, everyone pushes apart, the middle holds.
+        temp = 24 * (1 - step / 300) + 0.5
+        move = {u: [0.0, 0.0] for u in nodes}
+        for u in nodes:  # Gravity towards the middle, so loose groups do not drift to the edges.
+            move[u][0] += (W / 2 - pos[u][0]) * 0.06 * k / 40
+            move[u][1] += (H / 2 - pos[u][1]) * 0.09 * k / 40
+        for i, a in enumerate(nodes):
+            for b in nodes[i + 1:]:
+                dx, dy = pos[a][0] - pos[b][0], pos[a][1] - pos[b][1]
+                d = math.hypot(dx, dy) or 0.01
+                f = k * k / d
+                move[a][0] += dx / d * f; move[a][1] += dy / d * f
+                move[b][0] -= dx / d * f; move[b][1] -= dy / d * f
+        for (a, b), kind in edges.items():
+            dx, dy = pos[a][0] - pos[b][0], pos[a][1] - pos[b][1]
+            d = math.hypot(dx, dy) or 0.01
+            f = d * d / k * (0.3 if kind == 'grudge' else 1.0)
+            move[a][0] -= dx / d * f; move[a][1] -= dy / d * f
+            move[b][0] += dx / d * f; move[b][1] += dy / d * f
+        for u in nodes:
+            dx, dy = move[u]
+            d = math.hypot(dx, dy) or 0.01
+            pos[u][0] = min(W - 30, max(30, pos[u][0] + dx / d * min(d, temp)))
+            pos[u][1] = min(H - 20, max(20, pos[u][1] + dy / d * min(d, temp)))
+    colour = {n: c for n, c, _ in TRADES}
+    degree = {u: 0 for u in nodes}
+    for a, b in edges:
+        degree[a] += 1
+        degree[b] += 1
+    svg = ''
+    style = {'friend': ('#8fae7a', '1', ''), 'close': ('#3f7a2f', '1.8', ''), 'grudge': ('#b03a3a', '1.6', ' stroke-dasharray="4 3"')}
+    for (a, b), kind in sorted(edges.items(), key=lambda e: e[1] == 'grudge'):
+        c, w, dash = style[kind]
+        svg += '<line x1="%.0f" y1="%.0f" x2="%.0f" y2="%.0f" stroke="%s" stroke-width="%s" opacity=".7"%s/>' % (
+            pos[a][0], pos[a][1], pos[b][0], pos[b][1], c, w, dash)
+    folder = directory.name
+    for u in nodes:
+        p = cast[u]
+        rad = 3 + min(7, degree[u] * 0.6)
+        name = str(p.get('name') or '')
+        svg += ('<a href="%s/live-history.html#cast-%s"><circle cx="%.0f" cy="%.0f" r="%.1f" fill="%s" stroke="var(--card,#fff)">'
+                '<title>%s, %s: %d bonds</title></circle></a>') % (
+            esc(folder), esc(u), pos[u][0], pos[u][1], rad, colour.get(trade(p.get('profession')), '#999'),
+            esc(name), esc(str(p.get('profession') or '').lower()), degree[u])
+        if degree[u] >= 8:
+            svg += '<text x="%.0f" y="%.0f" font-size="10" text-anchor="middle" fill="var(--muted)">%s</text>' % (
+                pos[u][0], pos[u][1] - rad - 3, esc(name.split(' ')[0]))
+    grudges = sum(1 for v in edges.values() if v == 'grudge')
+    key = ('<span><i style="background:#3f7a2f"></i>close friends</span><span><i style="background:#8fae7a"></i>friends</span>'
+           '<span><i style="background:#b03a3a"></i>grudges</span>' +
+           ''.join('<span><i style="background:%s;border-radius:50%%"></i>%s</span>' % (c, esc(n)) for n, c, _ in TRADES
+                   if any(trade(cast[u].get('profession')) == n for u in nodes)))
+    return box('Friends and grudges', '%d dwarves, %d friendships and %d grudges, from how the game counts each dwarf&rsquo;s '
+               'affection and trust for another. Larger dots have more bonds; click a dot for that dwarf&rsquo;s page.' % (
+                   len(nodes), len(edges) - grudges, grudges), svg, W, H, key)
+
+
+def age_pyramid(directory):
+    """The living by age and sex, and each year's newcomers: born here or arrived."""
+    directory = Path(directory)
+    saga = read_json(directory / 'saga.json', {}) or {}
+    cast = saga.get('cast') or {}
+    try:
+        from fortress_grave import masked
+    except Exception:
+        masked = lambda t: t
+    alive = [p for p in cast.values() if p.get('alive') and p.get('age') is not None
+             and masked(p.get('name') or '') == (p.get('name') or '')]  # A hidden curse fakes its age: left out.
+    if not alive:
+        return ''
+    bands = [(0, 12, 'children, under 12'), (12, 20, '12 to 19'), (20, 40, '20 to 39'), (40, 60, '40 to 59'),
+             (60, 80, '60 to 79'), (80, 100, '80 to 99'), (100, 1000, '100 and over')]
+    W, H, mid, row, T = 900, 30 + 26 * len(bands), 450, 26, 10
+    count = lambda sex, lo, hi: sum(1 for p in alive if p.get('sex') == sex and lo <= p['age'] < hi)
+    top = max([count(s, lo, hi) for s in ('female', 'male') for lo, hi, _ in bands] + [1])
+    scale = (mid - 120) / top
+    svg = ''
+    for i, (lo, hi, label) in enumerate(reversed(bands)):
+        y0 = T + i * row
+        f, m = count('female', lo, hi), count('male', lo, hi)
+        svg += '<rect x="%.1f" y="%d" width="%.1f" height="%d" fill="#b0608a"><title>%s: %d women</title></rect>' % (
+            mid - 50 - f * scale, y0, f * scale, row - 6, esc(label), f)
+        svg += '<rect x="%d" y="%d" width="%.1f" height="%d" fill="#2f7fb8"><title>%s: %d men</title></rect>' % (
+            mid + 50, y0, m * scale, row - 6, esc(label), m)
+        svg += '<text x="%d" y="%d" text-anchor="middle" font-size="11" fill="var(--muted)">%s</text>' % (mid, y0 + 14, esc(label.split(',')[0]))
+        if f:
+            svg += '<text x="%.1f" y="%d" text-anchor="end" font-size="11" fill="var(--muted)">%d</text>' % (mid - 54 - f * scale, y0 + 14, f)
+        if m:
+            svg += '<text x="%.1f" y="%d" font-size="11" fill="var(--muted)">%d</text>' % (mid + 54 + m * scale, y0 + 14, m)
+    pyramid = box('The hold by age', 'Every living dwarf by age: women to the left, men to the right.', svg, W, T + row * len(bands) + 4,
+                  '<span><i style="background:#b0608a"></i>women</span><span><i style="background:#2f7fb8"></i>men</span>')
+    # Born here or come from elsewhere, year by year.
+    now_year = max([tuple(p.get('last_seen') or (0, 0))[0] for p in cast.values()] + [0])
+    founded = min([tuple(p.get('first_seen') or (9999, 0))[0] for p in cast.values()] + [now_year])
+    born, came = {}, {}
+    for p in cast.values():
+        first = (p.get('first_seen') or [None])[0]
+        if first is None:
+            continue
+        age = p.get('age')
+        seen = ((p.get('death') or {}).get('year') if p.get('death') else None) or (p.get('last_seen') or p.get('first_seen') or [first])[0]
+        # Born here: no older than a year when the hold first knew them, after the founding.
+        here = isinstance(age, (int, float)) and age < 170 and first > founded and age - (seen - first) <= 1
+        (born if here else came)[first] = (born if here else came).get(first, 0) + 1
+    years = sorted(set(born) | set(came))
+    flow = bars(['year %d' % y for y in years], [('Born in the hold', '#5d8a3a', [born.get(y, 0) for y in years]),
+                                                 ('Came from elsewhere', '#2f7fb8', [came.get(y, 0) for y in years])],
+                'Born here or come from elsewhere',
+                'Each dwarf by the year the hold first knew them. The founders came in the first year.')
+    return pyramid + flow
+
+
+CAUSES = (('SUFFOCATE', 'suffocated', '#7b4fa3'), ('DRAIN_BLOOD', 'found drained of blood', '#4a1414'),
+          ('STRUCK_DOWN', 'struck down', '#a33d5c'), ('BLEED', 'bled out', '#c0612b'), ('THIRST', 'thirst', '#2f7fb8'),
+          ('INFECTION', 'infection', '#7a6a58'), ('HUNGER', 'hunger', '#b08a1e'), ('OLD_AGE', 'old age', '#5d8a3a'))
+
+
+def lifespans(directory):
+    """How long the dead lived here, from first sight to death, by how they died."""
+    saga = read_json(Path(directory) / 'saga.json', {}) or {}
+    dead = [p for p in (saga.get('cast') or {}).values() if p.get('death') and p.get('first_seen')]
+    if not dead:
+        return ''
+    spans = (('under a season', 0, 0.25), ('a season to a year', 0.25, 1), ('1 to 2 years', 1, 2), ('2 to 4 years', 2, 4),
+             ('4 to 8 years', 4, 8), ('8 years or more', 8, 1000))
+    stay = lambda p: ((p['death'].get('year') or 0) + (p['death'].get('tick') or 0) / YEAR) - (p['first_seen'][0] + p['first_seen'][1] / YEAR)
+    known = {c for c, _, _ in CAUSES}
+    cause = lambda p: str(p['death'].get('cause') or '').upper() if str(p['death'].get('cause') or '').upper() in known else 'OTHER'
+    series = [(words, colour, [sum(1 for p in dead if cause(p) == code and lo <= stay(p) < hi) for _, lo, hi in spans])
+              for code, words, colour in CAUSES + (('OTHER', 'other causes', '#9a9a8c'),)]
+    series = [s for s in series if sum(s[2])]
+    chart = stacked([s[0] for s in spans], series, 'How long the dead lived here',
+                    'From the day the hold first knew them to the day they died, by how they died.')
+    rows = ''
+    for code, words, colour in CAUSES + (('OTHER', 'other causes', '#9a9a8c'),):
+        group = [stay(p) for p in dead if cause(p) == code]
+        if group:
+            group.sort()
+            rows += '<tr><td><i style="display:inline-block;width:10px;height:10px;background:%s"></i> %s</td><td class="n">%d</td><td class="n">%.1f years</td><td class="n">%.1f years</td></tr>' % (
+                colour, esc(words), len(group), group[len(group) // 2], sum(group) / len(group))
+    return chart + ('<div class="cchart"><h4>Time in the hold, by cause of death</h4><table class="cmp"><tr><th>How they died</th>'
+                    '<th>Dead</th><th>Middle stay</th><th>Average stay</th></tr>%s</table></div>') % rows
+
+
+def people_charts(directories):
+    if not directories:
+        return ''
+    d = directories[0]
+    parts = []
+    for part in (trades_charts, friendship_web, age_pyramid, lifespans):
+        try:
+            parts.append(part(d))
+        except Exception as exc:
+            print('%s skipped: %s' % (part.__name__, exc))
+    body = ''.join(p for p in parts if p)
+    return ('<h2 id="people">The people of the hold</h2>' + body) if body else ''

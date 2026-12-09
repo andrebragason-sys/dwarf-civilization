@@ -89,7 +89,7 @@ def archive_nav():
 
 def charts_nav():
     return ('<nav class="topnav"><a href="Dwarf Civilization Blog.html">&larr; Back to the story</a>'
-            '<a href="#numbers">The hold in numbers</a><a href="#compare">How the forts compare</a><a href="%s">Goals</a>'
+            '<a href="#numbers">The hold in numbers</a><a href="#people">The people</a><a href="#compare">How the forts compare</a><a href="%s">Goals</a>'
             '<a href="Dwarf Civilization Live.html">Live dashboard</a></nav>') % GOALS_PAGE
 
 
