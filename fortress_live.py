@@ -1254,7 +1254,42 @@ def refresh(directories=None):
     return forts
 
 
+_HOLD = None  # This process's hold on SYNC_HOLD while it is the syncer.
+SYNC_HOLD = RUNTIME / 'live-sync.hold'
+
+
+def _take_hold():
+    """Take the one syncer's place (0.100.20): an OS file lock, released when the process ends,
+    however it ends. Returns the open file, or None when another syncer holds it.
+    (The heartbeat alone was not enough: one long pass left it 376 s old, every blog render
+    started another syncer, and 16 of them took seven cores from the game.)"""
+    if os.name != 'nt':
+        return True
+    import msvcrt
+    RUNTIME.mkdir(exist_ok=True)
+    f = open(SYNC_HOLD, 'a+')
+    try:
+        f.seek(0)
+        msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+        return f
+    except OSError:
+        f.close()
+        return None
+
+
 def syncer_alive():
+    if _HOLD is not None:
+        return True
+    hold = _take_hold()
+    if hold is None:
+        return True  # Another syncer holds the place, busy or not.
+    if hold is not True:
+        import msvcrt
+        try:
+            hold.seek(0)
+            msvcrt.locking(hold.fileno(), msvcrt.LK_UNLCK, 1)
+        finally:
+            hold.close()
     return time.time() - read_json(LOCK, {}).get('beat', 0) < 15
 
 
@@ -1273,8 +1308,10 @@ def ensure_syncer():
 
 def watch(interval=2.0, idle_exit=6 * 3600):
     """Keep everything current. Exits after six quiet hours."""
-    if syncer_alive():
-        return
+    global _HOLD
+    _HOLD = _take_hold()
+    if _HOLD is None:
+        return  # Another syncer holds the place (0.100.20).
     RUNTIME.mkdir(exist_ok=True)
     forts, stamps, last_change = {}, {'started': time.time()}, time.time()
     write_dashboard_page()
@@ -1284,6 +1321,9 @@ def watch(interval=2.0, idle_exit=6 * 3600):
         now = time.time()
         if [mtime(p) for p in code] != versions:  # Updated code: hand over to a fresh syncer.
             atomic(LOCK, json.dumps({'beat': 0}))
+            if _HOLD not in (None, True):
+                _HOLD.close()  # Give up the place first, so the fresh syncer can take it.
+            _HOLD = None
             time.sleep(1)
             ensure_syncer()
             return

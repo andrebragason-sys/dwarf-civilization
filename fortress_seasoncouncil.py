@@ -117,6 +117,13 @@ def choices(skills):
 
 
 def choice(skills, key, default=None):
+    try:  # A remedy of the mood council in force answers first (0.100.20).
+        from fortress_moodcouncil import season_override
+        override = season_override(skills or {}, key)
+        if override is not None:
+            return override
+    except Exception:
+        pass
     memory = (skills or {}).get('seasoncouncil') or {}
     if memory.get('by') == 'council' and memory.get('choices'):
         return memory['choices'].get(key, default)

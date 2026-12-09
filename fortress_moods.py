@@ -107,6 +107,15 @@ def step(controller, snapshot):
             why = [readable(f['thought']) for f in p.get('felt') or [] if f.get('bad')][:2]
             messages.append('Moods: %s is miserable%s.' % (n.split(',')[0], (' (%s)' % ', '.join(why)) if why else ''))
         controller.loop.event('dwarves_miserable', names=newly)
+    # The mood council (0.100.20): when few are content, the council chooses remedies for a season.
+    try:
+        from fortress_moodcouncil import consider
+        council = consider(controller, line, now)
+    except Exception as exc:
+        council = None
+        controller.loop.event('mood_council_failed', error=str(exc)[:300])
+    if council:
+        messages.append(council)
     if due(memory, now, WEEK, key='reported_at'):
         messages.append(report(line))
         controller.loop.event('moods', bands=line['bands'], mean_stress=line['mean_stress'],

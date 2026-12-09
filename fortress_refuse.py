@@ -19,10 +19,10 @@ BATCH = 150       # Remains marked for the dump at a time (0.100.0).
 RETRY = 3600      # Seconds between tries at laying out the dump.
 
 
-def run(steward, snapshot, act, threat, gate=None, make_dump=False):
+def run(steward, snapshot, act, threat, gate=None, make_dump=False, clean=False):
     from fortress_autonomy import lua_string
     payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act, 'threat': threat,
-               'gate': gate, 'make_dump': make_dump, 'batch': BATCH}
+               'gate': gate, 'make_dump': make_dump, 'batch': BATCH, 'clean': clean}
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
     if 'REFUSE_RESULT:' not in output:
         raise RuntimeError('No refuse receipt')
@@ -46,7 +46,8 @@ def step(controller, snapshot):
     gate = {k: gate[k] for k in ('x', 'y', 'z')} if isinstance(gate, dict) and 'z' in gate else None
     make = time.time() - memory.get('dump_tried_at', 0) >= RETRY
     try:
-        result = run(controller.steward, snapshot, True, threat, gate, make)
+        clean = due(memory, game_now(snapshot), 7 * 1200, key='cleaned_at')  # Floors wiped once a game week (0.100.20).
+        result = run(controller.steward, snapshot, True, threat, gate, make, clean)
     except Exception as exc:
         controller.loop.event('refuse_failed', error=str(exc))
         return None
@@ -77,4 +78,12 @@ def step(controller, snapshot):
             memory['dump_told'] = True
             messages.append('Refuse: %d bones and remains marked for the dump.' % dump['marked'])
     memory['dumped'] = memory.get('dumped', 0) + dump.get('marked', 0)
+    # Clothes thrown down and what the dump has taken (0.100.20), told every thousand gone.
+    memory['clothes'] = memory.get('clothes', 0) + dump.get('clothes', 0)
+    before = memory.get('removed', 0)
+    memory['removed'] = before + dump.get('removed', 0)
+    if memory['removed'] // 1000 > before // 1000:
+        controller.loop.event('dump_cleared', removed=memory['removed'], clothes=memory['clothes'])
+        messages.append('Refuse: the dump has taken %d things so far (old clothes, bones and remains), and the '
+                        'halls are the lighter for it.' % memory['removed'])
     return ' '.join(messages) or None

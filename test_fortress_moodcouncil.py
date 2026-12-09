@@ -1,0 +1,76 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+
+import fortress_moodcouncil as mc
+
+LINE = {'citizens': 143, 'bands': {'content': 15, 'getting_by': 87, 'unhappy': 25, 'miserable': 16},
+        'needs': [['AcquireObject', 117], ['EatGoodMeal', 111], ['CraftObject', 101], ['BeWithFriends', 92],
+                  ['DrinkAlcohol', 84], ['PrayOrMeditate', 74]],
+        'bad_thoughts': [['NeedsUnfulfilled', 442], ['JoinConflict', 272], ['MajorInjuries', 148], ['Rest', 132]]}
+
+
+class FakeLoop:
+    def __init__(self, d):
+        self.directory = Path(d)
+        self.events = []
+
+    def event(self, kind, **kw):
+        self.events.append((kind, kw))
+
+    def save(self):
+        pass
+
+
+class MoodCouncilTest(unittest.TestCase):
+    def test_troubled(self):
+        self.assertTrue(mc.troubled(LINE['bands']))
+        self.assertFalse(mc.troubled({'content': 41, 'getting_by': 104, 'unhappy': 10, 'miserable': 4}))
+        self.assertTrue(mc.troubled({'content': 10, 'getting_by': 140, 'unhappy': 2, 'miserable': 1}))
+        self.assertFalse(mc.troubled({'content': 1, 'getting_by': 3}))  # Too few to judge.
+
+    def test_by_table(self):
+        picked = mc.by_table(LINE)
+        self.assertEqual(len(picked), 3)
+        self.assertIn('crafts', picked)
+        self.assertIn('fine_meals', picked)
+
+    def test_consider_once_a_month_and_pushes(self):
+        with tempfile.TemporaryDirectory() as d:
+            c = SimpleNamespace(a={}, dry_run=False, loop=FakeLoop(d), steward=None)
+            mc.ask = lambda controller, line: (['fine_meals', 'drink', 'rest'], 'They are hungry and hurt.')
+            message = mc.consider(c, LINE, 1000)
+            self.assertIn('cook more and finer meals', message)
+            skills = c.a['skills']
+            self.assertEqual(mc.push(skills, 'meals'), 2.0)
+            self.assertEqual(mc.push(skills, 'drink'), 1.5)
+            self.assertEqual(mc.push(skills, 'paper'), 1.0)
+            self.assertEqual(mc.season_override(skills, 'brewers'), 'more')
+            self.assertIsNone(mc.season_override(skills, 'focus'))
+            self.assertTrue(mc.rest(skills))
+            self.assertIsNone(mc.consider(c, LINE, 1000 + mc.MONTH - 1))  # Once a month.
+            skills['moodcouncil']['now'] = 1000 + mc.SEASON + 1
+            self.assertEqual(mc.push(skills, 'meals'), 1.0)  # A season, then over.
+            self.assertFalse(mc.rest(skills))
+
+    def test_table_when_no_model(self):
+        with tempfile.TemporaryDirectory() as d:
+            c = SimpleNamespace(a={}, dry_run=False, loop=FakeLoop(d), steward=None)
+            mc.ask = lambda controller, line: None
+            message = mc.consider(c, LINE, 5000)
+            self.assertIn('by the needs', message)
+            self.assertEqual(c.a['skills']['moodcouncil']['chosen']['by'], 'table')
+
+    def test_season_choice_override(self):
+        import fortress_seasoncouncil as sc
+        skills = {'moodcouncil': {'now': 10, 'chosen': {'remedies': ['company'], 'until': 10 + mc.SEASON}},
+                  'seasoncouncil': {'by': 'council', 'choices': {'focus': 'building'}}}
+        self.assertEqual(sc.choice(skills, 'focus'), 'culture')
+        skills['moodcouncil']['now'] = 10 + mc.SEASON + 5
+        self.assertEqual(sc.choice(skills, 'focus'), 'building')
+
+
+if __name__ == '__main__':
+    unittest.main()

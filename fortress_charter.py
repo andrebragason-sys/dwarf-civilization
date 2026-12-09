@@ -339,9 +339,15 @@ def drive(controller):
 def factor(controller, key):
     """A multiplying push (1.0 when the charter does not ask for it)."""
     try:
-        return float(drive(controller).get(key, 1.0))
+        value = float(drive(controller).get(key, 1.0))
     except Exception:
-        return 1.0
+        value = 1.0
+    try:  # The mood council's remedies push for a season too (0.100.20).
+        from fortress_moodcouncil import push
+        value *= push(controller.a.get('skills') or {}, key)
+    except Exception:
+        pass
+    return value
 
 
 def status_text(charter):

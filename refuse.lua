@@ -115,6 +115,50 @@ if p.act and #dumps>0 and not p.threat then
  end
  out.dump.waiting=waiting
 end
+-- 4. Clothes worn and thrown down (0.100.20; the owner chose to clear the floors, 2026-12-09
+--    12:53: the game had slowed to 7 frames a second with 34,800 items, half of them lying
+--    about: 2,200 shoes and 1,100 gloves). Worn clothing on the ground, owned by nobody, is
+--    marked for the dump like the remains, a batch at a time.
+out.dump.clothes=0
+local CLOTHES={SHOES=true,GLOVES=true,PANTS=true,ARMOR=true,HELM=true}
+if p.act and #dumps>0 and not p.threat then
+ local BATCH=tonumber(p.batch) or 150
+ for _,i in ipairs(g.world.items.other.IN_PLAY) do
+  if out.dump.clothes>=BATCH then break end
+  local f=i.flags
+  if CLOTHES[df.item_type[i:getType()]] and f.on_ground and not f.dump and (i.wear or 0)>=1
+    and not (f.in_building or f.in_job or f.trader or f.removed or f.garbage_collect or f.in_inventory or f.hostile or f.owned or f.forbid)
+    and not dfhack.items.getOwner(i) then
+   local x,y,z=dfhack.items.getPosition(i)
+   local tf=x and dfhack.maps.getTileFlags(x,y,z)
+   if tf and not tf.hidden and not on_dump(x,y,z) and (not home or dfhack.maps.canWalkBetween(home,xyz2pos(x,y,z))) then
+    f.dump=true;out.dump.clothes=out.dump.clothes+1
+   end
+  end
+ end
+end
+-- 5. What the dwarves have carried to the dump is gone (0.100.20): items marked for dumping
+--    and lying on a dump tile are removed from the world, as a pit or a smasher would, so the
+--    game no longer carries them. Never an item in a job, held, built in, or not marked.
+out.dump.removed=0
+if p.act and #dumps>0 then
+ local gone={}
+ for _,i in ipairs(g.world.items.other.IN_PLAY) do
+  local f=i.flags
+  if f.dump and f.on_ground and not (f.in_job or f.in_inventory or f.in_building or f.trader or f.owned or f.removed) then
+   local x,y,z=dfhack.items.getPosition(i)
+   if x and on_dump(x,y,z) then table.insert(gone,i) end
+  end
+  if #gone>=400 then break end
+ end
+ for _,i in ipairs(gone) do if pcall(dfhack.items.remove,i) then out.dump.removed=out.dump.removed+1 end end
+end
+-- 6. Blood, vomit and the like on the floors (0.100.20): wiped once a game week (the
+--    Python side asks), mud and snow left as they are.
+if p.act and p.clean then
+ local ok=pcall(dfhack.run_command_silent,'clean','map')
+ out.cleaned=ok
+end
 for _,i in ipairs(g.world.items.other.IN_PLAY) do
  local f=i.flags
  if f.forbid and not f.dump and not (function() local x,y,z=dfhack.items.getPosition(i) return x and on_dump(x,y,z) end)() then

@@ -1247,6 +1247,11 @@ def defence_step(controller, snapshot):
         call['stand_down'] = call['stand_down'] or dial['volunteers_rest']
         if dial['share'] != 0.5:
             call['train_share'] = dial['share']
+        # The mood council chose rest (0.100.20): volunteers rest, a third of a squad drills.
+        from fortress_moodcouncil import rest as mood_rest
+        if mood_rest(controller.a.get('skills') or {}):
+            call['stand_down'] = True
+            call['train_share'] = min(call.get('train_share', 0.5), 0.3)
         if (dial['all_rest'] or hospital_full(controller, citizens, 3)) and memory.get('status') != 'under_threat':
             call['rest_all'] = True  # 0.99.4: the fighting squads rest too while it is this bad.
         if memory['drill'].get('previous') is not None and memory['drill'].get('told') != memory['drill']['level']:
