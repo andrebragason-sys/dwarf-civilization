@@ -1793,6 +1793,17 @@
       "learned": "A check that runs every 30 ticks must stop as soon as it has what it needs and must not retry a failed search at the same pace.",
       "change": "0.100.37: seal_watch.lua gathers at most need+4 items and stops; a search that comes up short waits 1,200 ticks (a game day) before the next. quarry.lua rewrites the watcher script from the new file on its next pass.",
       "during_run": true
+    },
+    {
+      "version": "0.100.38",
+      "date": "2026-12-09",
+      "time": "22:15",
+      "fort": "Phantomstandard",
+      "title": "Walls are built in lines, opposite sides first",
+      "what_went_wrong": "The sealed shaft's ring at z116 had seven walls and the eighth, a corner (159,182,116), planned but never built: the walls on both its sides went up first, and a dwarf builds a wall only standing beside it, never across a corner (owner, 22:10: 'that corner wall will never get built, because there are blocks on both sides of it').",
+      "learned": "Owner, 22:10: 'we have to build one side wall fully for both sides, then fill in the remaining two walls, this holds true for all building, so from now on only build walls in lines, opposite sides first, then fill in the lines between those'.",
+      "change": "0.100.38: seal_watch.lua walls a ring's two opposite rows (corners too) first, and the two sides between them only once both rows are walled; a row tile already shut in on every side has the side wall beside it taken down (dfhack.constructions.designateRemove, the game's remove-construction), is built from there, and the side goes up again after the rows. rooms.lua wall_up (walls for gaps in bedroom walls) the same: the first and last row of the sides first, the tiles between once no row tile is open. quarry.lua rewrites the watcher from the new file on its next pass.",
+      "during_run": true
     }
   ]
 }

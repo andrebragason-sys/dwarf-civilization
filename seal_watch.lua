@@ -60,9 +60,42 @@ for key,ring in pairs(rings) do
    ring.retry_at=(#stock<need) and (now+1200) or nil
    ring.material=#stock
   end
-  -- 3. Wall every dug tile now.
+  -- 3. Wall the dug tiles in lines (0.100.38; owner, 2026-12-09 22:10: "that corner wall will
+  --    never get built, because there are blocks on both sides of it ... only build walls in
+  --    lines, opposite sides first, then fill in the lines between those"). A dwarf builds a
+  --    wall standing beside it, never across a corner: the two opposite rows of the ring
+  --    (corners too) go up first while the middle row is still open to stand on; the two
+  --    sides between them only once both rows are walled.
+  local cy=ring.centre.y
+  local function is_wall(q) return shape(q)=='WALL' end
+  local rows_done=true
+  for _,t in ipairs(ring.tiles) do
+   if t.y~=cy and not (is_wall(t) and (material(t)=='CONSTRUCTION' or not flags(t).water_table)) then rows_done=false end
+  end
+  local now_dug={}
+  for _,t in ipairs(dug) do if t.y~=cy or rows_done then table.insert(now_dug,t) end end
+  -- A row tile already shut in (walls on every side it could be built from, as the corner of
+  -- the first ring was at 21:44): the side wall beside it is taken down, the row tile is built
+  -- from there, and the side goes up again after the rows.
+  ring.freed=ring.freed or {}
+  for _,t in ipairs(ring.tiles) do
+   if t.y~=cy and not is_wall(t) then
+    local stand=false
+    for _,d in ipairs({{1,0},{-1,0},{0,1},{0,-1}}) do
+     local q={x=t.x+d[1],y=t.y+d[2],z=t.z}
+     if not is_wall(q) then stand=true end
+    end
+    local k=t.x..','..t.y
+    if not stand and not ring.freed[k] then
+     local side={x=t.x,y=cy,z=t.z}
+     if is_wall(side) and material(side)=='CONSTRUCTION' and pcall(dfhack.constructions.designateRemove,xyz(side)) then
+      ring.freed[k]=true
+     end
+    end
+   end
+  end
   local n=1
-  for _,t in ipairs(dug) do
+  for _,t in ipairs(now_dug) do
    local m=stock[n]
    if m then
     n=n+1

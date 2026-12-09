@@ -101,11 +101,26 @@ local function kind_for(n)
 end
 local function any_blocks() for _,list in pairs(blocks_by_kind()) do if #list>0 then return true end end return false end
 -- Walls for the open sides in `qs` (tiles), of one kind; returns how many were begun.
+-- In lines (0.100.38; owner, 2026-12-09 22:10: "from now on only build walls in lines, opposite
+-- sides first, then fill in the lines between those"): a dwarf builds a wall standing beside it,
+-- so a corner walled in on both sides is never built. The two opposite rows of the sides (the
+-- first and last row, corners too) go up first; the tiles between them only once no row tile
+-- is still open.
 local function wall_up(qs,r)
  local open={}
+ local ymin,ymax
+ for _,q in ipairs(qs) do
+  ymin=(ymin and math.min(ymin,q.y)) or q.y;ymax=(ymax and math.max(ymax,q.y)) or q.y
+ end
+ local rows_open=false
  for _,q in ipairs(qs) do
   local f=flags(q)
-  if f and not f.hidden and shape(q)=='FLOOR' and not dfhack.buildings.findAtTile(xyz(q)) then table.insert(open,q) end
+  if (q.y==ymin or q.y==ymax) and f and not f.hidden and shape(q)~='WALL' then rows_open=true end
+ end
+ for _,q in ipairs(qs) do
+  local f=flags(q)
+  if f and not f.hidden and shape(q)=='FLOOR' and not dfhack.buildings.findAtTile(xyz(q))
+   and (q.y==ymin or q.y==ymax or not rows_open) then table.insert(open,q) end
  end
  if #open==0 then return 0 end
  local kind=kind_for(#open)
