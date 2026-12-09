@@ -1562,6 +1562,17 @@
       "learned": "Look for a thing where it is, not around whoever is nearest to hand: remember the shore once found and check that first.",
       "change": "0.100.16: fortress_skills.water_step keeps the last reachable shore (memory['known']) and passes it to water_access.lua, which accepts it while the water is still fresh and some citizen can walk to the dry tile beside it, before searching around the first citizen.",
       "during_run": true
+    },
+    {
+      "version": "0.100.17",
+      "date": "2026-12-09",
+      "time": "05:42",
+      "fort": "Phantomstandard",
+      "title": "A puddle is not a river",
+      "what_went_wrong": "0.100.16 remembered the shore, but the water flip went on: the 'shores' found were puddles 1/7 deep on smoothed floors (spills and the flooded jail level, z125 and z137), and they dried up, so fresh water came and went. In winter the real river is out of reach anyway.",
+      "learned": "Before trusting a find, look at what it is: depth and floor told plainly that it was a puddle.",
+      "change": "0.100.17: water_access.lua counts as fresh water only tiles at least 3/7 deep.",
+      "during_run": true
     }
   ]
 }

@@ -14,7 +14,9 @@ local function shape(q)
 end
 local function fresh_water(q)
  local f=dfhack.maps.getTileFlags(q)
- return f and not f.hidden and f.flow_size>0 and (f.liquid_type==false or f.liquid_type==0) and not f.water_salt
+ -- 0.100.17: at least 3/7 deep. Puddles (1/7 on a smoothed floor, left by spills and the flooded
+ -- jail level) dry up within days and were taken for a shore, so fresh water came and went.
+ return f and not f.hidden and f.flow_size>=3 and (f.liquid_type==false or f.liquid_type==0) and not f.water_salt
 end
 local function reached_by_all(q)
  for _,u in ipairs(citizens) do if not dfhack.maps.canWalkBetween(u.pos,q) then return false end end

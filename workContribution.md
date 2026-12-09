@@ -27,6 +27,9 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-09 05:42 - 0.100.17: a puddle is not a river (harness session)
+- water_access.lua fresh_water(): flow_size >= 3 (was > 0). Probe 05:35: the remembered 'shores' (154,84,125) and (151,87,137) were MineralFloorSmooth with flow 1 or 0, i.e. drying puddles; month 11 (Obsidian), the river out of reach. The well stays the water.
+- Loop 05:35: STALLCHECK OK (473/min); one more water flip at 05:21 after 0.100.16.
 ## 2026-12-09 05:20 - 0.100.16: the known shore checked first (harness session)
 - water_access.lua: optional p.known {water, shore}: accepted (status reachable) while the water tile is still fresh and the shore tile dry, visible and walkable from some citizen; the 81x81x5 search around citizens[1] runs only without it.
 - fortress_skills.water_access(..., known=None); water_step keeps memory['known'] from the last reachable result. test_story_learning_ladder fake takes known.
