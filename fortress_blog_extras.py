@@ -71,25 +71,32 @@ def forts_by_title(directories, saga_title):
 
 
 CHARTS_PAGE = 'Dwarf Civilization Charts.html'
+GOALS_PAGE = 'Dwarf Civilization Goals.html'  # fortress_goalpage (owner, 2026-12-09: charts and goals apart)
 
 
 def nav():
     """The story page's menu. Charts and goals live on their own page."""
     return ('<nav class="topnav"><a href="#forts">The fortress</a><a href="#timeline">The full story</a>'
-            '<a href="#lessons">Lessons</a><a href="%s">Older forts</a><a href="%s">Charts and goals</a>'
-            '<a href="Dwarf Civilization Live.html">Live dashboard</a></nav>') % (ARCHIVE_PAGE, CHARTS_PAGE)
+            '<a href="#lessons">Lessons</a><a href="%s">Older forts</a><a href="%s">Goals</a><a href="%s">Charts</a>'
+            '<a href="Dwarf Civilization Live.html">Live dashboard</a></nav>') % (ARCHIVE_PAGE, GOALS_PAGE, CHARTS_PAGE)
 
 
 def archive_nav():
     return ('<nav class="topnav"><a href="Dwarf Civilization Blog.html">&larr; Back to the current fort</a>'
             '<a href="#forts">The older forts</a><a href="#timeline">Their stories</a>'
-            '<a href="%s">Charts and goals</a></nav>') % CHARTS_PAGE
+            '<a href="%s">Goals</a><a href="%s">Charts</a></nav>') % (GOALS_PAGE, CHARTS_PAGE)
 
 
 def charts_nav():
     return ('<nav class="topnav"><a href="Dwarf Civilization Blog.html">&larr; Back to the story</a>'
-            '<a href="#now">Right now</a><a href="#compare">How the forts compare</a>'
-            '<a href="Dwarf Civilization Live.html">Live dashboard</a></nav>')
+            '<a href="#numbers">The hold in numbers</a><a href="#compare">How the forts compare</a><a href="%s">Goals</a>'
+            '<a href="Dwarf Civilization Live.html">Live dashboard</a></nav>') % GOALS_PAGE
+
+
+def goals_nav():
+    return ('<nav class="topnav"><a href="Dwarf Civilization Blog.html">&larr; Back to the story</a>'
+            '<a href="#now">Right now</a><a href="#promises">Promises</a><a href="#milestones">Milestones</a>'
+            '<a href="%s">Charts</a><a href="Dwarf Civilization Live.html">Live dashboard</a></nav>') % CHARTS_PAGE
 
 
 def now_extra(summaries):
@@ -206,7 +213,7 @@ def comparison(summaries):
             compare_chart(summaries, 'citizens', 'Dwarves in each fort, by years since it was founded') +
             tale_charts(summaries))
     ai = ('<h3 class="cmp-part">Is the overseer learning? <span class="meta">· how the AI is doing</span></h3>' +
-          milestone_race(summaries) + table)
+          table)  # The milestone race is on the goals page now.
     return tale + ai
 
 
@@ -351,7 +358,7 @@ def sections(directories, saga_title, lessons):
     empty = {'nav': '', 'now': '', 'cards': '', 'compare': '', 'lessons': None, 'style': ''}
     try:
         summaries = forts_by_title(directories, saga_title)
-        return {'nav': nav(), 'charts_nav': charts_nav(), 'archive_nav': archive_nav(), 'archive_cards': archive_cards(summaries), 'notes_style': NOTES_STYLE, 'now': now_extra(summaries), 'cards': cards(summaries), 'compare': comparison(summaries),
+        return {'nav': nav(), 'charts_nav': charts_nav(), 'goals_nav': goals_nav(), 'race': milestone_race(summaries), 'archive_nav': archive_nav(), 'archive_cards': archive_cards(summaries), 'notes_style': NOTES_STYLE, 'now': now_extra(summaries), 'cards': cards(summaries), 'compare': comparison(summaries),
                 'lessons': lesson_items(lessons, summaries), 'style': STYLE}
     except Exception as exc:
         print('blog extras skipped: %s' % exc)

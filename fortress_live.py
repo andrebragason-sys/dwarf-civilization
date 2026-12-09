@@ -1151,6 +1151,8 @@ def export_pages(forts):
     copy(blog, PAGES_DIR / 'index.html')
     copy(blog, PAGES_DIR / 'Dwarf Civilization Blog.html')
     copy(ROOT / 'Dwarf Civilization Charts.html', PAGES_DIR / 'Dwarf Civilization Charts.html')
+    if (ROOT / 'Dwarf Civilization Goals.html').exists():  # fortress_goalpage
+        copy(ROOT / 'Dwarf Civilization Goals.html', PAGES_DIR / 'Dwarf Civilization Goals.html')
     copy(ROOT / 'Dwarf Civilization Older Forts.html', PAGES_DIR / 'Dwarf Civilization Older Forts.html')
     if (ROOT / 'Dwarf Civilization Year in Review.html').exists():  # fortress_site.year_in_review
         copy(ROOT / 'Dwarf Civilization Year in Review.html', PAGES_DIR / 'Dwarf Civilization Year in Review.html')
@@ -1380,6 +1382,14 @@ def watch(interval=2.0, idle_exit=6 * 3600):
                     stamps[job + '_error'] = None
                 except Exception as exc:
                     stamps[job + '_error'] = ('%s: %s' % (type(exc).__name__, exc))[-300:]
+        if active and not active.info.get('fallen') and os.name == 'nt' and now - stamps.get('numbers_at', 0) > 1800:
+            stamps['numbers_at'] = now
+            try:  # Wealth, deaths and crimes for the charts page (fortress_numbers).
+                import fortress_numbers
+                fortress_numbers.collect(active, active.info)
+                stamps['numbers_error'] = None
+            except Exception as exc:
+                stamps['numbers_error'] = ('%s: %s' % (type(exc).__name__, exc))[-300:]
         if active and not active.info.get('fallen') and os.name == 'nt' and now - stamps.get('people_at', 0) > 1800:
             stamps['people_at'] = now
             try:  # Who goes by a name not their own (fortress_grave.masked uses it everywhere).

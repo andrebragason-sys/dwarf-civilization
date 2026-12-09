@@ -379,7 +379,7 @@ def year_in_review(directories, articles, style, title_of):
             'and everything that mattered to the story, with the pictures and every story of the year.</p>'
             '<nav class="topnav"><a href="Dwarf Civilization Blog.html">&larr; Back to the story</a>'
             '<a href="Dwarf Civilization Older Forts.html">Older forts</a>'
-            '<a href="Dwarf Civilization Charts.html">Charts and goals</a></nav></header>%s'
+            '<a href="Dwarf Civilization Goals.html">Goals</a><a href="Dwarf Civilization Charts.html">Charts</a></nav></header>%s'
             '<footer>Written by fortress_site.py.</footer></main>') % (''.join(sections) or '<p>No year is recorded yet.</p>')
     return ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1">'

@@ -470,6 +470,15 @@ def months(page):
         return page
 
 
+def numbers_html(directories):
+    try:  # Wealth, foes and their fates, crime and justice (fortress_numbers).
+        import fortress_numbers
+        return fortress_numbers.charts(directories)
+    except Exception as exc:
+        print('numbers skipped: %s' % exc)
+        return ''
+
+
 def render():
     found = {p.parent for p in ROOT.glob('*-progress/saga.json')} | {ROOT / n for n in STATE_DIRS if (ROOT / n).is_dir()}
     directories = sorted(found, key=lambda d: (d / 'progress.json').stat().st_mtime if (d / 'progress.json').exists() else 0,
@@ -489,17 +498,26 @@ def render():
         print('blog extras skipped: %s' % exc)
     if extra.get('lessons'):
         lesson_items = extra['lessons']
-    # The story page holds the stories; charts and goals have their own page
-    # (CHARTS, written below), linked from the menu.
-    charts_body = '''<main><header><h1>DF Chronicles: charts and goals</h1>
-<p>Where the fortress stands against its goals, what needs a look, and how the forts compare.</p>
+    # The story page holds the stories; the charts and the goals have pages of their own.
+    charts_body = '''<main><header><h1>DF Chronicles: charts</h1>
+<p>The hold in numbers: how the forts fared side by side, and how the overseer is doing.</p>
 %s</header>
-<h2 id="now">Right now</h2>%s%s
+%s
 <h2 id="compare">How the forts compare</h2>%s
 <footer>Written %s by fortress_blog.py.</footer></main>''' % (
-        extra.get('charts_nav') or '',
-        ''.join(status_card(d) for d in directories[:1]) or '<p>No run is recorded yet.</p>', extra.get('now') or '',
-        extra.get('compare') or '<p>Nothing to compare yet.</p>', time.strftime('%Y-%m-%d %H:%M'))
+        extra.get('charts_nav') or '', numbers_html(directories), extra.get('compare') or '<p>Nothing to compare yet.</p>',
+        time.strftime('%Y-%m-%d %H:%M'))
+    try:  # The goals page, apart from the charts (owner, 2026-12-09).
+        import fortress_goalpage as fortress_goals
+        goals = fortress_goals.goals_page(directories, ''.join(status_card(d) for d in directories[:1]), extra.get('now'),
+                                          extra.get('race'), extra.get('goals_nav') or '', STYLE + (extra.get('style') or ''),
+                                          time.strftime('%Y-%m-%d %H:%M'))
+        goals_path = ROOT / 'Dwarf Civilization Goals.html'
+        goals_temp = goals_path.with_suffix('.tmp')
+        goals_temp.write_text(months(goals), encoding='utf-8')
+        goals_temp.replace(goals_path)
+    except Exception as exc:
+        print('goals page skipped: %s' % exc)
     body = '''<main><header><h1>DF Chronicles</h1>
 <div class="about"><p><b>The overseer:</b> a local Ollama model that plays Dwarf Fortress through DFHack, deciding what to dig, brew, build and defend.</p>
 <p><b>The harness:</b> the scaffolding around it that reads the game, checks the overseer&rsquo;s orders and records everything. It is improved on a loop: it changes when the fort teaches it something, or when a human pokes it to improve. Ideally it gets good enough that no human input is needed.</p>
@@ -558,7 +576,7 @@ def render():
     try:  # The charts and goals page, written alongside the story page.
         charts = ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
                   '<meta name="viewport" content="width=device-width,initial-scale=1">'
-                  '<title>DF Chronicles: charts and goals</title><style>%s</style></head><body>%s</body></html>') % (
+                  '<title>DF Chronicles: charts</title><style>%s</style></head><body>%s</body></html>') % (
             STYLE + (extra.get('style') or ''), charts_body)
         charts_path = ROOT / 'Dwarf Civilization Charts.html'
         charts_temp = charts_path.with_suffix('.tmp')

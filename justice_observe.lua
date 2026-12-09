@@ -10,6 +10,8 @@ if df.global.world.cur_savegame.save_dir~=p.save or df.global.plotinfo.site_id~=
 local function try(f,...) local ok,v=pcall(f,...);if ok then return v end;return nil end
 local out={status='observed',year=df.global.cur_year,tick=df.global.cur_year_tick,crimes={}}
 local crimes=try(function() return df.global.world.crimes.all end) or {}
+if #crimes>0 then out.flag_names={} pcall(function() for k,_ in pairs(crimes[0].flags) do table.insert(out.flag_names,tostring(k)) end end) end
+out.punishments=try(function() return #df.global.plotinfo.punishments end)
 for i=0,#crimes-1 do
  local c=crimes[i]
  if c.site==p.site then

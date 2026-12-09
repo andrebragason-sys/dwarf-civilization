@@ -83,6 +83,9 @@ def masks():
     """[(own name, shown name)], longest first: every mask the fort has not seen through
     (revelations.json, kept by fortress_masks; identities.json, the latest reading)."""
     from pathlib import Path
+    if time.time() - _MASKS.get('checked', 0) < 30 and _MASKS['stamp'] is not None:
+        return _MASKS['pairs']  # Looked at the files a moment ago: fair() runs thousands of times a page.
+    _MASKS['checked'] = time.time()
     root = Path(__file__).resolve().parent
     files = sorted(root.glob('*-progress/identities.json')) + sorted(root.glob('*-progress/revelations.json'))
     stamp = tuple((str(f), f.stat().st_mtime) for f in files if f.exists())
@@ -114,15 +117,28 @@ def masks():
                         pairs.setdefault(' '.join(words[:2]), shown)
         _MASKS['pairs'] = sorted(pairs.items(), key=lambda kv: -len(kv[0]))
         _MASKS['stamp'] = stamp
+        third = {}
+        for own, _ in _MASKS['pairs']:
+            words = own.split(' ')
+            if len(words) >= 3:
+                third[' '.join(words[:2])] = words[2]
+        _MASKS['third'] = third
+        _MASKS['any'] = re.compile('|'.join(re.escape(o) for o, _ in _MASKS['pairs'])) if _MASKS['pairs'] else None
     return _MASKS['pairs']
 
 
 def masked(text):
     if not isinstance(text, str) or not text:
         return text
-    for own, shown in masks():
+    pairs = masks()
+    full_third = _MASKS.get('third') or {}
+    if _MASKS.get('any') is None or not _MASKS['any'].search(text):
+        return _MASKS['were'].sub('', text) if 'Were' in text else text
+    for own, shown in pairs:
         if own in text:
-            text = re.sub(r'(?<![\w])%s(?![\w])' % re.escape(own), shown, text)
+            # The two-word form may be followed by the third name misspelt ("Musüsd"): take it too.
+            tail = r'(?:\s+%s\w*)?' % re.escape(full_third.get(own, '')[:3]) if full_third.get(own) else ''
+            text = re.sub(r'(?<![\w])%s%s(?![\w])' % (re.escape(own), tail), shown, text)
     if 'Were' in text:  # "Konli Surilgospo "Summitcrowd", Werecoati Bard": the curse is not shown.
         text = _MASKS['were'].sub('', text)
     return text
