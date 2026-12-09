@@ -519,9 +519,12 @@ def brew_step(controller, snapshot):
     # food; the fort had never cooked. Two meals a dwarf are kept, while food is not short.
     if memory.get('meals') is not None and memory['meals'] < 2 * factor(controller, 'meals') * state['citizens'] and \
             ((controller.a.get('skills', {}).get('food') or {}).get('food') or 0) >= 4 * state['citizens']:
-        # Ten at a time (a kitchen's full queue) while there is less than a meal a dwarf (0.100.27:
-        # 29 meals for 50 dwarves, and EatGoodMeal unmet for 41).
+        # Ten at a time while there is less than a meal a dwarf (0.100.27: 29 meals for 50 dwarves,
+        # and EatGoodMeal unmet for 41). A workshop holds five of a kind and one kitchen cooks one
+        # meal at a time, so a second kitchen is asked for too (0.100.30).
         want['meal'] = 10 if memory['meals'] < state['citizens'] else 6
+        if memory['meals'] < state['citizens']:
+            want['kitchens'] = 2
     # Blank slabs for the ghosts' memorials (0.86.0).
     from fortress_memorial import wants as memorial_wants
     for name, count in memorial_wants(controller).items():
@@ -600,6 +603,12 @@ def brew_step(controller, snapshot):
         memory['metal'] = receipt['metal']
     if isinstance(receipt.get('variety'), dict):
         memory['variety'] = receipt['variety']
+    if receipt.get('kitchen_planned'):
+        at = receipt['kitchen_planned']
+        controller.loop.event('kitchen_planned', at=at, meals=memory.get('meals'), citizens=state['citizens'])
+        kitchen = 'Food: a second kitchen is planned beside the first at %s,%s,%s (%s meals for %d dwarves).' % (
+            at.get('x'), at.get('y'), at.get('z'), memory.get('meals'), state['citizens'])
+        watchdog = kitchen + (' ' + watchdog if watchdog else '')
     added = receipt.get('added') or {}
     if not added:
         return watchdog

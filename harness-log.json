@@ -1428,6 +1428,15 @@
       "went_wrong": "The fort's nine squads had no names (the harness made them without; the game names a squad only when the player does it); the four fighting squads showed as blank, the others only by their working labels.",
       "learned": "A squad's name is part of the story; the game's own name generator gives one in the fort's tongue.",
       "tweak": "0.100.29: defence.lua gives every squad without a name one in the fort's language from the words of war (dfhack.translation.generateName, name type Squad, War word tables), once; the volunteers' and guard's labels stay as they are. Told as 'Defence: the squads are named'."
+    },
+    {
+      "date": "2026-12-09",
+      "time": "18:25",
+      "fort": "Phantomstandard",
+      "title": "A second kitchen when meals run short",
+      "went_wrong": "Meals stayed short (26 for 50 dwarves, EatGoodMeal unmet for about 41) although 0.100.27 asked for ten meal jobs: a workshop holds five jobs of a kind, and one kitchen cooks one meal at a time. The workshop array that brings more kitchens waits for 75 dwarves; the fort has 50.",
+      "learned": "More jobs queued in one workshop add nothing once its queue is never empty; throughput needs another workshop. (Also: the 'dwarf corpses lying' count was mostly dead pets and visitors - the corpse flag dead_dwarf is not only dwarves; only two of the fort's own dead lie unburied, one in a murky pool.)",
+      "tweak": "0.100.30: while meals are under one a dwarf (and food is plenty), fortress_skills asks direct_jobs for want.kitchens = 2; direct_jobs.lua plans (buildingplan) a 3x3 kitchen on the first kitchen's level, nearest ring first within 15 tiles, on revealed, dry, indoor floor with a clear tile all round and in the cooks' walkable group, one at a time. Told as 'Food: a second kitchen is planned beside the first'."
     }
   ]
 }

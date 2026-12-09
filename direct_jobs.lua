@@ -235,6 +235,8 @@ local function pick_brew(kind)
  if best then drinks_of[best.plant]=(drinks_of[best.plant] or 0)+5 end  -- The next job looks to another plant.
  return best
 end
+local kitchens_wanted=p.want and p.want.kitchens
+if p.want then p.want.kitchens=nil end
 local out={jobs={},added={},missing={},metal=metal,meals=0,brewed={},unplaced={}}
 -- How varied the drink is, and which other plants lie ready to brew (0.97.2).
 do
@@ -355,6 +357,55 @@ for name,count in pairs(p.want or {}) do
    out.jobs[name]=out.jobs[name]+1
    out.added[name]=(out.added[name] or 0)+1
   end
+ end
+end
+-- A second kitchen (0.100.30): one kitchen cooks one meal at a time, and 26 meals stood for
+-- 50 dwarves with EatGoodMeal unmet; the workshop array that brings more waits for 75
+-- dwarves. While the steward asks (want.kitchens), a kitchen is planned beside the first,
+-- on dry, open, indoor floor the cooks reach, as a player would place it.
+out.kitchens=complete(RECIPES.meal)
+if kitchens_wanted and out.kitchens>=1 and out.kitchens<kitchens_wanted then
+ local first,pending=nil,false
+ for _,w in ipairs(df.global.world.buildings.other.WORKSHOP_ANY) do
+  if w.type==W.Kitchen then
+   if w:getBuildStage()<w:getMaxBuildStage() then pending=true elseif not first then first=w end
+  end
+ end
+ out.kitchen_pending=pending
+ if first and not pending then
+  local z=first.z
+  local group=dfhack.maps.getWalkableGroup(xyz2pos(first.centerx,first.centery,z))
+  local function open(x,y,inner)
+   local tt=dfhack.maps.getTileType(x,y,z)
+   local f=dfhack.maps.getTileFlags(x,y,z)
+   if not tt or not f or f.hidden or f.outside or f.flow_size>0 then return false end
+   if df.tiletype.attrs[tt].shape~=df.tiletype_shape.FLOOR then return false end
+   local b=dfhack.buildings.findAtTile(x,y,z)
+   if b and (inner or not df.building_civzonest:is_instance(b)) then return false end
+   return true
+  end
+  local spot
+  for r=3,15 do
+   for dx=-r,r do for dy=-r,r do
+    if not spot and (math.abs(dx)==r or math.abs(dy)==r) then
+     local cx,cy=first.centerx+dx,first.centery+dy
+     local ok=group==0 or dfhack.maps.getWalkableGroup(xyz2pos(cx,cy,z))==group
+     for x=cx-2,cx+2 do for y=cy-2,cy+2 do
+      if ok and not open(x,y,math.abs(x-cx)<=1 and math.abs(y-cy)<=1) then ok=false end
+     end end
+     if ok then spot={cx,cy} end
+    end
+   end end
+   if spot then break end
+  end
+  if spot then
+   local ok,nb=pcall(dfhack.buildings.constructBuilding,{type=df.building_type.Workshop,subtype=W.Kitchen,
+    pos=xyz2pos(spot[1]-1,spot[2]-1,z),width=3,height=3})
+   if ok and nb then
+    pcall(function() require('plugins.buildingplan').addPlannedBuilding(nb) end)
+    out.kitchen_planned={x=spot[1],y=spot[2],z=z}
+   else out.kitchen_blocked='the game would not place it' end
+  else out.kitchen_blocked='no open floor within fifteen tiles of the kitchen' end
  end
 end
 print('DIRECT_RESULT:'..json.encode(out))
