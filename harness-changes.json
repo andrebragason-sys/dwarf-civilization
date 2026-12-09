@@ -1452,6 +1452,17 @@
       "learned": "Look where the player would look: the Intelligence tab's reports, not the world's history.",
       "change": "Interrogation: once a day the ledger's suspect with the most tells, not yet questioned, is questioned by the captain of the guard (or the sheriff), when one is fit and idle and no interrogation is under way, through the game's own InterrogateSubject job. Every interrogation report is read and told once (to the overseer's log and the chronicle); confessions (crimes owned, a true identity revealed) are kept for the trials to come.",
       "during_run": true
+    },
+    {
+      "version": "0.100.7",
+      "date": "2026-12-08",
+      "time": "23:57",
+      "fort": "Phantomstandard",
+      "title": "A guard for the jail",
+      "what_went_wrong": "The captain of the guard led no squad: no fortress guard stood ready, so a sentence (a glazer's prison term) waited while the sheriff and the captain lay wounded.",
+      "learned": "Justice needs hands as well as officers.",
+      "change": "Once the fort has 50 dwarves, the captain of the guard keeps a fortress guard of four: hale adults outside the squads (not nobles or miners), the most disciplined first, kept off duty at their trades so they do not spar; the defence service leaves it out of the fighting squads.",
+      "during_run": true
     }
   ]
 }

@@ -36,6 +36,8 @@ RADIUS = 22                 # Nothing else open this near the stair on the jail'
 HALL = 13                   # The jail hall, tiles a side.
 CHAIN_SPOTS = [(u, v) for v in (4, 7, 10, 13) for u in (-5, -2, 1, 4)]   # Sixteen at most, three apart.
 HAMMERER_POPULATION = 100
+GUARD_SIZE = 4             # Guards under the captain of the guard.
+GUARD_FROM = 50            # Citizens before the fort keeps a guard (the captain's office comes at 50).
 
 
 def chains_wanted(citizens):
@@ -135,6 +137,8 @@ def step(controller, snapshot):
         records = ((skills.get('rooms') or {}).get('rooms') or {})
         jail_done = (records.get('jail_floor') or {}).get('status') == 'done'
         payload = {'mode': 'state', 'act': True, 'reports_from': memory.get('reports_from', 0)}
+        if citizens >= GUARD_FROM:
+            payload['guard'] = GUARD_SIZE  # The fortress guard (0.100.7).
         c = centre(skills)
         if memory.get('jail_z') and c and not jail_done:
             payload['stair'] = {'x': c[0], 'y': c[1] + 1, 'z': memory['jail_z'] - 1}
@@ -148,6 +152,10 @@ def step(controller, snapshot):
     if state.get('stair') == 'planned':
         controller.loop.event('jail_stair_planned', at=payload.get('stair'))
         messages.append('Justice: a stone stair is to be built up to the jail\'s floor.')
+    if state.get('guard_added'):
+        controller.loop.event('fortress_guard', made=bool(state.get('guard_made')), added=state['guard_added'])
+        messages.append('Justice: %s %s the fortress guard under the captain of the guard (off duty at their trades; for the jail\'s work).' % (
+            ', '.join(n.split(',')[0].split(' "')[0] for n in state['guard_added']), 'formed' if state.get('guard_made') else 'joined'))
     if state.get('retired'):
         controller.loop.event('old_jail_retired', zones=state['retired'])
         messages.append('Justice: the old jail on the civic floor is taken down; the jail stands on its own floor.')

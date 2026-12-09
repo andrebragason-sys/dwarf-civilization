@@ -136,8 +136,10 @@ pcall(function()
  end
 end)
 local squads,vsquads={},{}
+-- The fortress guard (0.100.7) is the captain of the guard's, kept by fortress_justice: not a fighting squad.
+local function guard(s) local ok,a=pcall(function() return s.alias end) return ok and a=='Fortress guard' end
 for _,id in ipairs(ent.squads) do local s=df.squad.find(id)
- if s then table.insert(vol(s) and vsquads or squads,s) end end
+ if s and not guard(s) then table.insert(vol(s) and vsquads or squads,s) end end
 if #squads==0 and commander and p.act then
  local ok,made=pcall(dfhack.military.makeSquad,commander_assignment.id)
  if ok and made then table.insert(squads,made);out.squad_made=true else out.squad_error=tostring(made) end

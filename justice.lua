@@ -168,6 +168,45 @@ if p.stair and p.act then
   else out.stair='refused' end
  else out.stair='not floor: '..tostring(sh) end
 end
+-- The fortress guard (0.100.7): a small squad under the captain of the guard, so a sentence
+-- does not wait while the officers lie wounded (one prison term waited so in 263). Hale
+-- adults not in a squad, not nobles and not miners, the most disciplined first; kept off
+-- duty at their trades (no sparring), for the jail's work.
+if p.guard and p.act then pcall(function()
+ local ent=df.historical_entity.find(df.global.plotinfo.group_id)
+ local cpos for _,pos in ipairs(ent.positions.own) do if pos.code=='CAPTAIN_OF_THE_GUARD' then cpos=pos end end
+ local a for _,x in ipairs(ent.positions.assignments) do if cpos and x.position_id==cpos.id and x.histfig>=0 then a=x end end
+ if not a then out.guard='no captain' return end
+ local sq=a.squad_id>=0 and df.squad.find(a.squad_id)
+ if not sq then
+  local ok,made=pcall(dfhack.military.makeSquad,a.id)
+  if ok and made then sq=made;sq.alias='Fortress guard';out.guard_made=true else out.guard='refused: '..tostring(made) return end
+ end
+ pcall(function() sq.alias='Fortress guard' end)
+ for i,r in ipairs(df.global.plotinfo.alerts.routines) do if r.name=='Off duty' then sq.cur_routine_idx=i end end
+ local members=0 for i=1,#sq.positions-1 do if sq.positions[i].occupant>=0 then members=members+1 end end
+ local miner={}
+ for _,d in ipairs(df.global.plotinfo.labor_info.work_details) do if d.allowed_labors.MINE then for _,id in ipairs(d.assigned_units) do miner[id]=true end end end
+ local pool={}
+ for _,u in ipairs(dfhack.units.getCitizens(true,true)) do
+  if dfhack.units.isAdult(u) and u.military.squad_id<0 and #u.body.wounds==0 and not miner[u.id]
+    and #(dfhack.units.getNoblePositions(u) or {})==0 then table.insert(pool,u) end
+ end
+ table.sort(pool,function(x,y) return dfhack.units.getEffectiveSkill(x,df.job_skill.DISCIPLINE)>dfhack.units.getEffectiveSkill(y,df.job_skill.DISCIPLINE) end)
+ out.guard_added={}
+ local k=1
+ while members<p.guard and pool[k] do
+  for i=1,#sq.positions-1 do
+   if sq.positions[i].occupant<0 then
+    local ok,done=pcall(dfhack.military.addToSquad,pool[k].id,sq.id,i)
+    if ok and done==true then members=members+1;table.insert(out.guard_added,dfhack.df2utf(dfhack.units.getReadableName(pool[k]))) end
+    break
+   end
+  end
+  k=k+1
+ end
+ out.guard=members
+end) end
 -- The first plan's stair mark at the jail's level, above the central stair, is withdrawn.
 if p.clear and p.act then
  local f=dfhack.maps.getTileFlags(p.clear.x,p.clear.y,p.clear.z)

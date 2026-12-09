@@ -1194,6 +1194,24 @@
       "went_wrong": "The fort could not interrogate: DFHack has no such command, and the first hand-made interrogation seemed to vanish without trace. It had not: the captain of the guard had questioned Ast Lolokudar twice; an interrogation that finds nothing leaves no history event, only a report in the justice screen's list, where nobody looked.",
       "learned": "Look where the player would look: the Intelligence tab's reports, not the world's history.",
       "tweak": "0.100.6: Interrogation: once a day the ledger's suspect with the most tells, not yet questioned, is questioned by the captain of the guard (or the sheriff), when one is fit and idle and no interrogation is under way, through the game's own InterrogateSubject job. Every interrogation report is read and told once (to the overseer's log and the chronicle); confessions (crimes owned, a true identity revealed) are kept for the trials to come."
+    },
+    {
+      "date": "2026-12-08",
+      "time": "23:57",
+      "fort": "Phantomstandard",
+      "title": "A guard for the jail",
+      "went_wrong": "The captain of the guard led no squad: no fortress guard stood ready, so a sentence (a glazer's prison term) waited while the sheriff and the captain lay wounded.",
+      "learned": "Justice needs hands as well as officers.",
+      "tweak": "0.100.7: Once the fort has 50 dwarves, the captain of the guard keeps a fortress guard of four: hale adults outside the squads (not nobles or miners), the most disciplined first, kept off duty at their trades so they do not spar; the defence service leaves it out of the fighting squads."
+    },
+    {
+      "date": "2026-12-08",
+      "time": "23:59",
+      "fort": "Phantomstandard",
+      "title": "Only what the dwarves know",
+      "went_wrong": "Two citizens hiding a curse and ten visitors under false identities were told by their own names, which the hold has never heard.",
+      "learned": "Anyone may wear a false identity. The hold knows only the name it is shown, and finding someone out is a great moment.",
+      "tweak": "identity_observe.lua and justice_observe.lua (read-only, syncer every 30 min) feed fortress_masks.py, which keeps <fort>/revelations.json. Every page and the writers use only the shown name. A mask falls only when the hold finds out: its justice accuses them (blood drinking, espionage, treason, bribery, theft under a false name, or a drained death), the game drops the false identity while they are here, or a report says so. Then fortress_grave.step asks for grave tidings 'A mask falls', and stories call them 'Own Name, who was known to us as Shown Name the cover'. Harness session: loads at your next restart."
     }
   ]
 }
