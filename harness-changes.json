@@ -1716,6 +1716,17 @@
       "learned": "More jobs queued in one workshop add nothing once its queue is never empty; throughput needs another workshop. (Also: the 'dwarf corpses lying' count was mostly dead pets and visitors - the corpse flag dead_dwarf is not only dwarves; only two of the fort's own dead lie unburied, one in a murky pool.)",
       "change": "0.100.30: while meals are under one a dwarf (and food is plenty), fortress_skills asks direct_jobs for want.kitchens = 2; direct_jobs.lua plans (buildingplan) a 3x3 kitchen on the first kitchen's level, nearest ring first within 15 tiles, on revealed, dry, indoor floor with a clear tile all round and in the cooks' walkable group, one at a time. Told as 'Food: a second kitchen is planned beside the first'.",
       "during_run": true
+    },
+    {
+      "version": "0.100.31",
+      "date": "2026-12-09",
+      "time": "18:58",
+      "fort": "Phantomstandard",
+      "title": "The kitchen may cook plump helmets",
+      "what_went_wrong": "With the second kitchen built, both kitchens stood idle: every meal job was cancelled ('Needs unrotten cookable solid item'). The kitchen settings forbade cooking every brewable plant (the game's default), and the fort's only cookable food was 3,808 plump helmets (no meat, fish, cheese or eggs). Meals 24 for 73 dwarves; drink 1,993 of 912 wanted.",
+      "learned": "A meal job needs food the Kitchen screen lets the cooks use; a store full of plump helmets is no food to a cook while the cook toggle forbids them. Drink stood at twice the need, so the brewers could spare them.",
+      "change": "0.100.31: fortress_skills passes want.cook_plants (1 while drink >= 1.5 x the drink wanted, 0 below it; given when meals are wanted, or to take back a permission the steward gave once drink runs short (memory skills.supply cook_plants)); direct_jobs.lua sets the Kitchen screen's cook toggle (plotinfo.kitchen exc_types Cook) for plants fit to eat cooked accordingly, before placing meal jobs. Told as 'Food: the kitchen may cook plump helmets and other plants' or '... keeps its brewing plants uncooked again'.",
+      "during_run": true
     }
   ]
 }

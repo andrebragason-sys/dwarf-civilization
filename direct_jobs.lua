@@ -237,7 +237,28 @@ local function pick_brew(kind)
 end
 local kitchens_wanted=p.want and p.want.kitchens
 if p.want then p.want.kitchens=nil end
+-- Plants for the cooks (0.100.31): the kitchen's own settings (the Kitchen screen's cook
+-- toggle) forbade cooking every brewable plant, the game's default. The fort's only
+-- cookable food was 3,808 plump helmets, so every meal job was cancelled ("Needs unrotten
+-- cookable solid item") with drink at twice what was wanted. The steward says whether
+-- cooking them is allowed (want.cook_plants 1 or 0); only plants fit to eat cooked are touched.
+local cook_plants=p.want and p.want.cook_plants
+if p.want then p.want.cook_plants=nil end
+local cooking_changed=0
+if cook_plants~=nil then
+ local k=df.global.plotinfo.kitchen
+ for x=0,#k.item_types-1 do
+  if k.item_types[x]==df.item_type.PLANT then
+   local m=dfhack.matinfo.decode(k.mat_types[x],k.mat_indices[x])
+   if m and m.plant and m.material and m.material.flags.EDIBLE_COOKED then
+    local forbid=cook_plants==0
+    if k.exc_types[x].Cook~=forbid then k.exc_types[x].Cook=forbid;cooking_changed=cooking_changed+1 end
+   end
+  end
+ end
+end
 local out={jobs={},added={},missing={},metal=metal,meals=0,brewed={},unplaced={}}
+if cook_plants~=nil then out.cook_plants=cook_plants;out.cooking_changed=cooking_changed end
 -- How varied the drink is, and which other plants lie ready to brew (0.97.2).
 do
  local total,top,topid=0,0,nil

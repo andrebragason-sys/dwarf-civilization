@@ -525,6 +525,12 @@ def brew_step(controller, snapshot):
         want['meal'] = 10 if memory['meals'] < state['citizens'] else 6
         if memory['meals'] < state['citizens']:
             want['kitchens'] = 2
+    # The kitchen may cook plants that could be brewed (0.100.31; the game forbids it by
+    # default, and plump helmets were the only food to cook) while drink stands at half as
+    # much again as wanted; leave allowed by the steward, it is taken back when drink runs short.
+    cook = 1 if state['drink'] >= 1.5 * target else 0
+    if 'meal' in want or (memory.get('cook_plants') == 1 and cook == 0):
+        want['cook_plants'] = cook
     # Blank slabs for the ghosts' memorials (0.86.0).
     from fortress_memorial import wants as memorial_wants
     for name, count in memorial_wants(controller).items():
@@ -603,6 +609,15 @@ def brew_step(controller, snapshot):
         memory['metal'] = receipt['metal']
     if isinstance(receipt.get('variety'), dict):
         memory['variety'] = receipt['variety']
+    if receipt.get('cook_plants') is not None:
+        memory['cook_plants'] = receipt['cook_plants']
+    if receipt.get('cooking_changed'):
+        allowed = receipt.get('cook_plants') == 1
+        controller.loop.event('kitchen_cooking', allowed=allowed, drink=state['drink'], target=target)
+        cooking = ('Food: the kitchen may cook plump helmets and other plants (drink %d of %d wanted).' if allowed
+                   else 'Food: the kitchen keeps its brewing plants uncooked again (drink %d of %d wanted).') % (
+            state['drink'], target)
+        watchdog = cooking + (' ' + watchdog if watchdog else '')
     if receipt.get('kitchen_planned'):
         at = receipt['kitchen_planned']
         controller.loop.event('kitchen_planned', at=at, meals=memory.get('meals'), citizens=state['citizens'])
