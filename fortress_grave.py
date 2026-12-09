@@ -71,6 +71,41 @@ def fair(text):
     return masked(text)
 
 
+def public(text):
+    """fair(), and what readers see besides (owner, 2026-12-09): plain words for a cause of death
+    ("died of suffocate" -> "suffocated") and no hidden nature in a visitor's title ("Human Poet
+    necromancer" -> "Human Poet"). For pages and the writers only: the beats keep the game's words,
+    which grave_key and the rest read."""
+    text = fair(text)
+    if not isinstance(text, str):
+        return text
+    if 'died of ' in text:
+        text = DIED_OF.sub(lambda m: DIED_WORDS[m.group(1).lower()], text)
+    if SECRET_TITLE.search(text):
+        text = SECRET_TITLE.sub(r'\1', text)
+    return text
+
+
+def public_scrub(value):
+    if isinstance(value, str):
+        return public(value)
+    if isinstance(value, list):
+        return [public_scrub(v) for v in value]
+    if isinstance(value, dict):
+        return {k: public_scrub(v) for k, v in value.items()}
+    return value
+
+
+DIED_WORDS = {'suffocate': 'suffocated', 'bleed': 'bled to death', 'drain blood': 'was found drained of blood',
+              'struck down': 'was struck down', 'thirst': 'died of thirst', 'infection': 'died of infection',
+              'hunger': 'starved', 'drown': 'drowned', 'old age': 'died of old age', 'scare': 'was frightened to death',
+              'shot': 'was shot', 'scuttle': 'was lost with a sinking boat', 'collapse': 'was crushed', 'cave in': 'was crushed in a cave-in',
+              'burn': 'burned to death', 'melt': 'was burned in magma', 'freeze': 'froze', 'murder': 'was murdered'}
+DIED_OF = re.compile(r'died of (%s)\b' % '|'.join(sorted((re.escape(k) for k in DIED_WORDS), key=len, reverse=True)), re.I)
+SECRET_TITLE = re.compile(r'(\b[A-Z][a-z]+) (?:necromancer|risen one|(?!(?:the|a|an|no|any|this|that|each|every|some|'
+                          r'one|which|old|young|great|good|bold|lone|first|last|our|their|his|her|its)\b)[a-z]+ (?:slayer|hunter|one))\b')
+
+
 # ---------- names the fort does not know (owner, 2026-12-08: characters assume false identities) ----------
 # Vampires among the citizens hide their curse under another name; spies, bandits and necromancers
 # visit under false identities. identities_observe.lua (the live-page syncer, every half hour) writes

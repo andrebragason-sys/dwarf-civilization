@@ -521,6 +521,73 @@ def request_epitaphs(controller):
     return asked
 
 
+def mourners(directory, saga, key):
+    """Who mourns a dead dwarf, closest first: spouse and lover, then kin, then close friends (people.json)."""
+    cast = saga.data['cast']
+    dead = cast.get(str(key)) or {}
+    order = {'SPOUSE': 0, 'LOVER': 1, 'MOTHER': 2, 'FATHER': 2, 'CHILD': 3}
+    found = []
+    for other_key, other in cast.items():
+        if not other.get('alive') or (other.get('age') or 0) < 12:
+            continue
+        for k in other.get('kin') or []:
+            if str(k.get('unit_id')) == str(key) and k.get('relation') in order:
+                found.append((order[k['relation']], other_key, k['relation'].lower()))
+    people = (read_json(directory / 'people.json', {}) or {}).get('people') or {}
+    for other_key, row in people.items():
+        other = cast.get(other_key) or {}
+        if not other.get('alive') or (other.get('age') or 0) < 12:
+            continue
+        for f in row.get('friends') or []:
+            if (str(f.get('unit_id')) == str(key) or f.get('name') == dead.get('name')) and (f.get('love') or 0) >= 90:
+                found.append((4, other_key, 'close friend'))
+    seen, out = set(), []
+    for rank, other_key, why in sorted(found):
+        if other_key not in seen:
+            seen.add(other_key)
+            out.append((other_key, why))
+    return out
+
+
+def request_mourners(controller, snapshot):
+    """More voices (owner, 2026-12-09): when a dwarf who was loved dies, the one who loved them most
+    writes a page. One such page a week at most, so a massacre is not a flood of grief."""
+    saga, lore = controller.saga, controller.a.setdefault('lore', {})
+    state = lore.setdefault('mourning', {})
+    now_ = now(snapshot)
+    if 'asked' not in state:  # First run: the dead before now were told already.
+        state['asked'] = [k for k, p in saga.data['cast'].items() if p.get('death')]
+        return 0
+    if now_ - state.get('last', 0) < 8400:
+        return 0
+    from fortress_story import label
+    fresh = [(k, p) for k, p in saga.data['cast'].items() if p.get('death') and k not in state['asked']]
+    for key, person in sorted(fresh, key=lambda kp: (kp[1]['death'].get('year', 0), kp[1]['death'].get('tick', 0))):
+        state['asked'].append(key)
+        who = mourners(controller.loop.directory, saga, key)
+        if not who:
+            continue
+        author_key, bond = who[0]
+        death = person['death']
+        facts = {'date': game_date(snapshot['year'], snapshot['tick']), 'fortress_name': saga.data.get('fort_name'),
+                 'author': saga.profile(author_key), 'who_they_mourn': saga.profile(key), 'the_bond': bond,
+                 'died': game_date(death.get('year', 0), death.get('tick', 0)),
+                 'cause': str(death.get('cause') or 'not recorded').replace('_', ' ').lower(),
+                 'what_the_two_shared_in_the_record': [b['text'] for b in saga.data['beats']
+                                                       if int(key) in (b.get('who') or []) and int(author_key) in (b.get('who') or [])][-6:],
+                 'others_who_mourn': [saga.profile(k)['name'] for k, _ in who[1:5] if saga.profile(k)],
+                 'note': 'A page of mourning in the author\'s own voice. Their traits and feelings set its temper. '
+                         'Say only what the facts give; no killer for a death by drained blood.'}
+        facts = json.loads(json.dumps(facts, default=str))
+        job = {'kind': 'voice', 'year': snapshot['year'], 'tick': snapshot['tick'], 'author_id': int(author_key),
+               'author': clean(label(saga.data['cast'][author_key])), 'payload': facts}
+        if controller.scribe.request('voice-mourning-%s' % key, 'voice', facts, job, about=job['author']):
+            state['last'] = now_
+            state['asked'] = state['asked'][-600:]
+            return 1
+    return 0
+
+
 def commit_story(controller, record, text, writer):
     """Where a page from a dwarf or an epitaph goes once it is written."""
     kind, job = record['kind'], record.get('job') or {}
@@ -812,6 +879,7 @@ def step(controller, snapshot):
     part('season', season)
     if getattr(controller, 'scribe', None):
         part('epitaphs', lambda: request_epitaphs(controller))
+        part('mourners', lambda: request_mourners(controller, snapshot))
     def grave():
         from fortress_grave import step as grave_step
         message = grave_step(controller, snapshot)

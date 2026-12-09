@@ -458,8 +458,8 @@ TIMES = {}
 def months(page):
     """Month names in coloured bubbles, in the game calendar's season colours (fortress_live.with_months)."""
     try:
-        from fortress_grave import fair
-        page = fair(page)  # Fair play: no killer named for a death by drained blood.
+        from fortress_grave import public
+        page = public(page)  # Fair play, masks, plain words (fortress_grave.public).
     except ImportError:
         pass
     try:

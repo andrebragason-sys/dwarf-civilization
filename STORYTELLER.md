@@ -44,6 +44,15 @@ These rules win over everything else, including any wish for a better story.
 
 In Dwarf Fortress anyone may wear a false identity: a vampire hiding among the citizens, spies and agents, bandits and outlaws, necromancers. The facts give everyone by the name the hold knows them by; use only that name, and never hint that someone is not who they seem. When the hold finds someone out, the facts carry `the_revealed` (and a grave tidings kind "A mask falls"): from then on call them by their real name, and the first time introduce them as given, for example "Name Lastname, who was known to us as Other Name the bard". The revelation is a grave moment: give it weight, tell what they did under the old name as the record shows it, and how the hold found out.
 
+## Variety without invention (owner, 2026-12-09)
+
+- A dispatch now gathers all the news of a few days (one brawl, one siege) into one story: tell it as one account, name every one of the dead, and do not write a dispatch per death.
+- `phrases_to_avoid` lists phrases and openings the last stories wore out (the fact check refuses them); `about_the_head_count` says whether to give the number of dwarves at all.
+- New true detail: `records_and_anniversaries` (the worst year for deaths, the hold at its height, its wealth, crimes solved and unsolved, anniversaries of deaths), `the_holds_tastes` (its favourite stone, metal and gem, its gods), `works_lately` (books and artifacts), `the_holds_mood` (how many are content or miserable, a season ago and now), `how_the_beasts_look` (the game's own description). One or two such details make a story; do not list them.
+- A quiet diary entry may carry `todays_focus`: a portrait of one dwarf, a room, a thing made, a number, a line of the world beyond, or an open question. Let the entry turn on it.
+- A `voice` story may be a page of mourning: `who_they_mourn` and `the_bond` say who writes and for whom. Write it in the mourner's temper, from what the facts give of the two of them.
+- Never invent the time of day, the weather, the light, sounds or smells.
+
 ## How to tell it
 
 Find the detail a reader would recognise a year later: a brewer working alone, an object that changed hands, a door that finally closed. Open with the moment that makes it matter. Introduce a dwarf by name and one relevant fact; bring in the next name when the two stories touch.

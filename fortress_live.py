@@ -86,7 +86,7 @@ def read_jsonl(path):
 def js_call(name, *values):
     # ensure_ascii keeps U+2028/2029 escaped, so every line is valid JavaScript.
     try:  # Fair play: a death by drained blood never names a killer, even in old records.
-        from fortress_grave import scrub
+        from fortress_grave import public_scrub as scrub
         values = [scrub(v) for v in values]
     except ImportError:
         pass
@@ -1141,8 +1141,8 @@ def export_pages(forts):
         dest.parent.mkdir(parents=True, exist_ok=True)
         text = PATH_PATTERN.sub(r'\1you', src.read_text(encoding='utf-8', errors='replace'))
         try:  # Fair play on the public site too: no killer named for a death by drained blood.
-            from fortress_grave import fair
-            text = fair(text)
+            from fortress_grave import public
+            text = public(text)
         except ImportError:
             pass
         dest.write_text(text, encoding='utf-8')

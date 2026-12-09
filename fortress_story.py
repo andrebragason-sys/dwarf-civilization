@@ -385,13 +385,23 @@ class Diary:
         """Return 'dispatch', 'entry' or None."""
         data = saga.data
         pending = [b for b in data['beats'] if b['n'] > data['diary_cursor']]
-        if any(b['kind'] in MAJOR for b in pending):
-            return 'dispatch'
         from fortress_overseer import takeover_due
         if takeover_due(self.directory):
             return 'dispatch'  # A new leader says so in their first dispatch.
+        # Fewer, fuller dispatches (owner, 2026-12-09): only real news earns one (a death, someone
+        # missing or back, a work of legend, a strange mood, a grave moment), and a run of it (one
+        # brawl, one siege) is told once, when it has been quiet two days, or a week after it began.
+        from fortress_grave import grave_key
+        news = [b for b in pending if b['kind'] in ('death', 'missing', 'returned', 'artifact', 'mood', 'founding')
+                or (b['kind'] in MAJOR and grave_key(b))]
         now = snapshot['year'] * YEAR + snapshot['tick']
+        if news:
+            at = lambda b: b['year'] * YEAR + b['tick']
+            if any(b['kind'] == 'founding' for b in news) or now - at(news[-1]) >= 2 * DAY or now - at(news[0]) >= WEEK:
+                return 'dispatch'  # The founding is told at once.
         since = now - data['last_entry_at'] if data['last_entry_at'] is not None else MONTH
+        if news:
+            return None  # The news waits for its dispatch; no diary entry in between.
         # News earns an entry a week; a changed plan with no news, one a fortnight.
         if since >= MONTH or (pending and since >= WEEK) or (plan_changed and since >= 2 * WEEK):
             return 'entry'

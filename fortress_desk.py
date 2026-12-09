@@ -309,12 +309,23 @@ def enrich(record, fort):
             facts['the_story_so_far'] = threads
     except Exception as exc:
         facts['the_story_so_far_error'] = str(exc)[:200]
-    if record.get('kind') == 'year':
+    if record.get('kind') in ('year', 'season'):
         year = facts.get('year') or (record.get('job') or {}).get('year')
         members = council(fort, year)
         if members:
             facts['the_council'] = members
-            record['brief'] = (record.get('brief') or '') + '\n\n' + COUNCIL_BRIEF
+            if record.get('kind') == 'year':
+                record['brief'] = (record.get('brief') or '') + '\n\n' + COUNCIL_BRIEF
+            else:  # The season chapter may give a leader's view, as the council's record shows it.
+                facts['the_council'].append({'note': 'The hold\'s leaders. A chapter may give their views as '
+                                                     'councils_and_plans records them; never put new words in their mouths.'})
+    try:  # Variety: worn phrases, the head count, records, tastes, works, mood, beasts, a focus.
+        more = variety(record, fort, facts)
+        if more:
+            facts.update(more)
+            record['brief'] = (record.get('brief') or '') + '\n\n' + VARIETY_BRIEF
+    except Exception as exc:
+        facts['variety_error'] = str(exc)[:200]
     try:  # Found out: how to name them now (fortress_masks).
         import fortress_masks
         text = json.dumps(facts, ensure_ascii=False)
@@ -341,7 +352,8 @@ def enrich(record, fort):
                 for x in v:
                     hide(x)
         hide(facts)
-        facts = scrub(facts)
+        from fortress_grave import public_scrub
+        facts = public_scrub(facts)
         for member in facts.get('the_council') or []:
             if member.get('masked'):
                 member.pop('age', None)
@@ -460,6 +472,12 @@ def check(record, text, fort, earlier=None):
     if secret:
         problems.append('a name the fort does not know is in the story; use the name the facts give for that dwarf.')
 
+    # Worn phrases: what the last stories said too often.
+    worn = [p.rsplit(' (', 1)[0] for p in ((facts.get('phrases_to_avoid') or {}).get('phrases') or [])]
+    used = [p for p in worn if p in fold(body)]
+    if used:
+        problems.append('phrases worn out by the last stories: "%s". Say it another way.' % '"; "'.join(used[:4]))
+
     # Names: capitalised words inside a sentence that the facts never mention.
     strange = []
     for s in sentences(body):
@@ -570,3 +588,272 @@ def mend(record, text, fort):
             keep.append(' '.join(good))
     body = '\n\n'.join(keep)
     return (title + '\n\n' + body) if title else body
+
+
+# ---------- variety (owner, 2026-12-09: "make the stories more interesting (without fabricating) and less
+# repetitive"): what has been said too often, a focus for quiet entries, the hold's tastes and world,
+# records, anniversaries and open questions. All of it from the record; none of it invented.
+
+STOP = set('the a an and of to in on at by for with from was were is are be been it its his her their our we i'
+           ' that this these those as or but not no had has have he she they them us my me'.split())
+
+
+def phrases_to_avoid(fort, count=20, limit=14):
+    """Four-word phrases and openings used three times or more in the last stories."""
+    rows = [r for r in read_jsonl(Path(fort) / 'diary.jsonl') if r.get('text')][-count:]
+    grams, openings = {}, {}
+    for r in rows:
+        words = re.findall(r"[a-z']+", fold(r['text']))
+        seen = set()
+        for i in range(len(words) - 3):
+            g = ' '.join(words[i:i + 4])
+            if g in seen or sum(1 for w in words[i:i + 4] if w in STOP) >= 3:
+                continue
+            seen.add(g)
+            grams[g] = grams.get(g, 0) + 1
+        opening = ' '.join(r['text'].split()[:3])
+        openings[opening] = openings.get(opening, 0) + 1
+    worn = sorted(((n, g) for g, n in grams.items() if n >= 3), reverse=True)
+    # Keep the longest distinct ones: drop a phrase inside another already kept.
+    kept = []
+    for n, g in worn:
+        if not any(g in k or k in g for _, k in kept):
+            kept.append((n, g))
+    return {'phrases': ['%s (%d times)' % (g, n) for n, g in kept[:limit]],
+            'openings': [o for o, n in openings.items() if n >= 2]}
+
+
+def head_count(fort, facts):
+    """Say the head count only when it changed: the number at the last story and now."""
+    saga = read_json(Path(fort) / 'saga.json', {}) or {}
+    log = saga.get('stock_log') or []
+    rows = [r for r in read_jsonl(Path(fort) / 'diary.jsonl') if r.get('year') is not None]
+    if not log or not rows:
+        return None
+    last = rows[-1]
+    at = (last['year'], last.get('tick') or 0)
+    before = [r for r in log if (r.get('year'), r.get('tick') or 0) <= at]
+    then = before[-1]['citizens'] if before else None
+    now = log[-1].get('citizens')
+    if then is None or now is None:
+        return None
+    change = now - then
+    return {'then': then, 'now': now, 'rule': ('The head count has changed by %d since the last story: you may give it.' % change
+                                                if abs(change) >= 5 else 'The head count has barely changed (%d then, %d now): '
+                                                'leave it out.' % (then, now))}
+
+
+def tastes(fort):
+    """The hold's own tastes and gods (fortCharacter.json), for colour."""
+    data = (read_json(Path(fort) / 'fortCharacter.json', {}) or {}).get('current') or {}
+    fav = data.get('favourites') or {}
+    out = {k: fav[k] for k in ('stone', 'metal', 'gem', 'motif') if fav.get(k)}
+    gods = fav.get('gods') or []
+    if gods:
+        out['gods'] = ['%s, god of %s (%s worshippers)' % (g['name'], ' and '.join(s.lower() for s in g.get('spheres') or []),
+                                                           g.get('worshippers')) for g in gods[:3]]
+    return out
+
+
+def works_lately(fort, facts):
+    saga = read_json(Path(fort) / 'saga.json', {}) or {}
+    arts = sorted((saga.get('artifacts') or {}).values(), key=lambda a: tuple(a.get('first_seen') or (0, 0)))[-5:]
+    out = []
+    for a in arts:
+        name, what = a.get('name_english') or a.get('name'), str(a.get('description') or '').strip('()«»☼ ')
+        out.append(what if name and name in what else '%s, %s' % (name, what))
+    return out
+
+
+def world_line(fort, key):
+    legends = read_json(Path(fort) / 'legends.json', {}) or {}
+    lines = []
+    civ = legends.get('civilization') or {}
+    if civ.get('name'):
+        lines.append('The hold belongs to %s, a civilization of %s.' % (civ['name'], civ.get('race') or 'dwarves'))
+    for r in legends.get('rulers') or []:
+        lines.append('%s is the %s of the civilization.' % (r.get('name'), r.get('title')))
+    for w in legends.get('wars') or []:
+        lines.append('War: %s.' % (w if isinstance(w, str) else w.get('name') or json.dumps(w, ensure_ascii=False)))
+    count = (legends.get('settlements') or {}).get('count')
+    if count:
+        lines.append('The civilization holds %s settlements.' % count)
+    return lines[zlib_hash(key) % len(lines)] if lines else None
+
+
+def zlib_hash(text):
+    import zlib
+    return zlib.crc32(str(text).encode('utf-8'))
+
+
+def mood_trend(fort):
+    rows = read_jsonl(Path(fort) / 'moods.jsonl')
+    if len(rows) < 2:
+        return None
+    now = rows[-1]
+    then = next((r for r in reversed(rows) if (now['year'] * 403200 + now['tick']) - (r['year'] * 403200 + r['tick']) >= 100800), rows[0])
+    share = lambda r, k: round(100 * (r.get('bands') or {}).get(k, 0) / max(1, r.get('citizens') or 1))
+    return {'now': {k: share(now, k) for k in ('content', 'getting_by', 'unhappy', 'miserable')},
+            'a_season_ago': {k: share(then, k) for k in ('content', 'getting_by', 'unhappy', 'miserable')},
+            'what_they_lack_most': [re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', n).lower() for n, _ in (now.get('needs') or [])[:3]],
+            'note': 'Percent of the hold in each mood band.'}
+
+
+def records(fort):
+    """Records, comparisons and anniversaries, all counted from the record."""
+    fort = Path(fort)
+    saga = read_json(fort / 'saga.json', {}) or {}
+    cast = saga.get('cast') or {}
+    log = saga.get('stock_log') or []
+    if not log:
+        return {}
+    year, tick = log[-1]['year'], log[-1].get('tick') or 0
+    out = []
+    deaths = {}
+    for p in cast.values():
+        d = p.get('death') or {}
+        if d.get('year') is not None:
+            deaths[d['year']] = deaths.get(d['year'], 0) + 1
+    if deaths:
+        worst = max(deaths, key=deaths.get)
+        out.append('Deaths this year so far: %d. The worst year was %d, with %d.' % (deaths.get(year, 0), worst, deaths[worst]))
+    peak = saga.get('peak_citizens')
+    if peak:
+        out.append('The hold has %d dwarves now; at its height it had %d.' % (log[-1].get('citizens', 0), peak))
+    wealth = read_jsonl(fort / 'wealth.jsonl')
+    if len(wealth) >= 2:
+        high = max(w.get('total', 0) for w in wealth)
+        out.append('The hold is worth %s by the game\'s count%s.' % (format(wealth[-1].get('total', 0), ','),
+                                                                     ' (its highest yet)' if wealth[-1].get('total') == high else ''))
+    justice = read_json(fort / 'justice.json', {}) or {}
+    crimes = [c for c in justice.get('crimes') or [] if 'discovered' in (c.get('flags') or [])]
+    if crimes:
+        unsolved = sum(1 for c in crimes if c.get('kind') == 'Murder' and (c.get('accused') or -1) < 0)
+        convicted = sum(1 for c in crimes if 'sentenced' in (c.get('flags') or []))
+        out.append('The hold knows of %d crimes; %d convicted; %d murders still unsolved.' % (len(crimes), convicted, unsolved))
+    # Anniversaries: someone known to the stories died on this day (within ten days) in an earlier year.
+    followed = set((saga.get('followed') or {}).keys())
+    lead = re.compile(r'leader|mayor|manager|bookkeeper|broker|militia|captain|sheriff|chief', re.I)
+    ann = []
+    for key, p in cast.items():
+        d = p.get('death') or {}
+        if d.get('year') is None or d['year'] >= year:
+            continue
+        if abs((d.get('tick') or 0) - tick) <= 12000 and (key in followed or lead.search(str(p.get('profession') or ''))
+                                                          or p.get('epitaph')):
+            ann.append('%d years ago about now, %s the %s died.' % (year - d['year'], p.get('name'), str(p.get('profession') or '').lower()))
+    return {'counts': out, 'anniversaries': ann[:4]}
+
+
+LENSES = ('a portrait', 'a room', 'a thing made', 'a number', 'the world beyond', 'an open question')
+
+
+def focus(record, fort, facts):
+    """A quiet diary entry turns on one thing, a different kind each time (owner, 2026-12-09)."""
+    if record.get('kind') != 'entry':
+        return None
+    events = ' '.join(str(e) for e in facts.get('events_since_last_entry') or [])
+    if re.search(r'died|dead|drained|struck down|suffocat|missing|has come|siege|ambush', events, re.I):
+        return None  # Grave news comes first; no focus to steer it.
+    fort = Path(fort)
+    start = zlib_hash(record.get('id'))
+    for step in range(len(LENSES)):
+        lens = LENSES[(start + step) % len(LENSES)]
+        material = None
+        if lens == 'a portrait':
+            saga = read_json(fort / 'saga.json', {}) or {}
+            living = [p for p in (saga.get('cast') or {}).values() if p.get('alive') and (p.get('age') or 0) >= 12]
+            if living:
+                p = living[start % len(living)]
+                people = ((read_json(fort / 'people.json', {}) or {}).get('people') or {}).get(str(p.get('id'))) or {}
+                portrait = (read_json(fort / 'portraits.json', {}) or {}).get(str(p.get('id'))) or {}
+                material = {'name': p.get('name'), 'profession': p.get('profession'), 'age': p.get('age'), 'sex': p.get('sex'),
+                            'skills': [s.get('name', '').replace('_', ' ').lower() for s in p.get('skills') or []],
+                            'friends': [f.get('name') for f in people.get('friends') or []][:5],
+                            'grudges': [g.get('name') for g in people.get('grudges') or []][:3],
+                            'their_room': (portrait.get('prompt') or '').split('Inside the hold, ')[-1][:400] or None}
+        elif lens == 'a room':
+            places = (read_json(fort / 'scenes.json', {}) or {}).get('places') or {}
+            if places:
+                key = sorted(places)[start % len(places)]
+                material = {'place': places[key].get('label'), 'as_seen': scene_words(places[key].get('reading')),
+                            'when': places[key].get('date')}
+        elif lens == 'a thing made':
+            works = works_lately(fort, facts)
+            if works:
+                material = {'work': works[start % len(works)]}
+        elif lens == 'a number':
+            r = records(fort).get('counts') or []
+            if r:
+                material = {'the_number': r[start % len(r)]}
+        elif lens == 'the world beyond':
+            line = world_line(fort, record.get('id'))
+            if line:
+                material = {'from_the_world': line}
+        elif lens == 'an open question':
+            shadows = facts.get('shadows_over_the_hold') or []
+            if shadows:
+                s = shadows[start % len(shadows)]
+                material = {'question': s.get('heading') if isinstance(s, dict) else s,
+                            'what_is_known': (s.get('summary') if isinstance(s, dict) else None)}
+        if material:
+            return {'lens': lens, 'material': material,
+                    'note': 'Let this entry turn on %s, told from the material here, as well as the news. Keep open '
+                            'questions open.' % lens}
+    return None
+
+
+VARIETY_BRIEF = '''VARIETY (owner, 2026-12-09). `phrases_to_avoid` lists phrases and openings worn out by the last
+stories: do not use them. `about_the_head_count` says whether to give the number of dwarves. Use
+`records_and_anniversaries`, `the_holds_tastes`, `works_lately`, `the_holds_mood` and the rooms in
+`the_hold_as_it_looks` for true detail a reader has not seen yet; one or two such details are enough.
+`todays_focus`, when given, is what this quiet entry turns on. Never invent: if the material is thin,
+write less.'''
+
+
+def variety(record, fort, facts):
+    out = {}
+    avoid = phrases_to_avoid(fort)
+    known = fold(json.dumps({k: v for k, v in facts.items() if k not in ('shadows_over_the_hold',)}, ensure_ascii=False))
+    saga = read_json(Path(fort) / 'saga.json', {}) or {}
+    names = {fold(w) for p in (saga.get('cast') or {}).values() for w in str(p.get('name') or '').split(' ') if len(w) > 2}
+    titles = fold(' | '.join(str(p.get('profession') or '') for p in (saga.get('cast') or {}).values()))
+    # Names, titles and words the facts themselves use are not worn phrases: only the writing's own habits.
+    avoid['phrases'] = [p for p in avoid['phrases'] if p.rsplit(' (', 1)[0] not in known and p.rsplit(' (', 1)[0] not in titles
+                        and not any(w in names for w in p.rsplit(' (', 1)[0].split(' '))][:12]
+    if avoid['phrases'] or avoid['openings']:
+        out['phrases_to_avoid'] = avoid
+    try:
+        hc = head_count(fort, facts)
+        if hc:
+            out['about_the_head_count'] = hc['rule']
+    except Exception:
+        pass
+    r = records(fort)
+    if r.get('counts') or r.get('anniversaries'):
+        out['records_and_anniversaries'] = r
+    t = tastes(fort)
+    if t:
+        out['the_holds_tastes'] = t
+    w = works_lately(fort, facts)
+    if w:
+        out['works_lately'] = w
+    m = mood_trend(fort)
+    if m:
+        out['the_holds_mood'] = m
+    beasts = ((read_json(Path(fort) / 'beasts.json', {}) or {}).get('known') or {}).values()
+    text = json.dumps({k: v for k, v in facts.items() if k not in ('shadows_over_the_hold', 'records_and_anniversaries')},
+                      ensure_ascii=False)
+    seen = {}
+    for b in beasts:
+        name = b.get('name')
+        if name and name in text:
+            words = b.get('description') or re.sub(r'^.*? has come!\s*', '', b.get('announced') or '')
+            if words:
+                seen[name] = words
+    if seen:
+        out['how_the_beasts_look'] = seen
+    f = focus(record, fort, facts)
+    if f:
+        out['todays_focus'] = f
+    return out

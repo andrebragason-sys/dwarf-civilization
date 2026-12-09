@@ -6,7 +6,7 @@
   "publish_pages_minutes": 15,
   "bridge": true,
   "story_writer": "claude",
-  "story_fallback_minutes": 90,
+  "story_fallback_minutes": 180,
   "publish_pages_repo": "https://github.com/andrebragason-sys/dwarf-civilization-site.git",
   "publish_pages_branch": "main"
 }
