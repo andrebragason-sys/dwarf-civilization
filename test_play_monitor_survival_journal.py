@@ -57,6 +57,20 @@ class PlayMonitorSurvivalJournalTests(unittest.TestCase):
             lines = Path(directory, 'survival-observations.jsonl').read_text(encoding='utf-8').splitlines()
             self.assertEqual(len(lines), 2)
 
+    def test_journal_rotates_past_its_limit(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory, 'survival-observations.jsonl')
+            path.write_text('x' * 200, encoding='utf-8')
+            monitor = PlayMonitor(Mock(), {'save': 's', 'site': 1}, directory,
+                                  strict_safety=True, baseline_ids=[1])
+            monitor.stopping = Mock(side_effect=[False, True])
+            monitor.stop_event.wait = Mock()
+            with patch('fortress_management.JOURNAL_MAX', 100), \
+                    patch('fortress_management.maintain', return_value=result(1)):
+                monitor.run()
+            self.assertEqual(Path(directory, 'survival-observations.old.jsonl').read_text(encoding='utf-8'), 'x' * 200)
+            self.assertEqual(len(path.read_text(encoding='utf-8').splitlines()), 1)
+
     def test_regular_monitor_does_not_create_survival_journal(self):
         with tempfile.TemporaryDirectory() as directory:
             monitor = PlayMonitor(Mock(), {'save': 's', 'site': 1}, directory)

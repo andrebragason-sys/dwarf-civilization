@@ -1,10 +1,13 @@
 """Verified, fixed game-management operations; no model-generated input/code."""
 import json
+import os
 import threading
 import time
 from pathlib import Path
 
 from fortress_autonomy import lua_string
+
+JOURNAL_MAX = 100 * 1024 * 1024  # The play monitor's journal is rotated past this (0.100.21).
 
 
 def maintenance_code(save, site, labor=False, unpause=True, popups=True, strict_safety=False, baseline_ids=None, bounded_recovery=False, override=False, continuous=False):
@@ -270,6 +273,13 @@ class PlayMonitor:
         self.baseline_ids = sorted(set(self.baseline_ids).union(citizen_ids))
         line = json.dumps(status, ensure_ascii=False, allow_nan=False, separators=(',', ':')) + '\n'
         self.journal.parent.mkdir(parents=True, exist_ok=True)
+        # Rotated at 100 MB (0.100.21): it grew 5 KB a second, to 847 MB. The previous
+        # stretch is kept as survival-observations.old.jsonl, replacing the one before.
+        try:
+            if self.journal.exists() and self.journal.stat().st_size > JOURNAL_MAX:
+                os.replace(self.journal, self.journal.with_name(self.journal.stem + '.old.jsonl'))
+        except OSError:
+            pass
         with self.journal.open('a', encoding='utf-8', newline='\n') as journal:
             journal.write(line)
             journal.flush()

@@ -1606,6 +1606,17 @@
       "learned": "A single-instance guard must be held by the OS, not inferred from a heartbeat. Trimming the dead job postings changed nothing measurable (11-12 fps before and after). Draining a 'leaky' aquifer next to the fort's well is draining the well: look up what a wet place feeds before drying it.",
       "change": "0.100.20 (owner, 12:53: do 1, 2, 4, 5, cap 200): fortress_live syncer holds an OS file lock (live-sync.hold), one syncer at most; 16 strays killed (7-8 -> 11-12 fps). Dead job postings trimmed by hand (267,071 -> 291). refuse.lua: worn, unowned clothing on the ground goes to the dump; items marked and lying on the dump are removed; floors wiped (clean map) once a game week. Population cap 200. Aquifer: leaky tiles near the old jail levels drained and 156 water tiles cleared, then the well's aquifer (97,97,139) restored (111 light tiles, its pocket refilled). New fortress_moodcouncil: when under a quarter are content or a seventh are unhappy, the council (or the needs table) picks up to three remedies for a season (meals, crafts, workshops, drink, company, worship, rest, beauty), carried out through the charter factors, the season council's choices and the drill.",
       "during_run": true
+    },
+    {
+      "version": "0.100.21",
+      "date": "2026-12-09",
+      "time": "13:40",
+      "fort": "Phantomstandard",
+      "title": "The play monitor's journal rotated",
+      "what_went_wrong": "The play monitor wrote every observation (all citizens' hunger and thirst, every three seconds) to survival-observations.jsonl and never stopped: 847 MB, growing about 5 KB a second.",
+      "learned": "A journal that is appended for ever needs an end; keep the recent stretch.",
+      "change": "0.100.21: fortress_management rotates the journal past 100 MB to survival-observations.old.jsonl (replacing the one before). Test test_journal_rotates_past_its_limit. Loop 13:34: dump cleared (805 -> 1, a dwarf's body kept), 1,532 worn clothes marked, one live syncer, well working, 11-13 fps.",
+      "during_run": true
     }
   ]
 }

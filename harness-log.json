@@ -1329,6 +1329,24 @@
       "went_wrong": "The game had slowed to 7 frames a second. Sixteen copies of the live-page syncer (fortress_live --watch) ran at once, each nearly a core: their only guard was a heartbeat that went stale during one long pass (376 s), so every blog render started another. The game itself carried 34,800 items (17,000 lying about: 5,900 cave webs, 3,300 worn shoes and gloves, 1,170 bodies and parts), a population cap of 1000, and a trailing 266,775 dead job postings. And after the battle only 15 of 143 dwarves were content, with nothing in the harness that answered low spirits as a whole.",
       "learned": "A single-instance guard must be held by the OS, not inferred from a heartbeat. Trimming the dead job postings changed nothing measurable (11-12 fps before and after). Draining a 'leaky' aquifer next to the fort's well is draining the well: look up what a wet place feeds before drying it.",
       "tweak": "0.100.20 (owner, 12:53: do 1, 2, 4, 5, cap 200): fortress_live syncer holds an OS file lock (live-sync.hold), one syncer at most; 16 strays killed (7-8 -> 11-12 fps). Dead job postings trimmed by hand (267,071 -> 291). refuse.lua: worn, unowned clothing on the ground goes to the dump; items marked and lying on the dump are removed; floors wiped (clean map) once a game week. Population cap 200. Aquifer: leaky tiles near the old jail levels drained and 156 water tiles cleared, then the well's aquifer (97,97,139) restored (111 light tiles, its pocket refilled). New fortress_moodcouncil: when under a quarter are content or a seventh are unhappy, the council (or the needs table) picks up to three remedies for a season (meals, crafts, workshops, drink, company, worship, rest, beauty), carried out through the charter factors, the season council's choices and the drill."
+    },
+    {
+      "date": "2026-12-09",
+      "time": "13:20",
+      "fort": "Phantomstandard",
+      "title": "A page that took ten minutes",
+      "went_wrong": "Since the masks went in, fair() looked up the identity files on disk every time it ran: thousands of times a page. Building the blog went from seconds to over ten minutes, and the live syncer slowed with it, so pages went unpublished for hours.",
+      "learned": "Anything run on every line of text must not touch the disk.",
+      "tweak": "fortress_grave.masks() checks the files at most every 30 seconds and skips text that holds no masked name: the blog builds in about 10 seconds again."
+    },
+    {
+      "date": "2026-12-09",
+      "time": "13:40",
+      "fort": "Phantomstandard",
+      "title": "The play monitor's journal rotated",
+      "went_wrong": "The play monitor wrote every observation (all citizens' hunger and thirst, every three seconds) to survival-observations.jsonl and never stopped: 847 MB, growing about 5 KB a second.",
+      "learned": "A journal that is appended for ever needs an end; keep the recent stretch.",
+      "tweak": "0.100.21: fortress_management rotates the journal past 100 MB to survival-observations.old.jsonl (replacing the one before). Test test_journal_rotates_past_its_limit. Loop 13:34: dump cleared (805 -> 1, a dwarf's body kept), 1,532 worn clothes marked, one live syncer, well working, 11-13 fps."
     }
   ]
 }
