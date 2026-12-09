@@ -1392,6 +1392,15 @@
       "went_wrong": "Since 263, 51 of the fort's dwarves suffocated, 41 at the hands of fellow dwarves (29), their children (8) or their pets (4): fist fights that grew as bystanders joined ('This is my fight too'), with punches and grips to the neck. JoinConflict (272) had been the second commonest bad thought. Nothing in the harness watched for a fight among our own.",
       "learned": "The wiki's first advice against tantrums is fewer stressors (burials, rooms, seats, friends); players keep a melee from spreading by locking the doors around it. The owner ruled out DFHack's fix/loyaltycascade as cheating (17:26): the causes are answered in the game's own ways.",
       "tweak": "0.100.26: new service 'brawl' (brawl.lua, fortress_brawl.py): every 100 game ticks it finds Conflict activities whose units include a citizen and no danger or invader, and locks the doors within 12 tiles (and a level up or down) while the fight lasts, opening them again after; doors already locked are left alone. Each fight told once (who, how many, which level). The first version ran fix/loyaltycascade; withdrawn the same hour at the owner's word. Test test_fortress_brawl.py."
+    },
+    {
+      "date": "2026-12-09",
+      "time": "17:45",
+      "fort": "Phantomstandard",
+      "title": "Meals ten at a time while there is less than one a dwarf",
+      "went_wrong": "41 dwarves wanted a good meal, yet the fort held 29 prepared meals for 50 dwarves: one kitchen was given six meal jobs at a time whatever the shortfall.",
+      "learned": "A target is only as good as the work queued to meet it.",
+      "tweak": "0.100.27: while there is less than a meal a dwarf, the kitchen is given ten meal jobs at a time (its full queue), else six as before. Loop 17:40: temples stand for the fort's gods (one open to all, Erib's, Godum's); 26 still wait to pray; 765 crafts lie free for the taking."
     }
   ]
 }

@@ -519,7 +519,9 @@ def brew_step(controller, snapshot):
     # food; the fort had never cooked. Two meals a dwarf are kept, while food is not short.
     if memory.get('meals') is not None and memory['meals'] < 2 * factor(controller, 'meals') * state['citizens'] and \
             ((controller.a.get('skills', {}).get('food') or {}).get('food') or 0) >= 4 * state['citizens']:
-        want['meal'] = 6
+        # Ten at a time (a kitchen's full queue) while there is less than a meal a dwarf (0.100.27:
+        # 29 meals for 50 dwarves, and EatGoodMeal unmet for 41).
+        want['meal'] = 10 if memory['meals'] < state['citizens'] else 6
     # Blank slabs for the ghosts' memorials (0.86.0).
     from fortress_memorial import wants as memorial_wants
     for name, count in memorial_wants(controller).items():
