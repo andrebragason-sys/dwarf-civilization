@@ -527,12 +527,35 @@ def lifespans(directory):
                     '<th>Dead</th><th>Middle stay</th><th>Average stay</th></tr>%s</table></div>') % rows
 
 
+def deaths_over_time(directory):
+    """What kills the dwarves, year by year: one line for each cause (owner, 2026-12-09)."""
+    saga = read_json(Path(directory) / 'saga.json', {}) or {}
+    dead = [p for p in (saga.get('cast') or {}).values() if (p.get('death') or {}).get('year') is not None]
+    if not dead:
+        return ''
+    known = {c for c, _, _ in CAUSES}
+    cause = lambda p: str(p['death'].get('cause') or '').upper() if str(p['death'].get('cause') or '').upper() in known else 'OTHER'
+    first = min([tuple(p.get('first_seen') or (9999, 0))[0] for p in (saga.get('cast') or {}).values()] +
+                [min(p['death']['year'] for p in dead)])
+    last = max([tuple(p.get('last_seen') or (0, 0))[0] for p in (saga.get('cast') or {}).values()] +
+               [max(p['death']['year'] for p in dead)])
+    years = list(range(first, last + 1))
+    series = []
+    for code, words, colour in CAUSES + (('OTHER', 'other causes', '#9a9a8c'),):
+        counts = [sum(1 for p in dead if cause(p) == code and p['death']['year'] == y) for y in years]
+        if sum(counts):
+            series.append(('%s (%d)' % (words, sum(counts)), colour, [(y + 0.5, n) for y, n in zip(years, counts)]))
+    return lines(series, 'What the dwarves die of, year by year',
+                 'Deaths in each year of the hold, one line for each cause. Hover a line for its cause.',
+                 fmt=lambda v: '%g' % v)
+
+
 def people_charts(directories):
     if not directories:
         return ''
     d = directories[0]
     parts = []
-    for part in (trades_charts, friendship_web, age_pyramid, lifespans):
+    for part in (trades_charts, friendship_web, age_pyramid, deaths_over_time, lifespans):
         try:
             parts.append(part(d))
         except Exception as exc:
