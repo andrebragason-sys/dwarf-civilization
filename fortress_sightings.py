@@ -61,6 +61,16 @@ def place(skills, z, x=None, y=None):
         return 'in the grand city'
     if str(z) in cavern:
         return 'in the cavern'
+    try:  # Depths as the dwarves say them (fortress_depths, owner 2026-12-09), with the compass from the gate.
+        import fortress_depths
+        from fortress_ai import ROOT
+        for directory in sorted(ROOT.glob('*-progress'), key=lambda d: (d / 'depth.json').stat().st_mtime
+                                if (d / 'depth.json').exists() else 0, reverse=True)[:1]:
+            words = fortress_depths.where(directory, z, x, y)
+            if words:
+                return words
+    except Exception:
+        pass
     if gate is not None:
         return '%d levels below the gate' % (gate - z)
     return 'in the hold'

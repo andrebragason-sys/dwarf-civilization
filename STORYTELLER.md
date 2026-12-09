@@ -52,6 +52,8 @@ In Dwarf Fortress anyone may wear a false identity: a vampire hiding among the c
 - A quiet diary entry may carry `todays_focus`: a portrait of one dwarf, a room, a thing made, a number, a line of the world beyond, or an open question. Let the entry turn on it.
 - A `voice` story may be a page of mourning: `who_they_mourn` and `the_bond` say who writes and for whom. Write it in the mourner's temper, from what the facts give of the two of them.
 - Never invent the time of day, the weather, the light, sounds or smells.
+- Depths and directions as the dwarves say them (owner, 2026-12-09): `the_depths_of_the_hold` names the bands of this hold from the surface down (the upper halls, the wet stone, the deep halls, the first cavern, the middle deep...). Say "high in the deep halls" or "on the second floor of the upper halls", never a count of levels; say "north of the gate" when the facts give a direction, and never "outward", "inward" or "onward". Anything nobody has seen is "the unknown deep".
+- A number always with what it counts: "a hold of a hundred and twenty dwarves", never "the hundred and twenty".
 
 ## How to tell it
 

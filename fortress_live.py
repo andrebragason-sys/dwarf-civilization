@@ -1390,6 +1390,16 @@ def watch(interval=2.0, idle_exit=6 * 3600):
                 stamps['numbers_error'] = None
             except Exception as exc:
                 stamps['numbers_error'] = ('%s: %s' % (type(exc).__name__, exc))[-300:]
+        if active and not active.info.get('fallen') and os.name == 'nt' and now - stamps.get('depth_at', 0) > 10800:
+            stamps['depth_at'] = now
+            try:  # What lies under the hold, level by level (fortress_depths names the depths from it).
+                found = active.observe_script(active.info, 'depth_observe.lua', 'DEPTH_RESULT:', timeout=150)
+                if found.get('status') == 'observed':
+                    found['taken'] = time.time()
+                    atomic(active.dir / 'depth.json', json.dumps(found))
+                stamps['depth_error'] = None
+            except Exception as exc:
+                stamps['depth_error'] = ('%s: %s' % (type(exc).__name__, exc))[-300:]
         if active and not active.info.get('fallen') and os.name == 'nt' and now - stamps.get('people_at', 0) > 1800:
             stamps['people_at'] = now
             try:  # Who goes by a name not their own (fortress_grave.masked uses it everywhere).

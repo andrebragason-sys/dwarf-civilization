@@ -172,10 +172,19 @@ def scene_words(reading):
 def hold_as_it_looks(fort):
     scenes = read_json(Path(fort) / 'scenes.json', {}) or {}
     out = {}
+    try:
+        import fortress_depths
+        table, gate = fortress_depths.load(fort)
+    except Exception:
+        table, gate = None, None
     for place, row in (scenes.get('places') or {}).items():
         words = scene_words(row.get('reading'))
         if words:
-            out[row.get('label') or place] = words + ' (as seen %s)' % row.get('date', 'lately')
+            centre = (row.get('reading') or {}).get('centre') or {}
+            at = fortress_depths.where(fort, centre.get('z'), centre.get('x'), centre.get('y'), table, gate) \
+                if table and centre else None
+            out[row.get('label') or place] = ((at[0].upper() + at[1:] + '. ') if at else '') + words + \
+                ' (as seen %s)' % row.get('date', 'lately')
     if out:
         out['note'] = ('How these places really look, for detail. Use them to set a scene truly; do not move anyone '
                        'into a place the story does not put them, and the dwarves listed were there only when it was read.')
@@ -360,6 +369,19 @@ def enrich(record, fort):
         hide(facts)
         from fortress_grave import public_scrub
         facts = public_scrub(facts)
+    except Exception:
+        pass
+    try:  # Depths and directions as the dwarves say them (fortress_depths, owner 2026-12-09).
+        import fortress_depths
+        facts = fortress_depths.rewrite_all(facts, fort)
+        bands = fortress_depths.legend(fort)
+        if bands:
+            facts['the_depths_of_the_hold'] = {
+                'bands': bands,
+                'note': 'Say where things are as the dwarves would: by these depths ("high in the deep halls", "on the '
+                        'second floor of the upper halls") and by the points of the compass from the gate ("north of the '
+                        'gate"), never in counted levels, and never "outward", "inward" or "onward". Give a direction only '
+                        'when the facts give one.'}
         for member in facts.get('the_council') or []:
             if member.get('masked'):
                 member.pop('age', None)
@@ -483,6 +505,12 @@ def check(record, text, fort, earlier=None):
     used = [p for p in worn if p in fold(body)]
     if used:
         problems.append('phrases worn out by the last stories: "%s". Say it another way.' % '"; "'.join(used[:4]))
+
+    # Depths and directions as the dwarves say them, not "outward" or a count of levels.
+    vague = re.findall(r'\b(outward|inward|onward|levels? (?:below|beneath|under) the gate|z-?levels?)\b', body, re.I)
+    if vague:
+        problems.append('say where as the dwarves would (the_depths_of_the_hold, the compass from the gate), not "%s".'
+                        % '", "'.join(dict.fromkeys(v.lower() for v in vague)))
 
     # Names: capitalised words inside a sentence that the facts never mention.
     strange = []
