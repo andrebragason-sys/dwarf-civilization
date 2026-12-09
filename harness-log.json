@@ -1446,6 +1446,15 @@
       "went_wrong": "With the second kitchen built, both kitchens stood idle: every meal job was cancelled ('Needs unrotten cookable solid item'). The kitchen settings forbade cooking every brewable plant (the game's default), and the fort's only cookable food was 3,808 plump helmets (no meat, fish, cheese or eggs). Meals 24 for 73 dwarves; drink 1,993 of 912 wanted.",
       "learned": "A meal job needs food the Kitchen screen lets the cooks use; a store full of plump helmets is no food to a cook while the cook toggle forbids them. Drink stood at twice the need, so the brewers could spare them.",
       "tweak": "0.100.31: fortress_skills passes want.cook_plants (1 while drink >= 1.5 x the drink wanted, 0 below it; given when meals are wanted, or to take back a permission the steward gave once drink runs short (memory skills.supply cook_plants)); direct_jobs.lua sets the Kitchen screen's cook toggle (plotinfo.kitchen exc_types Cook) for plants fit to eat cooked accordingly, before placing meal jobs. Told as 'Food: the kitchen may cook plump helmets and other plants' or '... keeps its brewing plants uncooked again'."
+    },
+    {
+      "date": "2026-12-09",
+      "time": "19:42",
+      "fort": "Phantomstandard",
+      "title": "The kitchen's list kept tidy while the plants are cooked",
+      "went_wrong": "After 0.100.31 the game laid its default ban on cooking brewable plants again every few minutes (30 entries at once, about every 1,000-2,000 ticks); each pass lifted it by leaving an empty entry, so the Kitchen list grew by 30 a pass (580 entries, thirteen for each plant) and 'the kitchen may cook plump helmets' was told on nearly every pass. Meals still rose, 24 to 65 for 72 dwarves in 35 minutes.",
+      "learned": "The game re-applies its kitchen default by itself (no DFHack repeat, no standing order does it); an entry banning nothing must be taken out, as the Kitchen screen does, and dfhack.kitchen.addExclusion({Cook=true}, ...) is the way to put a ban back (a bitfield vector takes no direct insert).",
+      "tweak": "0.100.32: direct_jobs.lua lifts the cook ban on plants fit to eat cooked on every pass and erases entries left empty; forbidding again (drink short) re-bans each such plant the fort holds with dfhack.kitchen.addExclusion. fortress_skills tells the kitchen's rule only when it changes (memory skills.supply cook_plants)."
     }
   ]
 }

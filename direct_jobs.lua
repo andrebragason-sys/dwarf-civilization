@@ -245,14 +245,39 @@ if p.want then p.want.kitchens=nil end
 local cook_plants=p.want and p.want.cook_plants
 if p.want then p.want.cook_plants=nil end
 local cooking_changed=0
+-- The game lays its default ban on them again every few minutes (2026-12-09 19:34, about
+-- every 1,000-2,000 ticks), so this is done on every pass. An entry left banning nothing is
+-- taken out of the list, as the Kitchen screen does (0.100.32: empty entries had piled up,
+-- thirteen for each plant, 580 in all).
 if cook_plants~=nil then
  local k=df.global.plotinfo.kitchen
- for x=0,#k.item_types-1 do
-  if k.item_types[x]==df.item_type.PLANT then
-   local m=dfhack.matinfo.decode(k.mat_types[x],k.mat_indices[x])
-   if m and m.plant and m.material and m.material.flags.EDIBLE_COOKED then
-    local forbid=cook_plants==0
-    if k.exc_types[x].Cook~=forbid then k.exc_types[x].Cook=forbid;cooking_changed=cooking_changed+1 end
+ local function cookable(x)
+  if k.item_types[x]~=df.item_type.PLANT then return nil end
+  local m=dfhack.matinfo.decode(k.mat_types[x],k.mat_indices[x])
+  return m and m.plant and m.material and m.material.flags.EDIBLE_COOKED and m
+ end
+ local banned={}
+ for x=#k.item_types-1,0,-1 do
+  local m=cookable(x)
+  if m then
+   local e=k.exc_types[x]
+   if cook_plants==1 and e.Cook then e.Cook=false;cooking_changed=cooking_changed+1 end
+   if cook_plants==0 and e.Cook then banned[k.mat_types[x]..':'..k.mat_indices[x]]=true end
+   if e.whole==0 then
+    k.item_types:erase(x);k.item_subtypes:erase(x);k.mat_types:erase(x);k.mat_indices:erase(x);k.exc_types:erase(x)
+   end
+  end
+ end
+ if cook_plants==0 then
+  -- Forbidden again: every plant fit to eat cooked that the fort holds gets its ban back.
+  for _,i in ipairs(df.global.world.items.other.PLANT) do
+   local key=i:getMaterial()..':'..i:getMaterialIndex()
+   local m=dfhack.matinfo.decode(i)
+   if not banned[key] and m and m.plant and m.material and m.material.flags.EDIBLE_COOKED then
+    banned[key]=true
+    if pcall(dfhack.kitchen.addExclusion,{Cook=true},df.item_type.PLANT,-1,i:getMaterial(),i:getMaterialIndex()) then
+     cooking_changed=cooking_changed+1
+    end
    end
   end
  end

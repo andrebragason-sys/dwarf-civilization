@@ -609,9 +609,11 @@ def brew_step(controller, snapshot):
         memory['metal'] = receipt['metal']
     if isinstance(receipt.get('variety'), dict):
         memory['variety'] = receipt['variety']
+    before = memory.get('cook_plants')
     if receipt.get('cook_plants') is not None:
         memory['cook_plants'] = receipt['cook_plants']
-    if receipt.get('cooking_changed'):
+    # Told when the kitchen's rule changes, not each time the game's default ban is lifted again.
+    if receipt.get('cooking_changed') and receipt.get('cook_plants') != before:
         allowed = receipt.get('cook_plants') == 1
         controller.loop.event('kitchen_cooking', allowed=allowed, drink=state['drink'], target=target)
         cooking = ('Food: the kitchen may cook plump helmets and other plants (drink %d of %d wanted).' if allowed
