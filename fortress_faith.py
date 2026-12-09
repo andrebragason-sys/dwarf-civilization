@@ -22,7 +22,7 @@ LEAST = 10
 
 def run(steward, snapshot, act):
     from fortress_autonomy import lua_string
-    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act, 'least': LEAST}
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act, 'least': LEAST, 'adorn': True}
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
     if 'FAITH_RESULT:' not in output:
         raise RuntimeError('No faith receipt')
@@ -45,10 +45,17 @@ def step(controller, snapshot):
         controller.loop.event('faith_failed', error=str(exc))
         return None
     memory['last'] = {'unmet': (result.get('unmet') or [])[:8], 'temples': result.get('temples')}
+    memory['statues_waiting'] = result.get('statues_waiting') or 0  # Made by the masons (fortress_stocks, 0.100.28).
     controller.loop.save()
+    if result.get('adorned'):
+        controller.loop.event('temple_statues_planned', count=result['adorned'], values=result.get('temple_values'))
+        adorned = 'Faith: %d statues planned in the temples (temples worth %s; a temple complex needs 10,000).' % (
+            result['adorned'], ', '.join('%s %d' % (t.get('name'), t.get('value') or 0) for t in result.get('temple_values') or []))
+    else:
+        adorned = None
     d = result.get('dedicated')
     if d:
         controller.loop.event('temple_dedicated', **d)
         return 'Faith: %s is dedicated to %s; %d dwarves could not pray to their god as they needed.' % (
-            d.get('temple'), (d.get('god') or 'a god').split(',')[0], d.get('worshippers', 0))
-    return None
+            d.get('temple'), (d.get('god') or 'a god').split(',')[0], d.get('worshippers', 0)) + (' ' + adorned if adorned else '')
+    return adorned

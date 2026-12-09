@@ -1401,6 +1401,15 @@
       "went_wrong": "41 dwarves wanted a good meal, yet the fort held 29 prepared meals for 50 dwarves: one kitchen was given six meal jobs at a time whatever the shortfall.",
       "learned": "A target is only as good as the work queued to meet it.",
       "tweak": "0.100.27: while there is less than a meal a dwarf, the kitchen is given ten meal jobs at a time (its full queue), else six as before. Loop 17:40: temples stand for the fort's gods (one open to all, Erib's, Godum's); 26 still wait to pray; 765 crafts lie free for the taking."
+    },
+    {
+      "date": "2026-12-09",
+      "time": "18:15",
+      "fort": "Phantomstandard",
+      "title": "Statues for the temples",
+      "went_wrong": "The temples stood at 2,476 (Erib's), 4,806 (Godum's) and 5,432 (the one open to all gods), two of them with nothing but a box or two inside; 26 dwarves could not pray as they needed, 10 of them to Erib, whose temple barely passed the 2,000 a temple needs to be more than a shrine.",
+      "learned": "The DF wiki (Temple, Pray): under 2,000 a temple is a shrine and answers no petition; at 10,000 it is a temple complex, needed for a high priesthood; value comes from what stands in it (statues, pedestals, fine floors).",
+      "tweak": "0.100.28: faith.lua plans statues in every temple worth under 10,000, two at a time while no more than two wait, on open floor off the walls and off every other row; fortress_stocks has the masons make the statues the temples wait for. Told with the temples' values."
     }
   ]
 }

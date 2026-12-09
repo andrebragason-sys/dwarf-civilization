@@ -118,6 +118,8 @@ def wants(controller, state, now):
             from fortress_charter import factor
             scale *= factor(controller, 'crafts')
         need = wanted(stock, state.get('citizens', 0), scale) + rooms.get(stock['key'], 0)
+        if stock['key'] == 'statue':  # Statues the temples wait for (fortress_faith, 0.100.28).
+            need += int(((controller.a.get('skills', {}).get('faith') or {}).get('statues_waiting')) or 0)
         have = free.get(stock['key'], 0)
         if stock['key'] == 'crafts' and acquiring(controller, state.get('citizens', 0)) and have < CRAFTS_CAP:
             # Trinkets keep coming while many dwarves cannot acquire one (0.92.0): the game
