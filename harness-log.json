@@ -1347,6 +1347,15 @@
       "went_wrong": "The play monitor wrote every observation (all citizens' hunger and thirst, every three seconds) to survival-observations.jsonl and never stopped: 847 MB, growing about 5 KB a second.",
       "learned": "A journal that is appended for ever needs an end; keep the recent stretch.",
       "tweak": "0.100.21: fortress_management rotates the journal past 100 MB to survival-observations.old.jsonl (replacing the one before). Test test_journal_rotates_past_its_limit. Loop 13:34: dump cleared (805 -> 1, a dwarf's body kept), 1,532 worn clothes marked, one live syncer, well working, 11-13 fps."
+    },
+    {
+      "date": "2026-12-09",
+      "time": "14:58",
+      "fort": "Phantomstandard",
+      "title": "The guard's captain let go nine times",
+      "went_wrong": "The captain of the guard, miserable from miasma, was let go from the fortress guard by the rule that discharges miserable soldiers; removing him from the squad he leads emptied the captain's office, which was filled again within the hour: nine times over. Meanwhile year 264 cost the fort 116 dwarves (69 in one week around the ambush at tick 231037: 50 struck down, 34 bled out, 30 suffocated in the fighting), from 141 to 59.",
+      "learned": "A rule written for the fighting squads must name them; the guard is an office's squad, not a drill squad.",
+      "tweak": "0.100.22: defence.lua 3c (miserable soldiers let go) skips the fortress guard."
     }
   ]
 }

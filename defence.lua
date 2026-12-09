@@ -632,12 +632,14 @@ out.stance=p.stance
 -- 3c. A soldier who has become miserable (stress 90000 and over) is let go
 -- from the squad in quiet times, two a check at most, so drill and danger do
 -- not break him; the squad is filled again from calmer dwarves.
+-- Never the fortress guard (0.100.22): it does not drill, and letting its captain go emptied
+-- the captain's office, which was filled again the same hour, nine times over.
 out.discharged={}
 if p.act and #targets==0 then
  for _,u in ipairs(citizens) do
   local soul=u.status.current_soul
   if #out.discharged<2 and u.military.squad_id>=0 and soul and soul.personality.stress>=90000
-    and not (commander and u.id==commander.id) then
+    and not (commander and u.id==commander.id) and not guard(df.squad.find(u.military.squad_id)) then
    local sq=df.squad.find(u.military.squad_id)
    local ok=pcall(dfhack.military.removeFromSquad,u.id)
    if ok and u.military.squad_id>=0 and sq then
