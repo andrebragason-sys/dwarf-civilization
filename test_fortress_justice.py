@@ -38,5 +38,19 @@ class JusticeTest(unittest.TestCase):
         self.assertEqual(room['furniture'][0]['y'], 90)
 
 
+    def test_cases_ready_told_once(self):
+        state = {'cases': [{'id': 214, 'crime': 'Theft', 'year': 263, 'named': [
+            {'id': 1, 'name': 'Ast Eribthol "Gorgedeeps", Stonecutter', 'citizen': True, 'by': 'Isdi Tumwistodi "Machinedive", chieftain'}]},
+            {'id': 208, 'crime': 'Espionage', 'year': 261, 'named': [{'id': 2, 'name': 'Geb Engduledin', 'by': 'confession'}]},
+            {'id': 9, 'crime': 'Murder', 'year': 262, 'named': [{'id': 3, 'name': 'Dead One', 'dead': True}]},
+            {'id': 10, 'crime': 'Theft', 'year': 262, 'named': [{'id': 4}]}]}
+        memory = {}
+        fresh, line = fj.cases_ready(state, memory)
+        self.assertEqual([c['crime_id'] for c in fresh], [214, 208])
+        self.assertIn('Ast Eribthol "Gorgedeeps" (named by Isdi Tumwistodi "Machinedive")', line)
+        self.assertIn('Geb Engduledin (by own confession)', line)
+        self.assertEqual(len(memory['cases']), 2)
+        self.assertEqual(fj.cases_ready(state, memory), ([], ''))
+
 if __name__ == '__main__':
     unittest.main()

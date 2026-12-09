@@ -129,6 +129,31 @@ def hammerer_ok(memory, state, citizens, jail_done):
                 and (state.get('chains') or 0) >= chains_wanted(citizens))
 
 
+def cases_ready(state, memory):
+    """Crimes awaiting trial that the witness reports or a confession name someone for (0.100.12).
+    Keeps memory['cases'] (the living accused, for the overseer) and returns the cases not told
+    before, with one line telling them. Conviction stays the overseer's own act."""
+    told = memory.setdefault('cases_told', [])
+    ready = []
+    for case in state.get('cases') or []:
+        named = [n for n in case.get('named') or [] if n.get('name') and not n.get('dead')]
+        if named:
+            ready.append({'crime_id': case.get('id'), 'crime': case.get('crime') or 'crime', 'year': case.get('year'),
+                          'named': [{'id': n.get('id'), 'name': n['name'], 'citizen': n.get('citizen'),
+                                     'here': n.get('here'), 'by': n.get('by') or 'a witness'} for n in named]})
+    if 'cases' in state:
+        memory['cases'] = ready[:40]
+    fresh = [c for c in ready if c['crime_id'] not in told]
+    if not fresh:
+        return [], ''
+    memory['cases_told'] = (told + [c['crime_id'] for c in fresh])[-400:]
+    line = 'Justice: cases ready for trial: %s.' % '; '.join(
+        '%s (%s) against %s' % (c['crime'].lower(), c['year'], ', '.join(
+            '%s (%s)' % (n['name'].split(',')[0], 'by own confession' if n['by'] == 'confession'
+                         else 'named by ' + n['by'].split(',')[0]) for n in c['named'])) for c in fresh[:6])
+    return fresh, line
+
+
 def step(controller, snapshot):
     skills = controller.a.setdefault('skills', {})
     memory = skills.setdefault('justice', {})
@@ -232,6 +257,11 @@ def step(controller, snapshot):
                                                                  'identities': r.get('identities'), 'agreements': r.get('agreements'),
                                                                  'year': r.get('year'), 'details': found[:12]})
             memory['reports_from'] = count
+    # Cases ready for trial (0.100.12): told once each, kept for the overseer.
+    fresh_cases, line = cases_ready(state, memory)
+    if fresh_cases:
+        controller.loop.event('cases_ready', cases=fresh_cases[:12])
+        messages.append(line)
     # Interrogation (0.100.6): the ledger's suspects, most suspected first, one at a time.
     # Questioned only once a report names them (0.100.9): an interrogation cut short (the
     # subject out of reach, the officer replaced) is tried again, three times at most, a day apart.
