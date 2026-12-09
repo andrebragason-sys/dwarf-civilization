@@ -167,13 +167,43 @@ def catacomb_shape(start=10):
     return floor, coffins
 
 
-def catacomb_start(kind):
+# East first; when water is met there, west, then south, then north (0.100.25: the first
+# catacomb, east, met a wet tile and was given up).
+TURNS = ((1, 0), (-1, 0), (0, 1), (0, -1))
+
+
+def turn(p, d):
+    """(u, v) laid out east, turned to direction d."""
+    u, v = p
+    du, dv = d
+    return (u, v) if d == (1, 0) else (-u, v) if d == (-1, 0) else (v, u) if d == (0, 1) else (v, -u)
+
+
+def catacomb_start(kind, d=(1, 0)):
     hall = shape(kind)[0]
-    return max([p[0] for p in hall if p[1] == 0] or [0]) + 1
+    along = [p for p in hall if (p[1] == 0 if d[1] == 0 else p[0] == 0)]  # The hall's middle row or column.
+    reach = [p[0] * d[0] + p[1] * d[1] for p in along]
+    return max(reach or [0]) + 1
+
+
+def catacomb_dir(skills):
+    """The direction the catacomb is laid in: the next one after each that met water."""
+    memory = skills.setdefault('burial', {})
+    record = ((skills.get('rooms') or {}).get('rooms') or {}).get('burial_catacomb') or {}
+    if record.get('status') == 'flooded' and memory.get('catacomb_turn', 0) < len(TURNS) - 1:
+        memory['catacomb_turn'] = memory.get('catacomb_turn', 0) + 1
+        skills['rooms']['rooms'].pop('burial_catacomb', None)  # Begun again the new way.
+    return TURNS[memory.get('catacomb_turn', 0)]
+
+
+def catacomb_cells(skills):
+    d = catacomb_dir(skills)
+    floor, coffins = catacomb_shape(catacomb_start(chosen_shape(skills), d))
+    return {turn(p, d) for p in floor}, [turn(p, d) for p in coffins]
 
 
 def catacomb(skills, start, z):
-    floor, coffins = catacomb_shape(catacomb_start(chosen_shape(skills)))
+    floor, coffins = catacomb_cells(skills)
     cx, cy = start['x'] + 52, start['y']
     world = lambda p: {'x': cx + p[0], 'y': cy + p[1], 'z': z}
     return {'name': 'burial_catacomb', 'tiles': [world(p) for p in sorted(floor)],
@@ -214,7 +244,7 @@ def keep(skills):
     if not (z and start):
         return set()
     floor, _, _, _ = shape(chosen_shape(skills))
-    floor = floor | {(0, 0)} | catacomb_shape(catacomb_start(chosen_shape(skills)))[0]  # The catacomb's ground is dug, not kept (0.100.25).
+    floor = floor | {(0, 0)} | catacomb_cells(skills)[0]  # The catacomb's ground is dug, not kept (0.100.25).
     us, vs = [p[0] for p in floor], [p[1] for p in floor]
     cx, cy = start['x'] + 52, start['y']
     out = set()

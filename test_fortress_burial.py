@@ -75,3 +75,18 @@ class CatacombTest(unittest.TestCase):
             self.assertFalse(floor & hall)  # Its own ground, off the hall's edge.
             self.assertIn((start - 1, 0), hall)  # Joined to the hall's east side.
             self.assertTrue(all(c in floor for c in coffins))
+
+    def test_catacomb_turns_away_from_water(self):
+        import fortress_burial as b
+        s = {'burial': {'shape': 'splendour'}, 'rooms': {'rooms': {'burial_catacomb': {'status': 'flooded'}}},
+             'character': {'profile': {'leanings': {}}}}
+        floor, coffins = b.catacomb_cells(s)
+        self.assertEqual(s['burial']['catacomb_turn'], 1)
+        self.assertNotIn('burial_catacomb', s['rooms']['rooms'])
+        hall = b.shape('splendour')[0]
+        self.assertFalse(floor & hall)
+        self.assertIn((-10, 0), floor)  # West of the hall now.
+        for d in b.TURNS:
+            s['burial']['catacomb_turn'] = b.TURNS.index(d)
+            f, _ = b.catacomb_cells(s)
+            self.assertFalse(f & hall)
