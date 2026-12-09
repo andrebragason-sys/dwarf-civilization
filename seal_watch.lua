@@ -16,10 +16,14 @@ local function flags(q) return dfhack.maps.getTileFlags(xyz(q)) end
 
 -- Free building material, nearest first to the ring's centre.
 local KINDS={'BLOCKS','WOOD','BOULDER','BAR'}
-local function materials(centre)
+-- At most `upto` are gathered (0.100.37: with no material within reach the whole item list,
+-- thousands of boulders, was walked every 30 ticks and the game fell to one frame a second).
+local function materials(centre,upto)
  local found={}
  for rank,kind in ipairs(KINDS) do
+  if #found>=upto then break end
   for _,i in ipairs(df.global.world.items.other[kind]) do
+   if #found>=upto then break end
    local f=i.flags
    if not (f.in_job or f.in_building or f.forbid or f.dump or f.removed or f.garbage_collect or f.trader
      or f.owned or f.hostile or f.on_fire or f.construction or f.in_inventory) then
@@ -48,8 +52,14 @@ for key,ring in pairs(rings) do
  if sealed==#ring.tiles then rings[key]=nil
  else
   local need=#wet+#dug
-  local stock=(need>0) and materials(ring.centre) or {}
-  ring.material=#stock
+  -- A search that came up short waits a game day before the next (0.100.37).
+  local now=df.global.cur_year_tick+df.global.cur_year*403200
+  local stock={}
+  if need>0 and (ring.retry_at==nil or now>=ring.retry_at or now<ring.retry_at-2400) then
+   stock=materials(ring.centre,need+4)
+   ring.retry_at=(#stock<need) and (now+1200) or nil
+   ring.material=#stock
+  end
   -- 3. Wall every dug tile now.
   local n=1
   for _,t in ipairs(dug) do

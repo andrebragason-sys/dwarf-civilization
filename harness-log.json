@@ -1491,6 +1491,15 @@
       "went_wrong": "Owner 21:01: 'why has the fort not dug any deeper, it feels like that should have happened by now'. The mine met the first cavern; the deep shafts beside it (fortress_deep) have eight tries, A-H. Under the cavern lies an aquifer six levels thick (z117-z112, wet in about half the rock): E went six levels down and met water at z116, and F, G and H, all started from E5 (z117), flooded in their first tunnel. With eight tries spent, advance() returned None and the fort never dug deeper, while the delving campaigns (5 so far, floor z98) kept asking.",
       "learned": "Water is no dead end: the quarry shaft already passed the surface aquifer by walling each wet level's ring as it was dug. The deep shafts only knew how to go around trouble, and an aquifer layer cannot be gone around.",
       "tweak": "0.100.36: fortress_sealed.py (service 'sealed_shaft', after delve): once every deep shaft is spent and the last flooded, one sealed shaft is started with quarry.lua from a dug floor tile of the deepest sound shaft level's cross (3-4 tiles from the flooded column; check 21:10: 158,181,117 from E5) and goes down to the delving campaign's floor (24 levels at most), each aquifer level's ring dug at once and walled (quarry.lua's sealing and seal watcher), stopping at open ground (the next cavern). A later campaign lets the same shaft go on. quarry.lua: plan.through (not stopped by stone), target without a connect ends 'done'. Tests: test_fortress_sealed (spent, origin), services list."
+    },
+    {
+      "date": "2026-12-09",
+      "time": "21:50",
+      "fort": "Phantomstandard",
+      "title": "The seal watcher never walks the whole item list",
+      "went_wrong": "The sealed shaft (0.100.36) runs quarry.lua's seal watcher every 30 ticks. Its material search walked every block, log, boulder and bar in the fort and kept all it could reach; when none can be reached (a ring far below, the path shut) it would walk the whole list, thousands of items, every 30 ticks without end. Looked into when the game fell to 1-2 frames a second at 21:40-21:45 (that dip was an autosave plus a heavy probe of mine; it recovered to 9 by 21:47), but the hazard is real for any ring whose material runs out.",
+      "learned": "A check that runs every 30 ticks must stop as soon as it has what it needs and must not retry a failed search at the same pace.",
+      "tweak": "0.100.37: seal_watch.lua gathers at most need+4 items and stops; a search that comes up short waits 1,200 ticks (a game day) before the next. quarry.lua rewrites the watcher script from the new file on its next pass."
     }
   ]
 }

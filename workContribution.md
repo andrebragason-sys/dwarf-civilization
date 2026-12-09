@@ -27,6 +27,10 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-09 21:50 - 0.100.37: the seal watcher never walks the whole item list (harness session)
+- Loop 21:39: STALLCHECK OK (578/min over 63 min; 'stall digging: 3 reachable tiles marked, nobody dug for a day, 20 miners'). Sealed shaft: met the aquifer at z116, ring 7 of 8 walled (8th, 159,182,116, has its wall planned; flow 1), sealed [] yet. Storeroom city_goods done (stockpile 3469, 179-184,79-91 z126); goods loose 386, free 0 (counted before 3469 took any). Moods: 7 content, 51 getting by, 11 unhappy, 7 miserable; needs: craft object 55, martial training 54, acquire object 42 (62 at 20:35).
+- 21:40-21:45 the game ran at 1-2 fps and the harness's commands timed out (my probe with a whole-map designation scan timed out at 20 s; an autosave too); 9 fps again at 21:47. Walkable groups at the shaft (158,181,116/117), the E column and boulders at z137 are all 5661 (reachable).
+- seal_watch.lua: materials(centre, upto) stops at need+4; ring.retry_at = now+1200 after a short search.
 ## 2026-12-09 21:15 - 0.100.36: down through the deep aquifer with a sealed shaft (harness session)
 - Owner 21:01: 'why has the fort not dug any deeper'. Records: mine1 done, mine2-14 breached (a cavern), mine15 breached (open ground); mine_seal done; deep attempts A-H (A from 154,85,123; B-E from 154,125,122; F-H from 154,181,117): A2/B0/C1/D1 breached open ground, E1-E5 done, E6 flooded, F0/G0/H0 flooded; cavern_way done. delve: campaigns 5, floor_z 98. Map sample (p65, every 6th tile): aquifer z117 459/961, z116 498, z115 559, z114 539, z113 86, z112 37, none above z117 or below z112; second cavern z107-103.
 - New fortress_sealed.py (spent, origin, step) + service 'sealed_shaft' in fortress_autonomy after delve; quarry.lua plan.through and target-without-connect -> done. Read-only start check 21:10 (quarry.lua start with origin's candidates): started at 158,181,117. test_fortress_sealed.py; services list in test_fortress_autonomy.
