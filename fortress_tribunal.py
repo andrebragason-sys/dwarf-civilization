@@ -28,6 +28,19 @@ SOURCE = (ROOT / 'tribunal.lua').read_text(encoding='utf-8')
 DAY = 1200
 SEASON = 100800
 SEVERITY = ['slight', 'serious', 'grave', 'monstrous']
+# Owner, 2026-12-10 14:44: "Death sentences need grave harm or spying on behalf of an enemy."
+GRAVE_CRIMES = ('Murder', 'Kidnapping', 'Manslaughter')
+
+
+def may_die(facts):
+    """Whether the evidence allows a death sentence: grave harm (a vampire with dwarves found drained, or
+    a murder or kidnapping the fort accuses them of) or spying for a people at war with us."""
+    accused = facts.get('accused') or {}
+    role = str(accused.get('what_they_are') or '')
+    drained = (facts.get('in_short') or {}).get('dwarves_found_drained_in_all') or 0
+    grave = ('vampire' in role and drained > 0) or any(c in GRAVE_CRIMES for c in facts.get('crimes_the_fort_accuses_them_of') or [])
+    enemy_spy = ('spy' in role or 'agent' in role) and bool(accused.get('their_people_at_war_with_us'))
+    return grave or enemy_spy
 SENTENCES = {
     'watch': 'stays among us, watched and kept from the Moot; judged again after a season',
     'exile': 'sent away from the hold for ever, to wander the wilds',
@@ -43,7 +56,8 @@ someone the fortress has found out. ''' + SPEAKING + ''' Here each member speaks
 accused's deeds are and what they deserve, weighing the evidence and their own values: one who values law
 or family may be stern, one who values peace or mercy may be milder. Then the Moot names the severity and
 the sentence, from those offered, and gives its reason in one or two sentences. The sentence must fit the
-deeds: weigh the dead, the confession and the danger to the living. The evidence is all the fortress knows:
+deeds: weigh the dead, the confession and the danger to the living. Death is only for grave harm (deaths
+tied to them) or for spying on behalf of a people at war with us; the sentences offered already follow this. The evidence is all the fortress knows:
 speak only of the deaths, the confession, the crimes accused and what the accused is; never claim a theft, a
 wound or any other deed the evidence does not show (the trial run of 0.100.52 had members accuse the mayor of
 stealing food and stores, which nothing showed). Where it shows deaths that nobody saw done, say so, and weigh what
@@ -120,6 +134,8 @@ def evidence(controller, unit_id, seen):
                         'what_they_are': case.get('role_words') or case.get('role'), 'cover': case.get('cover'),
                         'found_out': case.get('how'), 'when': case.get('date'),
                         'a_citizen': bool((seen.get(str(unit_id)) or {}).get('citizen')),
+                        'their_people': (seen.get(str(unit_id)) or {}).get('people'),
+                        'their_people_at_war_with_us': bool((seen.get(str(unit_id)) or {}).get('at_war')),
                         'post_or_trade': (seen.get(str(unit_id)) or {}).get('profession')},
             'confessed_under_questioning': confessions(directory, str(case.get('shown') or '?')),
             'crimes_the_fort_accuses_them_of': accused,
@@ -266,6 +282,23 @@ def step(controller, snapshot):
         controller.loop.event('tribunal_failed', error=str(exc)[:300])
         return None
     messages = []
+    # Death sentences the owner's rule (14:44) no longer allows are set aside once, the orders withdrawn.
+    if not memory.get('grave_harm_rule'):
+        memory['grave_harm_rule'] = True
+        for key, case in cases.items():
+            if case.get('sentence') != 'execute' or case.get('carried') == 'dead' or not (seen.get(key) or {}).get('alive'):
+                continue
+            heard = evidence(controller, int(key), seen)
+            if may_die(heard):
+                continue
+            try:
+                run(controller.steward, snapshot, {'mode': 'pardon', 'id': int(key), 'act': True})
+            except Exception as exc:
+                controller.loop.event('tribunal_failed', error=str(exc)[:300])
+            case.update(sentence='watch', commuted='death set aside: no grave harm and no enemy at war (owner, 14:44)',
+                        carried='watched', at=now)
+            controller.loop.event('moot_sentence_commuted', unit=int(key), name=case.get('name'))
+            messages.append('The death sentence on %s is set aside: no grave harm, no enemy at war; watched instead.' % case.get('name'))
     # Sentences still to be done: a kill order is renewed until the condemned is dead.
     for key, case in cases.items():
         if case.get('sentence') == 'execute' and case.get('carried') not in ('dead',):
@@ -299,7 +332,9 @@ def step(controller, snapshot):
         if len(members) >= 3:
             facts = evidence(controller, unit_id, seen)
             facts['earlier_sentences'] = precedents(cases, unit_id)
-            sentences = ['watch', 'exile', 'execute'] if facts['accused']['a_citizen'] else ['watch', 'execute']
+            sentences = ['watch', 'exile'] if facts['accused']['a_citizen'] else ['watch']
+            if may_die(facts):
+                sentences.append('execute')
             memory['tries'] = memory.get('tries', 0) + 1
             try:
                 verdict = judge(controller, members, facts, sentences)

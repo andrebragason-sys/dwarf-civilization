@@ -27,6 +27,8 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-10 14:55 - 0.100.62: death only for grave harm or an enemy's spy (harness session)
+- Owner 14:44: death needs grave harm or spying for an enemy (built; standing sentences that fail it set aside); the condemned mayor does not keep the book (already in place, f3f5cd5). Owner 14:45 asked why there is no hammerer: the last, Ùshrir Ìtonzimesh, was killed in 264; the harness appoints one only at 100 citizens with a murder on record, the jail done and its chains (0.100.2); the fort has 62.
 ## 2026-12-10 14:50 - 0.100.61: the army follows the fort's size (harness session)
 - Owner 14:42: work counts, soldiers included, follow the fort's size. 62 citizens: 1 fighting squad + 1 volunteers' squad kept; 7 surplus squads stood down one a pass. Owner 14:44: death sentences need grave harm or spying for an enemy; the condemned mayor does not keep the book (next).
 ## 2026-12-10 14:00 - 0.100.60: the smoothing watcher reaches the game (harness session)

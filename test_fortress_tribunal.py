@@ -146,6 +146,17 @@ class TribunalTests(unittest.TestCase):
                                  'drained_dwarves_weighed': 0, 'severity': 'serious', 'sentence': 'watch'}])
         self.assertIn('like cases should get like sentences', tribunal.prompt())
 
+    def test_death_needs_grave_harm_or_an_enemy_spy(self):
+        vampire = {'accused': {'what_they_are': 'a vampire'}, 'in_short': {'dwarves_found_drained_in_all': 25}}
+        spy = {'accused': {'what_they_are': 'a spy, an agent sent against the hold', 'their_people_at_war_with_us': False},
+               'in_short': {'dwarves_found_drained_in_all': 0}, 'crimes_the_fort_accuses_them_of': ['Espionage']}
+        self.assertTrue(tribunal.may_die(vampire))
+        self.assertFalse(tribunal.may_die(spy))
+        self.assertTrue(tribunal.may_die(dict(spy, accused=dict(spy['accused'], their_people_at_war_with_us=True))))
+        self.assertTrue(tribunal.may_die(dict(spy, crimes_the_fort_accuses_them_of=['Murder'])))
+        self.assertFalse(tribunal.may_die({'accused': {'what_they_are': 'a bandit and outlaw'},
+                                           'crimes_the_fort_accuses_them_of': ['Theft']}))
+
 
 if __name__ == '__main__':
     unittest.main()

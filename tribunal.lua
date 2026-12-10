@@ -17,9 +17,27 @@ if p.mode=='facts' then
  out.units={}
  for _,id in ipairs(p.ids or {}) do
   local u=df.unit.find(id)
-  out.units[tostring(id)]={alive=here(u) and true or false,
+  local rec={alive=here(u) and true or false,
    citizen=(u and dfhack.units.isCitizen(u)) and true or false,
    profession=u and dfhack.units.getProfessionName(u) or nil}
+  -- Their people, as their sheet shows it, and whether we are at war with them, as the
+  -- civilizations screen shows it (0.100.62: death for a spy only on behalf of an enemy).
+  pcall(function()
+   local e=df.historical_entity.find(u.civ_id)
+   if e then
+    rec.people=dfhack.df2utf(dfhack.translation.translateName(e.name,true))
+    local ours=df.historical_entity.find(df.global.plotinfo.civ_id)
+    rec.at_war=false
+    for _,d in ipairs(ours.relations.diplomacy.state) do
+     if d.group_id==e.id then
+      local st=df.diplomacy_state_type[d.relation]
+      rec.relation=st
+      rec.at_war=(st=='TotalWar' or st=='Skirmishing')
+     end
+    end
+   end
+  end)
+  out.units[tostring(id)]=rec
  end
 elseif p.mode=='execute' then
  -- At most two squads, the fullest, are sent (0.100.59): with the order on every squad, all nine
@@ -60,6 +78,19 @@ elseif p.mode=='execute' then
  end
  out.squads=given;out.withdrawn=withdrawn
  out.status=not here(u) and 'gone' or (given>0 and 'ordered' or 'no squad')
+elseif p.mode=='pardon' then
+ -- A death sentence set aside (0.100.62): the Moot's order on this unit is withdrawn from every squad.
+ local n=0
+ for _,squad in ipairs(df.global.world.squads.all) do
+  for i=#squad.orders-1,0,-1 do
+   local o=squad.orders[i]
+   if df.squad_order_kill_listst:is_instance(o) and o.title==TITLE then
+    local hit=false for _,t in ipairs(o.units) do if t==p.id then hit=true end end
+    if hit and p.act then squad.orders:erase(i);o:delete();n=n+1 end
+   end
+  end
+ end
+ out.status='pardoned';out.withdrawn=n
 elseif p.mode=='exile' then
  local u=df.unit.find(p.id)
  if not here(u) then out.status='gone'
