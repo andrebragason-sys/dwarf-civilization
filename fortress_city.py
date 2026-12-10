@@ -297,6 +297,14 @@ def city_layout(found, chosen, centre):
             'tiles': tiles, 'city': True, 'label': 'a wing of six workshops in the grand city',
             'furniture': [dict({k: v for k, v in corner(a, b).items() if k in 'xyz'}, type=t, subtype=sub)
                           for (a, b), (t, sub) in zip(places, kinds)]}
+    # A soap maker's workshop (0.100.51; production chain 3, owner 2026-12-09 23:49): the four wings hold
+    # the 24 workshops of the list, so the soap maker (the custom building SOAP_MAKER, where lye and
+    # tallow make soap for the hospital) has a small room of its own behind the wing with the ashery.
+    at, rect, _ = block(3, floors[1])
+    rooms['city_soap'] = {'tiles': [at(a, b) for b in range(14, 19) for a in range(-2, 3)], 'city': True,
+                          'via': 'city_shops4', 'label': 'a soap maker\'s workshop behind the workshop wing',
+                          'furniture': [dict({k: v for k, v in _rect(at(-1, 15), at(1, 17)).items() if k in 'xyz'},
+                                             type='Workshop', subtype='Custom', custom='SOAP_MAKER')]}
     # Floor 3: storage, directly beneath the workshops that use it.
     rooms['city_streets3'] = streets(floors[2], 'storage')
     for index in range(4):

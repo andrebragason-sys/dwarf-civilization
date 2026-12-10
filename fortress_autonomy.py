@@ -693,6 +693,8 @@ class AutonomousController:
         service('defence', lambda: defence_step(self, s))
         from fortress_moods import step as moods_step
         service('moods', lambda: moods_step(self, s))  # How the fort feels, once a game day.
+        from fortress_herd import step as herd_step
+        service('herd', lambda: herd_step(self, s))  # The herds' surplus to the butcher (0.100.51).
         from fortress_institutions import step as institutions_step
         service('institutions', lambda: institutions_step(self, s))  # Caps, petitions, offices, halls, justice.
         from fortress_character import step as character_step

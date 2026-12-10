@@ -62,6 +62,10 @@ local RECIPES={
  trousers={ws=W.Clothiers,job='MakePants',item='CLOTH',category='cloth',def='pants',defid='ITEM_PANTS_PANTS',worn='PANTS'},
  socks={ws=W.Clothiers,job='MakeShoes',item='CLOTH',category='cloth',def='shoes',defid='ITEM_SHOES_SOCKS',worn='SHOES'},
  shoes={ws=W.Clothiers,job='MakeShoes',item='CLOTH',category='cloth',def='shoes',defid='ITEM_SHOES_SHOES',worn='SHOES'},
+ -- Soap for the hospital (0.100.51; production chain 3): fat rendered to tallow at the kitchen,
+ -- then lye and tallow made into soap at the soap maker's (reactions in the raws, checked in play).
+ render_fat={ws=W.Kitchen,reaction='RENDER_FAT'},
+ soap={ws=W.Custom,custom='SOAP_MAKER',reaction='MAKE_SOAP_FROM_TALLOW'},
 }
 -- Metal and gems. Iron: charcoal from logs, ore smelted to bars (one fuel
 -- each), then the forge (one fuel each): a battle axe, shield, helm, mail
@@ -325,6 +329,22 @@ do
   for k in pairs(without) do if not has[k] then without[k]=without[k]+1 end end
  end
  out.clothes={spare=spare,cloth=cloth,tattered=tattered,without=without}
+end
+-- Soap and what makes it (0.100.51): soap bars, tallow and fat (globs), lye (in buckets or barrels).
+do
+ local soap,tallow,fat,lye=0,0,0,0
+ local function free(i) local f=i.flags return not (f.forbid or f.trader or f.in_job or f.owned or f.dump or f.rotten or f.garbage_collect) end
+ local function token(i) local m=dfhack.matinfo.decode(i) return m and m:getToken() or '' end
+ for _,i in ipairs(df.global.world.items.other.BAR) do if free(i) and token(i):find('SOAP') then soap=soap+1 end end
+ for _,i in ipairs(df.global.world.items.other.GLOB) do
+  if free(i) then local t=token(i)
+   if t:find(':TALLOW$') then tallow=tallow+1 elseif t:find(':FAT$') then fat=fat+1 end
+  end
+ end
+ pcall(function()
+  for _,i in ipairs(df.global.world.items.other.LIQUID_MISC) do if free(i) and token(i):find('LYE') then lye=lye+1 end end
+ end)
+ out.soap={soap=soap,tallow=tallow,fat=fat,lye=lye}
 end
 if cook_plants~=nil then out.cook_plants=cook_plants;out.cooking_changed=cooking_changed end
 -- How varied the drink is, and which other plants lie ready to brew (0.97.2).

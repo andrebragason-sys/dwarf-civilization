@@ -27,6 +27,8 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-10 11:50 - 0.100.51: soap chain under way; the herds to the butcher (harness session)
+- Chain 3: ash/lye/potash ticked (lye 140); soap maker's workshop room behind city_shops4; RENDER_FAT and MAKE_SOAP_FROM_TALLOW recipes; soap kept max(3, citizens/15). Butchery planning: surplus livestock marked daily (one pig to start).
 ## 2026-12-10 11:40 - 0.100.50: the vampire mayor leaves the Moot; shaft starts along the arms (harness session)
 - Owner 11:20 asked about the vampire mayor. Found: confession 28 Slate 265 (identity only, no crime here), two drained after, no vampire rule, mayor seated in the Moot. Unmasked units now leave the Moot; asked the owner whether the Moot may choose execution or only sealing away.
 - z117 map: the north arm of column E is a corridor (154,170-176) over unseen ground; start search now runs 5-12 tiles along each arm.

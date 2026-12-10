@@ -603,6 +603,8 @@ def wanted(controller, snapshot, memory):
         for name in names:
             gate = beds_ok if name.startswith('city_rulers') else safe
             need[name] = stone and (dep.get(name) is None or settled(dep[name])) and (status_of(name) is not None or gate)
+            if name == 'city_soap':  # Behind the fourth workshop wing, once that wing is done (0.100.51).
+                need[name] = need[name] and (status_of(name) is not None or status_of('city_shops4') == 'done')
             if name == 'city_goods':  # Only when finished goods have nowhere to go (0.100.35).
                 need[name] = need[name] and (status_of(name) is not None or (
                     status_of('city_store2') == 'done' and goods_homeless(skills)))

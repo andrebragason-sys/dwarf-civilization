@@ -541,6 +541,14 @@ def brew_step(controller, snapshot):
             target = need + (bare.get(slot) or 0)
             if spare.get(kind, 0) < target:
                 want[kind] = max(want.get(kind, 0), min(3, target - spare.get(kind, 0)))
+    # Soap for the hospital (0.100.51): fat is rendered to tallow while there is any, and soap is
+    # made from lye and tallow until max(3, citizens/15) bars are kept.
+    soap = memory.get('soap') or {}
+    if soap.get('fat'):
+        want['render_fat'] = min(3, soap['fat'])
+    soap_target = max(3, state['citizens'] // 15)
+    if soap.get('tallow') and soap.get('lye') and (soap.get('soap') or 0) < soap_target:
+        want['soap'] = min(2, soap_target - (soap.get('soap') or 0), soap['tallow'], soap['lye'])
     # Blank slabs for the ghosts' memorials (0.86.0).
     from fortress_memorial import wants as memorial_wants
     for name, count in memorial_wants(controller).items():
@@ -615,6 +623,8 @@ def brew_step(controller, snapshot):
         memory['meals'] = receipt['meals']
     if isinstance(receipt.get('clothes'), dict):
         memory['clothes'] = receipt['clothes']
+    if isinstance(receipt.get('soap'), dict):
+        memory['soap'] = receipt['soap']
     if receipt.get('stills'):
         memory['stills'] = receipt['stills']
     if isinstance(receipt.get('metal'), dict):

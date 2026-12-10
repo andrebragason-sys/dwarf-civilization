@@ -1,0 +1,57 @@
+"""The herds (0.100.51; production chains, owner 2026-12-09 23:49: butchery, and fat for tallow and
+soap). Once a game day `herd.lua` counts the fort's livestock and marks the surplus of a kind for
+slaughter, keeping six adults of each (males go first while more than one is left), at most two a
+day, as a player does on an animal's sheet; the game's auto-butcher standing order does the rest:
+meat, fat (rendered to tallow for soap), hides for the tannery and bones for the crafts. Pets, dogs,
+cats, trained war and hunting animals, the young, and caged or chained animals are never marked.
+"""
+import json
+
+from fortress_ai import ROOT
+from fortress_rules import due, game_now, idle
+
+SOURCE = (ROOT / 'herd.lua').read_text(encoding='utf-8')
+DAY = 1200
+KEEP, MOST = 6, 2
+
+
+def run(steward, snapshot, act):
+    from fortress_autonomy import lua_string
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'keep': KEEP, 'most': MOST, 'act': act}
+    output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
+    if 'HERD_RESULT:' not in output:
+        raise RuntimeError('No herd receipt')
+    result = json.JSONDecoder().raw_decode(output.split('HERD_RESULT:', 1)[1].lstrip())[0]
+    if result.get('marked') == {}:
+        result['marked'] = []
+    return result
+
+
+def words(marked):
+    kinds = {}
+    for m in marked:
+        name = str(m.get('kind', '')).replace('BIRD_', '').replace('_', ' ').lower()
+        kinds[name] = kinds.get(name, 0) + 1
+    return ', '.join('%d %s' % (n, k) for k, n in sorted(kinds.items()))
+
+
+def step(controller, snapshot):
+    memory = controller.a.setdefault('skills', {}).setdefault('herd', {})
+    if idle(controller):
+        return None
+    now = game_now(snapshot)
+    if not due(memory, now, DAY):
+        return None
+    try:
+        result = run(controller.steward, snapshot, True)
+    except Exception as exc:
+        controller.loop.event('herd_failed', error=str(exc)[:300])
+        return None
+    memory['kinds'] = result.get('kinds') or {}
+    marked = result.get('marked') or []
+    controller.loop.save()
+    if marked:
+        memory['marked'] = (memory.get('marked') or []) + [m.get('id') for m in marked]
+        controller.loop.event('herd_culled', marked=marked)
+        return 'Herds: %s from the surplus marked for the butcher (six adults of each kind are kept).' % words(marked)
+    return None

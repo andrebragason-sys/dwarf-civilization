@@ -10,7 +10,7 @@ happens: a workshop stands, a game standing order covers a step, or one product 
 chain is not run as a whole. The loop takes the chains marked *next* in order, one at a time; each
 finished chain gets the version that finished it.
 
-Status as of 0.100.43 (2026-12-10), from the harness code (direct_jobs.lua recipes, rooms, stocks).
+Status as of 0.100.51 (2026-12-10), from the harness code (direct_jobs.lua recipes, rooms, stocks).
 
 ## Food and drink
 
@@ -22,10 +22,10 @@ Status as of 0.100.43 (2026-12-10), from the harness code (direct_jobs.lua recip
 | [ ] | Plant gathering and tree fruit | partly | growths brewed; no herbalist gathering plan |
 | [ ] | Milling (quern/millstone: flour, plant dyes, sugar) | partly | quern used for paper slurry only |
 | [x] | Thread (plant processing, webs) | done (0.100.43 check) | 7,598 thread, almost all cave spider silk from webs the game's standing order collects; pig tails go to paper and drink, so ProcessPlants is not needed now |
-| [ ] | Butchery (meat, fat, bones, skins) | partly | butcher's shop; game's auto-butcher order only; no slaughter planning |
+| [ ] | Butchery (meat, fat, bones, skins) | partly, 0.100.51 | the herds' surplus marked for slaughter (six adults of each kind kept, never pets, war or hunting animals); the game's auto-butcher does the rest |
 | [ ] | Fishing and fish cleaning | partly | fishery; game's auto-fishery order only |
 | [ ] | Animal husbandry (pastures, breeding, milk, cheese, shearing, eggs) | partly | pastures as an institution project; no milking, cheese, nest boxes |
-| [ ] | Rendering fat to tallow | not yet | (feeds soap and candles) |
+| [ ] | Rendering fat to tallow | started 0.100.51 | RENDER_FAT at the kitchen whenever fat is at hand; waits on the first fat from the herds |
 | [ ] | Beekeeping (hives, honey, mead, wax) | not yet | |
 
 ## Stone, wood and metal
@@ -64,8 +64,8 @@ Status as of 0.100.43 (2026-12-10), from the harness code (direct_jobs.lua recip
 
 | | Chain | Status | What there is / what is missing |
 |---|---|---|---|
-| [ ] | Ash, lye and potash (ashery) | not yet *next 3* | ashery built |
-| [ ] | Soap (lye + tallow) for the hospital | not yet *next 3* | |
+| [x] | Ash, lye and potash (ashery) | done (0.100.51 check) | ash 11, potash 23, lye 140 in store, made at the two asheries |
+| [ ] | Soap (lye + tallow) for the hospital | started 0.100.51 *next 3* | a soap maker's workshop behind the fourth workshop wing; MAKE_SOAP_FROM_TALLOW keeps max(3, citizens/15) bars; waits on tallow (no fat in store yet). MAKE_SOAP_FROM_OIL needs seed paste (5 quarry-bush seeds only) |
 | [ ] | Glassmaking (sand, glass furnace: vials, windows, goblets) | not yet | kiln and glass furnace built |
 | [ ] | Pottery and porcelain (clay, kiln) | not yet | |
 | [ ] | Plaster for casts (gypsum) | not yet | hospital |
@@ -83,7 +83,7 @@ Status as of 0.100.43 (2026-12-10), from the harness code (direct_jobs.lua recip
 ## Order of work
 
 1. ~~Plant processing to thread~~ and 2. ~~weaving and clothing~~: done (0.100.43).
-3. Ash, lye, tallow and soap, so the hospital has soap (next).
+3. Ash, lye, tallow and soap, so the hospital has soap (under way: workshop, recipes and the herds' fat in place 0.100.51; ticked when soap is made).
 4. Bolts (and crossbows), so marksdwarves can fight and train.
 5. Then: stone blocks, tanning to leather goods, butchery planning, glass, steel, mechanisms in use,
    and the rest of the table.
