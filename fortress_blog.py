@@ -492,7 +492,8 @@ def render():
                          reverse=True)
     TIMES.clear()
     TIMES.update(history_times(directories))
-    lessons = read_json(ROOT / 'lessons.json', {'lessons': []}).get('lessons', [])
+    lessons = [l for l in read_json(ROOT / 'lessons.json', {'lessons': []}).get('lessons', [])
+               if l.get('status') in ('verified', 'corrected')]  # Checked lessons only (0.100.42).
     lesson_items = ''.join('<li>%s <span class="meta">(%s, year %s)</span></li>' % (
         esc(l.get('text')), esc(l.get('fortress')), esc(l.get('year'))) for l in reversed(lessons))
     # The live pages and comparison sections (fortress_live, fortress_blog_extras)

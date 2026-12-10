@@ -92,9 +92,10 @@ class LoreTests(unittest.TestCase):
                   'epitaph': 'A mass death from thirst.'},
             'c': {'name': {'english': 'Phantomstandard'}, 'first_year': 251, 'last_year': 255}}}
         lessons = {'lessons': [
-            {'text': 'Ensure at least one drink source is established before allowing dwarves to settle.'},
-            {'text': 'Secure at least one drink source before allowing dwarves to settle.'},
-            {'text': 'Start a quarry shaft only above solid ground.'}]}
+            {'text': 'Ensure at least one drink source is established before allowing dwarves to settle.', 'status': 'verified'},
+            {'text': 'Secure at least one drink source before allowing dwarves to settle.', 'status': 'verified'},
+            {'text': 'Start a quarry shaft only above solid ground.', 'status': 'verified'},
+            {'text': 'Check every new room for ventilation.', 'status': 'unverified'}]}  # Held back (0.100.42).
         book = lore.book_of_grudges(history, lessons)
         self.assertEqual(book[0], '2 fortresses fell to thirst (Archstone, Aquagorges); none lasted more than 1 year.')
         self.assertEqual(book[1], 'Secure at least one drink source before allowing dwarves to settle. (learned 2 times)')

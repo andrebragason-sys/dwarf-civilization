@@ -109,7 +109,7 @@ class BlogTests(unittest.TestCase):
             root = Path(directory)
             (root / 'harness-log.json').write_text(json.dumps({'entries': [
                 {'date': '2026-12-06', 'title': 'A <b> title', 'went_wrong': 'x', 'learned': 'y', 'tweak': 'z'}]}))
-            (root / 'lessons.json').write_text(json.dumps({'lessons': [{'text': 'Brew first', 'fortress': 'r', 'year': 250}]}))
+            (root / 'lessons.json').write_text(json.dumps({'lessons': [{'text': 'Brew first', 'fortress': 'r', 'year': 250, 'status': 'verified'}]}))
             state = root / 'play-progress'
             saga = Saga(state.mkdir() or state)
             saga.update(cast([person(1)]), SNAP)
@@ -137,7 +137,11 @@ class LessonTests(unittest.TestCase):
                 {'summary': 'Thirst.', 'causes': ['No brewing'], 'lessons': [rule, rule.upper(), 'short']})
             result = review(client, 'm', facts, lessons, directory, 'post_mortem', 'r', 250)
             self.assertEqual(result['lessons'], [rule])
-            self.assertEqual(Lessons(directory / 'lessons.json').recent(), [rule])
+            stored = Lessons(directory / 'lessons.json')
+            self.assertEqual([e['text'] for e in stored.data['lessons']], [rule])
+            self.assertEqual(stored.recent(), [])   # The model's own lesson waits for its check (0.100.42).
+            stored.verify(0, 'ok', 'checked')
+            self.assertEqual(stored.recent(), [rule])
             self.assertIn(rule, Path(result['path']).read_text(encoding='utf-8'))
             client.chat.return_value.message.content = json.dumps({'summary': 1})
             with self.assertRaises(ValueError):
@@ -237,6 +241,7 @@ class ControllerTests(unittest.TestCase):
     def test_planner_sees_lessons_goal_and_events(self):
         self.c.tell_story = True
         self.c.lessons.add(['Brew drinks before digging bedrooms.'], 'old', 249, 'post_mortem')
+        self.c.lessons.verify(len(self.c.lessons.data['lessons']) - 1, 'ok', 'checked')  # Only checked lessons are shown.
         self.c.saga.update(cast([person(1)]), SNAP)
         self.c.prioritize(self.s, ['production'])
         sent = json.loads(self.model.chat.call_args.kwargs['messages'][1]['content'])
@@ -283,7 +288,7 @@ class ControllerTests(unittest.TestCase):
         with patch.object(self.c.diary, 'write', return_value={'date': 'd', 'text': 't'}), \
                 patch.object(self.c.chronicle, 'generate_pending', return_value=None):
             message, _ = self.run_cycle(later, gone)
-        self.assertEqual(self.c.lessons.recent(), ['Secure a water source before the first winter.'])
+        self.assertEqual([e['text'] for _, e in self.c.lessons.pending()], ['Secure a water source before the first winter.'])
         self.assertNotIn('season', self.c.a['ladder']['passed'])
         self.assertEqual(self.c.history.data['fortresses']['W|1']['deaths'], 1)
 

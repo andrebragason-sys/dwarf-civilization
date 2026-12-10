@@ -21,6 +21,11 @@ citizens, drink, food, mood bands). This module:
     python fortress_decisions.py review ID agree|better [--answer JSON] --why TEXT
     python fortress_decisions.py stats
     python fortress_decisions.py export OUT.jsonl
+    python fortress_decisions.py lessons [--all]                    (the model's lessons waiting for a check)
+    python fortress_decisions.py lesson N ok|fix|reject --why TEXT [--text NEW]
+
+Lessons (0.100.42): what the model writes in its reviews about how the game works is held
+back from every prompt until it is checked here against the game's real mechanics.
 """
 import argparse
 import hashlib
@@ -191,6 +196,13 @@ def main(argv=None):
     sub.add_parser('stats')
     p = sub.add_parser('export')
     p.add_argument('out')
+    p = sub.add_parser('lessons')
+    p.add_argument('--all', action='store_true')
+    p = sub.add_parser('lesson')
+    p.add_argument('index', type=int)
+    p.add_argument('verdict', choices=('ok', 'fix', 'reject'))
+    p.add_argument('--why', required=True)
+    p.add_argument('--text')
     args = parser.parse_args(argv)
     if args.command == 'list':
         done = reviews()
@@ -210,6 +222,16 @@ def main(argv=None):
         print(json.dumps(stats(), indent=1))
     elif args.command == 'export':
         print('%d examples written' % export(args.out))
+    elif args.command == 'lessons':
+        from fortress_lessons import Lessons
+        book = Lessons()
+        rows = list(enumerate(book.data['lessons'])) if args.all else book.pending()
+        for i, entry in rows:
+            print('%3d  %-10s %-12s y%-4s %s' % (i, entry.get('status', 'unverified'), entry.get('source'),
+                                                 entry.get('year'), entry['text']))
+    elif args.command == 'lesson':
+        from fortress_lessons import Lessons
+        print(json.dumps(Lessons().verify(args.index, args.verdict, args.why, args.text), ensure_ascii=False))
 
 
 if __name__ == '__main__':

@@ -169,6 +169,8 @@ def book_of_grudges(history, lessons, limit=8):
             longest, '' if longest == 1 else 's'))
     groups = []
     for entry in (lessons or {}).get('lessons', []):
+        if entry.get('status') not in ('verified', 'corrected'):
+            continue  # Only checked lessons (0.100.42): the model's own claims wait for verification.
         tokens = set(re.findall(r'[a-z]+', str(entry.get('text', '')).lower())) - STOP
         for group in groups:
             union = tokens | group['tokens']

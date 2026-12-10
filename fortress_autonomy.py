@@ -549,7 +549,7 @@ class AutonomousController:
                     extra = {**self.saga.year_material(year, season),
                              'overseer_diary': [e['date'] + ': ' + e['text'] for e in spread(diary, 14 if season is None else 8)],
                              'earlier_fortresses_in_this_world': self.history.predecessors(s),
-                             'lessons_learned_this_year': [l['text'] for l in self.lessons.data['lessons'] if l['year'] == year][:6]}
+                             'lessons_learned_this_year': [l['text'] for l in self.lessons.usable() if l['year'] == year][:6]}
                 label = 'Annual chronicle' if kind == 'year' else 'Chapter for %s %d' % (SEASONS[season], year)
                 def saved(story):
                     if story:
