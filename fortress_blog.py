@@ -182,6 +182,11 @@ def byline(entry):
     from a dwarf; for the overseer's entries, dispatches and grave tidings, the hold's leader
     of that day (fortress_overseer: the expedition leader, then the mayor)."""
     author = entry.get('author')
+    if entry.get('kind') != 'voice' and LEADERS.get(entry.get('_fort')):
+        from fortress_overseer import writer_at
+        keeper = writer_at(None, entry.get('year'), entry.get('tick'), LEADERS.get(entry.get('_fort')))
+        if keeper and keeper.get('keeper') == 'council':  # The council keeps the diary (owner, 2026-12-10).
+            return '<p class="byline">%s</p>' % esc('The council of the hold, in the bookkeeper\u2019s hand')
     if entry.get('kind') != 'voice' and (not author or author == 'The overseer'):
         leaders = LEADERS.get(entry.get('_fort'))
         if leaders:

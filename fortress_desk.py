@@ -264,8 +264,12 @@ def council(fort, year):
     rows = []
     cast = saga.data.get('cast') or {}
     beats = saga.data.get('beats') or []
+    keepers = (read_json(Path(fort) / 'overseers.json', {}) or {}).get('leaders') or []
+    condemned = str(keepers[-1]['id']) if keepers and keepers[-1].get('keeper') == 'council' else None
     for key, person in cast.items():
         if not person.get('alive') or not LEADERS.search(str(person.get('profession') or '')):
+            continue
+        if key == condemned:  # Condemned by the Moot: still in office in name, not at the council's table.
             continue
         profile = saga.profile(key) or {}
         mine = [b for b in beats if b.get('year') == year and person.get('id') in (b.get('who') or [])]
@@ -301,11 +305,48 @@ quietest voices. Close with what the council resolved or hoped for the year ahea
 allow (a plan, a charter, a prophecy), in the future tense. Third person throughout, plain text.'''
 
 
+def council_keeper(fort, facts, kind):
+    """When the council keeps the diary (fortress_overseer, owner 2026-12-10), the writer is the council."""
+    data = read_json(Path(fort) / 'overseers.json', {}) or {}
+    leaders = data.get('leaders') or []
+    if not leaders or leaders[-1].get('keeper') != 'council' or kind not in ('entry', 'dispatch', 'tidings'):
+        return facts
+    keeper = leaders[-1]
+    saga = read_json(Path(fort) / 'saga.json', {}) or {}
+    cast = saga.get('cast') or {}
+    condemned = cast.get(str(keeper['id'])) or {}
+    members = [p.get('name') + ' the ' + str(p.get('profession')).lower() for p in cast.values()
+               if p.get('alive') and re.search(r'bookkeeper|manager|militia commander|captain of the guard|sheriff|chief medical',
+                                               str(p.get('profession') or ''), re.I)]
+    facts = dict(facts)
+    facts.pop('you_have_just_taken_over', None)
+    facts['the_overseer'] = {
+        'name': keeper.get('label'), 'since': keeper.get('from'),
+        'role': 'the council of the hold keeps this diary, in the bookkeeper\'s hand, until a new leader is chosen',
+        'members': members,
+        'the_condemned_leader': {'name': condemned.get('name'), 'post': condemned.get('profession'),
+                                 'what_became_of_them': leaders[-2].get('ended') if len(leaders) > 1 else None},
+        'how_to_write': 'First person plural ("we"), the council\'s voice, plain and careful. The condemned leader is '
+                        'spoken of in the third person, by name; she does not write here any more.'}
+    start = tuple(keeper.get('from') or (0, 0))
+    told = any(r.get('kind') in ('entry', 'dispatch', 'tidings') and (r.get('year'), r.get('tick') or 0) >= start
+               for r in read_jsonl(Path(fort) / 'diary.jsonl'))
+    if not told:
+        facts['the_council_has_taken_the_diary'] = ('This is the first page the council writes: open by saying the '
+                                                    'council keeps this diary now because the leader was condemned; '
+                                                    'say it plainly, from what is supplied.')
+    return facts
+
+
 def enrich(record, fort):
     """The request as the writer should see it."""
     record = dict(record)
     fort = Path(fort)
     facts = merged(record.get('facts') or {})
+    try:
+        facts = council_keeper(fort, facts, record.get('kind'))
+    except Exception as exc:
+        facts['council_keeper_error'] = str(exc)[:200]
     try:
         looks = hold_as_it_looks(fort)
         if looks:

@@ -13,6 +13,7 @@ leaders is kept in <state>/overseers.json:
 leader before them. `writer_at` names the leader for any date, for the blog's bylines.
 """
 import json
+from pathlib import Path
 
 from fortress_loop import atomic_write
 
@@ -85,6 +86,17 @@ def step(controller, snapshot):
         return None  # Nobody holds the post: the last leader's line stays open until someone does.
     last = data['leaders'][-1] if data['leaders'] else None
     if last and str(last['id']) == str(current.get('id')):
+        if not last.get('keeper') and condemned(directory, current.get('id')):
+            # Owner, 2026-12-10: a leader condemned by the Moot keeps the office in name, but the diary
+            # passes to the council of the hold, in the bookkeeper's hand, until a new leader is chosen.
+            now = [snapshot['year'], snapshot['tick']]
+            last['to'] = now
+            last['ended'] = 'was condemned by the Moot (%s) and is still %s in name' % (
+                condemned(directory, current.get('id')), str(current.get('profession') or 'the leader').lower())
+            data['leaders'].append(council_entry(current.get('id'), now))
+            atomic_write(path(directory), data)
+            controller.loop.event('overseer_changed', leader='the council of the hold', previous=last.get('label'))
+            return 'The leader is condemned; the council of the hold keeps the diary now.'
         return None
     now = [snapshot['year'], snapshot['tick']]
     if last:
@@ -102,6 +114,51 @@ def step(controller, snapshot):
     return 'The hold has a new leader, and so the diary a new hand: %s.' % label(current)
 
 
+COUNCIL_LABEL = "the council of the hold, in the bookkeeper's hand"
+
+
+def council_entry(condemned_id, now):
+    # The id stays the condemned leader's, so the office is still seen as held by them; 'keeper' says
+    # who writes. A new leader in the office ends it like any other hand.
+    return {'id': condemned_id, 'keeper': 'council', 'name': 'The council of the hold', 'label': COUNCIL_LABEL,
+            'from': list(now), 'to': None, 'ended': None, 'announced': False}
+
+
+def condemned(directory, unit_id):
+    """The Moot's sentence on this dwarf, in words, or None (history.jsonl moot_judgement)."""
+    try:
+        with open(Path(directory) / 'history.jsonl', encoding='utf-8') as handle:
+            found = None
+            for line in handle:
+                if '"moot_judgement"' in line and ('"unit": %s,' % unit_id) in line:
+                    row = json.loads(line)
+                    if row.get('sentence') and row.get('sentence') not in ('none', 'nothing', 'watch', 'acquit'):
+                        found = 'sentenced to %s' % ('death' if row['sentence'] == 'execute' else row['sentence'])
+            return found
+    except (OSError, ValueError):
+        return None
+
+
+def council_facts(controller, leader, data):
+    """Who writes when the council keeps the diary: its members, and the condemned leader."""
+    saga = controller.saga
+    from fortress_lore import officer
+    members = []
+    for role in ('bookkeeper', 'militia_commander', 'chief_mason'):
+        person = officer(saga, role)
+        if person and str(person.get('id')) != str(leader['id']):
+            members.append(saga.profile(person['id']) or {'name': person.get('name')})
+    out = {'the_overseer': {'name': COUNCIL_LABEL, 'role': 'the council of the hold keeps this diary, written in the '
+                                                              'bookkeeper\'s hand, until a new leader is chosen',
+                            'since': date(leader['from']), 'members': members,
+                            'the_condemned_leader': dict(saga.profile(leader['id']) or {},
+                                                          what_became_of_them=data['leaders'][-2].get('ended')
+                                                          if len(data['leaders']) > 1 else None),
+                            'how_to_write': 'First person plural ("we"), the council\'s voice, plain and careful. '
+                                            'The condemned leader is spoken of in the third person, by name.'}}
+    return out
+
+
 def takeover_due(directory):
     data = load(directory)
     return bool(data['leaders']) and not data['leaders'][-1].get('announced')
@@ -114,10 +171,22 @@ def facts(controller, kind):
     if not data['leaders']:
         return {}
     leader = data['leaders'][-1]
+    if leader.get('keeper') == 'council':
+        out = council_facts(controller, leader, data)
+        if not leader.get('announced') and kind == 'dispatch':
+            out['the_council_has_taken_the_diary'] = (
+                'Open by saying that the council of the hold keeps this diary now, because the leader was condemned '
+                '(what_became_of_them); say it plainly and without gloating, from what is supplied.')
+            leader['announced'] = True
+            atomic_write(path(directory), data)
+        return out
     out = {'the_overseer': dict(saga.profile(leader['id']) or {'name': leader.get('label')},
                                 role='leader of the hold, keeper of this diary', since=date(leader['from']))}
     if not leader.get('announced') and kind == 'dispatch' and len(data['leaders']) > 1:
         before = data['leaders'][-2]
+        if before.get('keeper') == 'council' and len(data['leaders']) > 2:
+            before = dict(data['leaders'][-3], ended=(data['leaders'][-3].get('ended') or '') +
+                          '; the council of the hold kept the diary until now')
         out['you_have_just_taken_over'] = {
             'you': leader.get('label'), 'since': date(leader['from']),
             'the_leader_before_you': dict(saga.profile(before['id']) or {'name': before.get('label')},
