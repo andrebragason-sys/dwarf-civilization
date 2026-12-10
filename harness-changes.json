@@ -2090,6 +2090,17 @@
       "learned": "Work counts follow the fort's size both ways (0.100.61); offices opened by a milestone do not shrink back.",
       "change": "0.100.64: fortress_rules.milestone_citizens (the most citizens ever: saga peak_citizens or the remembered peak, never fewer than now); offices are chosen against it (fortress_skills.choose_officers); the hammerer's population test uses it while its chains still follow today's count; justice memory hammerer_why records each condition. Test.",
       "during_run": true
+    },
+    {
+      "version": "0.100.65",
+      "date": "2026-12-10",
+      "time": "15:45",
+      "fort": "Phantomstandard",
+      "title": "Hunters take up the crossbows and bolts",
+      "what_went_wrong": "Production chain 4: crossbows and bolts were being made (bolts 62 -> 112 by 15:37) but nobody used them. Checked 15:37: the sealed shaft is through the deep aquifer, down to z93 (the delving target); soap and render-fat jobs at the soap maker's and kitchen; a hammerer appointed (Thob Roderustuth) after 0.100.64; migrants brought the fort to 78 and the army grew back to 28 with it.",
+      "learned": "Hunting is the cheapest use of crossbows and bolts, and it feeds butchery, tallow, soap, tanning and bone crafts.",
+      "change": "0.100.65: hunters.lua + fortress_hunt (daily service 'hunt'): the hunting labour for the best civilians (crossbow, sneak, awareness), one per thirty dwarves, at least one, never more than the crossbows; never soldiers, nobles, miners or the unhappy. Test.",
+      "during_run": true
     }
   ]
 }

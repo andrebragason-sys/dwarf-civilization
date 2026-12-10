@@ -10,7 +10,7 @@ happens: a workshop stands, a game standing order covers a step, or one product 
 chain is not run as a whole. The loop takes the chains marked *next* in order, one at a time; each
 finished chain gets the version that finished it.
 
-Status as of 0.100.63 (2026-12-10), from the harness code (direct_jobs.lua recipes, rooms, stocks).
+Status as of 0.100.65 (2026-12-10), from the harness code (direct_jobs.lua recipes, rooms, stocks).
 
 ## Food and drink
 
@@ -25,7 +25,7 @@ Status as of 0.100.63 (2026-12-10), from the harness code (direct_jobs.lua recip
 | [ ] | Butchery (meat, fat, bones, skins) | partly, 0.100.51 | the herds' surplus marked for slaughter (six adults of each kind kept, never pets, war or hunting animals); the game's auto-butcher does the rest |
 | [ ] | Fishing and fish cleaning | partly | fishery; game's auto-fishery order only |
 | [ ] | Animal husbandry (pastures, breeding, milk, cheese, shearing, eggs) | partly | pastures as an institution project; no milking, cheese, nest boxes |
-| [ ] | Rendering fat to tallow | started 0.100.51 | first pig tallow in store (0.100.55 keeps fat and tallow out of the cooking pots) |
+| [x] | Rendering fat to tallow | done 0.100.65 check | pig fat rendered at the kitchen and the tallow taken to the soap maker's (15:37); fat and tallow kept from the cooking pots |
 | [ ] | Beekeeping (hives, honey, mead, wax) | not yet | |
 
 ## Stone, wood and metal
@@ -65,7 +65,7 @@ Status as of 0.100.63 (2026-12-10), from the harness code (direct_jobs.lua recip
 | | Chain | Status | What there is / what is missing |
 |---|---|---|---|
 | [x] | Ash, lye and potash (ashery) | done (0.100.51 check) | ash 11, potash 23, lye 140 in store, made at the two asheries |
-| [ ] | Soap (lye + tallow) for the hospital | started 0.100.51 *next 3* | a soap maker's workshop behind the fourth workshop wing; MAKE_SOAP_FROM_TALLOW keeps max(3, citizens/15) bars; waits on tallow (no fat in store yet). MAKE_SOAP_FROM_OIL needs seed paste (5 quarry-bush seeds only) |
+| [ ] | Soap (lye + tallow) for the hospital | soap being made 0.100.65 *next 3* | a soap maker's workshop behind the fourth workshop wing; MAKE_SOAP_FROM_TALLOW keeps max(3, citizens/15) bars; waits on tallow (no fat in store yet). MAKE_SOAP_FROM_OIL needs seed paste (5 quarry-bush seeds only) |
 | [ ] | Glassmaking (sand, glass furnace: vials, windows, goblets) | not yet | kiln and glass furnace built |
 | [ ] | Pottery and porcelain (clay, kiln) | not yet | |
 | [ ] | Plaster for casts (gypsum) | not yet | hospital |
@@ -76,7 +76,7 @@ Status as of 0.100.63 (2026-12-10), from the harness code (direct_jobs.lua recip
 |---|---|---|---|
 | [x] | Paper and books (slurry, pressed paper, quires, bookcases) | done | libraries |
 | [ ] | Hospital supplies (thread, cloth, splints, crutches, soap, traction benches) | partly | splints and crutches only |
-| [ ] | Bows, crossbows and bolts for marksdwarves | started 0.100.63 *next 4* | crossbows (one per ten dwarves) and wooden bolts (100 each) made at the bowyer's; in store 2 crossbows, 62 bolts, 92 bows and ~2,000 arrows from sieges; still no marksdwarves or hunters to use them |
+| [ ] | Bows, crossbows and bolts for marksdwarves | partly, 0.100.65 *next 4* | crossbows (one per ten dwarves) and wooden bolts (100 each) made at the bowyer's (bolts 62 -> 112 by 15:37); hunters use them (one per thirty dwarves, never more than the crossbows); a marksdwarf squad with archery targets is still to come |
 | [ ] | Siege engines (ballista, catapult) | not yet | siege workshop built |
 | [ ] | Animal training (war and hunting animals) | not yet | |
 

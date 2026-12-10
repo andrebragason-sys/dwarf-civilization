@@ -27,6 +27,8 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-10 15:45 - 0.100.65: hunters; the sealed shaft reaches z93 (harness session)
+- Sealed shaft through the deep aquifer, down to z93. Hammerer Thob Roderustuth appointed (owner 15:16/15:22). Soap and render-fat jobs running; bolts 112. Hunters take up the crossbows. Fort 78 citizens, 28 soldiers. fps 14, STALLCHECK OK.
 ## 2026-12-10 15:25 - 0.100.64: milestones stay reached (harness session)
 - Owner 15:16: offices opened at a milestone (the hammerer) remain after losses. Offices and the hammerer's population test now use the fort's peak (162).
 ## 2026-12-10 15:20 - 0.100.63: crossbows and bolts; the shaft is through the aquifer (harness session)
