@@ -39,7 +39,26 @@ local function materials(centre,upto)
  return found
 end
 
+-- A smoothing ring (0.100.46): the four rough faces beside the stair are smoothed, which
+-- stops a light aquifer's leak; the designation is kept if the game drops it.
+local function smooth_ring(key,ring)
+ local left=0
+ for _,t in ipairs(ring.tiles) do
+  local a=attrs(t)
+  local tight=shape(t)=='WALL' and (material(t)=='CONSTRUCTION' or (a and df.tiletype_special[a.special]=='SMOOTH')
+   or not flags(t).water_table)
+  if not tight and shape(t)=='WALL' then
+   left=left+1
+   local f=flags(t)
+   if f.smooth~=1 then f.smooth=1;dfhack.maps.getTileBlock(xyz(t)).flags.designated=true end
+  end
+ end
+ if left==0 then rings[key]=nil end
+end
+
 for key,ring in pairs(rings) do
+ if ring.smooth then smooth_ring(key,ring) goto continue end
+ do
  local wet,dug,sealed={}, {},0
  for _,t in ipairs(ring.tiles) do
   local sh=shape(t);local f=flags(t)
@@ -119,4 +138,6 @@ for key,ring in pairs(rings) do
    end
   end
  end
+ end
+ ::continue::
 end

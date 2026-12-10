@@ -1881,6 +1881,17 @@
       "learned": "A small model writes structured fields in the order of the schema's properties: whatever should shape a decision has to come before it. Trial 09:25 with speeches first: members spoke from their own side ('I weigh every cost...', 'I need to stay occupied and be creative') and rest was not chosen.",
       "change": "0.100.45: speeches first in the season Moot, the mood Moot and the charter Moot; the mood Moot is told to speak before any remedy is chosen and never name one. fortress_charter.deliberate seats the Moot (four officers as the fallback) and records its minutes with the new charter. Tests: speeches-first order, the charter chosen by the Moot.",
       "during_run": true
+    },
+    {
+      "version": "0.100.46",
+      "date": "2026-12-10",
+      "time": "10:05",
+      "fort": "Phantomstandard",
+      "title": "Through the light aquifer by smoothing: the flooded sealed shaft is given up and restarted",
+      "what_went_wrong": "The sealed shaft's ring at z115 had its two rows walled, but its cross (stair and the two side tiles) stood 7/7 deep: the side walls waited months behind the rows (lines rule) while the two rough aquifer faces at either end of the cross seeped into it. Builders stop at 2/7 water and miners at 4/7, so nothing more could be built or dug there.",
+      "learned": "The game's own tile description (DFHack `aquifer list`) shows the fort's aquifer is light on every level (z139-137, z117-112), no heavy tiles. DF wiki, Aquifer (verified wording): light aquifers add about four water a month to an open tile north, south, east, west of or below a rough aquifer wall; 'smoothed, mined, carved staircase, or channeled aquifer tiles no longer produce water'; light aquifers are passed by digging a level at a time and walling or smoothing it. So the stair needs only its four faces smoothed: no ring of walls, nothing left open. Fair play: undug ground under the shaft is hidden, so draining into the dry rock seen there by a probe was ruled out; only uncovered tiles are judged.",
+      "change": "0.100.46: quarry.lua plan.smooth: a wet level's four orthogonal faces are designated for smoothing (seal_watch.lua keeps the designation), sealed when each is smoothed, constructed or dry; no wall material is waited for. A sealing level whose stair stands 4/7 or deeper (with open ring tiles) is given up as 'flooded at level z'. fortress_sealed: a flooded shaft is forgotten, its start remembered, and a new smoothing shaft starts from a cross tile more than two tiles from every failed start (at most three restarts). Test smoothing order: (159,181,117) designated, to be checked. Tests in test_fortress_sealed.",
+      "during_run": true
     }
   ]
 }

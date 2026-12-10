@@ -30,6 +30,56 @@ class SealedShaftTests(unittest.TestCase):
         self.assertEqual({abs(t['x'] - c['x']) + abs(t['y'] - c['y']) for t in tiles}, {3, 4})
         self.assertEqual(abs(tiles[0]['x'] - c['x']) + abs(tiles[0]['y'] - c['y']), 4)   # Farthest first.
 
+    def test_a_flooded_shaft_is_given_up_and_a_smoothing_shaft_starts_beside_it(self):
+        # 0.100.46: the first sealed shaft flooded at z115; light aquifer faces stop when smoothed.
+        import tempfile
+        from types import SimpleNamespace
+        from pathlib import Path
+        import fortress_sealed as fs
+        import fortress_skills
+        calls = []
+
+        def quarry(steward, snapshot, mode, **kw):
+            calls.append((mode, kw))
+            if mode == 'start':
+                return {'status': 'started', 'plan': {'start': kw['candidates'][0], 'bottom': 117, 'levels': 0,
+                                                      'phase': 'down', 'sealed': [], 'log': []}}
+            return {'status': 'forgotten'}
+        events = []
+        real = fortress_skills.quarry
+        fortress_skills.quarry = quarry
+        try:
+            skills = self.skills()
+            records = {'deepE%d' % k: {'status': 'done'} for k in range(1, 6)}
+            records['deepE6'] = {'status': 'flooded'}
+            records['deepH0'] = {'status': 'flooded'}   # Every deep shaft spent.
+            skills['rooms']['rooms'] = records
+            lost = {'start': {'x': 158, 'y': 181, 'z': 117}, 'reason': 'flooded at level 115', 'bottom': 115}
+            skills['sealed_shaft'] = {'status': 'blocked', 'plan': lost}
+            skills['delve'] = {'floor_z': 100}
+            c = SimpleNamespace(a={'skills': skills}, dry_run=False, steward=None,
+                                loop=SimpleNamespace(event=lambda k, **f: events.append(k), save=lambda: None))
+            snap = {'year': 266, 'tick': 1000, 'save': 's', 'site': 1}
+            message = fs.step(c, snap)
+            self.assertIn('given up', message)
+            self.assertEqual(calls[0], ('forget', {'starts': [lost['start']]}))
+            self.assertEqual(skills['sealed_shaft']['failed_starts'], [lost['start']])
+            message = fs.step(c, dict(snap, tick=5000))
+            plan = skills['sealed_shaft']['plan']
+            self.assertTrue(plan['smooth'] and plan['through'])
+            start = calls[-1][1]['candidates']
+            self.assertTrue(all(max(abs(t['x'] - 158), abs(t['y'] - 181)) > 2 for t in start))
+        finally:
+            fortress_skills.quarry = real
+        self.assertIn('sealed_shaft_given_up', events)
+
+    def test_restarts_are_limited(self):
+        import fortress_sealed as fs
+        memory = {'status': 'blocked', 'plan': {'reason': 'flooded at level 115'}, 'failed_starts': [{}] * fs.RESTARTS}
+        self.assertFalse(fs.flooded(memory))
+        self.assertTrue(fs.flooded(dict(memory, failed_starts=[])))
+        self.assertFalse(fs.flooded({'status': 'blocked', 'plan': {'reason': 'no stone within 25 levels'}}))
+
 
 if __name__ == '__main__':
     unittest.main()

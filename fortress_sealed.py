@@ -15,11 +15,19 @@ the deepest sound level, from a dug floor tile of that level's cross of tunnels 
 from the flooded column, through the aquifer, to the delving campaign's floor (or until
 it meets open ground: the next cavern). Fair play as in the quarry: only uncovered
 tiles are judged; hidden ground is dug into blind.
+
+0.100.46: the first sealed shaft flooded at z115 (7/7 in its cross, too deep to build or dig
+in) while its rows waited for walls. The aquifer is light on every level (the game's own tile
+description; DFHack `aquifer list`: no heavy tiles), and in a light aquifer "smoothed, mined,
+carved staircase, or channeled aquifer tiles no longer produce water" (DF wiki, Aquifer). So a
+flooded shaft is given up and a new one starts from another tile of the cross, as a smoothing
+shaft: each wet level's four faces beside the stair are smoothed (quarry.lua plan.smooth).
 """
 from fortress_rules import due, game_now, idle
 
 PACE, RACING = 400, 150   # Seconds between passes; sealing is a race against the water.
 MOST = 24                 # Levels one sealed shaft may go down (quarry.lua stops at 25).
+RESTARTS = 3              # Shafts started afresh after one floods.
 MESSAGES = {
     'started': 'Delving: the eight shafts beside the cavern are spent and the last flooded in a deep aquifer; '
                'a sealed shaft goes down through it from {z}, each wet level walled as the quarry shaft was.',
@@ -29,7 +37,21 @@ MESSAGES = {
                         '({material} of {need}) before it digs deeper.',
     'done': 'Delving: the sealed shaft is through the deep aquifer, down to {bottom}.',
     'blocked': 'Delving: the sealed shaft cannot go further ({reason}).',
+    'restarted': 'Delving: the sealed shaft {reason}; it is given up, and a new shaft goes down beside it, '
+                 'smoothing each wet level\'s walls beside the stair so they stop seeping.',
 }
+
+
+def flooded(memory):
+    """A shaft given up to the water may be started again elsewhere."""
+    plan = memory.get('plan') or {}
+    return memory.get('status') == 'blocked' and str(plan.get('reason', '')).startswith('flooded') and \
+        len(memory.get('failed_starts') or []) < RESTARTS
+
+
+def away(tiles, failed, margin=2):
+    """Candidate starts more than `margin` tiles from every shaft given up."""
+    return [t for t in tiles if all(max(abs(t['x'] - f['x']), abs(t['y'] - f['y'])) > margin for f in failed)]
 
 
 def memory_of(skills):
@@ -76,6 +98,20 @@ def step(controller, snapshot):
         # A later campaign asks for more: the same shaft goes on down.
         plan['phase'], plan['target_z'] = 'down', max(floor, plan['bottom'] - (MOST - (plan.get('levels') or 0)))
         memory['status'] = 'digging'
+    if flooded(memory) and not idle(controller):
+        from fortress_skills import quarry
+        lost = memory['plan']
+        try:
+            quarry(controller.steward, snapshot, 'forget', starts=[lost['start']])
+        except Exception as exc:
+            controller.loop.event('sealed_shaft_forget_failed', error=str(exc)[:200])
+        memory.setdefault('failed_starts', []).append(lost['start'])
+        memory.setdefault('given_up', []).append({'start': lost['start'], 'reason': lost.get('reason'),
+                                                  'bottom': lost.get('bottom')})
+        memory['plan'], memory['status'] = None, None
+        controller.loop.event('sealed_shaft_given_up', start=lost['start'], reason=lost.get('reason'))
+        controller.loop.save()
+        return MESSAGES['restarted'].format(reason=lost.get('reason'))
     if memory.get('status') in ('done', 'blocked') or idle(controller):
         return None
     if not memory.get('plan') and not spent(skills, records):
@@ -92,6 +128,7 @@ def step(controller, snapshot):
         target = max(floor if floor is not None else z - MOST, z - MOST)
         if target >= z:
             return None  # The campaign has not asked for anything deeper yet.
+        tiles = away(tiles, memory.get('failed_starts') or [])
         started = quarry(controller.steward, snapshot, 'start', candidates=tiles)
         if not started.get('plan'):
             memory['status'] = 'blocked'
@@ -100,6 +137,7 @@ def step(controller, snapshot):
             return MESSAGES['blocked'].format(reason=memory['reason'])
         plan = started['plan']
         plan['through'] = True     # Through stone too: quarry.lua stops at the target, not at stone.
+        plan['smooth'] = True      # Wet levels smoothed, not walled (0.100.46).
         plan['target_z'] = target
         memory.update(plan=plan, status='started', target_z=target)
         controller.loop.event('sealed_shaft_started', start=plan['start'], target_z=target)

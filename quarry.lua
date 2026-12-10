@@ -8,6 +8,13 @@
 -- wall does not seep, so the stair stays dry and the shaft can go on down.
 -- When the stair reaches stone, a small room is dug there for boulders.
 -- Fair play: only uncovered tiles are judged; hidden ground is dug into blind.
+--
+-- A smoothing shaft (plan.smooth, 0.100.46) seals a wet level without walls: in a light
+-- aquifer only rough wall faces leak, into the open tiles north, south, east and west of them
+-- and below them, and "smoothed, mined, carved staircase, or channeled aquifer tiles no longer
+-- produce water" (DF wiki, Aquifer). So the four faces beside the stair are smoothed, the
+-- stair itself is carved, and nothing is left open to fill. A shaft whose stair floods past
+-- 4/7 while its level is being sealed is given up (miners stop at 4/7, builders at 2/7).
 if not dfhack.isMapLoaded() or not dfhack.world.isFortressMode() then error('No fortress loaded') end
 if df.global.world.cur_savegame.save_dir~=p.save or df.global.plotinfo.site_id~=p.site then
  error('Different fortress loaded') end
@@ -29,6 +36,15 @@ local function designate(q,kind)
  end
 end
 local RING={{-1,-1},{0,-1},{1,-1},{-1,0},{1,0},{-1,1},{0,1},{1,1}}
+local ORTHO={{0,-1},{-1,0},{1,0},{0,1}}
+-- A face that no longer leaks: constructed, smoothed, or seen to be dry rock.
+local function smoothed(q)
+ local a=attrs(q)
+ return a and df.tiletype_special[a.special]=='SMOOTH'
+end
+local function tight(q)
+ return shape(q)=='WALL' and not flags(q).hidden and (material(q)=='CONSTRUCTION' or smoothed(q) or not aquifer(q))
+end
 local function construction_at(q)
  local b=dfhack.buildings.findAtTile(xyz(q))
  if b and b:getType()==df.building_type.Construction then return b end
@@ -143,7 +159,7 @@ if plan.phase=='down' then
    table.insert(plan.log,'stone at level '..stair.z)
   else
    local wet=aquifer(stair)
-   for _,d in ipairs(RING) do if aquifer(at(stair,d[1],d[2],0)) then wet=true end end
+   for _,d in ipairs(plan.smooth and ORTHO or RING) do if aquifer(at(stair,d[1],d[2],0)) then wet=true end end
    if wet then
     plan.phase='sealing';plan.seal_z=stair.z
     table.insert(plan.log,'aquifer at level '..stair.z)
@@ -169,7 +185,7 @@ if plan.phase=='down' then
   end
   -- Any new level may open into an aquifer, and the ring must be walled the
   -- moment it is dug: wait until a whole floor's walls are in hand.
-  local have=free_material(s,SEAL_NEED)
+  local have=plan.smooth and SEAL_NEED or free_material(s,SEAL_NEED)
   if have<SEAL_NEED then
    out.status='waiting_material';out.material=have;out.need=SEAL_NEED emit(out) return
   end
@@ -177,6 +193,45 @@ if plan.phase=='down' then
   plan.bottom=nxt.z;plan.levels=plan.levels+1
   out.status='digging' emit(out) return
  end
+end
+
+if plan.phase=='sealing' and plan.smooth then
+ local z=plan.seal_z
+ local centre={x=s.x,y=s.y,z=z}
+ local tiles={}
+ for _,d in ipairs(ORTHO) do table.insert(tiles,at(centre,d[1],d[2],0)) end
+ local done,rough,open=0,0,0
+ for _,q in ipairs(tiles) do
+  if tight(q) then done=done+1
+  elseif shape(q)=='WALL' then
+   rough=rough+1
+   if p.designate then
+    local f=flags(q)
+    if f.smooth~=1 then f.smooth=1;dfhack.maps.getTileBlock(xyz(q)).flags.designated=true end
+   end
+  else open=open+1 end
+ end
+ out.water=flags(centre).flow_size
+ out.ring={smoothed=done,rough=rough,open=open}
+ if p.designate and p.watch_source then
+  local rings=rawget(_G,'claude_seal') or {}
+  rawset(_G,'claude_seal',rings)
+  local key=s.x..','..s.y..','..z
+  if not rings[key] then rings[key]={tiles=tiles,centre=centre,smooth=true} end
+ end
+ if done==#tiles then
+  table.insert(plan.sealed,z)
+  plan.phase='down';plan.seal_z=nil
+  table.insert(plan.log,'smoothed level '..z)
+  out.status='sealed'
+ elseif out.water>=4 or open>0 then
+  plan.phase='blocked';plan.reason='flooded at level '..z
+  table.insert(plan.log,plan.reason)
+  out.status='blocked'
+ else
+  out.status='sealing'
+ end
+ emit(out) return
 end
 
 if plan.phase=='sealing' then
@@ -223,6 +278,12 @@ if plan.phase=='sealing' then
   plan.phase='down';plan.seal_z=nil
   table.insert(plan.log,'sealed level '..z)
   out.status='sealed'
+ elseif plan.through and out.water>=4 and open>0 then
+  -- The stair and the open ring tiles stand too deep to build in (z115, 2026-12-10: 7/7 in
+  -- the cross after the rows waited months for their walls): this shaft is given up.
+  plan.phase='blocked';plan.reason='flooded at level '..z
+  table.insert(plan.log,plan.reason)
+  out.status='blocked'
  else
   out.status='sealing'
  end
