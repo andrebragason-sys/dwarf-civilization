@@ -2013,6 +2013,17 @@
       "learned": "Game time runs fast (about 1,200 ticks a real minute): a two-week wait is minutes; the end must be told when it comes.",
       "change": "0.100.57: ask_article allows one final article (died or exiled) after an interim one; cases with an interim article from 0.100.56 are marked so.",
       "during_run": true
+    },
+    {
+      "version": "0.100.58",
+      "date": "2026-12-10",
+      "time": "13:10",
+      "fort": "Phantomstandard",
+      "title": "The Moot judges with its own precedents",
+      "what_went_wrong": "Teacher review 12:40: two spies on the same evidence, Stâsost Ngokangasu watched and Ahdo Korolum sentenced to death three days later, the members saying 'if he is guilty'. The Moot did not know its earlier sentences.",
+      "learned": "Checked 13:03: the mayor's trial article was written (dispatches, 'The Sentence on the Mayor', in the overseer's voice: the overseer is the mayor himself); the mayor and the spy still live under the kill orders; the shaft from (154,164) passed z116 dry and is smoothing z115 (1/7 water, no fortifications); the two slaughtered pigs were dressed at butcher's shop 985 and their tallow went into meals before 0.100.55's exclusions; a third pig waits to be slaughtered; 57 dwarves may butcher.",
+      "change": "0.100.58: fortress_tribunal.precedents gives the Moot its last eight sentences (who, found out as, accused of, drained weighed, severity, sentence) and the prompt asks like cases to get like sentences. Test.",
+      "during_run": true
     }
   ]
 }

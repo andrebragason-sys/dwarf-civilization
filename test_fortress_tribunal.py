@@ -136,6 +136,16 @@ class TribunalTests(unittest.TestCase):
             finally:
                 fortress_grave.tidings_facts = real_tidings
 
+    def test_earlier_sentences_are_precedents(self):
+        cases = {'6945': {'at': 1, 'name': 'Stasost', 'severity': 'serious', 'sentence': 'watch',
+                          'evidence': {'accused': {'what_they_are': 'a spy'}, 'crimes_the_fort_accuses_them_of': ['Espionage'],
+                                       'in_short': {'dwarves_found_drained_in_all': 0}}},
+                 '9577': {'at': 2, 'name': 'Ahdo', 'sentence': 'execute'}}
+        rows = tribunal.precedents(cases, exclude=9577)
+        self.assertEqual(rows, [{'who': 'Stasost', 'found_out_as': 'a spy', 'accused_of': ['Espionage'],
+                                 'drained_dwarves_weighed': 0, 'severity': 'serious', 'sentence': 'watch'}])
+        self.assertIn('like cases should get like sentences', tribunal.prompt())
+
 
 if __name__ == '__main__':
     unittest.main()
