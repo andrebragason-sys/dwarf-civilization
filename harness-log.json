@@ -1779,6 +1779,15 @@
       "went_wrong": "The vampire mayor (unit 4838, a citizen holding two posts) has stood under the Moot's death sentence since about 12:00 with two squads' kill orders; at 17:00 and 17:21 he was alive with 68 wounds, working (dressing wounds) with a soldier of squad 341 beside him. Kill orders against a citizen end in beatings, not a death; the spies' executions worked because they were not citizens. Also: the trial of 17:02 (after 0.100.67) again had all six members demand execution, which was not offered; the prompt line alone did not stop it. Ral onulkeng the bard killed the weaver Tun Cilobngotun during her fey mood (25 Hematite 267): the game recorded no crime for it, so neither its justice nor the Moot has anything to hear.",
       "learned": "A sentence the harness cannot carry out by the game's own means needs another way chosen with the owner (walled-in cell, the game's justice, or soldiers). A small model follows a structured field better than a prose rule: the speech schema should carry each member's chosen sentence as an enum of those offered.",
       "tweak": "None yet (asked the owner how the mayor's sentence should be carried out). Next: per-member calls_for enum in the trial schema; a death that the game records as no crime is left to the story, not the Moot."
+    },
+    {
+      "date": "2026-12-10",
+      "time": "17:35",
+      "fort": "Phantomstandard",
+      "title": "The vampire mayor is banished",
+      "went_wrong": "The vampire mayor (Tobul Zanosid Musod, shown as Doren Konosdaros, unit 4838) stood under the Moot's death sentence from about 12:00 with two squads' kill orders, and at 17:21 still lived with 68 wounds: kill orders against a citizen end in beatings, not a death. Owner, 17:31: 'As far as the vampire mayor, banish him'.",
+      "learned": "The squads cannot carry out a death sentence on a dwarf of the hold; only non-citizens (spies, visitors) were killed. A sentence must be one the game can carry out.",
+      "tweak": "fortress_tribunal: a one-off banish_rule turns every unfinished death sentence on a living citizen into exile: the kill orders are withdrawn (pardon), the citizen is sent away with DFHack's emigration desert, and the chronicler is asked for the final article on the banishment. From now on death is offered only for those who are not citizens; citizens get watch or exile. Tests: banishment, enum."
     }
   ]
 }

@@ -301,6 +301,38 @@ def step(controller, snapshot):
                         carried='watched', at=now)
             controller.loop.event('moot_sentence_commuted', unit=int(key), name=case.get('name'))
             messages.append('The death sentence on %s is set aside: no grave harm, no enemy at war; watched instead.' % case.get('name'))
+    # Banishment for the condemned citizens (owner, 2026-12-10 17:31, of the vampire mayor: "banish him").
+    # Kill orders against a citizen end in beatings, not a death (the mayor took 68 wounds over five
+    # hours under two squads' orders and lived), so a citizen's death sentence becomes exile, once.
+    if not memory.get('banish_rule'):
+        memory['banish_rule'] = True
+        for key, case in cases.items():
+            if case.get('sentence') != 'execute' or case.get('carried') == 'dead':
+                continue
+            if not (seen.get(key) or {}).get('alive') or not (seen.get(key) or {}).get('citizen'):
+                continue
+            try:
+                run(controller.steward, snapshot, {'mode': 'pardon', 'id': int(key), 'act': True})
+            except Exception as exc:
+                controller.loop.event('tribunal_failed', error=str(exc)[:300])
+            case.update(sentence='exile', at=now, article=None, article_interim=None,
+                        commuted='death could not be done to a dwarf of the hold: the squads beat and did not kill; '
+                                 'banished instead (owner, 17:31)')
+            try:
+                carry_out(controller, snapshot, int(key), case)
+            except Exception as exc:
+                controller.loop.event('tribunal_failed', error=str(exc)[:300], unit=int(key))
+            controller.loop.event('moot_sentence_banished', unit=int(key), name=case.get('name'), carried=case.get('carried'))
+            messages.append('The death sentence on %s could not be carried out; %s is banished from the hold instead (%s).'
+                            % (case.get('name'), case.get('name'), case.get('carried')))
+            if case.get('carried') == 'exiled':
+                try:
+                    ask_article(controller, snapshot, int(key), case,
+                                {'outcome': 'banished: the squads sent to kill him beat him again and again and he lived, '
+                                            'so the sentence of death was turned to banishment and he was sent from the hold for ever',
+                                 'sentence_changed_from': 'execute'})
+                except Exception as exc:
+                    controller.loop.event('tribunal_article_failed', error=str(exc)[:300])
     # Sentences still to be done: a kill order is renewed until the condemned is dead.
     for key, case in cases.items():
         if case.get('sentence') == 'execute' and case.get('carried') not in ('dead',):
@@ -335,7 +367,8 @@ def step(controller, snapshot):
             facts = evidence(controller, unit_id, seen)
             facts['earlier_sentences'] = precedents(cases, unit_id)
             sentences = ['watch', 'exile'] if facts['accused']['a_citizen'] else ['watch']
-            if may_die(facts):
+            if may_die(facts) and not facts['accused']['a_citizen']:
+                # Death only for those the squads can kill: not a dwarf of the hold (0.100.68, see banish_rule).
                 sentences.append('execute')
             memory['tries'] = memory.get('tries', 0) + 1
             try:

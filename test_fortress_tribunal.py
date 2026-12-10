@@ -65,7 +65,7 @@ class TribunalTests(unittest.TestCase):
         orders = []
         real_run, real_seat = tribunal.run, moot.seat
         tribunal.run = lambda steward, snapshot, payload: (
-            {'units': {'4838': {'alive': True, 'citizen': True, 'profession': 'mayor'}}} if payload['mode'] == 'facts'
+            {'units': {'4838': {'alive': True, 'citizen': False, 'profession': 'mayor'}}} if payload['mode'] == 'facts'
             else orders.append(payload) or {'status': 'ordered'})
         moot.seat = lambda controller, snapshot: MEMBERS
         try:
@@ -78,12 +78,41 @@ class TribunalTests(unittest.TestCase):
                 self.assertEqual(orders, [{'mode': 'execute', 'id': 4838, 'act': True}])
                 self.assertIn('Tobul Zanosid Musod, known to us as Doren Konosdaros', message)
                 self.assertEqual(list(client.calls[0]['format']['properties'])[0], 'speeches')
-                self.assertEqual(client.calls[0]['format']['properties']['sentence']['enum'], ['watch', 'exile', 'execute'])
+                self.assertEqual(client.calls[0]['format']['properties']['sentence']['enum'], ['watch', 'execute'])  # Not a citizen: no exile, and death allowed.
                 tribunal.step(c, {'year': 266, 'tick': 201300, 'save': 's', 'site': 1})
                 self.assertEqual(len(orders), 2)        # The kill order is renewed while he lives.
                 self.assertEqual(len(client.calls), 1)  # He is not tried again.
         finally:
             tribunal.run, moot.seat = real_run, real_seat
+
+    def test_a_condemned_citizen_is_banished_instead(self):
+        # Owner, 17:31: "banish him" - kill orders on a citizen beat him and never killed him.
+        calls, asked = [], []
+        scribe = SimpleNamespace(request=lambda job_id, kind, facts, job=None, about=None: asked.append(facts) or True)
+        import fortress_grave
+        real_run, real_tidings = tribunal.run, fortress_grave.tidings_facts
+        fortress_grave.tidings_facts = lambda controller, snapshot, moment=None, beast=None: {}
+        tribunal.run = lambda steward, snapshot, payload: (
+            {'units': {'4838': {'alive': True, 'citizen': True}}} if payload['mode'] == 'facts'
+            else calls.append(payload) or {'status': 'exiled' if payload['mode'] == 'exile' else 'pardoned'})
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                case = {'sentence': 'execute', 'carried': 'ordered', 'name': 'Tobul Zanosid Musod', 'shown': 'Doren Konosdaros',
+                        'severity': 'monstrous', 'reason': 'r', 'at': 100, 'date': [266, 100], 'article': 'old', 'moot': []}
+                c = SimpleNamespace(a={'skills': {'tribunal': {'evidence_v2': True, 'grave_harm_rule': True,
+                                                               'cases': {'4838': case}}}}, dry_run=False,
+                                    saga=fort(d), loop=Loop(d), scribe=scribe, steward=SimpleNamespace(_run=None))
+                message = tribunal.step(c, {'year': 266, 'tick': 212000, 'save': 's', 'site': 1})
+        finally:
+            tribunal.run, fortress_grave.tidings_facts = real_run, real_tidings
+        self.assertEqual([x['mode'] for x in calls], ['pardon', 'exile'])
+        self.assertEqual((case['sentence'], case['carried']), ('exile', 'exiled'))
+        self.assertIn('banished', message)
+        self.assertEqual(asked[0]['sentence'], 'exile')
+
+    def test_no_death_is_offered_for_a_citizen(self):
+        self.assertTrue(tribunal.may_die({'accused': {'what_they_are': 'a vampire'},
+                                          'in_short': {'dwarves_found_drained_in_all': 2}}))
 
     def test_an_outlaw_is_not_tried_for_the_drained(self):
         with tempfile.TemporaryDirectory() as d:

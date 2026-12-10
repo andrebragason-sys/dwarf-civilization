@@ -2123,6 +2123,17 @@
       "learned": "A small model does not add up counts across lists reliably; give it the sums. A speech prompt must name the choices the speakers may argue for, or they argue for one the rules have already taken away.",
       "change": "fortress_moodcouncil: scores(line) counts the dwarves each remedy answers (less those it makes worse); by_table uses it and the model's payload carries dwarves_it_answers for every remedy; the prompt says the count is already made. fortress_tribunal: members call only for a sentence that is offered. PRODUCTION_CHAINS: tanning ticked (game's standing order at the tannery tans every hide of the herds' surplus). Tests: scores.",
       "during_run": true
+    },
+    {
+      "version": "0.100.68",
+      "date": "2026-12-10",
+      "time": "17:35",
+      "fort": "Phantomstandard",
+      "title": "The vampire mayor is banished",
+      "what_went_wrong": "The vampire mayor (Tobul Zanosid Musod, shown as Doren Konosdaros, unit 4838) stood under the Moot's death sentence from about 12:00 with two squads' kill orders, and at 17:21 still lived with 68 wounds: kill orders against a citizen end in beatings, not a death. Owner, 17:31: 'As far as the vampire mayor, banish him'.",
+      "learned": "The squads cannot carry out a death sentence on a dwarf of the hold; only non-citizens (spies, visitors) were killed. A sentence must be one the game can carry out.",
+      "change": "fortress_tribunal: a one-off banish_rule turns every unfinished death sentence on a living citizen into exile: the kill orders are withdrawn (pardon), the citizen is sent away with DFHack's emigration desert, and the chronicler is asked for the final article on the banishment. From now on death is offered only for those who are not citizens; citizens get watch or exile. Tests: banishment, enum.",
+      "during_run": true
     }
   ]
 }
