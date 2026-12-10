@@ -65,7 +65,7 @@ Status as of 0.100.67 (2026-12-10), from the harness code (direct_jobs.lua recip
 | | Chain | Status | What there is / what is missing |
 |---|---|---|---|
 | [x] | Ash, lye and potash (ashery) | done (0.100.51 check) | ash 11, potash 23, lye 140 in store, made at the two asheries |
-| [ ] | Soap (lye + tallow) for the hospital | soap being made 0.100.65 *next 3* | a soap maker's workshop behind the fourth workshop wing; MAKE_SOAP_FROM_TALLOW keeps max(3, citizens/15) bars; waits on tallow (no fat in store yet). MAKE_SOAP_FROM_OIL needs seed paste (5 quarry-bush seeds only) |
+| [x] | Soap (lye + tallow) for the hospital | done 0.100.67 check | the soap maker's workshop behind the fourth workshop wing makes soap from lye and the herds' tallow (MAKE_SOAP_FROM_TALLOW, kept to max(3, citizens/15) bars); 20 bars of pig soap by 16:58, four already carried to the hospital. MAKE_SOAP_FROM_OIL needs seed paste (5 quarry-bush seeds only) |
 | [ ] | Glassmaking (sand, glass furnace: vials, windows, goblets) | not yet | kiln and glass furnace built |
 | [ ] | Pottery and porcelain (clay, kiln) | not yet | |
 | [ ] | Plaster for casts (gypsum) | not yet | hospital |
@@ -75,7 +75,7 @@ Status as of 0.100.67 (2026-12-10), from the harness code (direct_jobs.lua recip
 | | Chain | Status | What there is / what is missing |
 |---|---|---|---|
 | [x] | Paper and books (slurry, pressed paper, quires, bookcases) | done | libraries |
-| [ ] | Hospital supplies (thread, cloth, splints, crutches, soap, traction benches) | partly | splints and crutches only |
+| [ ] | Hospital supplies (thread, cloth, splints, crutches, soap, traction benches) | partly | splints, crutches and soap (0.100.67); thread and cloth plentiful; traction benches not yet |
 | [ ] | Bows, crossbows and bolts for marksdwarves | partly, 0.100.65 *next 4* | crossbows (one per ten dwarves) and wooden bolts (100 each) made at the bowyer's (bolts 62 -> 112 by 15:37); hunters use them (one per thirty dwarves, never more than the crossbows); a marksdwarf squad with archery targets is still to come |
 | [ ] | Siege engines (ballista, catapult) | not yet | siege workshop built |
 | [ ] | Animal training (war and hunting animals) | not yet | |
@@ -83,7 +83,7 @@ Status as of 0.100.67 (2026-12-10), from the harness code (direct_jobs.lua recip
 ## Order of work
 
 1. ~~Plant processing to thread~~ and 2. ~~weaving and clothing~~: done (0.100.43).
-3. Ash, lye, tallow and soap, so the hospital has soap (under way: workshop, recipes and the herds' fat in place 0.100.51; ticked when soap is made).
+3. ~~Ash, lye, tallow and soap~~: done (soap made and at the hospital, 0.100.67 check).
 4. Bolts (and crossbows), so marksdwarves can fight and train.
 5. Then: stone blocks, tanning to leather goods, butchery planning, glass, steel, mechanisms in use,
    and the rest of the table.
