@@ -10,7 +10,7 @@ happens: a workshop stands, a game standing order covers a step, or one product 
 chain is not run as a whole. The loop takes the chains marked *next* in order, one at a time; each
 finished chain gets the version that finished it.
 
-Status as of 0.100.41 (2026-12-09), from the harness code (direct_jobs.lua recipes, rooms, stocks).
+Status as of 0.100.43 (2026-12-10), from the harness code (direct_jobs.lua recipes, rooms, stocks).
 
 ## Food and drink
 
@@ -21,7 +21,7 @@ Status as of 0.100.41 (2026-12-09), from the harness code (direct_jobs.lua recip
 | [x] | Cooking (meals) | done 0.100.32 | two kitchens; plump helmets cooked while drink is plentiful |
 | [ ] | Plant gathering and tree fruit | partly | growths brewed; no herbalist gathering plan |
 | [ ] | Milling (quern/millstone: flour, plant dyes, sugar) | partly | quern used for paper slurry only |
-| [ ] | Plant processing (farmer's workshop: thread from pig tails, rope reed) | not yet *next 1* | farmer's workshop exists; no ProcessPlants jobs |
+| [x] | Thread (plant processing, webs) | done (0.100.43 check) | 7,598 thread, almost all cave spider silk from webs the game's standing order collects; pig tails go to paper and drink, so ProcessPlants is not needed now |
 | [ ] | Butchery (meat, fat, bones, skins) | partly | butcher's shop; game's auto-butcher order only; no slaughter planning |
 | [ ] | Fishing and fish cleaning | partly | fishery; game's auto-fishery order only |
 | [ ] | Animal husbandry (pastures, breeding, milk, cheese, shearing, eggs) | partly | pastures as an institution project; no milking, cheese, nest boxes |
@@ -55,7 +55,7 @@ Status as of 0.100.41 (2026-12-09), from the harness code (direct_jobs.lua recip
 | [ ] | Bone, shell and horn crafts | not yet | |
 | [ ] | Tanning hides to leather | partly | tannery; game's auto-tan order only |
 | [ ] | Leather goods (bags, quivers, armour, flasks) | partly | flasks only |
-| [ ] | Thread, weaving and clothing (plant fibre, wool, cave spider silk) | partly *next 2* | loom and clothier; rope only; webs collected by standing order |
+| [x] | Weaving and clothing | done 0.100.43 | the game's auto-loom weaves the thread (1,358 cloth); the harness keeps spare shirts, cloaks, trousers, socks and shoes made at the clothier's for the tattered and the bare |
 | [ ] | Dyeing | not yet | dyer's shop built |
 | [ ] | Musical instruments | not yet | temples and taverns want them |
 | [ ] | Toys, figurines and decorations from every material | partly | |
@@ -82,9 +82,8 @@ Status as of 0.100.41 (2026-12-09), from the harness code (direct_jobs.lua recip
 
 ## Order of work
 
-1. Plant processing to thread (farmer's workshop), the first link of cloth, rope and hospital thread.
-2. Weaving and clothing, so worn-out clothes are replaced from the fort's own cloth.
-3. Ash, lye, tallow and soap, so the hospital has soap.
+1. ~~Plant processing to thread~~ and 2. ~~weaving and clothing~~: done (0.100.43).
+3. Ash, lye, tallow and soap, so the hospital has soap (next).
 4. Bolts (and crossbows), so marksdwarves can fight and train.
 5. Then: stone blocks, tanning to leather goods, butchery planning, glass, steel, mechanisms in use,
    and the rest of the table.

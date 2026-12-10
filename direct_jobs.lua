@@ -53,6 +53,15 @@ local RECIPES={
  charcoal={furnace='WoodFurnace',job='MakeCharcoal',item='WOOD'},
  brew_plants={ws=W.Still,reaction='BREW_DRINK_FROM_PLANT',vary='PLANT'},
  brew_growths={ws=W.Still,reaction='BREW_DRINK_FROM_PLANT_GROWTH',vary='PLANT_GROWTH'},
+ -- Clothing (0.100.43; the production chains, owner 2026-12-09 23:49): thread came from the
+ -- webs and the looms wove it (7,598 thread, 1,230 silk cloth), but no clothes were made:
+ -- 15 worn items tattered and four dwarves lacked a shirt or trousers. Dwarves change into
+ -- spare clothes from the stockpiles, so a few of each kind are kept made at the clothier's.
+ shirt={ws=W.Clothiers,job='MakeArmor',item='CLOTH',category='cloth',def='armor',defid='ITEM_ARMOR_SHIRT',worn='ARMOR'},
+ cloak={ws=W.Clothiers,job='MakeArmor',item='CLOTH',category='cloth',def='armor',defid='ITEM_ARMOR_CLOAK',worn='ARMOR'},
+ trousers={ws=W.Clothiers,job='MakePants',item='CLOTH',category='cloth',def='pants',defid='ITEM_PANTS_PANTS',worn='PANTS'},
+ socks={ws=W.Clothiers,job='MakeShoes',item='CLOTH',category='cloth',def='shoes',defid='ITEM_SHOES_SOCKS',worn='SHOES'},
+ shoes={ws=W.Clothiers,job='MakeShoes',item='CLOTH',category='cloth',def='shoes',defid='ITEM_SHOES_SHOES',worn='SHOES'},
 }
 -- Metal and gems. Iron: charcoal from logs, ore smelted to bars (one fuel
 -- each), then the forge (one fuel each): a battle axe, shield, helm, mail
@@ -62,6 +71,7 @@ local IRON=inorganic('IRON')
 local function subtype(list,id) for i,d in ipairs(list) do if d.id==id then return i end end end
 local defs=df.global.world.raws.itemdefs
 for _,r in pairs(RECIPES) do if r.tool then r.sub=subtype(defs.tools,r.tool) end end
+for _,r in pairs(RECIPES) do if r.def then r.sub=subtype(defs[r.def],r.defid) end end
 local KIT={
  iron_battle_axe={job='MakeWeapon',sub=subtype(defs.weapons,'ITEM_WEAPON_AXE_BATTLE'),bars=1,kind='WEAPON'},
  iron_shield={job='MakeShield',sub=subtype(defs.shields,'ITEM_SHIELD_SHIELD'),bars=1,kind='SHIELD'},
@@ -283,6 +293,39 @@ if cook_plants~=nil then
  end
 end
 local out={jobs={},added={},missing={},metal=metal,meals=0,brewed={},unplaced={}}
+-- Clothes at hand (0.100.43): spare clothes of each kind, the cloth to make more, and how
+-- many citizens wear tattered clothes or go without.
+do
+ local spare={}
+ for name,r in pairs(RECIPES) do
+  if r.def and r.sub then
+   local n=0
+   for _,i in ipairs(df.global.world.items.other[r.worn]) do
+    local f=i.flags
+    if i:getSubtype()==r.sub and not (f.owned or f.in_inventory or f.forbid or f.trader or f.in_job or f.dump or f.rotten)
+     and i.wear<2 then n=n+1 end
+   end
+   spare[name]=n
+  end
+ end
+ local cloth=0
+ for _,i in ipairs(df.global.world.items.other.CLOTH) do
+  local f=i.flags
+  if not (f.forbid or f.trader or f.in_job or f.owned) then cloth=cloth+i:getStackSize() end
+ end
+ local tattered,without=0,{ARMOR=0,PANTS=0,SHOES=0}
+ for _,u in ipairs(dfhack.units.getCitizens(true)) do
+  local has={}
+  for _,it in ipairs(u.inventory) do
+   if it.mode==df.inv_item_role_type.Worn then
+    if it.item.wear>=2 then tattered=tattered+1 end
+    has[df.item_type[it.item:getType()]]=true
+   end
+  end
+  for k in pairs(without) do if not has[k] then without[k]=without[k]+1 end end
+ end
+ out.clothes={spare=spare,cloth=cloth,tattered=tattered,without=without}
+end
 if cook_plants~=nil then out.cook_plants=cook_plants;out.cooking_changed=cooking_changed end
 -- How varied the drink is, and which other plants lie ready to brew (0.97.2).
 do

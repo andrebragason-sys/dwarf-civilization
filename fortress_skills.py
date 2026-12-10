@@ -531,6 +531,16 @@ def brew_step(controller, snapshot):
     cook = 1 if state['drink'] >= 1.5 * target else 0
     if 'meal' in want or (memory.get('cook_plants') == 1 and cook == 0):
         want['cook_plants'] = cook
+    # Clothes (0.100.43): a few spares of each kind, enough for the tattered and the bare,
+    # while there is cloth to spare; dwarves change into them from the stockpiles.
+    clothes = memory.get('clothes') or {}
+    if (clothes.get('cloth') or 0) >= 10:
+        spare, bare = clothes.get('spare') or {}, clothes.get('without') or {}
+        need = max(4, state['citizens'] // 10, (clothes.get('tattered') or 0) // 3)
+        for kind, slot in (('shirt', 'ARMOR'), ('trousers', 'PANTS'), ('socks', 'SHOES'), ('shoes', 'SHOES'), ('cloak', 'ARMOR')):
+            target = need + (bare.get(slot) or 0)
+            if spare.get(kind, 0) < target:
+                want[kind] = max(want.get(kind, 0), min(3, target - spare.get(kind, 0)))
     # Blank slabs for the ghosts' memorials (0.86.0).
     from fortress_memorial import wants as memorial_wants
     for name, count in memorial_wants(controller).items():
@@ -603,6 +613,8 @@ def brew_step(controller, snapshot):
     memory['jobs'] = receipt.get('jobs')
     if receipt.get('meals') is not None:
         memory['meals'] = receipt['meals']
+    if isinstance(receipt.get('clothes'), dict):
+        memory['clothes'] = receipt['clothes']
     if receipt.get('stills'):
         memory['stills'] = receipt['stills']
     if isinstance(receipt.get('metal'), dict):

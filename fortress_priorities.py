@@ -122,7 +122,13 @@ def step(controller, snapshot):
         facts = {'season': ['spring', 'summer', 'autumn', 'winter'][(snapshot['tick'] // SEASON) % 4],
                  'citizens': snapshot.get('citizens'), 'drink': (snapshot.get('supplies') or {}).get('DRINK', 0),
                  'steps_done': {k: done[k] for k in PINNED + MOVABLE},
-                 'what_each_step_is': STEPS, 'last_plan': plan,
+                 # Last season's order and stock, without its reason: the model copied the whole answer,
+                 # reason and all, season after season (0.100.43; the teacher's reviews), and drink per
+                 # dwarf as a number to weigh the stock against.
+                 'what_each_step_is': STEPS,
+                 'last_plan': {k: v for k, v in plan.items() if k != 'reason'} if isinstance(plan, dict) else plan,
+                 'drink_per_dwarf': round(((snapshot.get('supplies') or {}).get('DRINK', 0) or 0)
+                                          / max(1, snapshot.get('citizens') or 1), 1),
                  'lessons': controller.lessons.recent(6) if hasattr(controller, 'lessons') else []}
         try:  # The council's minutes, the charter and the book of grudges.
             from fortress_lore import planning_facts

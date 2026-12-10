@@ -1545,6 +1545,15 @@
       "went_wrong": "A year review by the local model taught 'Check for ventilation in all new rooms before allowing dwarves to settle' (years 257 and 261; 'learned 2 times' in the book of grudges); Dwarf Fortress has no ventilation. The lesson went straight into the councils' prompts with nothing checking it. Owner 00:15: 'make guards against ollama making up mechanics, so that you verify them, and check them in future, and go through and check previous ones.'",
       "learned": "What the model writes about how the game works is a claim, not knowledge: it must be checked against the game before the model is shown it again, or one hallucination is repeated as a rule for every later fort.",
       "tweak": "0.100.42: fortress_lessons: every lesson has a status; the model's own (year reviews, post-mortems) start 'unverified', the harness's measured ones (well_attempt, quarry) 'verified'; usable() = verified or corrected; recent(), the book of grudges (fortress_lore), the chronicle's lessons of the year (fortress_autonomy) and the blog show only checked lessons; verify(index, ok|fix|reject, why, text); unverified lessons are never trimmed away before their check; the review prompt forbids naming mechanics the evidence does not show. fortress_decisions.py: 'lessons' (waiting ones) and 'lesson N ok|fix|reject --why [--text]'. All 23 existing lessons checked (see workContribution). Loop iterations check new lessons each time. test_fortress_lessons_guard.py."
+    },
+    {
+      "date": "2026-12-10",
+      "time": "08:10",
+      "fort": "Phantomstandard",
+      "title": "Clothes kept in stock; the priorities council no longer handed its old reason",
+      "went_wrong": "Production chains 1-2 (owner 23:49): the thread and cloth links were already running (7,598 thread, 7,521 of it cave spider silk from collected webs; 1,358 cloth woven by the game's auto-loom standing order) but the harness made no clothes; 15 worn items were tattered and 2 dwarves lacked an upper garment, 2 trousers; no cloaks at all. Teacher reviews 08:00: the priorities council copied its last answer word for word again after 0.100.41 (reason 'Deep Cellar's promise', survival stock 2.0 with 35 drink a dwarf).",
+      "learned": "Check what a chain already produces before building it: the game's standing orders had covered thread and cloth. A small model copies a ready-made sentence it is shown, even when told to decide afresh.",
+      "tweak": "0.100.43: direct_jobs.lua recipes shirt, cloak, trousers, socks, shoes at the clothier's (cloth; item subtypes from the raws) and out.clothes (spare clothes by kind, cloth, tattered worn items, citizens without an upper garment/trousers/shoes); fortress_skills keeps max(4, citizens/10, tattered/3) spares of each kind plus one for each citizen without that garment, up to 3 jobs a kind at a time, while 10 cloth or more is at hand (dry run 08:04: spares shirt 28, trousers 101, shoes 462, socks 388, cloak 0). fortress_priorities: last_plan sent without its reason, and drink_per_dwarf as a number. PRODUCTION_CHAINS.md: plant processing, thread/weaving/clothing ticked."
     }
   ]
 }
