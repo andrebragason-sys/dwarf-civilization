@@ -176,6 +176,59 @@ local squads,vsquads={},{}
 local function guard(s) local ok,a=pcall(function() return s.alias end) return ok and a=='Fortress guard' end
 for _,id in ipairs(ent.squads) do local s=df.squad.find(id)
  if s and not guard(s) then table.insert(vol(s) and vsquads or squads,s) end end
+-- 2z. The army grows and shrinks with the fort (0.100.61; owner, 2026-12-10 14:42: "Make sure the
+-- amount of dwarves doing different work is automatically adjusted by the size of the fort,
+-- soldiers included"). The fort had shrunk from 162 to 62 and kept the squads of its best days:
+-- nine squads, 56 soldiers, three civilians who could smooth a wall. Squads beyond what the fort's
+-- size asks (`p.squads` fighting squads, `p.volunteers` volunteers' squads) are stood down, one a
+-- pass and never while a foe is in sight: the commander's squad and the fullest are kept, the
+-- others' members go back to their trades (their labours unchanged), and a squad stood down is
+-- neither filled, armed nor given orders again.
+out.stood_down={}
+do
+ local function members_of(s) local c=0 for _,pos in ipairs(s.positions) do if pos.occupant>=0 then c=c+1 end end return c end
+ local function release(s)
+  local names={}
+  for _,pos in ipairs(s.positions) do
+   local hf=pos.occupant>=0 and df.historical_figure.find(pos.occupant)
+   local u=hf and df.unit.find(hf.unit_id)
+   if u and not (commander and u.id==commander.id) then
+    pcall(dfhack.military.removeFromSquad,u.id)
+    if u.military.squad_id>=0 then pos.occupant=-1;u.military.squad_id=-1;u.military.squad_position=-1 end
+    if #names<12 then table.insert(names,dfhack.df2utf(dfhack.units.getReadableName(u))) end
+   end
+  end
+  -- Any order of theirs goes with them (the Moot's sentences are given again to squads kept).
+  for i=#s.orders-1,0,-1 do local o=s.orders[i];s.orders:erase(i);pcall(function() o:delete() end) end
+  return names
+ end
+ local function trim(list,keep,fixed_first)
+  local kept,rest={}, {}
+  for i,s in ipairs(list) do
+   if fixed_first and i==1 then table.insert(kept,s) else table.insert(rest,s) end
+  end
+  table.sort(rest,function(a,b) return members_of(a)>members_of(b) end)
+  local surplus={}
+  for _,s in ipairs(rest) do
+   if #kept<keep then table.insert(kept,s) elseif members_of(s)>0 then table.insert(surplus,s) end
+  end
+  return kept,surplus
+ end
+ local keep_f=math.max(1,math.min(6,tonumber(p.squads) or 1))
+ local keep_v=math.max(0,math.min(4,tonumber(p.volunteers) or 0))
+ local kf,sf=trim(squads,keep_f,true)
+ local kv,sv=trim(vsquads,keep_v,false)
+ out.surplus_squads=#sf+#sv
+ local calm=not danger_in_sight and p.stance~='fight'
+ if p.act and calm then
+  local s=sv[1] or sf[1]  -- Volunteers first: they were never the fort's defence.
+  if s then
+   local names=release(s)
+   table.insert(out.stood_down,{squad=s.id,volunteers=vol(s),members=names})
+  end
+ end
+ squads,vsquads=kf,kv
+end
 if #squads==0 and commander and p.act then
  local ok,made=pcall(dfhack.military.makeSquad,commander_assignment.id)
  if ok and made then table.insert(squads,made);out.squad_made=true else out.squad_error=tostring(made) end

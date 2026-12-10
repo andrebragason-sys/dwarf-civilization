@@ -1229,6 +1229,12 @@ def defence(steward, snapshot, act=False, size=0, gate=None, barracks=None, iron
 
 
 VOLUNTEER_SQUADS = 4  # At most this many volunteers' squads of ten (0.95.0).
+
+
+def volunteer_squads(citizens):
+    """Volunteers' squads grow and shrink with the fort (0.100.61; owner, 2026-12-10 14:42): one squad
+    of ten for every forty dwarves, four at most (62 dwarves: one; 162: four)."""
+    return max(0, min(VOLUNTEER_SQUADS, (citizens or 0) // 40))
 ROTA = 4  # Miners and brewers who may drill with the volunteers at once, a season at a time (0.96.0).
 
 
@@ -1289,7 +1295,7 @@ def defence_step(controller, snapshot):
         call = dict(act=True, size=size, squads=count, gate=places.get('gate'), barracks=places.get('barracks'),
                     iron=kit_complete(controller), count_kit=count_kit,
                     # Volunteers who long to drill train in squads of their own (0.95.0).
-                    volunteers=VOLUNTEER_SQUADS, rota=rota(memory, snapshot),
+                    volunteers=volunteer_squads(citizens), rota=rota(memory, snapshot),
                     keep_miners=miners_wanted(citizens),
                     stand_down=hospital_full(controller, citizens))
         # How hard to drill (0.99.6): a dial set from last week's sparring wounds and the
@@ -1348,6 +1354,16 @@ def defence_step(controller, snapshot):
         messages.append('Defence: %s relieved of the captaincy and kept as soldier%s: captains were being called away '
                         'to lead new settlements; the squads serve under the militia commander.' % (
                             ', '.join(n.split(',')[0] for n in state['relieved']), '' if len(state['relieved']) == 1 else 's'))
+    stood = state.get('stood_down') if isinstance(state.get('stood_down'), list) else []
+    if stood:
+        controller.loop.event('squads_stood_down', squads=stood, surplus=state.get('surplus_squads'))
+        for s in stood:
+            names = [n.split(',')[0] for n in s.get('members') or []]
+            messages.append('Defence: a %s squad stood down: the fort of %d asks for %d fighting squad%s and %d of volunteers; '
+                            '%s go%s back to their trades.' % (
+                                'volunteers\'' if s.get('volunteers') else 'fighting', citizens, count, '' if count == 1 else 's',
+                                volunteer_squads(citizens), ', '.join(names[:6]) + (' and others' if len(names) > 6 else '') or 'its members',
+                                '' if len(names) == 1 else ''))
     if state.get('discharged'):
         controller.loop.event('soldiers_discharged', names=state['discharged'])
         messages.append('Defence: %s let go from the squad: miserable, and drill is no cure.' % (

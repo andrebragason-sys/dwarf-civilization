@@ -2046,6 +2046,17 @@
       "learned": "Check that a fix reaches the game: a file comparison of dfhack-config/scripts/claude-seal-watch.lua against seal_watch.lua showed it stale. Designation priority is set as quickfort does (designation_priority block event, priority*1000).",
       "change": "0.100.60: quarry.lua install_watch() in both sealing branches; shaft faces designated at priority 1 (quarry.lua and seal_watch.lua). The spy Ahdo Korolum is dead (the Moot's sentence done; final article asked for); the mayor lives.",
       "during_run": true
+    },
+    {
+      "version": "0.100.61",
+      "date": "2026-12-10",
+      "time": "14:50",
+      "fort": "Phantomstandard",
+      "title": "The army grows and shrinks with the fort",
+      "what_went_wrong": "Owner 14:42: 'Make sure the amount of dwarves doing different work is automatically adjusted by the size of the fort, soldiers included.' The fort shrank from 162 to 62 but kept its squads (owner's earlier rule: never dismiss soldiers): nine squads, 56 soldiers; 28 of the 31 dwarves able to smooth were soldiers on duty, and the sealed shaft's faces waited until the water came.",
+      "learned": "Every count of workers needs to follow the fort's size both ways. Miners (one per 12) and hall staff already did; the fighting squads were only ever made, never stood down, and the volunteers' squads had a fixed cap of four.",
+      "change": "0.100.61: defence.lua 2z: squads beyond the fort's size (fighting: one per 33, up to six; volunteers': one per 40, up to four, fortress_skills.volunteer_squads) are stood down one a pass while no foe is in sight; the commander's and the fullest are kept; members go back to their trades with their labours; surplus squads are no longer filled, armed or ordered. Supersedes 'never dismiss soldiers' where the fort has shrunk.",
+      "during_run": true
     }
   ]
 }
