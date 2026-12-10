@@ -42,6 +42,15 @@ end
 
 -- A smoothing ring (0.100.46): the four rough faces beside the stair are smoothed, which
 -- stops a light aquifer's leak; the designation is kept if the game drops it.
+-- A job already made for a tile (0.100.54): the game takes a designation into a job and clears the
+-- flag, so setting the flag again while that job waits makes a second job; once the first has
+-- smoothed the face, the second carves it into a fortification (seen at (154,172,116): a DetailWall
+-- and a CarveFortification waiting on a face already smooth). rooms.lua always checked this.
+local function job_at(q)
+ for _,j in utils.listpairs(df.global.world.jobs.list) do
+  if j.pos and j.pos.x==q.x and j.pos.y==q.y and j.pos.z==q.z then return j end
+ end
+end
 local function smooth_ring(key,ring)
  local left=0
  local at={}
@@ -57,14 +66,19 @@ local function smooth_ring(key,ring)
    f.smooth=0
   elseif not tight and shape(t)=='WALL' then
    left=left+1
-   if f.smooth~=1 then f.smooth=1;dfhack.maps.getTileBlock(xyz(t)).flags.designated=true end
+   if f.smooth~=1 and not job_at(t) then f.smooth=1;dfhack.maps.getTileBlock(xyz(t)).flags.designated=true end
   end
  end
  -- A fortification already ordered on one of these faces is called off.
  local carve=df.job_type.CarveFortification
  if carve then
   for _,j in utils.listpairs(df.global.world.jobs.list) do
-   if j.job_type==carve and j.pos and at[j.pos.x..','..j.pos.y..','..j.pos.z] then pcall(dfhack.job.removeJob,j) end
+   if j.pos and at[j.pos.x..','..j.pos.y..','..j.pos.z] then
+    local tt=dfhack.maps.getTileType(j.pos)
+    local smooth=tt and df.tiletype_special[df.tiletype.attrs[tt].special]=='SMOOTH'
+    -- A fortification is never wanted here, nor a second smoothing of a face already smooth.
+    if j.job_type==carve or (smooth and j.job_type==df.job_type.DetailWall) then pcall(dfhack.job.removeJob,j) end
+   end
   end
  end
  if left==0 then rings[key]=nil end

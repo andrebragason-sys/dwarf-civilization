@@ -27,6 +27,9 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-10 12:15 - 0.100.54: smoothing orders never given twice (harness session)
+- Fortified faces explained: the watcher re-flagged a face while its smoothing job waited, the second job became CarveFortification. Fixed (no designation while a job waits; stray fortify/second-smoothing jobs called off).
+- Moot sentence on the vampire mayor (execute) stands with 7 squads; the goblin thief watched; city_soap built; herds: two pigs marked, one slaughtered. fps 20, STALLCHECK OK.
 ## 2026-12-10 12:05 - 0.100.53: an outlaw is not tried for a vampire's deeds (harness session)
 - First live trial sentenced the goblin thief Stran Oxakafek (shown as Evala Eÿaavafi) to death on the drained dwarves' evidence; kill orders withdrawn from 7 squads at 12:02 (she lives); evidence fixed; cases heard again.
 ## 2026-12-10 12:00 - 0.100.52: the Moot sits in judgement (harness session)

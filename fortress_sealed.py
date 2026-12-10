@@ -31,9 +31,10 @@ FAR = 12                  # How far along each arm a start is looked for (0.100.
 RESTARTS = 6              # Shafts started afresh after one floods (0.100.49: 3 were spent on a bug).
 MESSAGES = {
     'started': 'Delving: the eight shafts beside the cavern are spent and the last flooded in a deep aquifer; '
-               'a sealed shaft goes down through it from {z}, each wet level walled as the quarry shaft was.',
-    'sealing': 'Delving: the sealed shaft met the deep aquifer at level {bottom}; its ring is dug at once and walled.',
-    'sealed': 'Delving: a wet level of the deep aquifer is walled off; the sealed shaft goes on down.',
+               'a sealed shaft goes down through it from {z}, the walls beside its stair smoothed on each wet level '
+               'so they stop seeping.',
+    'sealing': 'Delving: the sealed shaft met the deep aquifer at level {bottom}; the walls beside its stair are being smoothed.',
+    'sealed': 'Delving: a wet level of the deep aquifer is sealed; the sealed shaft goes on down.',
     'waiting_material': 'Delving: the sealed shaft waits for building material for a whole floor of walls '
                         '({material} of {need}) before it digs deeper.',
     'done': 'Delving: the sealed shaft is through the deep aquifer, down to {bottom}.',

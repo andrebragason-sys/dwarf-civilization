@@ -38,6 +38,15 @@ end
 local RING={{-1,-1},{0,-1},{1,-1},{-1,0},{1,0},{-1,1},{0,1},{1,1}}
 local ORTHO={{0,-1},{-1,0},{1,0},{0,1}}
 -- A face that no longer leaks: constructed, smoothed, or seen to be dry rock.
+-- A job already made for a tile (0.100.54): the game takes a designation into a job and clears the
+-- flag, so setting the flag again while that job waits makes a second job; once the first has
+-- smoothed the face, the second carves it into a fortification (seen at (154,172,116): a DetailWall
+-- and a CarveFortification waiting on a face already smooth). rooms.lua always checked this.
+local function job_at(q)
+ for _,j in require("utils").listpairs(df.global.world.jobs.list) do
+  if j.pos and j.pos.x==q.x and j.pos.y==q.y and j.pos.z==q.z then return j end
+ end
+end
 local function smoothed(q)
  local a=attrs(q)
  return a and df.tiletype_special[a.special]=='SMOOTH'
@@ -212,7 +221,7 @@ if plan.phase=='sealing' and plan.smooth then
    fort=fort+1
   elseif shape(q)=='WALL' then
    rough=rough+1
-   if p.designate and not smoothed(q) then
+   if p.designate and not smoothed(q) and not job_at(q) then
     local f=flags(q)
     if f.smooth~=1 then f.smooth=1;dfhack.maps.getTileBlock(xyz(q)).flags.designated=true end
    end

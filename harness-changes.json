@@ -1969,6 +1969,17 @@
       "learned": "Evidence must belong to the case: what a vampire did is no evidence against a thief. The order was withdrawn at 12:02 before anyone struck (she is alive).",
       "change": "0.100.53: fortress_tribunal.evidence gives the drained dwarves and the other vampires only in a vampire's trial; sentences given on 0.100.52's evidence are set aside (memory set_aside) and the cases heard again. Test: an outlaw is not tried for the drained.",
       "during_run": true
+    },
+    {
+      "version": "0.100.54",
+      "date": "2026-12-10",
+      "time": "12:15",
+      "fort": "Phantomstandard",
+      "title": "Smoothing orders are never given twice: the true cause of the fortified faces",
+      "what_went_wrong": "The fourth smoothing shaft (154,171) also ended with two faces carved into fortifications and water coming through, after 0.100.49's guards. At (154,172,116), a face already smooth, a DetailWall and a CarveFortification job were waiting together.",
+      "learned": "The game takes a smoothing designation into a job and clears the flag; the watcher, seeing a face still rough and no flag, set it again every 30 ticks, so a second job was made, and once the first had smoothed the face the second carved a fortification. rooms.lua never fortified anything because it checks for a waiting job first (busy). The 0.100.49 guess (a flag left on a smooth face) was wrong.",
+      "change": "0.100.54: quarry.lua and seal_watch.lua designate a face only when no job is waiting on it; seal_watch calls off a CarveFortification, or a DetailWall on a face already smooth, on any ring face. fortress_sealed messages now say smoothed, not walled. Also checked: the Moot's kill order on the vampire mayor stands with 7 squads (he is alive); city_soap is built; one pig slaughtered, a second marked; no fat in store yet.",
+      "during_run": true
     }
   ]
 }
