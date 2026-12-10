@@ -22,33 +22,44 @@ if p.mode=='facts' then
    profession=u and dfhack.units.getProfessionName(u) or nil}
  end
 elseif p.mode=='execute' then
+ -- At most two squads, the fullest, are sent (0.100.59): with the order on every squad, all nine
+ -- squads (57 of the fort's 63 citizens) stood on duty for hours and the fort's work stopped,
+ -- the smoothing of the sealed shaft with it. The order is withdrawn from any other squad.
  local u=df.unit.find(p.id)
- if not here(u) then out.status='gone'
- else
-  local squads,given=df.global.world.squads.all,0
-  for _,squad in ipairs(squads) do
-   if squad.entity_id==df.global.plotinfo.group_id then
-    local has=false
-    for _,o in ipairs(squad.orders) do
-     if df.squad_order_kill_listst:is_instance(o) and o.title==TITLE then
-      for _,t in ipairs(o.units) do if t==p.id then has=true end end
-     end
-    end
-    local members=0
-    for _,pos in ipairs(squad.positions) do if pos.occupant~=-1 then members=members+1 end end
-    if not has and members>0 and p.act then
-     local o=df.squad_order_kill_listst:new()
-     o.year=df.global.cur_year;o.year_tick=df.global.cur_year_tick
-     o.title=TITLE
-     o.units:insert('#',p.id)
-     squad.orders:insert('#',o)
-     given=given+1
-    elseif has then given=given+1 end
+ local ours={}
+ for _,squad in ipairs(df.global.world.squads.all) do
+  if squad.entity_id==df.global.plotinfo.group_id then
+   local members=0
+   for _,pos in ipairs(squad.positions) do if pos.occupant~=-1 then members=members+1 end end
+   table.insert(ours,{squad=squad,members=members})
+  end
+ end
+ table.sort(ours,function(a,b) return a.members>b.members end)
+ local function holds(squad)
+  for i,o in ipairs(squad.orders) do
+   if df.squad_order_kill_listst:is_instance(o) and o.title==TITLE then
+    for _,t in ipairs(o.units) do if t==p.id then return i end end
    end
   end
-  out.status=given>0 and 'ordered' or 'no squad'
-  out.squads=given
  end
+ local given,withdrawn=0,0
+ for rank,s in ipairs(ours) do
+  local i=holds(s.squad)
+  local send=here(u) and rank<=(p.squads or 2) and s.members>0
+  if send and not i and p.act then
+   local o=df.squad_order_kill_listst:new()
+   o.year=df.global.cur_year;o.year_tick=df.global.cur_year_tick
+   o.title=TITLE
+   o.units:insert('#',p.id)
+   s.squad.orders:insert('#',o)
+   given=given+1
+  elseif send and i then given=given+1
+  elseif not send and i and p.act then
+   local o=s.squad.orders[i];s.squad.orders:erase(i);o:delete();withdrawn=withdrawn+1
+  end
+ end
+ out.squads=given;out.withdrawn=withdrawn
+ out.status=not here(u) and 'gone' or (given>0 and 'ordered' or 'no squad')
 elseif p.mode=='exile' then
  local u=df.unit.find(p.id)
  if not here(u) then out.status='gone'

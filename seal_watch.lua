@@ -72,12 +72,18 @@ local function smooth_ring(key,ring)
  -- A fortification already ordered on one of these faces is called off.
  local carve=df.job_type.CarveFortification
  if carve then
+  local kept={}
   for _,j in utils.listpairs(df.global.world.jobs.list) do
    if j.pos and at[j.pos.x..','..j.pos.y..','..j.pos.z] then
     local tt=dfhack.maps.getTileType(j.pos)
     local smooth=tt and df.tiletype_special[df.tiletype.attrs[tt].special]=='SMOOTH'
-    -- A fortification is never wanted here, nor a second smoothing of a face already smooth.
-    if j.job_type==carve or (smooth and j.job_type==df.job_type.DetailWall) then pcall(dfhack.job.removeJob,j) end
+    -- A fortification is never wanted here, nor a second smoothing of a face already smooth, nor
+    -- a copy of a smoothing job (0.100.59: 48 copies waited on four faces).
+    local key=j.pos.x..','..j.pos.y..','..j.pos.z
+    local copy=(j.job_type==df.job_type.SmoothWall) and kept[key] and not dfhack.job.getWorker(j)
+    if j.job_type==carve or (smooth and (j.job_type==df.job_type.DetailWall or j.job_type==df.job_type.SmoothWall)) or copy then
+     pcall(dfhack.job.removeJob,j)
+    elseif j.job_type==df.job_type.SmoothWall then kept[key]=true end
    end
   end
  end

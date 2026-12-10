@@ -27,6 +27,8 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-10 13:35 - 0.100.59: a sentence takes two squads (harness session)
+- All nine squads (57 of 63 citizens) were on the Moot's kill orders; civilian work stopped, the shaft's 48 smoothing jobs waited and (154,164) flooded. Orders cut to the two fullest squads per condemned; smoothing-job copies called off. Shaft now (154,161), z115 four rough faces, dry.
 ## 2026-12-10 13:10 - 0.100.58: the Moot's precedents (harness session)
 - The mayor's judgement article is in the dispatches ('The Sentence on the Mayor', written as the overseer, who is the mayor). Mayor and spy alive; shaft (154,164) through z116, smoothing z115; pig tallow had been cooked before the exclusions; next pig waiting. fps 20, STALLCHECK OK.
 ## 2026-12-10 13:00 - 0.100.57: the end of the condemned gets its own article (harness session)

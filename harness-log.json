@@ -1689,6 +1689,15 @@
       "went_wrong": "Teacher review 12:40: two spies on the same evidence, Stâsost Ngokangasu watched and Ahdo Korolum sentenced to death three days later, the members saying 'if he is guilty'. The Moot did not know its earlier sentences.",
       "learned": "Checked 13:03: the mayor's trial article was written (dispatches, 'The Sentence on the Mayor', in the overseer's voice: the overseer is the mayor himself); the mayor and the spy still live under the kill orders; the shaft from (154,164) passed z116 dry and is smoothing z115 (1/7 water, no fortifications); the two slaughtered pigs were dressed at butcher's shop 985 and their tallow went into meals before 0.100.55's exclusions; a third pig waits to be slaughtered; 57 dwarves may butcher.",
       "tweak": "0.100.58: fortress_tribunal.precedents gives the Moot its last eight sentences (who, found out as, accused of, drained weighed, severity, sentence) and the prompt asks like cases to get like sentences. Test."
+    },
+    {
+      "date": "2026-12-10",
+      "time": "13:35",
+      "fort": "Phantomstandard",
+      "title": "A sentence takes two squads, not the whole fort",
+      "went_wrong": "The Moot's kill orders went to every squad: nine squads, 57 of the fort's 63 citizens, stood on duty for 90 minutes against the mayor and the spy (both still alive). 55 of the 57 dwarves who may smooth are soldiers, so the sealed shaft's 48 smoothing jobs at (154,161,115) waited untaken while 46 'idle' engravers stood on duty, and the shaft at (154,164) flooded before its faces were smoothed.",
+      "learned": "An order on every squad is an order on nearly the whole fort: soldiers on duty do no civilian work. 57 of 63 citizens are soldiers (nine squads kept full under the owner's rule while the fort shrank from 162).",
+      "tweak": "0.100.59: tribunal.lua execute sends the two fullest squads and withdraws the Moot's order from every other (run by hand at 13:31: 14 orders down to 4); seal_watch calls off copies of a smoothing job on a ring face and any smoothing of a face already smooth."
     }
   ]
 }
