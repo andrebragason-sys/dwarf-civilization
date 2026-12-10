@@ -1991,6 +1991,17 @@
       "learned": "Rules that each make sense alone (lock doors round a brawl; carry out a sentence) can fight each other; and the game's own defaults (cook any fat) can eat a chain's product before it is used.",
       "change": "0.100.55: brawl.lua treats a fight with a unit under the Moot's death sentence as no brawl (fortress_brawl.condemned); direct_jobs marks every livestock kind's FAT and TALLOW globs not to be cooked (kitchen exclusions, 22 added); fortress_sealed looks 40 tiles along each arm and searches again a game week after finding no start; RESTARTS 8.",
       "during_run": true
+    },
+    {
+      "version": "0.100.56",
+      "date": "2026-12-10",
+      "time": "12:55",
+      "fort": "Phantomstandard",
+      "title": "The chronicler writes of the Moot's judgement and what was done",
+      "what_went_wrong": "Owner 12:49: 'Make sure the chronicler makes an article about the deliberations about the mayor who was a vampire, and what was then done to him.' Trials were told only as one line in the log and a story beat.",
+      "learned": "An article about a sentence is best asked for when the sentence is done, so the deliberation and its outcome are one story; an execution that drags on is told as it stands after two game weeks.",
+      "change": "0.100.56: fortress_tribunal.ask_article queues grave tidings (kind 'tidings', grave 'judgement', heading \"The Moot's judgement\") for Claude's writing session (the local model after 45 minutes): the accused (named 'Own Name, who was known to us as ...'), the evidence the Moot heard, each member's words, severity, sentence and reason, the date judged, and what was done (died when, how, by whom as the fort saw it; or exiled; or not yet done after 14 game days). Cases keep their evidence; the mayor's is rebuilt. fortress_grave heading 'judgement'. Test added.",
+      "during_run": true
     }
   ]
 }

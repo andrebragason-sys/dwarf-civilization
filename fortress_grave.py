@@ -47,6 +47,7 @@ GRAVE = (
 HEADINGS = {key: heading for key, heading, _, _ in GRAVE}
 HEADINGS['bloodshed'] = 'Blood in the halls'
 HEADINGS['revelation'] = 'A mask falls'  # fortress_masks: the fort finds out who someone really is.
+HEADINGS['judgement'] = 'The Moot\'s judgement'  # fortress_tribunal: the Moot sits in judgement, and what was done.
 # A death at the hands of someone inside the hold (a citizen, a child, a guest) and not of an
 # army or a beast: one killing is grave, and a run of them is one moment however long it lasts.
 OUTSIDER = re.compile(r'\b(?:elf|elven|goblin|kobold|troll|ogre|titan|forgotten beast|dragon|hydra|ettin|cyclops|giant|'

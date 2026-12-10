@@ -95,6 +95,36 @@ class TribunalTests(unittest.TestCase):
         self.assertEqual(facts['dwarves_found_drained_of_blood'], [])
         self.assertEqual(facts['in_short']['dwarves_found_drained_in_all'], 0)
 
+    def test_when_the_sentence_is_done_the_chronicler_is_asked_for_an_article(self):
+        asked = []
+        scribe = SimpleNamespace(request=lambda job_id, kind, facts, job=None, about=None: asked.append((job_id, kind, facts, job)) or True)
+        real_run, real_tidings = tribunal.run, None
+        import fortress_grave
+        real_tidings = fortress_grave.tidings_facts
+        fortress_grave.tidings_facts = lambda controller, snapshot, moment=None, beast=None: {'date': 'now'}
+        tribunal.run = lambda steward, snapshot, payload: {'units': {'4838': {'alive': False}}}
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                saga = fort(d)
+                saga.data['cast']['4838'] = {'name': 'Doren', 'death': {'cause': 'STRUCK_DOWN', 'year': 266, 'tick': 210000,
+                                                                       'killer': 'Sibrek Ruldodok'}}
+                case = {'sentence': 'execute', 'carried': 'ordered', 'name': 'Tobul Zanosid Musod', 'shown': 'Doren Konosdaros',
+                        'severity': 'grave', 'reason': 'Two died after he confessed.', 'at': 200000, 'date': [266, 200000],
+                        'moot': [{'name': 'Sibrek Ruldodok', 'post': 'militia commander', 'said': SAID['militia']}]}
+                c = SimpleNamespace(a={'skills': {'tribunal': {'evidence_v2': True, 'cases': {'4838': case}}}}, dry_run=False,
+                                    saga=saga, loop=Loop(d), scribe=scribe, steward=SimpleNamespace(_run=None))
+                message = tribunal.step(c, {'year': 266, 'tick': 212000, 'save': 's', 'site': 1})
+        finally:
+            tribunal.run, fortress_grave.tidings_facts = real_run, real_tidings
+        self.assertIn('is dead', message)
+        job_id, kind, facts, job = asked[0]
+        self.assertEqual((kind, job['grave'], job['heading']), ('tidings', 'judgement', "The Moot's judgement"))
+        self.assertEqual(facts['the_moot_spoke'][0]['said'], SAID['militia'])
+        self.assertEqual(facts['what_was_done']['killed_by'], 'Sibrek Ruldodok')
+        self.assertEqual(facts['sentence'], 'execute')
+        self.assertEqual(facts['the_evidence_the_moot_heard']['in_short']['dwarves_found_drained_in_all'], 2)
+        self.assertEqual(case['article'], job_id)
+
 
 if __name__ == '__main__':
     unittest.main()

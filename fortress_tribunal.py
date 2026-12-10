@@ -154,6 +154,57 @@ def judge(controller, members, facts, sentences):
             'reason': clean(str(answer.get('reason') or ''))[:400], 'moot': minutes(members, said)}
 
 
+ARTICLE_WAIT = 14 * DAY  # An execution not done in two game weeks is told as it stands.
+
+
+def fate(controller, unit_id):
+    """How the condemned died, as the fort saw it (the saga's record of the death)."""
+    from fortress_masks import game_date
+    person = (controller.saga.data.get('cast') or {}).get(str(unit_id)) or {}
+    death = person.get('death') or {}
+    if not death:
+        return None
+    return {'died': game_date(death.get('year'), death.get('tick')),
+            'cause': str(death.get('cause') or '').replace('_', ' ').lower() or None,
+            'killed_by': clean(str(death.get('killer'))) if death.get('killer') else None}
+
+
+def ask_article(controller, snapshot, unit_id, case, done):
+    """Grave tidings of the trial and of what was done (owner, 2026-12-10 12:49: "Make sure the chronicler
+    makes an article about the deliberations about the mayor who was a vampire, and what was then done to
+    him"). Claude's writing session writes it (the scribe); the local model if nobody does."""
+    scribe = getattr(controller, 'scribe', None)
+    if scribe is None or case.get('article'):
+        return None
+    from fortress_grave import tidings_facts, game_date
+    import fortress_masks
+    if not case.get('evidence'):  # Judged before 0.100.56 kept the evidence with the case (the mayor).
+        heard = evidence(controller, unit_id, {str(unit_id): {'alive': True, 'citizen': True}})
+        case['evidence'] = {k: heard[k] for k in ('in_short', 'accused', 'confessed_under_questioning',
+                                                  'crimes_the_fort_accuses_them_of')}
+    facts = tidings_facts(controller, snapshot)
+    what_was_done = {'execute': 'the squads were sent to kill them', 'exile': 'sent away from the hold for ever',
+                     'watch': 'left among us, watched, kept from the Moot'}[case['sentence']]
+    facts.update({'what_kind_of_moment': 'The Moot sat in judgement over someone the hold had found out, and its sentence was carried out',
+                  'the_accused': {'true_name': case.get('name'), 'known_to_us_as': case.get('shown'),
+                                  'name_them_like_this': fortress_masks.known_as({'own': case.get('name'), 'shown': case.get('shown'),
+                                                                                  'cover': case.get('cover')})},
+                  'the_evidence_the_moot_heard': case.get('evidence'),
+                  'the_moot_spoke': [{'who': m['name'], 'seat': m['post'], 'said': m['said']} for m in case.get('moot') or []],
+                  'severity_found': case.get('severity'), 'sentence': case['sentence'], 'what_the_sentence_means': what_was_done,
+                  'the_moots_reason': case.get('reason'), 'judged_on': game_date(*(case.get('date') or [None, None])),
+                  'what_was_done': done})
+    job_id = 'tidings-judgement-%s-%d-%06d' % (unit_id, snapshot['year'], snapshot['tick'])
+    if scribe.request(job_id, 'tidings', facts, {'year': snapshot['year'], 'tick': snapshot['tick'],
+                                                 'date': game_date(snapshot['year'], snapshot['tick']),
+                                                 'grave': 'judgement', 'heading': 'The Moot\'s judgement'},
+                      about=case.get('name')):
+        case['article'] = job_id
+        controller.loop.event('story_requested', story=job_id, story_kind='tidings')
+        return job_id
+    return None
+
+
 def carry_out(controller, snapshot, unit_id, case):
     if case['sentence'] == 'execute':
         result = run(controller.steward, snapshot, {'mode': 'execute', 'id': unit_id, 'act': True})
@@ -197,6 +248,18 @@ def step(controller, snapshot):
                 case['carried'] = 'dead'
                 controller.loop.event('moot_sentence_done', unit=int(key), sentence='execute')
                 messages.append('The Moot\'s sentence is done: %s is dead.' % case.get('name'))
+                try:
+                    ask_article(controller, snapshot, int(key), case,
+                                dict({'outcome': 'dead'}, **(fate(controller, int(key)) or {})))
+                except Exception as exc:
+                    controller.loop.event('tribunal_article_failed', error=str(exc)[:300])
+            elif now - case.get('at', now) >= ARTICLE_WAIT and not case.get('article'):
+                try:
+                    ask_article(controller, snapshot, int(key), case,
+                                {'outcome': 'not yet done: the squads were sent against them, and they still live',
+                                 'days_since_the_sentence': (now - case.get('at', now)) // DAY})
+                except Exception as exc:
+                    controller.loop.event('tribunal_article_failed', error=str(exc)[:300])
             else:
                 try:
                     carry_out(controller, snapshot, int(key), case)
@@ -223,12 +286,20 @@ def step(controller, snapshot):
                 memory['tries'] = 0
                 name = facts['accused']['true_name'] or facts['accused']['known_to_us_as']
                 case = dict(verdict, name=name, shown=facts['accused']['known_to_us_as'], at=now,
+                            cover=facts['accused'].get('cover'),
+                            evidence={k: facts[k] for k in ('in_short', 'accused', 'confessed_under_questioning',
+                                                            'crimes_the_fort_accuses_them_of') if k in facts},
                             date=[snapshot.get('year'), snapshot.get('tick')])
                 cases[str(unit_id)] = case
                 try:
                     carry_out(controller, snapshot, unit_id, case)
                 except Exception as exc:
                     controller.loop.event('tribunal_failed', error=str(exc)[:300], unit=unit_id)
+                if case['sentence'] == 'exile' and case.get('carried') == 'exiled':
+                    try:
+                        ask_article(controller, snapshot, unit_id, case, {'outcome': 'sent away from the hold'})
+                    except Exception as exc:
+                        controller.loop.event('tribunal_article_failed', error=str(exc)[:300])
                 controller.loop.event('moot_judgement', unit=unit_id, **{k: case.get(k) for k in
                                       ('name', 'shown', 'severity', 'sentence', 'reason', 'moot', 'carried')})
                 text = 'The Moot sat in judgement over %s, known to us as %s: %s, and the sentence is %s. %s' % (
