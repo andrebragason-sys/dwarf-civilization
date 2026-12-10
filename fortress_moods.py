@@ -110,7 +110,7 @@ def step(controller, snapshot):
     # The mood council (0.100.20): when few are content, the council chooses remedies for a season.
     try:
         from fortress_moodcouncil import consider
-        council = consider(controller, line, now)
+        council = consider(controller, line, now, snapshot)
     except Exception as exc:
         council = None
         controller.loop.event('mood_council_failed', error=str(exc)[:300])

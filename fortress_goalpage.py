@@ -67,8 +67,10 @@ def council(lore):
     plan = (lore or {}).get('plan') or {}
     if not plan:
         return ''
-    said = ''.join('<p class="said"><b>%s</b>%s</p>' % (esc(ROLES.get(role, role.replace('_', ' ').capitalize())), esc(text))
-                   for role, text in (plan.get('council') or {}).items() if text)
+    from fortress_moot import PRIORITIES, voices
+    said = ''.join('<p class="said"><b>%s</b>%s</p>' % (esc(who), esc(text)) for who, text in voices(plan, ROLES))
+    if plan.get('priorities'):
+        said += '<p class="said"><b>The Moot\'s priorities</b>%s</p>' % esc('; '.join(PRIORITIES.get(p, p) for p in plan['priorities']))
     targets = plan.get('targets') or {}
     words = []
     if isinstance(targets, dict):
@@ -192,8 +194,10 @@ def promises(plan):
 
 
 def plan_body(plan, open_words=True):
-    said = ''.join('<p class="said"><b>%s</b>%s</p>' % (esc(ROLES.get(role, role.replace('_', ' ').capitalize())), esc(text))
-                   for role, text in (plan.get('council') or {}).items() if text)
+    from fortress_moot import PRIORITIES, voices
+    said = ''.join('<p class="said"><b>%s</b>%s</p>' % (esc(who), esc(text)) for who, text in voices(plan, ROLES))
+    if plan.get('priorities'):
+        said += '<p class="said"><b>The Moot\'s priorities</b>%s</p>' % esc('; '.join(PRIORITIES.get(p, p) for p in plan['priorities']))
     kept = ''
     grade = plan.get('grade') or {}
     if grade.get('results'):

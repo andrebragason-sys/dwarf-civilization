@@ -76,7 +76,7 @@ class MoodCouncilTest(unittest.TestCase):
                 {'remedies': ['company', 'rest', 'crafts'], 'reason': 'x'})))
             client = SimpleNamespace(chat=lambda **kw: reply)
             c = SimpleNamespace(steward=SimpleNamespace(client=lambda: client, model='m'), loop=FakeLoop(d))
-            chosen, _ = REAL_ASK(c, line)
+            chosen = REAL_ASK(c, line)[0]
             self.assertNotIn('rest', chosen)                                  # Overruled...
             self.assertEqual(chosen[:2], ['company', 'crafts'])
             self.assertEqual(len(chosen), 3)                                  # ...and filled from the table.

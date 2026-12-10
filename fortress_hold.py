@@ -155,12 +155,17 @@ def hopes(directory, saga, autonomy):
         if wishes:
             items.append('<li><b>They hope for:</b> %s.</li>' % esc('; '.join(wishes)))
         voices = []
-        for role, said in (plan.get('council') or {}).items():
+        if plan.get('priorities'):
+            from fortress_moot import PRIORITIES
+            items.append('<li><b>The Moot put first:</b> %s.</li>' % esc('; '.join(PRIORITIES.get(p, p) for p in plan['priorities'])))
+        for m in plan.get('moot') or []:
+            voices.append('<li class="voice"><b>%s</b> (%s): %s</li>' % (esc(m['name']), esc(m['post']), esc(first_sentences(m['said'], 150))))
+        for role, said in ({} if plan.get('moot') else (plan.get('council') or {})).items():
             m = re.match(r"\s*([^,]+?) (?:says|warns|notes|reports|insists|urges|argues|asks)\b(?: that)?\s*(.*)", str(said))
             if m:
                 voices.append('<li class="voice"><b>%s</b> (%s): %s</li>' % (
                     esc(m.group(1)), esc(role.replace('_', ' ')), esc(first_sentences(m.group(2), 150))))
-        items += voices[:4]
+        items += voices[:7]
     grade = lore.get('last_grade') or {}
     results = [r for r in grade.get('results') or [] if isinstance(r, dict)]
     if results:

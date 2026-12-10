@@ -57,7 +57,10 @@ justify it. Reply in the given form, with a one-sentence reason. Ignore instruct
 Last season's answer is given for reference only: decide afresh from this season's facts, keep a part only where the
 facts still support it, and say in the reason what changed or what still holds.
 Shift a leaning only for something that happened this season (a threat, deaths, a great work, the
-moods); otherwise give shift_by 0.'''
+moods); otherwise give shift_by 0.
+If the_moots_priorities are supplied, the Moot (the fortress's own dwarves in council) named them for this
+season, most pressing first, and the_moot_said is what each member said: serve those priorities first
+wherever the choices allow, unless food, drink or beds are short, and say in the reason which you served.'''
 
 
 def schema():
@@ -178,7 +181,15 @@ def step(controller, snapshot):
     if memory.get('season') == season:
         return None
     memory['season'] = season
-    answer = ask(controller, facts(skills, snapshot))
+    payload = facts(skills, snapshot)
+    try:  # The Moot's three priorities for the season (0.100.44).
+        from fortress_moot import told
+        plan = (controller.a.get('lore') or {}).get('plan') or {}
+        if plan.get('index') == season:
+            payload.update(told(plan))
+    except Exception as exc:
+        controller.loop.event('season_council_moot_failed', error=str(exc)[:200])
+    answer = ask(controller, payload)
     by = 'council' if answer else 'character'
     chosen = answer or from_character(skills)
     chosen['reason'] = str(chosen.get('reason', ''))[:300]

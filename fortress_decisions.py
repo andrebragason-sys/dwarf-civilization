@@ -49,6 +49,7 @@ KINDS = {
     'fortress_greatworks.ask_council': 'greatworks',
     'fortress_expansion.step': 'expansion',
     'fortress_charter.deliberate': 'charter',
+    'fortress_lore.hold_moot': 'moot',
     'fortress_lessons.review': 'lessons',
 }
 VERDICTS = ('agree', 'better')

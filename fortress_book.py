@@ -84,8 +84,8 @@ def followed_cards(saga):
 def plan_card(plan, current=False):
     grade = plan.get('grade') or {}
     council = plan.get('council') or {}
-    said = ''.join('<p><b>%s:</b> %s</p>' % (esc(role.replace('_', ' ').capitalize()), esc(text))
-                   for role, text in council.items() if text)
+    from fortress_moot import voices
+    said = ''.join('<p><b>%s:</b> %s</p>' % (esc(who), esc(text)) for who, text in voices(plan))
     targets = plan.get('targets') or {}
     wanted = ['at least %s drinks per dwarf' % targets.get('drink_per_dwarf'),
               'at least %s food per dwarf' % targets.get('food_per_dwarf')]
