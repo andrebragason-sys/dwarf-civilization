@@ -19,9 +19,15 @@ SOURCE = (ROOT / 'brawl.lua').read_text(encoding='utf-8')
 PACE = 100
 
 
-def run(steward, snapshot, act, locked):
+def condemned(skills):
+    """Units the Moot sentenced to death whose sentence is not yet done (fortress_tribunal)."""
+    cases = ((skills or {}).get('tribunal') or {}).get('cases') or {}
+    return sorted(int(k) for k, c in cases.items() if c.get('sentence') == 'execute' and c.get('carried') != 'dead')
+
+
+def run(steward, snapshot, act, locked, exempt=()):
     from fortress_autonomy import lua_string
-    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act, 'locked': locked}
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act, 'locked': locked, 'condemned': list(exempt)}
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
     if 'BRAWL_RESULT:' not in output:
         raise RuntimeError('No brawl receipt')
@@ -55,7 +61,7 @@ def step(controller, snapshot):
     if not due(memory, now, PACE):
         return None
     try:
-        result = run(controller.steward, snapshot, True, memory.get('locked') or [])
+        result = run(controller.steward, snapshot, True, memory.get('locked') or [], condemned(controller.a.get('skills')))
     except Exception as exc:
         controller.loop.event('brawl_failed', error=str(exc)[:300])
         return None

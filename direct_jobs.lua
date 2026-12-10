@@ -330,6 +330,25 @@ do
  end
  out.clothes={spare=spare,cloth=cloth,tattered=tattered,without=without}
 end
+-- Fat and tallow are kept from the kitchens' pots (0.100.55): the first slaughtered pig's tallow
+-- went into two meals before any soap was made. As the player does in the kitchen's settings, each
+-- of the fort's livestock kinds' fat and tallow is marked not to be cooked.
+do
+ local kinds={}
+ for _,u in ipairs(df.global.world.units.active) do
+  if dfhack.units.isActive(u) and dfhack.units.isTame(u) and dfhack.units.isFortControlled(u) and dfhack.units.isAnimal(u) then
+   local r=df.creature_raw.find(u.race); if r then kinds[r.creature_id]=true end
+  end
+ end
+ local kept=0
+ for id in pairs(kinds) do
+  for _,part in ipairs({'FAT','TALLOW'}) do
+   local m=dfhack.matinfo.find('CREATURE:'..id..':'..part)
+   if m and pcall(dfhack.kitchen.addExclusion,{Cook=true},df.item_type.GLOB,-1,m.type,m.index) then kept=kept+1 end
+  end
+ end
+ out.fat_kept_from_cooking=kept
+end
 -- Soap and what makes it (0.100.51): soap bars, tallow and fat (globs), lye (in buckets or barrels).
 do
  local soap,tallow,fat,lye=0,0,0,0

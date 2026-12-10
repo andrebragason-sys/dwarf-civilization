@@ -13,6 +13,8 @@ if df.global.world.cur_savegame.save_dir~=p.save or df.global.plotinfo.site_id~=
 local json=require('json')
 local RADIUS=12
 local out={brawls={},fights=0,locked={},unlocked={}}
+local condemned={}
+for _,id in ipairs(p.condemned or {}) do condemned[id]=true end
 local function units_of(obj,acc)
  -- Every unit id named in an activity event's sides (their layout differs between versions).
  pcall(function()
@@ -35,6 +37,9 @@ for _,a in ipairs(df.global.world.activities.all) do
    local u=df.unit.find(id)
    if u and not dfhack.units.isDead(u) then
     if dfhack.units.isDanger(u) or dfhack.units.isInvader(u) then foe=true end
+    -- The Moot's sentence carried out (0.100.55): the squads killing a condemned citizen is no
+    -- brawl, and the doors locked round it kept the soldiers from him.
+    if condemned[id] then foe=true end
     if dfhack.units.isCitizen(u) then ours=ours+1;where=where or {x=u.pos.x,y=u.pos.y,z=u.pos.z} end
     -- Anyone not of the fort (a giant rat, a wild beast, a visitor): no brawl among our own.
     if not dfhack.units.isCitizen(u) and not (dfhack.units.isResident and dfhack.units.isResident(u)) then foe=true end

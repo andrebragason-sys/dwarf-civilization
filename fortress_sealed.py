@@ -27,8 +27,9 @@ from fortress_rules import due, game_now, idle
 
 PACE, RACING = 400, 150   # Seconds between passes; sealing is a race against the water.
 MOST = 24                 # Levels one sealed shaft may go down (quarry.lua stops at 25).
-FAR = 12                  # How far along each arm a start is looked for (0.100.50).
-RESTARTS = 6              # Shafts started afresh after one floods (0.100.49: 3 were spent on a bug).
+FAR = 40                  # How far along each arm a start is looked for (0.100.50; 40 since 0.100.55: the
+                          # first dozen tiles of the north corridor were all spent or beside a spent start).
+RESTARTS = 8              # Shafts started afresh after one floods (0.100.49: 3 were spent on a bug; 0.100.55: 2 more).
 MESSAGES = {
     'started': 'Delving: the eight shafts beside the cavern are spent and the last flooded in a deep aquifer; '
                'a sealed shaft goes down through it from {z}, the walls beside its stair smoothed on each wet level '
@@ -111,10 +112,11 @@ def step(controller, snapshot):
         # A later campaign asks for more: the same shaft goes on down.
         plan['phase'], plan['target_z'] = 'down', max(floor, plan['bottom'] - (MOST - (plan.get('levels') or 0)))
         memory['status'] = 'digging'
-    if memory.get('status') == 'blocked' and not memory.get('plan') and \
-            not memory.get('arm_search_fix') and len(memory.get('failed_starts') or []) < RESTARTS:
-        # 0.100.49/50: no start left in the first cross; the wider search may find one.
-        memory['arm_search_fix'] = True
+    if memory.get('status') == 'blocked' and not memory.get('plan') and len(memory.get('failed_starts') or []) < RESTARTS \
+            and not 0 <= game_now(snapshot) - memory.get('no_site_at', -10 ** 9) < 7 * 1200:
+        # No start found (0.100.49/50/55): the dwarves see more of the ground as they dig, so the
+        # search is made again after a game week rather than never.
+        memory['no_site_at'] = game_now(snapshot)
         memory['status'] = None
     if not memory.get('dry_tunnels_fix') and memory.get('failed_starts'):
         # 0.100.48: three shafts were given up at z116 as 'flooded' with no water in them (dry tunnels

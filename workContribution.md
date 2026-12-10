@@ -27,6 +27,9 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-10 12:45 - 0.100.55: sentence not a brawl; fat kept from the pot; wider shaft search (harness session)
+- The squads fight the condemned mayor (still alive; 14 kill orders for 2 condemned); the brawl rule had locked 41 doors round it. Trials so far: Stran Oxakafek watch, Stâsost Ngokangasu watch, Ahdo Korolum execute, Wem Rithshodec watch, Tobul Zanosid Musöd execute.
+- Pig tallow found in 2 meals: fat/tallow now excluded from cooking. fps dips to 0-9 during the fights; STALLCHECK OK.
 ## 2026-12-10 12:15 - 0.100.54: smoothing orders never given twice (harness session)
 - Fortified faces explained: the watcher re-flagged a face while its smoothing job waited, the second job became CarveFortification. Fixed (no designation while a job waits; stray fortify/second-smoothing jobs called off).
 - Moot sentence on the vampire mayor (execute) stands with 7 squads; the goblin thief watched; city_soap built; herds: two pigs marked, one slaughtered. fps 20, STALLCHECK OK.
