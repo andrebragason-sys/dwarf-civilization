@@ -44,6 +44,19 @@ class MoodCouncilTest(unittest.TestCase):
         self.assertEqual(counted['crafts'], 117)
         self.assertEqual(set(counted), set(mc.REMEDIES))
 
+    def test_only_the_four_answering_most_are_offered(self):
+        seen = []
+        class C:
+            def chat(self, **kw):
+                seen.append(kw)
+                return SimpleNamespace(message=SimpleNamespace(content=json.dumps({'remedies': ['crafts'], 'reason': 'r'})))
+        c = SimpleNamespace(steward=SimpleNamespace(model='m', client=lambda: C()))
+        REAL_ASK(c, LINE)
+        offered = json.loads(seen[0]['messages'][1]['content'])['remedies']
+        self.assertEqual(len(offered), 4)
+        self.assertIn('crafts', offered)
+        self.assertEqual(sorted(seen[0]['format']['properties']['remedies']['items']['enum']), sorted(offered))
+
     def test_consider_once_a_month_and_pushes(self):
         with tempfile.TemporaryDirectory() as d:
             c = SimpleNamespace(a={}, dry_run=False, loop=FakeLoop(d), steward=None)

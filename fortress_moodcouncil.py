@@ -115,10 +115,10 @@ def by_table(line):
     return out[:MOST]
 
 
-def schema():
+def schema(names=None):
     return {'type': 'object', 'additionalProperties': False, 'required': ['remedies', 'reason'],
             'properties': {'remedies': {'type': 'array', 'minItems': 1, 'maxItems': MOST,
-                                        'items': {'type': 'string', 'enum': sorted(REMEDIES)}},
+                                        'items': {'type': 'string', 'enum': sorted(names or REMEDIES)}},
                            'reason': {'type': 'string'}}}
 
 
@@ -136,7 +136,12 @@ def ask(controller, line, members=None, moot=None):
     counted = scores(line)
     for k, r in payload['remedies'].items():
         r['dwarves_it_answers'] = counted.get(k, 0)
-    form, prompt, length = schema(), PROMPT, 200
+    # Only the four that answer the most are offered (0.100.72): with every count given, the Moot still
+    # took company (53) or rest over fine meals (60) in three of the four councils after 18:00.
+    top = sorted((k for k in payload['remedies'] if counted.get(k, 0) > 0), key=lambda k: (-counted[k], k))[:4]
+    if len(top) >= MOST:
+        payload['remedies'] = {k: payload['remedies'][k] for k in top}
+    form, prompt, length = schema(payload['remedies']), PROMPT, 200
     if members:
         from fortress_moot import speeches_schema
         payload['members'] = members

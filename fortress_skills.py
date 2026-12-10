@@ -566,7 +566,7 @@ def brew_step(controller, snapshot):
     # Glass (0.100.71; production chain 'glassmaking'): sand gathered into empty bags while fewer than
     # SAND_KEEP bags of sand are in store, and green glass windows made from it, one for every twenty dwarves.
     glass = memory.get('glass') or {}
-    for name, count in glass_wants(glass, state['citizens']).items():
+    for name, count in glass_wants(glass, state['citizens'], memory.get('windows')).items():
         want[name] = max(want.get(name, 0), count)
     # Blank slabs for the ghosts' memorials (0.86.0).
     from fortress_memorial import wants as memorial_wants
@@ -650,6 +650,16 @@ def brew_step(controller, snapshot):
         memory['blocks'] = receipt['blocks']
     if isinstance(receipt.get('glass'), dict):
         memory['glass'] = receipt['glass']
+        # The windows made are set in the offices and halls (0.100.72).
+        if receipt['glass'].get('windows'):
+            try:
+                placed = set_windows(controller.steward, snapshot, receipt['glass']['windows'])
+            except Exception as exc:
+                controller.loop.event('windows_failed', error=str(exc)[:300])
+                placed = {}
+            for w in placed.get('placed') or []:
+                controller.loop.event('window_planned', **w)
+            memory['windows'] = {k: placed.get(k) for k in ('rooms', 'with_window', 'pending')}
     if receipt.get('stills'):
         memory['stills'] = receipt['stills']
     if isinstance(receipt.get('metal'), dict):
@@ -688,16 +698,35 @@ DIRECT_SOURCE = (ROOT / 'direct_jobs.lua').read_text(encoding='utf-8')
 SAND_KEEP = 10
 
 
-def glass_wants(glass, citizens):
-    """Sand to gather and windows to make, from what is at hand (direct_jobs' out.glass)."""
+def glass_wants(glass, citizens, windows=None):
+    """Sand to gather and windows to make, from what is at hand (direct_jobs' out.glass). `windows`:
+    windows.lua's count of rooms and of those with a window; none are made once every room has one."""
     want = {}
     if not glass:
         return want
     if (glass.get('sand') or 0) < SAND_KEEP and (glass.get('bags') or 0) >= 2:
         want['collect_sand'] = 2
-    if (glass.get('sand') or 0) >= 1 and (glass.get('windows') or 0) < max(2, citizens // 20):
+    rooms_left = None
+    if windows and windows.get('rooms') is not None:
+        rooms_left = windows['rooms'] - (windows.get('with_window') or 0) - (windows.get('pending') or 0)
+    if ((glass.get('sand') or 0) >= 1 and (glass.get('windows') or 0) < max(2, citizens // 20)
+            and (rooms_left is None or rooms_left > (glass.get('windows') or 0))):
         want['glass_window'] = 1
     return want
+
+
+WINDOWS_SOURCE = (ROOT / 'windows.lua').read_text(encoding='utf-8')
+
+
+def set_windows(steward, snapshot, limit):
+    """Green glass windows built in a corner of the offices and halls, one to a room (windows.lua)."""
+    import json
+    from fortress_autonomy import lua_string
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'limit': int(limit), 'act': True}
+    output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + WINDOWS_SOURCE)
+    if 'WINDOWS_RESULT:' not in output:
+        raise RuntimeError('No windows receipt')
+    return json.JSONDecoder().raw_decode(output.split('WINDOWS_RESULT:', 1)[1].lstrip())[0]
 
 
 def stone_blocks_wanted(citizens):

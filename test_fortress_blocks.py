@@ -25,6 +25,17 @@ class GlassTests(unittest.TestCase):
         self.assertEqual(glass_wants({'sand': 0, 'bags': 1, 'windows': 0}, 80), {})
         self.assertEqual(glass_wants({}, 80), {})
 
+    def test_no_windows_once_every_room_has_one(self):
+        glass = {'sand': 5, 'bags': 0, 'windows': 0}
+        self.assertEqual(glass_wants(glass, 80, {'rooms': 21, 'with_window': 20, 'pending': 1}), {})
+        self.assertEqual(glass_wants(glass, 80, {'rooms': 21, 'with_window': 1, 'pending': 1}), {'glass_window': 1})
+
+    def test_windows_lua_places_one_to_a_room(self):
+        from pathlib import Path
+        source = (Path(__file__).parent / 'windows.lua').read_text(encoding='utf-8')
+        self.assertIn('WINDOWS_RESULT:', source)
+        self.assertIn('local left=(p.limit or 0)-pending', source)
+
 
 if __name__ == '__main__':
     unittest.main()
