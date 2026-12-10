@@ -2145,6 +2145,17 @@
       "learned": "The game takes citizenship away as an exile walks off the map, not at once; success is the desert call succeeding, and the proof is the unit leaving.",
       "change": "tribunal.lua: exile reports 'exiled' when the desert call succeeds. fortress_tribunal: an exile reported failed who has since left the map is marked done and the chronicler is asked for the banishment article. Test.",
       "during_run": true
+    },
+    {
+      "version": "0.100.70",
+      "date": "2026-12-10",
+      "time": "18:05",
+      "fort": "Phantomstandard",
+      "title": "Each Moot member names the sentence they call for",
+      "what_went_wrong": "Three trials after 0.100.67 (17:02, 17:23, 17:32) still had three to six members demand execution, which was not offered to spies of a people not at war with us; the Moot's own sentence (watch) was right each time. The prose rule added in 0.100.67 did not hold. Checked 17:59: the vampire mayor has left the hold, banished; the chronicler's judgement article is queued; fps 40, STALLCHECK OK.",
+      "learned": "A choice a small model must keep to belongs in the answer's form (an enum), before the words that argue for it; a prose rule is not enough. What it still gets wrong can be cut from the words afterwards.",
+      "change": "fortress_tribunal: the trial form opens with calls_for (each member's sentence, an enum of those offered) before the speeches; keep_to_offered cuts any sentence of a speech that calls for an execution or banishment not offered, and has the trial heard again if a speech is left empty. Tests.",
+      "during_run": true
     }
   ]
 }

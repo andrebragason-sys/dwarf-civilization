@@ -11,7 +11,7 @@ MEMBERS = [moot.member({'seat': s, 'name': n, 'by': 'post', 'title': t}) for s, 
            (('militia', 'Sibrek Ruldodok', 'militia commander'), ('steward', 'Ral Erithberdan', 'manager'),
             ('healer', 'Goden Asrab', 'chief medical dwarf'))]
 SAID = {'militia': 'Two were found drained after he confessed. He must die.',
-        'steward': 'Send him away; a death in the halls frightens the dwarves.',
+        'steward': 'Watch him instead; a death in the halls frightens the dwarves.',
         'healer': 'I tended the drained and buried them. Let the squads end it.'}
 
 
@@ -77,7 +77,7 @@ class TribunalTests(unittest.TestCase):
                 self.assertEqual((case['sentence'], case['carried']), ('execute', 'ordered'))
                 self.assertEqual(orders, [{'mode': 'execute', 'id': 4838, 'act': True}])
                 self.assertIn('Tobul Zanosid Musod, known to us as Doren Konosdaros', message)
-                self.assertEqual(list(client.calls[0]['format']['properties'])[0], 'speeches')
+                self.assertEqual(list(client.calls[0]['format']['properties'])[:2], ['calls_for', 'speeches'])
                 self.assertEqual(client.calls[0]['format']['properties']['sentence']['enum'], ['watch', 'execute'])  # Not a citizen: no exile, and death allowed.
                 tribunal.step(c, {'year': 266, 'tick': 201300, 'save': 's', 'site': 1})
                 self.assertEqual(len(orders), 2)        # The kill order is renewed while he lives.
@@ -130,6 +130,18 @@ class TribunalTests(unittest.TestCase):
         self.assertEqual(case['carried'], 'exiled')
         self.assertIn('banished', message)
         self.assertEqual(len(asked), 1)
+
+    def test_speeches_keep_to_the_sentences_offered(self):
+        said = {'militia': 'He spied on our squads. Execute him to protect the hold.',
+                'steward': 'He caused no death in the halls. Let us watch him closely this season.'}
+        kept = tribunal.keep_to_offered(said, ['watch', 'exile'])
+        self.assertEqual(kept['militia'], 'He spied on our squads.')
+        self.assertEqual(kept['steward'], said['steward'])
+        self.assertIsNone(tribunal.keep_to_offered({'smith': 'Execute him now.'}, ['watch']))
+        self.assertEqual(tribunal.keep_to_offered(said, ['watch', 'execute']), said)
+        form = tribunal.schema(MEMBERS, ['watch', 'exile'])
+        self.assertEqual(list(form['properties'])[0], 'calls_for')
+        self.assertEqual(form['properties']['calls_for']['properties']['militia']['enum'], ['watch', 'exile'])
 
     def test_no_death_is_offered_for_a_citizen(self):
         self.assertTrue(tribunal.may_die({'accused': {'what_they_are': 'a vampire'},

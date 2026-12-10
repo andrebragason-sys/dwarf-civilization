@@ -20,6 +20,7 @@ speaks on how grave it is and what it deserves; then the Moot names the severity
 A cell to hold them for ever is not offered yet: the harness cannot yet build and lock one.
 """
 import json
+import re
 
 from fortress_ai import ROOT, clean
 from fortress_rules import due, game_now, idle
@@ -54,7 +55,8 @@ def prompt():
     return ('''The Moot of a dwarf fortress, the standing council of the fortress's own dwarves, sits in judgement over
 someone the fortress has found out. ''' + SPEAKING + ''' Here each member speaks first, on how grave the
 accused's deeds are and what they deserve, weighing the evidence and their own values: one who values law
-or family may be stern, one who values peace or mercy may be milder. A member calls only for a sentence
+or family may be stern, one who values peace or mercy may be milder. Each member first names in calls_for the sentence
+they call for, from those offered, and their speech argues for it; a member calls only for a sentence
 that is offered (the trial of 0.100.66's review had every member demand execution where death was not
 offered, then the Moot chose to watch). Then the Moot names the severity and
 the sentence, from those offered, and gives its reason in one or two sentences. The sentence must fit the
@@ -163,12 +165,34 @@ def precedents(cases, exclude=None):
 
 def schema(members, sentences):
     from fortress_moot import speeches_schema
+    # Each member first names the sentence they call for, from those offered (0.100.70: with a prose rule
+    # alone, all six speeches at the 17:02 trial demanded an execution that was not offered).
+    calls = {'type': 'object', 'additionalProperties': False, 'required': [m['seat'] for m in members],
+             'properties': {m['seat']: {'type': 'string', 'enum': sentences} for m in members}}
     return {'type': 'object', 'additionalProperties': False,
-            'required': ['speeches', 'severity', 'sentence', 'reason'],
-            'properties': {'speeches': speeches_schema(members),
+            'required': ['calls_for', 'speeches', 'severity', 'sentence', 'reason'],
+            'properties': {'calls_for': calls,
+                           'speeches': speeches_schema(members),
                            'severity': {'type': 'string', 'enum': SEVERITY},
                            'sentence': {'type': 'string', 'enum': sentences},
                            'reason': {'type': 'string'}}}
+
+
+NOT_OFFERED = {'execute': re.compile(r'\b(execut\w*|put (him|her|them) to death|sentence (him|her|them) to death|slay (him|her|them)|hang (him|her|them))\b', re.I),
+               'exile': re.compile(r'\b(exile\w*|banish\w*|cast (him|her|them) out|send (him|her|them) away)\b', re.I)}
+
+
+def keep_to_offered(said, sentences):
+    """Speeches with any sentence calling for a punishment not offered taken out; None if a speech is left
+    with nothing (the trial is then heard again)."""
+    out = {}
+    for seat, text in said.items():
+        parts = re.split(r'(?<=[.!?])\s+', text.strip())
+        kept = [p for p in parts if not any(rx.search(p) for k, rx in NOT_OFFERED.items() if k not in sentences)]
+        if len(' '.join(kept).split()) < 5:
+            return None
+        out[seat] = ' '.join(kept)
+    return out
 
 
 def judge(controller, members, facts, sentences):
@@ -183,6 +207,9 @@ def judge(controller, members, facts, sentences):
     said = clean_speeches(members, answer.get('speeches'), clean)
     if not said:
         raise ValueError('A member of the Moot said nothing')
+    said = keep_to_offered(said, sentences)
+    if not said:
+        raise ValueError('The Moot called for a sentence not offered')
     if answer.get('sentence') not in sentences or answer.get('severity') not in SEVERITY:
         raise ValueError('No sentence')
     return {'severity': answer['severity'], 'sentence': answer['sentence'],
