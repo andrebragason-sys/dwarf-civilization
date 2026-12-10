@@ -51,6 +51,21 @@ local function job_at(q)
   if j.pos and j.pos.x==q.x and j.pos.y==q.y and j.pos.z==q.z then return j end
  end
 end
+-- First call on the dwarves (0.100.60): the smoothing of a shaft face is a race against the water,
+-- so it is given the game's highest designation priority (1), as the player sets it on a
+-- designation (DFHack quickfort dig.lua: a designation_priority block event, priority*1000).
+local function first_priority(q)
+ local block=dfhack.maps.getTileBlock(xyz(q))
+ local ev
+ for _,v in ipairs(block.block_events) do
+  if v:getType()==df.block_square_event_type.designation_priority then ev=v end
+ end
+ if not ev then
+  block.block_events:insert('#',{new=df.block_square_event_designation_priorityst})
+  ev=block.block_events[#block.block_events-1]
+ end
+ ev.priority[q.x%16][q.y%16]=1000
+end
 local function smooth_ring(key,ring)
  local left=0
  local at={}
@@ -67,6 +82,7 @@ local function smooth_ring(key,ring)
   elseif not tight and shape(t)=='WALL' then
    left=left+1
    if f.smooth~=1 and not job_at(t) then f.smooth=1;dfhack.maps.getTileBlock(xyz(t)).flags.designated=true end
+   if f.smooth==1 then pcall(first_priority,t) end
   end
  end
  -- A fortification already ordered on one of these faces is called off.

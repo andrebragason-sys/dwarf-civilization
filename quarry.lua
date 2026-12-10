@@ -47,6 +47,21 @@ local function job_at(q)
   if j.pos and j.pos.x==q.x and j.pos.y==q.y and j.pos.z==q.z then return j end
  end
 end
+-- First call on the dwarves (0.100.60): the smoothing of a shaft face is a race against the water,
+-- so it is given the game's highest designation priority (1), as the player sets it on a
+-- designation (DFHack quickfort dig.lua: a designation_priority block event, priority*1000).
+local function first_priority(q)
+ local block=dfhack.maps.getTileBlock(xyz(q))
+ local ev
+ for _,v in ipairs(block.block_events) do
+  if v:getType()==df.block_square_event_type.designation_priority then ev=v end
+ end
+ if not ev then
+  block.block_events:insert('#',{new=df.block_square_event_designation_priorityst})
+  ev=block.block_events[#block.block_events-1]
+ end
+ ev.priority[q.x%16][q.y%16]=1000
+end
 local function smoothed(q)
  local a=attrs(q)
  return a and df.tiletype_special[a.special]=='SMOOTH'
@@ -204,6 +219,21 @@ if plan.phase=='down' then
  end
 end
 
+-- The watcher (seal_watch.lua) is written into the game's scripts and run every 30 ticks. 0.100.60:
+-- only the walled ring's branch did this, so from 0.100.46 to 0.100.59 the game ran the watcher of
+-- 0.100.45, which knew no smoothing ring: it dug the faces out to wall them, and every fix to it since
+-- (copies called off, no fortifications) never reached the game.
+local function install_watch()
+ if not p.watch_source then return end
+ local path='dfhack-config/scripts/claude-seal-watch.lua'
+ local f=io.open(path,'r');local old=f and f:read('*a');if f then f:close() end
+ if old~=p.watch_source then
+  f=assert(io.open(path,'w'));f:write(p.watch_source);f:close()
+ end
+ dfhack.run_command('repeat','--name','claude-seal','--time','30','--timeUnits','ticks',
+  '--command','[','claude-seal-watch',']')
+end
+
 if plan.phase=='sealing' and plan.smooth then
  local z=plan.seal_z
  local centre={x=s.x,y=s.y,z=z}
@@ -223,7 +253,7 @@ if plan.phase=='sealing' and plan.smooth then
    rough=rough+1
    if p.designate and not smoothed(q) and not job_at(q) then
     local f=flags(q)
-    if f.smooth~=1 then f.smooth=1;dfhack.maps.getTileBlock(xyz(q)).flags.designated=true end
+    if f.smooth~=1 then f.smooth=1;dfhack.maps.getTileBlock(xyz(q)).flags.designated=true;pcall(first_priority,q) end
    end
   elseif flags(q).flow_size<=1 then
    -- Open and dry: an old tunnel beside the stair (0.100.48: three sound shafts were given up
@@ -239,6 +269,7 @@ if plan.phase=='sealing' and plan.smooth then
   rawset(_G,'claude_seal',rings)
   local key=s.x..','..s.y..','..z
   if not rings[key] then rings[key]={tiles=tiles,centre=centre,smooth=true} end
+  install_watch()
  end
  if done==#tiles then
   table.insert(plan.sealed,z)

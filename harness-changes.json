@@ -2035,6 +2035,17 @@
       "learned": "An order on every squad is an order on nearly the whole fort: soldiers on duty do no civilian work. 57 of 63 citizens are soldiers (nine squads kept full under the owner's rule while the fort shrank from 162).",
       "change": "0.100.59: tribunal.lua execute sends the two fullest squads and withdraws the Moot's order from every other (run by hand at 13:31: 14 orders down to 4); seal_watch calls off copies of a smoothing job on a ring face and any smoothing of a face already smooth.",
       "during_run": true
+    },
+    {
+      "version": "0.100.60",
+      "date": "2026-12-10",
+      "time": "14:00",
+      "fort": "Phantomstandard",
+      "title": "The smoothing watcher reaches the game at last; shaft faces get first priority",
+      "what_went_wrong": "From 0.100.46 to 0.100.59 the game ran the seal watcher of 0.100.45: quarry.lua wrote the watcher into the game's scripts only in the walled ring's branch, not the smoothing branch. The old watcher knew no smoothing ring and dug the faces out to wall them (the 'open' faces and floods of every smoothing shaft); none of 0.100.49/54/59's watcher fixes ever ran. At (154,161,115) 112 copies of four smoothing jobs waited untaken (3 civilian engravers; 31 more are soldiers in training) and the stair stood at 2/7.",
+      "learned": "Check that a fix reaches the game: a file comparison of dfhack-config/scripts/claude-seal-watch.lua against seal_watch.lua showed it stale. Designation priority is set as quickfort does (designation_priority block event, priority*1000).",
+      "change": "0.100.60: quarry.lua install_watch() in both sealing branches; shaft faces designated at priority 1 (quarry.lua and seal_watch.lua). The spy Ahdo Korolum is dead (the Moot's sentence done; final article asked for); the mayor lives.",
+      "during_run": true
     }
   ]
 }
