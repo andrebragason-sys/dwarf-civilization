@@ -549,6 +549,15 @@ def brew_step(controller, snapshot):
     soap_target = max(3, state['citizens'] // 15)
     if soap.get('tallow') and soap.get('lye') and (soap.get('soap') or 0) < soap_target:
         want['soap'] = min(2, soap_target - (soap.get('soap') or 0), soap['tallow'], soap['lye'])
+    # Crossbows and bolts (0.100.63; production chain 4): one crossbow for every ten dwarves and a
+    # hundred bolts for each, made at the bowyer's from wood while logs are plentiful.
+    ranged = memory.get('ranged') or {}
+    if ranged and state.get('logs', 0) >= 20:
+        crossbows_wanted = max(2, state['citizens'] // 10)
+        if (ranged.get('crossbows') or 0) < crossbows_wanted:
+            want['crossbow'] = max(want.get('crossbow', 0), min(2, crossbows_wanted - ranged.get('crossbows', 0)))
+        if (ranged.get('bolts') or 0) < 100 * crossbows_wanted:
+            want['bolts'] = max(want.get('bolts', 0), 2)
     # Blank slabs for the ghosts' memorials (0.86.0).
     from fortress_memorial import wants as memorial_wants
     for name, count in memorial_wants(controller).items():
@@ -625,6 +634,8 @@ def brew_step(controller, snapshot):
         memory['clothes'] = receipt['clothes']
     if isinstance(receipt.get('soap'), dict):
         memory['soap'] = receipt['soap']
+    if isinstance(receipt.get('ranged'), dict):
+        memory['ranged'] = receipt['ranged']
     if receipt.get('stills'):
         memory['stills'] = receipt['stills']
     if isinstance(receipt.get('metal'), dict):

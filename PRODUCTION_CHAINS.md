@@ -10,7 +10,7 @@ happens: a workshop stands, a game standing order covers a step, or one product 
 chain is not run as a whole. The loop takes the chains marked *next* in order, one at a time; each
 finished chain gets the version that finished it.
 
-Status as of 0.100.51 (2026-12-10), from the harness code (direct_jobs.lua recipes, rooms, stocks).
+Status as of 0.100.63 (2026-12-10), from the harness code (direct_jobs.lua recipes, rooms, stocks).
 
 ## Food and drink
 
@@ -25,7 +25,7 @@ Status as of 0.100.51 (2026-12-10), from the harness code (direct_jobs.lua recip
 | [ ] | Butchery (meat, fat, bones, skins) | partly, 0.100.51 | the herds' surplus marked for slaughter (six adults of each kind kept, never pets, war or hunting animals); the game's auto-butcher does the rest |
 | [ ] | Fishing and fish cleaning | partly | fishery; game's auto-fishery order only |
 | [ ] | Animal husbandry (pastures, breeding, milk, cheese, shearing, eggs) | partly | pastures as an institution project; no milking, cheese, nest boxes |
-| [ ] | Rendering fat to tallow | started 0.100.51 | RENDER_FAT at the kitchen whenever fat is at hand; waits on the first fat from the herds |
+| [ ] | Rendering fat to tallow | started 0.100.51 | first pig tallow in store (0.100.55 keeps fat and tallow out of the cooking pots) |
 | [ ] | Beekeeping (hives, honey, mead, wax) | not yet | |
 
 ## Stone, wood and metal
@@ -76,7 +76,7 @@ Status as of 0.100.51 (2026-12-10), from the harness code (direct_jobs.lua recip
 |---|---|---|---|
 | [x] | Paper and books (slurry, pressed paper, quires, bookcases) | done | libraries |
 | [ ] | Hospital supplies (thread, cloth, splints, crutches, soap, traction benches) | partly | splints and crutches only |
-| [ ] | Bows, crossbows and bolts for marksdwarves | not yet *next 4* | bowyer's shop built; no ammunition made |
+| [ ] | Bows, crossbows and bolts for marksdwarves | started 0.100.63 *next 4* | crossbows (one per ten dwarves) and wooden bolts (100 each) made at the bowyer's; in store 2 crossbows, 62 bolts, 92 bows and ~2,000 arrows from sieges; still no marksdwarves or hunters to use them |
 | [ ] | Siege engines (ballista, catapult) | not yet | siege workshop built |
 | [ ] | Animal training (war and hunting animals) | not yet | |
 

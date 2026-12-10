@@ -2068,6 +2068,17 @@
       "learned": "A precedent list makes a council consistent, not just: the first harsh sentence became the rule. A limit on the sentences offered is surer than words in the prompt. War is read as a player reads it: the visitor's people on their sheet, TotalWar or Skirmishing on the civilizations screen (diplomacy_state_type, checked in play: 1 TotalWar, 5 Skirmishing).",
       "change": "0.100.62: tribunal.lua facts give each accused's people and whether we are at war with them; 'pardon' withdraws the Moot's kill orders on a unit; fortress_tribunal.may_die: a vampire with dwarves found drained, a murder/kidnapping/manslaughter accused, or an agent of a people at war; otherwise execute is not offered. Death sentences already given that fail the rule are set aside once (watch, orders withdrawn). Tests.",
       "during_run": true
+    },
+    {
+      "version": "0.100.63",
+      "date": "2026-12-10",
+      "time": "15:20",
+      "fort": "Phantomstandard",
+      "title": "Crossbows and bolts at the bowyer's",
+      "what_went_wrong": "Production chain 4: the fort had 2 crossbows, 62 silver bolts, 92 bows and ~2,000 arrows (siege loot) and never made any; no hunters or marksdwarves. Checked 15:12: army scaled from 56 to 23 soldiers (civilian engravers 3 to 10), and the sealed shaft at (154,158) smoothed and sealed z115 and z114 and is digging at z99, through the deep aquifer; first pig tallow in store; one kill order left (the mayor).",
+      "learned": "With the army sized to the fort, the work waiting on civilians (smoothing the shaft) was done within one iteration.",
+      "change": "0.100.63: direct_jobs recipes crossbow (MakeWeapon ITEM_WEAPON_CROSSBOW) and bolts (MakeAmmo ITEM_AMMO_BOLTS) at the bowyer's from wood, and a count of crossbows and bolts; fortress_skills keeps max(2, citizens/10) crossbows and 100 bolts each while 20 logs are at hand. Clothes counting now skips recipes without a 'worn' slot. Using them (a marksdwarf squad, archery targets) is next.",
+      "during_run": true
     }
   ]
 }

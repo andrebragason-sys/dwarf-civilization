@@ -65,6 +65,10 @@ local RECIPES={
  -- Soap for the hospital (0.100.51; production chain 3): fat rendered to tallow at the kitchen,
  -- then lye and tallow made into soap at the soap maker's (reactions in the raws, checked in play).
  render_fat={ws=W.Kitchen,reaction='RENDER_FAT'},
+ -- Crossbows and wooden bolts at the bowyer's (0.100.63; production chain 4): the fort had two
+ -- crossbows and 62 silver bolts, and never made any.
+ crossbow={ws=W.Bowyers,job='MakeWeapon',item='WOOD',category='wood',def='weapons',defid='ITEM_WEAPON_CROSSBOW'},
+ bolts={ws=W.Bowyers,job='MakeAmmo',item='WOOD',category='wood',def='ammo',defid='ITEM_AMMO_BOLTS'},
  soap={ws=W.Custom,custom='SOAP_MAKER',reaction='MAKE_SOAP_FROM_TALLOW'},
 }
 -- Metal and gems. Iron: charcoal from logs, ore smelted to bars (one fuel
@@ -302,7 +306,7 @@ local out={jobs={},added={},missing={},metal=metal,meals=0,brewed={},unplaced={}
 do
  local spare={}
  for name,r in pairs(RECIPES) do
-  if r.def and r.sub then
+  if r.def and r.sub and r.worn then
    local n=0
    for _,i in ipairs(df.global.world.items.other[r.worn]) do
     local f=i.flags
@@ -329,6 +333,19 @@ do
   for k in pairs(without) do if not has[k] then without[k]=without[k]+1 end end
  end
  out.clothes={spare=spare,cloth=cloth,tattered=tattered,without=without}
+end
+-- Crossbows and bolts at hand (0.100.63).
+do
+ local cb,bolts=0,0
+ for _,i in ipairs(df.global.world.items.other.WEAPON) do
+  local d=dfhack.items.getSubtypeDef(i:getType(),i:getSubtype())
+  if d and d.id=='ITEM_WEAPON_CROSSBOW' and not i.flags.forbid and not i.flags.trader then cb=cb+1 end
+ end
+ for _,i in ipairs(df.global.world.items.other.AMMO) do
+  local d=dfhack.items.getSubtypeDef(i:getType(),i:getSubtype())
+  if d and d.id=='ITEM_AMMO_BOLTS' and not i.flags.forbid and not i.flags.trader then bolts=bolts+i:getStackSize() end
+ end
+ out.ranged={crossbows=cb,bolts=bolts}
 end
 -- Fat and tallow are kept from the kitchens' pots (0.100.55): the first slaughtered pig's tallow
 -- went into two meals before any soap was made. As the player does in the kitchen's settings, each
