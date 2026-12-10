@@ -95,7 +95,7 @@ def charts_nav():
 
 def goals_nav():
     return ('<nav class="topnav"><a href="Dwarf Civilization Blog.html">&larr; Back to the story</a>'
-            '<a href="#now">Right now</a><a href="#promises">Promises</a><a href="#milestones">Milestones</a>'
+            '<a href="#council">The council</a><a href="#now">Right now</a><a href="#promises">Promises</a><a href="#milestones">Milestones</a>'
             '<a href="%s">Charts</a><a href="Dwarf Civilization Live.html">Live dashboard</a></nav>') % CHARTS_PAGE
 
 
@@ -533,6 +533,7 @@ FILTER_BAR = '''<div class="storyfilter" id="storyfilter"><span class="lbl">Show
 <button type="button" data-show="grave">Grave moments</button>
 <button type="button" data-show="picture">With pictures</button>
 <button type="button" data-show="chapter">Season chapters</button>
+<button type="button" data-show="council">The council</button>
 <button type="button" data-show="dispatch">Dispatches</button>
 <button type="button" data-show="diary">Diary</button>
 <button type="button" data-show="page">Pages from the dwarves</button>
@@ -544,6 +545,7 @@ var bar=document.getElementById('storyfilter'); if(!bar) return;
 function type(el){
   if(el.matches('details.notes')) return 'notes';
   if(el.dataset&&el.dataset.grave) return 'grave';
+  if(el.dataset&&el.dataset.council) return 'council';
   var k=el.querySelector('.kind'); var t=k?k.textContent.trim().toLowerCase():'';
   if(t.indexOf('chronicle of year')===0) return 'chronicle';
   if(t==='chapter') return 'chapter';
@@ -718,6 +720,12 @@ def filterable(page):
 
 GRAVE_STYLE = '''
 article.story[data-grave]{border-left-color:#8b1a1a;background:var(--card)}
+article.story[data-council]{border-left-color:#6b3fa0}article.story[data-council] .kind{color:#6b3fa0}
+article.story[data-council] .said{margin:6px 0;padding-left:10px;border-left:3px solid var(--line)}
+article.story[data-council] .said b{font:600 13px system-ui,sans-serif;color:var(--muted);display:block}
+article.story[data-council] table.promises{border-collapse:collapse;font:14px system-ui,sans-serif}
+article.story[data-council] table.promises td{padding:3px 10px;border-bottom:1px solid var(--line)}
+article.story[data-council] .kept{color:#2f7d3a;font-weight:600}article.story[data-council] .broken{color:#a33;font-weight:600}
 article.story[data-grave]>details.entry>summary{margin:-16px -20px 12px;padding:12px 20px 12px 34px;background:#7a1515;color:#fff;
  border-radius:6px 9px 0 0;position:relative}
 article.story[data-grave]>details.entry>summary::before{color:#f3c9c0;position:absolute;left:14px;top:14px}

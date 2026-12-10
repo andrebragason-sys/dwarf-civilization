@@ -431,6 +431,13 @@ def timeline(history, log, directories, part='all'):
                   for e in diary_entries(directories, title)] + checkup_cards(directories, title) + \
             chronicle_cards(directories, title) + stall_cards(directories, title) + \
             acceptance_cards(directories, title)
+        try:  # Each season's council, where it met in the story (fortress_goalpage, owner 2026-12-10).
+            import fortress_goalpage
+            for d in directories:
+                if saga_title(d) == title:
+                    stream += fortress_goalpage.council_cards(d)
+        except Exception as exc:
+            print('council cards skipped: %s' % exc)
         try:  # The harness's pictures of important moments, beside the story of that moment.
             from fortress_blog_extras import attach_pictures
             stream = attach_pictures(stream, [d for d in directories if saga_title(d) == title])

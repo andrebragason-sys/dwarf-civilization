@@ -23,6 +23,10 @@ STYLE = '''
 .goals table.promises{border-collapse:collapse;font:14px system-ui,sans-serif;margin:6px 0}
 .goals table.promises td,.goals table.promises th{padding:4px 10px;border-bottom:1px solid var(--line);text-align:left}
 .goals .kept{color:var(--good,#2f7d3a);font-weight:600}.goals .broken{color:var(--bad,#a33);font-weight:600}
+.goals details.council-old{border-top:1px solid var(--line);padding:6px 0}
+.goals details.council-old>summary{cursor:pointer;font:600 15px Georgia,serif}
+.goals ul.promised{margin:4px 0 8px;padding-left:20px;font:14px system-ui,sans-serif}
+.goals section.council-now{border-left:4px solid #6b3fa0}
 .goals .twocol{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:16px}
 '''
 
@@ -117,15 +121,116 @@ def goals_page(directories, status_card, now_extra, race, nav, style, written):
     saga = read_json(Path(current) / 'saga.json', {}) if current else {}
     lore = ((read_json(Path(current) / 'progress.json', {}) or {}).get('autonomy') or {}).get('lore') if current else {}
     body = ('<main class="goals"><header><h1>DF Chronicles: goals</h1>'
-            '<p>What the hold is aiming at and how it stands: the road to a civilization, the charter, the council&rsquo;s '
-            'promises and how they were kept, and the race to each milestone.</p>%s</header>'
+            '<p>What the hold is aiming at and how it stands: the council&rsquo;s plan for this season and every one before it, '
+            'the road to a civilization, the charter, and the race to each milestone.</p>%s</header>'
+            '<h2 id="council">The council</h2>%s'
             '<h2 id="now">Right now</h2>%s%s'
-            '<h2 id="promises">Promises</h2><div class="twocol">%s%s</div>%s%s'
+            '<h2 id="promises">Promises</h2><div class="twocol">%s%s</div>%s'
             '<h2 id="milestones">The milestone race</h2>%s'
             '<footer>Written %s by fortress_goalpage.py.</footer></main>') % (
-        nav, status_card or '<p>No run is recorded yet.</p>', now_extra or '',
-        charter(saga), prophecy(saga), council(lore), reckoning(lore),
+        nav, (councils(current) if current else '') or council(lore) or '<p>No council has met yet.</p>',
+        status_card or '<p>No run is recorded yet.</p>', now_extra or '',
+        charter(saga), prophecy(saga), reckoning(lore),
         race or '<p>No milestones yet.</p>', esc(written))
     return ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1">'
             '<title>DF Chronicles: goals</title><style>%s</style></head><body>%s</body></html>') % (style + STYLE, body)
+
+
+
+# ---------- every council, for the story and for this page (owner, 2026-12-10: "the council's plan goes
+# into the live chronicle / front page blog when created and ... the most recent one is at the top of
+# the goals page, with a list of the previous ones")
+
+YEAR_TICKS = 403200
+
+
+def plans(directory):
+    """Every season's council, oldest first (<fort>/season-plans.jsonl, written by the harness)."""
+    rows = []
+    try:
+        for line in (Path(directory) / 'season-plans.jsonl').read_text(encoding='utf-8').splitlines():
+            try:
+                rows.append(json.loads(line))
+            except ValueError:
+                pass
+    except OSError:
+        pass
+    seen, out = set(), []
+    for r in rows:  # A plan re-written for the same season replaces the earlier one.
+        key = (r.get('year'), r.get('season'))
+        if key in seen:
+            out = [o for o in out if (o.get('year'), o.get('season')) != key]
+        seen.add(key)
+        out.append(r)
+    return out
+
+
+def when(plan):
+    started = plan.get('started')
+    if isinstance(started, (int, float)) and plan.get('year') is not None:
+        return plan['year'], int(started) - int(plan['year']) * YEAR_TICKS
+    return plan.get('year') or 0, (plan.get('season') or 0) * 100800
+
+
+def promises(plan):
+    targets = plan.get('targets') or {}
+    words = []
+    if isinstance(targets, dict):
+        for key, value in targets.items():
+            if key == 'drink_per_dwarf':
+                words.append('at least %s drinks in store for each dwarf' % value)
+            elif key == 'food_per_dwarf':
+                words.append('at least %s food in store for each dwarf' % value)
+            elif key == 'no_deaths' and value:
+                words.append('no dwarf dies this season')
+            elif key == 'steps_to_finish' and value:
+                words.append('finish: ' + ', '.join(str(v).replace('_', ' ') for v in value))
+            else:
+                words.append('%s: %s' % (key.replace('_', ' '), value))
+    return words
+
+
+def plan_body(plan, open_words=True):
+    said = ''.join('<p class="said"><b>%s</b>%s</p>' % (esc(ROLES.get(role, role.replace('_', ' ').capitalize())), esc(text))
+                   for role, text in (plan.get('council') or {}).items() if text)
+    kept = ''
+    grade = plan.get('grade') or {}
+    if grade.get('results'):
+        rows = ''.join('<tr><td>%s</td><td>%s</td><td>%s</td></tr>' % (
+            esc(r.get('target')), esc(r.get('actual')), '<span class="kept">kept</span>' if r.get('met') else '<span class="broken">broken</span>')
+            for r in grade['results'])
+        kept = ('<h4>How it went: %d of %d promises kept</h4><table class="promises">%s</table>' % (
+            grade.get('met', 0), grade.get('of', len(grade['results'])), rows))
+    promised = ''.join('<li>%s</li>' % esc(w) for w in promises(plan))
+    return ('%s%s%s%s') % (
+        ('<p>%s</p>' % esc(plan.get('plan'))) if isinstance(plan.get('plan'), str) else '', said,
+        ('<h4>What the council promised</h4><ul class="promised">%s</ul>' % promised) if promised else '', kept)
+
+
+def plan_title(plan):
+    return 'The council\u2019s plan for %s of year %s' % (SEASONS[(plan.get('season') or 0) % 4], plan.get('year'))
+
+
+def council_cards(directory):
+    """[((year, tick), html)] for the story stream: each council where it met."""
+    out = []
+    for plan in plans(directory):
+        out.append((when(plan), '<article class="story" data-council="1"><p class="meta"><span class="kind">The council&rsquo;s plan</span>%s</p>'
+                                '<h4>%s</h4>%s</article>' % (esc(plan.get('date') or ''), esc(plan_title(plan)), plan_body(plan))))
+    return out
+
+
+def councils(directory):
+    """The goals page: the newest council in full at the top, every earlier one below, newest first."""
+    rows = plans(directory)
+    if not rows:
+        return ''
+    newest = rows[-1]
+    top = ('<section class="goal council-now"><h3>%s</h3><p class="meta">Met on %s.</p>%s</section>' % (
+        esc(plan_title(newest)), esc(newest.get('date')), plan_body(newest)))
+    older = ''.join('<details class="council-old"><summary>%s <span class="meta">met %s%s</span></summary>%s</details>' % (
+        esc(plan_title(p)), esc(p.get('date')),
+        (' · %d of %d kept' % ((p.get('grade') or {}).get('met', 0), (p.get('grade') or {}).get('of', 0))) if (p.get('grade') or {}).get('of') else '',
+        plan_body(p)) for p in reversed(rows[:-1]))
+    return top + ('<section class="goal"><h3>Earlier councils (%d)</h3>%s</section>' % (len(rows) - 1, older) if older else '')
