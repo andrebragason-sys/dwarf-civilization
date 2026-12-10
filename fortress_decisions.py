@@ -50,6 +50,7 @@ KINDS = {
     'fortress_expansion.step': 'expansion',
     'fortress_charter.deliberate': 'charter',
     'fortress_lore.hold_moot': 'moot',
+    'fortress_tribunal.judge': 'trial',
     'fortress_lessons.review': 'lessons',
 }
 VERDICTS = ('agree', 'better')

@@ -1626,6 +1626,15 @@
       "went_wrong": "Production chain 3 (owner 23:49): lye 140, ash 11, potash 23, but no fat, tallow, soap or soap maker's workshop; butchery only through the game's auto-butcher order, so no fat ever came. The city's four workshop wings hold their 24 workshops, no place for a 25th.",
       "learned": "In the raws (checked in play): RENDER_FAT at the kitchen; MAKE_SOAP_FROM_TALLOW (lye, a lye container, tallow) and MAKE_SOAP_FROM_OIL at the custom workshop SOAP_MAKER; PRESS_OIL needs seed paste. Fat comes from butchering: a player marks surplus livestock for slaughter on the animal's sheet (flags2.slaughter) and the auto-butcher standing order does the rest.",
       "tweak": "0.100.51: fortress_city city_soap (5x5 behind city_shops4, solid rock checked in play, SOAP_MAKER), built once that wing is done; direct_jobs recipes render_fat and soap and a soap/tallow/fat/lye count in the receipt (dry run: lye 140, the rest 0); fortress_skills renders fat while any is at hand and keeps max(3, citizens//15) soap; herd.lua + fortress_herd (daily service 'herd'): six adults of each kind kept, surplus marked, males first while more than one is left, never pets, dogs, cats, trained, young, caged or chained (dry run: one surplus male pig of 7 adults). Tests: test_fortress_herd."
+    },
+    {
+      "date": "2026-12-10",
+      "time": "12:00",
+      "fort": "Phantomstandard",
+      "title": "The Moot sits in judgement over the found-out",
+      "went_wrong": "Owner 11:52: 'Have the moot decide the vampires fate, and others in such cases, by arguing about the severity of their crimes and what punishment it deserves.' The fort's justice convicts only on a confessed crime; the vampire mayor confessed who he is, not a crime here, so nothing was ever done, while two more dwarves were found drained.",
+      "learned": "Trial run 11:55 with qwen3:8b on the real case: the six members disagreed in character (the militia commander and the master smith for death, the others for exile; verdict serious, exile), but three accused him of thefts nothing showed; plain counts in the evidence and a rule to speak only of the deaths, the confession and what he is were added.",
+      "tweak": "0.100.52: tribunal.lua (facts; execute: a squad kill order titled 'Overseer: the Moot's sentence' to every squad with members; exile: DFHack emigration, as the werebeast rule) and fortress_tribunal.py (daily service 'tribunal'): each found-out unit still here (revelations.json revealed: vampire, agent, outlaw, necromancer, werebeast) is tried once; evidence = names, how found out, the interrogation reports, accused crimes, the dwarves found drained (dates, after the unmasking or not), other vampires found out; the Moot (seated without the found-out) speaks first, then severity (slight/serious/grave/monstrous) and sentence (watch/exile/execute; exile for citizens only); watch is tried again after a season; a kill order is renewed until the condemned is dead. Decision kind 'trial'. A cell to hold them is not offered yet. Tests: test_fortress_tribunal."
     }
   ]
 }

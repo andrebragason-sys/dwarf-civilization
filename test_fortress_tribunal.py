@@ -1,0 +1,90 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+
+import fortress_moot as moot
+import fortress_tribunal as tribunal
+
+MEMBERS = [moot.member({'seat': s, 'name': n, 'by': 'post', 'title': t}) for s, n, t in
+           (('militia', 'Sibrek Ruldodok', 'militia commander'), ('steward', 'Ral Erithberdan', 'manager'),
+            ('healer', 'Goden Asrab', 'chief medical dwarf'))]
+SAID = {'militia': 'Two were found drained after he confessed. He must die.',
+        'steward': 'Send him away; a death in the halls frightens the dwarves.',
+        'healer': 'I tended the drained and buried them. Let the squads end it.'}
+
+
+class Loop:
+    def __init__(self, d):
+        self.directory, self.events = Path(d), []
+
+    def event(self, kind, **kw):
+        self.events.append((kind, kw))
+
+    def save(self):
+        pass
+
+
+class Client:
+    def __init__(self, answer):
+        self.answer, self.calls = answer, []
+
+    def chat(self, **kw):
+        self.calls.append(kw)
+        return SimpleNamespace(message=SimpleNamespace(content=json.dumps(self.answer)))
+
+
+def fort(d):
+    Path(d, 'revelations.json').write_text(json.dumps({'revealed': {
+        '4838': {'own': 'Tobul Zanosid Musod', 'shown': 'Doren Konosdaros', 'role': 'vampire', 'role_words': 'a vampire',
+                 'how': 'questioned by the captain of the guard and confessed', 'date': '28 Slate, year 265',
+                 'year': 265, 'tick': 66940}}}), encoding='utf-8')
+    Path(d, 'history.jsonl').write_text(json.dumps({'event': 'interrogation_report', 'subject': 'Doren Konosdaros',
+                                                    'details': ['Met with subject.', 'Subject revealed an assumed identity.']}) + '\n',
+                                        encoding='utf-8')
+    cast = {'1': {'name': 'Tulon', 'death': {'cause': 'DRAIN_BLOOD', 'year': 265, 'tick': 117758}},
+            '2': {'name': 'Sodel', 'death': {'cause': 'DRAIN_BLOOD', 'year': 264, 'tick': 200000}},
+            '3': {'name': 'Urist', 'death': {'cause': 'STRUCK_DOWN', 'year': 265, 'tick': 5}}}
+    return SimpleNamespace(data={'cast': cast, 'beats': []}, beat=lambda *a, **k: None)
+
+
+class TribunalTests(unittest.TestCase):
+    def test_the_evidence_is_what_the_fort_knows(self):
+        with tempfile.TemporaryDirectory() as d:
+            c = SimpleNamespace(saga=fort(d), loop=Loop(d))
+            facts = tribunal.evidence(c, 4838, {'4838': {'alive': True, 'citizen': True, 'profession': 'mayor'}})
+        self.assertEqual(facts['accused']['true_name'], 'Tobul Zanosid Musod')
+        self.assertEqual(facts['confessed_under_questioning'], ['Subject revealed an assumed identity.'])
+        self.assertEqual(facts['in_short']['dwarves_found_drained_in_all'], 2)
+        self.assertEqual(facts['in_short']['found_drained_after_the_unmasking'], 1)
+
+    def test_the_moot_speaks_then_sentences_and_the_sentence_is_carried_out(self):
+        answer = {'speeches': SAID, 'severity': 'monstrous', 'sentence': 'execute', 'reason': 'Two died after he confessed.'}
+        client = Client(answer)
+        orders = []
+        real_run, real_seat = tribunal.run, moot.seat
+        tribunal.run = lambda steward, snapshot, payload: (
+            {'units': {'4838': {'alive': True, 'citizen': True, 'profession': 'mayor'}}} if payload['mode'] == 'facts'
+            else orders.append(payload) or {'status': 'ordered'})
+        moot.seat = lambda controller, snapshot: MEMBERS
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                c = SimpleNamespace(a={}, dry_run=False, saga=fort(d), loop=Loop(d),
+                                    steward=SimpleNamespace(model='m', client=lambda: client, _run=None))
+                message = tribunal.step(c, {'year': 266, 'tick': 200000, 'save': 's', 'site': 1})
+                case = c.a['skills']['tribunal']['cases']['4838']
+                self.assertEqual((case['sentence'], case['carried']), ('execute', 'ordered'))
+                self.assertEqual(orders, [{'mode': 'execute', 'id': 4838, 'act': True}])
+                self.assertIn('Tobul Zanosid Musod, known to us as Doren Konosdaros', message)
+                self.assertEqual(list(client.calls[0]['format']['properties'])[0], 'speeches')
+                self.assertEqual(client.calls[0]['format']['properties']['sentence']['enum'], ['watch', 'exile', 'execute'])
+                tribunal.step(c, {'year': 266, 'tick': 201300, 'save': 's', 'site': 1})
+                self.assertEqual(len(orders), 2)        # The kill order is renewed while he lives.
+                self.assertEqual(len(client.calls), 1)  # He is not tried again.
+        finally:
+            tribunal.run, moot.seat = real_run, real_seat
+
+
+if __name__ == '__main__':
+    unittest.main()
