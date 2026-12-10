@@ -124,6 +124,17 @@ class TribunalTests(unittest.TestCase):
         self.assertEqual(facts['sentence'], 'execute')
         self.assertEqual(facts['the_evidence_the_moot_heard']['in_short']['dwarves_found_drained_in_all'], 2)
         self.assertEqual(case['article'], job_id)
+        self.assertFalse(case['article_interim'])
+        # An interim article (not yet done) allows one more when it is done.
+        case2 = dict(case, article='x', article_interim=True)
+        with tempfile.TemporaryDirectory() as d:
+            c2 = SimpleNamespace(a={}, saga=fort(d), loop=Loop(d), scribe=scribe)
+            fortress_grave.tidings_facts = lambda controller, snapshot, moment=None, beast=None: {}
+            try:
+                self.assertIsNotNone(tribunal.ask_article(c2, {'year': 266, 'tick': 1}, 4838, case2, {'outcome': 'dead'}))
+                self.assertIsNone(tribunal.ask_article(c2, {'year': 266, 'tick': 2}, 4838, case2, {'outcome': 'dead'}))
+            finally:
+                fortress_grave.tidings_facts = real_tidings
 
 
 if __name__ == '__main__':

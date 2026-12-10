@@ -2002,6 +2002,17 @@
       "learned": "An article about a sentence is best asked for when the sentence is done, so the deliberation and its outcome are one story; an execution that drags on is told as it stands after two game weeks.",
       "change": "0.100.56: fortress_tribunal.ask_article queues grave tidings (kind 'tidings', grave 'judgement', heading \"The Moot's judgement\") for Claude's writing session (the local model after 45 minutes): the accused (named 'Own Name, who was known to us as ...'), the evidence the Moot heard, each member's words, severity, sentence and reason, the date judged, and what was done (died when, how, by whom as the fort saw it; or exiled; or not yet done after 14 game days). Cases keep their evidence; the mayor's is rebuilt. fortress_grave heading 'judgement'. Test added.",
       "during_run": true
+    },
+    {
+      "version": "0.100.57",
+      "date": "2026-12-10",
+      "time": "13:00",
+      "fort": "Phantomstandard",
+      "title": "One more article when a condemned dies after the first was told",
+      "what_went_wrong": "0.100.56 asked at once for articles on the mayor's and the spy's trials as 'not yet done' (more than two game weeks had passed since the sentences), and would never have told the end.",
+      "learned": "Game time runs fast (about 1,200 ticks a real minute): a two-week wait is minutes; the end must be told when it comes.",
+      "change": "0.100.57: ask_article allows one final article (died or exiled) after an interim one; cases with an interim article from 0.100.56 are marked so.",
+      "during_run": true
     }
   ]
 }

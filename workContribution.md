@@ -27,6 +27,8 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-10 13:00 - 0.100.57: the end of the condemned gets its own article (harness session)
+- Articles on the mayor's and the spy's trials were queued at 12:52 as 'not yet done'; a second, final article follows when each dies.
 ## 2026-12-10 12:55 - 0.100.56: an article for each judgement carried out (harness session)
 - Owner 12:49: the chronicler writes about the deliberations over the vampire mayor and what was done to him. Grave tidings 'The Moot's judgement' are queued when the sentence is done (or after 14 game days), with the Moot's words and the outcome.
 ## 2026-12-10 12:45 - 0.100.55: sentence not a brawl; fat kept from the pot; wider shaft search (harness session)

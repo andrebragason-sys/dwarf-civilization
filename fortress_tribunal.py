@@ -174,7 +174,9 @@ def ask_article(controller, snapshot, unit_id, case, done):
     makes an article about the deliberations about the mayor who was a vampire, and what was then done to
     him"). Claude's writing session writes it (the scribe); the local model if nobody does."""
     scribe = getattr(controller, 'scribe', None)
-    if scribe is None or case.get('article'):
+    final = done.get('outcome') in ('dead', 'sent away from the hold')
+    # One article, and one more when a sentence told while still undone is done at last (0.100.57).
+    if scribe is None or (case.get('article') and not (final and case.get('article_interim'))):
         return None
     from fortress_grave import tidings_facts, game_date
     import fortress_masks
@@ -185,7 +187,9 @@ def ask_article(controller, snapshot, unit_id, case, done):
     facts = tidings_facts(controller, snapshot)
     what_was_done = {'execute': 'the squads were sent to kill them', 'exile': 'sent away from the hold for ever',
                      'watch': 'left among us, watched, kept from the Moot'}[case['sentence']]
-    facts.update({'what_kind_of_moment': 'The Moot sat in judgement over someone the hold had found out, and its sentence was carried out',
+    facts.update({'what_kind_of_moment': ('The Moot sat in judgement over someone the hold had found out, and its sentence was carried out'
+                                          if final else 'The Moot sat in judgement over someone the hold had found out; its sentence is not yet done')
+                  if not case.get('article_interim') else 'The end of one the Moot condemned: the sentence told before is done at last',
                   'the_accused': {'true_name': case.get('name'), 'known_to_us_as': case.get('shown'),
                                   'name_them_like_this': fortress_masks.known_as({'own': case.get('name'), 'shown': case.get('shown'),
                                                                                   'cover': case.get('cover')})},
@@ -200,6 +204,7 @@ def ask_article(controller, snapshot, unit_id, case, done):
                                                  'grave': 'judgement', 'heading': 'The Moot\'s judgement'},
                       about=case.get('name')):
         case['article'] = job_id
+        case['article_interim'] = not final
         controller.loop.event('story_requested', story=job_id, story_kind='tidings')
         return job_id
     return None
@@ -231,6 +236,9 @@ def step(controller, snapshot):
         memory['set_aside'] = memory.get('cases') or {}
         memory['cases'] = {}
     cases = memory.setdefault('cases', {})
+    for case in cases.values():  # 0.100.56 asked for articles before the condemned died: one more when they do.
+        if case.get('article') and 'article_interim' not in case and case.get('carried') != 'dead':
+            case['article_interim'] = True
     from fortress_moot import unmasked, seat
     ids = unmasked(controller.loop.directory)
     if not ids:
