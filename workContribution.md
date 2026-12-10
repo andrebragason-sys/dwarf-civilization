@@ -27,6 +27,8 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-10 15:25 - 0.100.64: milestones stay reached (harness session)
+- Owner 15:16: offices opened at a milestone (the hammerer) remain after losses. Offices and the hammerer's population test now use the fort's peak (162).
 ## 2026-12-10 15:20 - 0.100.63: crossbows and bolts; the shaft is through the aquifer (harness session)
 - Army 56 -> 23 soldiers; civilian engravers 3 -> 10; sealed shaft (154,158) smoothed z115 and z114, now digging at z99. First pig tallow in store. Chain 4: crossbow and bolt recipes at the bowyer's.
 ## 2026-12-10 14:55 - 0.100.62: death only for grave harm or an enemy's spy (harness session)

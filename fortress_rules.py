@@ -19,6 +19,18 @@ def idle(controller):
     return bool(getattr(controller, 'dry_run', False)) or (ROOT / 'autonomy-runtime' / 'stop').exists()
 
 
+def milestone_citizens(controller, snapshot):
+    """The count a milestone is measured by (0.100.64; owner, 2026-12-10 15:16: "Things that only show up
+    like a hammerer after the fort reaches some milestone/s have to remain if the fort suffers large losses
+    of dwarves as they are still needed"): the most citizens the fort has ever had, never fewer than now."""
+    now = snapshot.get('citizens') or 0
+    saga = getattr(controller, 'saga', None)
+    peak = ((getattr(saga, 'data', None) or {}).get('peak_citizens') or 0) if saga else 0
+    memory = controller.a.setdefault('skills', {}).setdefault('milestones', {})
+    memory['peak'] = max(memory.get('peak') or 0, peak, now)
+    return memory['peak']
+
+
 def game_now(snapshot):
     return snapshot['year'] * TICKS_PER_YEAR + snapshot['tick']
 

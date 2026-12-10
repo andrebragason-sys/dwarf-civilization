@@ -765,7 +765,9 @@ def nobles_step(controller, snapshot):
         return None  # Once a game day: offices empty when a holder dies.
     memory['checked_at'] = now
     state = nobles(controller.steward, snapshot, 'inspect')
-    picks = choose_officers(state, snapshot.get('citizens', 0))
+    from fortress_rules import milestone_citizens
+    # An office opened at a milestone stays filled after losses (0.100.64): measured by the fort's peak.
+    picks = choose_officers(state, milestone_citizens(controller, snapshot))
     for code, uid in reconsider_justice(state, memory, snapshot.get('year')).items():
         picks.setdefault(code, uid)
     if not ((controller.a.get('skills') or {}).get('justice') or {}).get('hammerer_ok'):

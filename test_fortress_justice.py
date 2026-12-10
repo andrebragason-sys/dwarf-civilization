@@ -52,6 +52,19 @@ class JusticeTest(unittest.TestCase):
         self.assertEqual(len(memory['cases']), 2)
         self.assertEqual(fj.cases_ready(state, memory), ([], ''))
 
+class MilestoneTests(unittest.TestCase):
+    def test_a_milestone_reached_stays_reached(self):
+        # Owner, 2026-12-10 15:16: offices that open at a milestone remain after losses.
+        from types import SimpleNamespace
+        from fortress_rules import milestone_citizens
+        import fortress_justice as fj
+        c = SimpleNamespace(a={}, saga=SimpleNamespace(data={'peak_citizens': 162}))
+        self.assertEqual(milestone_citizens(c, {'citizens': 62}), 162)
+        state = {'hammerer_office': True, 'hammerer_free': True, 'murders': 3, 'chains': 99}
+        self.assertTrue(fj.hammerer_ok({}, state, 62, True, peak=162))
+        self.assertFalse(fj.hammerer_ok({}, state, 62, True, peak=62))
+
+
 if __name__ == '__main__':
     unittest.main()
 

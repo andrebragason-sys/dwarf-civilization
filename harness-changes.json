@@ -2079,6 +2079,17 @@
       "learned": "With the army sized to the fort, the work waiting on civilians (smoothing the shaft) was done within one iteration.",
       "change": "0.100.63: direct_jobs recipes crossbow (MakeWeapon ITEM_WEAPON_CROSSBOW) and bolts (MakeAmmo ITEM_AMMO_BOLTS) at the bowyer's from wood, and a count of crossbows and bolts; fortress_skills keeps max(2, citizens/10) crossbows and 100 bolts each while 20 logs are at hand. Clothes counting now skips recipes without a 'worn' slot. Using them (a marksdwarf squad, archery targets) is next.",
       "during_run": true
+    },
+    {
+      "version": "0.100.64",
+      "date": "2026-12-10",
+      "time": "15:25",
+      "fort": "Phantomstandard",
+      "title": "A milestone reached stays reached: offices measured by the fort's peak",
+      "what_went_wrong": "Owner 15:16: 'Things that only show up like a hammerer after the fort reaches some milestone/s have to remain if the fort suffers large losses of dwarves as they are still needed.' The hammerer needs 100 citizens (0.100.2); the fort, 162 at its height, has 60, so the office left empty by the hammerer killed in 264 was never filled again; the same held for any office with a population floor.",
+      "learned": "Work counts follow the fort's size both ways (0.100.61); offices opened by a milestone do not shrink back.",
+      "change": "0.100.64: fortress_rules.milestone_citizens (the most citizens ever: saga peak_citizens or the remembered peak, never fewer than now); offices are chosen against it (fortress_skills.choose_officers); the hammerer's population test uses it while its chains still follow today's count; justice memory hammerer_why records each condition. Test.",
+      "during_run": true
     }
   ]
 }

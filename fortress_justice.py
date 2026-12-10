@@ -122,10 +122,12 @@ def run(steward, snapshot, payload):
     return json.JSONDecoder().raw_decode(output.split('JUSTICE_RESULT:', 1)[1].lstrip())[0]
 
 
-def hammerer_ok(memory, state, citizens, jail_done):
-    """The metric for a hammerer: the office exists and is empty, a hundred dwarves, a murder
-    on the record, and the jail on its own floor with its chains."""
-    return bool(state.get('hammerer_office') and state.get('hammerer_free') and (citizens or 0) >= HAMMERER_POPULATION
+def hammerer_ok(memory, state, citizens, jail_done, peak=None):
+    """The metric for a hammerer: the office exists and is empty, a hundred dwarves (ever: 0.100.64, a
+    milestone reached stays reached after losses), a murder on the record, and the jail on its own floor
+    with its chains (for the dwarves there are now)."""
+    return bool(state.get('hammerer_office') and state.get('hammerer_free')
+                and max(citizens or 0, peak or 0) >= HAMMERER_POPULATION
                 and (state.get('murders') or 0) > 0 and jail_done
                 and (state.get('chains') or 0) >= chains_wanted(citizens))
 
@@ -271,7 +273,12 @@ def step(controller, snapshot):
     if state.get('retired'):
         controller.loop.event('old_jail_retired', zones=state['retired'])
         messages.append('Justice: the old jail on the civic floor is taken down; the jail stands on its own floor.')
-    memory['hammerer_ok'] = hammerer_ok(memory, state, citizens, jail_done)
+    from fortress_rules import milestone_citizens
+    memory['hammerer_ok'] = hammerer_ok(memory, state, citizens, jail_done, milestone_citizens(controller, snapshot))
+    memory['hammerer_why'] = {'office': bool(state.get('hammerer_office')), 'free': bool(state.get('hammerer_free')),
+                              'peak': milestone_citizens(controller, snapshot), 'murders': state.get('murders'),
+                              'jail_done': bool(jail_done), 'chains': state.get('chains'),
+                              'chains_wanted': chains_wanted(citizens)}
     before = memory.get('last') or {}
     memory['last'] = {k: state.get(k) for k in ('cases', 'open', 'sentenced', 'murders', 'punishments', 'waiting',
                                                  'in_prison', 'chains', 'cages', 'dungeons', 'officers',
