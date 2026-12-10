@@ -101,7 +101,9 @@ elseif p.mode=='exile' then
    local civ=df.global.plotinfo.main.fortress_entity.entity_links[0].target
    reqscript('emigration').desert(u,'wild',civ)
   end)
-  out.status=(ok and not dfhack.units.isCitizen(u)) and 'exiled' or 'failed'
+  -- The game takes the citizenship away as the exile walks off the map, not at once (0.100.69: the
+  -- mayor was reported 'failed' and was gone from the map minutes later).
+  out.status=ok and 'exiled' or 'failed'
   if not ok then out.error=tostring(err) end
  else out.status='would exile' end
 end

@@ -110,6 +110,27 @@ class TribunalTests(unittest.TestCase):
         self.assertIn('banished', message)
         self.assertEqual(asked[0]['sentence'], 'exile')
 
+    def test_an_exile_who_left_is_done_and_written_up(self):
+        asked = []
+        scribe = SimpleNamespace(request=lambda job_id, kind, facts, job=None, about=None: asked.append(facts) or True)
+        import fortress_grave
+        real_run, real_tidings = tribunal.run, fortress_grave.tidings_facts
+        fortress_grave.tidings_facts = lambda controller, snapshot, moment=None, beast=None: {}
+        tribunal.run = lambda steward, snapshot, payload: {'units': {'4838': {'alive': False}}}
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                case = {'sentence': 'exile', 'carried': 'failed', 'name': 'Tobul', 'shown': 'Doren', 'severity': 'grave',
+                        'reason': 'r', 'at': 100, 'date': [266, 100], 'moot': [], 'commuted': 'banished instead'}
+                c = SimpleNamespace(a={'skills': {'tribunal': {'evidence_v2': True, 'grave_harm_rule': True, 'banish_rule': True,
+                                                               'cases': {'4838': case}}}}, dry_run=False,
+                                    saga=fort(d), loop=Loop(d), scribe=scribe, steward=SimpleNamespace(_run=None))
+                message = tribunal.step(c, {'year': 266, 'tick': 212000, 'save': 's', 'site': 1})
+        finally:
+            tribunal.run, fortress_grave.tidings_facts = real_run, real_tidings
+        self.assertEqual(case['carried'], 'exiled')
+        self.assertIn('banished', message)
+        self.assertEqual(len(asked), 1)
+
     def test_no_death_is_offered_for_a_citizen(self):
         self.assertTrue(tribunal.may_die({'accused': {'what_they_are': 'a vampire'},
                                           'in_short': {'dwarves_found_drained_in_all': 2}}))

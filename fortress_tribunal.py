@@ -333,6 +333,19 @@ def step(controller, snapshot):
                                  'sentence_changed_from': 'execute'})
                 except Exception as exc:
                     controller.loop.event('tribunal_article_failed', error=str(exc)[:300])
+    # An exile reported failed who has since left the map is gone: the sentence is done (0.100.69).
+    for key, case in cases.items():
+        if case.get('sentence') == 'exile' and case.get('carried') == 'failed' and not (seen.get(key) or {}).get('alive'):
+            case['carried'] = 'exiled'
+            controller.loop.event('moot_sentence_done', unit=int(key), sentence='exile')
+            messages.append('The Moot\'s sentence is done: %s has left the hold, banished.' % case.get('name'))
+            try:
+                ask_article(controller, snapshot, int(key), case,
+                            {'outcome': 'banished: the squads sent to kill him beat him again and again and he lived, '
+                                        'so the sentence of death was turned to banishment and he left the hold for ever',
+                             'sentence_changed_from': case.get('commuted') and 'execute'})
+            except Exception as exc:
+                controller.loop.event('tribunal_article_failed', error=str(exc)[:300])
     # Sentences still to be done: a kill order is renewed until the condemned is dead.
     for key, case in cases.items():
         if case.get('sentence') == 'execute' and case.get('carried') not in ('dead',):

@@ -27,6 +27,8 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-10 17:55 - 0.100.69: the mayor has left the hold (harness session)
+- The banished vampire mayor walked off the map by 17:50; Oddom is the new mayor. Exile now counts as done when the desert call succeeds, and the chronicler is asked for the banishment article.
 ## 2026-12-10 17:35 - 0.100.68: the vampire mayor is banished (harness session)
 - Owner 17:31: banish him. Kill orders on a citizen only beat him (68 wounds, alive). A citizen's unfinished death sentence becomes exile (orders withdrawn, emigration desert, final article); death is offered only for non-citizens from now on.
 ## 2026-12-10 16:40 - 0.100.67: the mood Moot counts the dwarves; trial speeches keep to the sentences offered (harness session)
