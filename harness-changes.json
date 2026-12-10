@@ -2112,6 +2112,17 @@
       "learned": "A production chain is done when a rule keeps its stock, not when the stock happens to be high. Blocks must be counted by material, since wood and stone blocks share one item list.",
       "change": "direct_jobs.lua: stone_block recipe (mason's ConstructBlocks from a boulder) and a count of free blocks split into stone and wood (out.blocks). fortress_skills: remembers the split and queues two stone-block jobs whenever stone blocks fall below max(20, citizens/2). Test test_fortress_blocks. PRODUCTION_CHAINS: stone blocks ticked.",
       "during_run": true
+    },
+    {
+      "version": "0.100.67",
+      "date": "2026-12-10",
+      "time": "16:40",
+      "fort": "Phantomstandard",
+      "title": "The Moot is handed its count of the dwarves each remedy answers",
+      "what_went_wrong": "Teacher reviews at 16:32: the mood Moot had agreed with the teacher in only 2 of 15 councils. At 16:24 it chose rest, company and crafts, though rest answered about ten dwarves (Rest 12, JoinConflict 20 as thoughts) while fine meals answered 51 (EatGoodMeal) and workshops 48 (CraftObject). The trial of the spy Mobmu Ipankanil had every member demand execution, a sentence not offered (spying for a people not at war with us), before the Moot rightly chose to watch him. Checked: the soap maker's job was taken at 16:31 (Fikod Letmosavuz, weaponsmith, items in hand); 22 tanned leather in store and no raw hide waiting.",
+      "learned": "A small model does not add up counts across lists reliably; give it the sums. A speech prompt must name the choices the speakers may argue for, or they argue for one the rules have already taken away.",
+      "change": "fortress_moodcouncil: scores(line) counts the dwarves each remedy answers (less those it makes worse); by_table uses it and the model's payload carries dwarves_it_answers for every remedy; the prompt says the count is already made. fortress_tribunal: members call only for a sentence that is offered. PRODUCTION_CHAINS: tanning ticked (game's standing order at the tannery tans every hide of the herds' surplus). Tests: scores.",
+      "during_run": true
     }
   ]
 }

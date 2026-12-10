@@ -27,6 +27,8 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-10 16:40 - 0.100.67: the mood Moot counts the dwarves; trial speeches keep to the sentences offered (harness session)
+- Teacher agreed with 2 of 15 mood councils: the model now gets each remedy's count of dwarves answered. Trial speakers may only call for an offered sentence. Tanning ticked (22 leather, no hide waiting). Soap being made by Fikod Letmosavuz. fps 15, STALLCHECK OK.
 ## 2026-12-10 16:10 - 0.100.66: stone blocks kept to the fort's size (harness session)
 - Production chain 'stone blocks': masons cut boulders into blocks whenever stone blocks fall below max(20, citizens/2); blocks counted by material (809 stone, 77 wood). Soap job queued at the soap maker's, lye and tallow present.
 ## 2026-12-10 15:45 - 0.100.65: hunters; the sealed shaft reaches z93 (harness session)

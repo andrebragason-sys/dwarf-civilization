@@ -10,7 +10,7 @@ happens: a workshop stands, a game standing order covers a step, or one product 
 chain is not run as a whole. The loop takes the chains marked *next* in order, one at a time; each
 finished chain gets the version that finished it.
 
-Status as of 0.100.65 (2026-12-10), from the harness code (direct_jobs.lua recipes, rooms, stocks).
+Status as of 0.100.67 (2026-12-10), from the harness code (direct_jobs.lua recipes, rooms, stocks).
 
 ## Food and drink
 
@@ -53,7 +53,7 @@ Status as of 0.100.65 (2026-12-10), from the harness code (direct_jobs.lua recip
 |---|---|---|---|
 | [x] | Crafts for trade and to own (wood, stone) | done | crafts, stone crafts, finished-goods storage 0.100.34/35 |
 | [ ] | Bone, shell and horn crafts | not yet | |
-| [ ] | Tanning hides to leather | partly | tannery; game's auto-tan order only |
+| [x] | Tanning hides to leather | done (0.100.67 check) | the herds' slaughtered surplus (herd service) is skinned and every hide tanned by the game's standing order at the tannery: 22 leather in store, no raw hide waiting (16:32); leather goes to waterskins |
 | [ ] | Leather goods (bags, quivers, armour, flasks) | partly | flasks only |
 | [x] | Weaving and clothing | done 0.100.43 | the game's auto-loom weaves the thread (1,358 cloth); the harness keeps spare shirts, cloaks, trousers, socks and shoes made at the clothier's for the tattered and the bare |
 | [ ] | Dyeing | not yet | dyer's shop built |

@@ -54,7 +54,9 @@ def prompt():
     return ('''The Moot of a dwarf fortress, the standing council of the fortress's own dwarves, sits in judgement over
 someone the fortress has found out. ''' + SPEAKING + ''' Here each member speaks first, on how grave the
 accused's deeds are and what they deserve, weighing the evidence and their own values: one who values law
-or family may be stern, one who values peace or mercy may be milder. Then the Moot names the severity and
+or family may be stern, one who values peace or mercy may be milder. A member calls only for a sentence
+that is offered (the trial of 0.100.66's review had every member demand execution where death was not
+offered, then the Moot chose to watch). Then the Moot names the severity and
 the sentence, from those offered, and gives its reason in one or two sentences. The sentence must fit the
 deeds: weigh the dead, the confession and the danger to the living. Death is only for grave harm (deaths
 tied to them) or for spying on behalf of a people at war with us; the sentences offered already follow this. The evidence is all the fortress knows:

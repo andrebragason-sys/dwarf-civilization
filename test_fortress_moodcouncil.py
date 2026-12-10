@@ -39,6 +39,11 @@ class MoodCouncilTest(unittest.TestCase):
         self.assertIn('crafts', picked)
         self.assertIn('fine_meals', picked)
 
+    def test_scores_count_the_dwarves_for_the_model(self):
+        counted = mc.scores(LINE)
+        self.assertEqual(counted['crafts'], 117)
+        self.assertEqual(set(counted), set(mc.REMEDIES))
+
     def test_consider_once_a_month_and_pushes(self):
         with tempfile.TemporaryDirectory() as d:
             c = SimpleNamespace(a={}, dry_run=False, loop=FakeLoop(d), steward=None)
