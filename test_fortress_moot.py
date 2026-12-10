@@ -150,6 +150,13 @@ class MootTest(unittest.TestCase):
         self.assertEqual(list(client.calls[0]['format']['properties'])[0], 'speeches')
         self.assertIn('Moot', client.calls[0]['messages'][0]['content'])
 
+    def test_the_found_out_do_not_sit_in_the_moot(self):
+        with tempfile.TemporaryDirectory() as d:
+            Path(d, 'revelations.json').write_text(json.dumps({'revealed': {
+                '4838': {'role': 'vampire', 'shown': 'Doren Konosdaros'}, '17': {'role': 'impostor'}}}), encoding='utf-8')
+            self.assertEqual(moot.unmasked(d), [4838])
+            self.assertEqual(moot.unmasked(Path(d) / 'nowhere'), [])
+
 
 if __name__ == '__main__':
     unittest.main()

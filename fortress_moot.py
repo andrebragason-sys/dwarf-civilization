@@ -164,9 +164,25 @@ def member(raw):
             'doing_now': raw.get('doing')}
 
 
-def read(steward, snapshot):
+UNSEATED = ('vampire', 'agent', 'outlaw', 'necromancer', 'werebeast')
+
+
+def unmasked(directory):
+    """Units the fort itself has found out (revelations.json 'revealed': a confession, an accusation, the
+    game dropping a false name): a confessed vampire does not sit in the Moot (owner, 2026-12-10 11:20: the
+    mayor, Doren Konosdaros, confessed to being Tobul Zanosid Musöd, a vampire, and still led it)."""
+    import json
+    from pathlib import Path
+    try:
+        revealed = json.loads((Path(directory) / 'revelations.json').read_text(encoding='utf-8')).get('revealed') or {}
+    except (OSError, ValueError, AttributeError):
+        return []
+    return sorted(int(k) for k, v in revealed.items() if str(k).lstrip('-').isdigit() and (v or {}).get('role') in UNSEATED)
+
+
+def read(steward, snapshot, exclude=()):
     from fortress_autonomy import lua_string
-    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'recent': RECENT,
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'recent': RECENT, 'exclude': list(exclude),
                'seats': [{k: v for k, v in s.items() if k in ('key', 'positions', 'skills', 'labors', 'professions', 'squad')}
                          for s in SEATS]}
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
@@ -188,7 +204,7 @@ def seat(controller, snapshot):
     """Seat the Moot from the fort as it is now. Records who sits; returns the members (may be empty)."""
     memory = controller.a.setdefault('skills', {}).setdefault('moot', {})
     try:
-        found = read(controller.steward, snapshot)
+        found = read(controller.steward, snapshot, unmasked(controller.loop.directory))
     except Exception as exc:
         controller.loop.event('moot_seating_failed', error=str(exc)[:300])
         return memory.get('members') or []

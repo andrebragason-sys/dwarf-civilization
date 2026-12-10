@@ -27,7 +27,8 @@ class SealedShaftTests(unittest.TestCase):
         self.assertEqual(z, 117)
         c = column(att)
         self.assertTrue(all(t['z'] == 117 for t in tiles))
-        self.assertEqual({abs(t['x'] - c['x']) + abs(t['y'] - c['y']) for t in tiles}, {3, 4})
+        self.assertEqual({abs(t['x'] - c['x']) + abs(t['y'] - c['y']) for t in tiles[:8]}, {3, 4})
+        self.assertEqual(max(abs(t['x'] - c['x']) + abs(t['y'] - c['y']) for t in tiles), 12)  # Along the arms too.
         self.assertEqual(abs(tiles[0]['x'] - c['x']) + abs(tiles[0]['y'] - c['y']), 4)   # Farthest first.
 
     def test_a_flooded_shaft_is_given_up_and_a_smoothing_shaft_starts_beside_it(self):

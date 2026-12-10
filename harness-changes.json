@@ -1925,6 +1925,17 @@
       "learned": "DFHack quickfort dig.lua: do_fortification sets smooth=1 on a wall that is already smooth, the same flag as smoothing. A smooth flag left on (or set again) after the dwarves smooth a face is carved into a fortification. The harness's only other smoothing (rooms.lua) checks first; the exact path in the shaft code was not found, so every path is closed. In the raws: RENDER_FAT at the kitchen, MAKE_SOAP_FROM_TALLOW (lye + container + tallow) and MAKE_SOAP_FROM_OIL at the custom workshop SOAP_MAKER.",
       "change": "0.100.49: quarry.lua and seal_watch.lua set the smooth flag only on a rough face, clear it on any smooth face, and seal_watch calls off CarveFortification jobs on a ring's faces; a fortified face gives the shaft up. fortress_sealed.origin offers the deepest sound level of every deep shaft, deepest first; RESTARTS 6; a 'blocked' shaft with no plan is freed once for the wider search.",
       "during_run": true
+    },
+    {
+      "version": "0.100.50",
+      "date": "2026-12-10",
+      "time": "11:40",
+      "fort": "Phantomstandard",
+      "title": "A confessed vampire leaves the Moot; the sealed shaft looks along the arms for a start",
+      "what_went_wrong": "Owner 11:20: 'It sounds like the hold found out the mayor was a vampire, did they do nothing about it?' The mayor, shown as Doren Konosdaros, confessed to being Tobul Zanosid Musöd (captain of the guard's interrogation, 28 Slate 265; the game names him a vampire), but confessed to no crime here, so the convict rule (confession only) had nothing to act on, and no rule handles a known vampire. Two dwarves were found drained after it (Tulon Udosåblel, summer 265; Sarvesh Thadkonos, autumn 265), and 0.100.44 seated him at the head of the Moot. The sealed shaft stayed blocked: every cross tile had the flooded level's tunnels seen beneath it.",
+      "learned": "Unmasking without consequence is a gap: the fort's knowledge must change what it does. The deep shaft's north arm runs on as a corridor over unseen ground, a fair start for a new shaft.",
+      "change": "0.100.50: fortress_moot.unmasked reads revelations.json 'revealed' (what the fort itself found out) and moot.lua leaves those units out (vampire, agent, outlaw, necromancer, werebeast); the leader's seat stays empty while its only holder is the vampire. fortress_sealed.origin also offers floor tiles 5-12 along each arm. A rule for known vampires (the Moot decides: seal away or execute) waits on the owner's answer.",
+      "during_run": true
     }
   ]
 }

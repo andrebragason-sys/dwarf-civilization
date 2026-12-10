@@ -17,8 +17,10 @@ local out={seated={},vacant={},unknown={}}
 local function idx(e,k) local ok,v=pcall(function() return e[k] end);if ok and v~=nil then return v end;out.unknown[k]=true;return nil end
 
 local citizens={}
+local excluded={}
+for _,id in ipairs(p.exclude or {}) do excluded[id]=true end  -- Found out: a confessed vampire, an agent.
 for _,u in ipairs(dfhack.units.getCitizens(true,true)) do
- if u.status.current_soul and not dfhack.units.isBaby(u) and not dfhack.units.isChild(u) then
+ if u.status.current_soul and not dfhack.units.isBaby(u) and not dfhack.units.isChild(u) and not excluded[u.id] then
   citizens[u.id]=u
  end
 end

@@ -27,6 +27,7 @@ from fortress_rules import due, game_now, idle
 
 PACE, RACING = 400, 150   # Seconds between passes; sealing is a race against the water.
 MOST = 24                 # Levels one sealed shaft may go down (quarry.lua stops at 25).
+FAR = 12                  # How far along each arm a start is looked for (0.100.50).
 RESTARTS = 6              # Shafts started afresh after one floods (0.100.49: 3 were spent on a bug).
 MESSAGES = {
     'started': 'Delving: the eight shafts beside the cavern are spent and the last flooded in a deep aquifer; '
@@ -88,8 +89,13 @@ def origin(skills, records):
     if not levels:
         return None, []
     levels.sort(key=lambda zc: zc[0])
+    # The cross's own tiles first, then further out along each arm (0.100.50: under every cross tile the
+    # flooded level's tunnels were seen, but the arm that leads in from the stair runs on for a dozen
+    # tiles over ground nobody has seen; quarry.lua's start check takes only bare floor with nothing open
+    # or wet seen beneath it).
+    reach = list(range(REACH, 2, -1)) + list(range(REACH + 1, FAR + 1))
     tiles = [{'x': c['x'] + d * sx, 'y': c['y'] + d * sy, 'z': z}
-             for z, c in levels for d in range(REACH, 2, -1) for sx, sy in ((1, 0), (-1, 0), (0, 1), (0, -1))]
+             for z, c in levels for d in reach for sx, sy in ((1, 0), (-1, 0), (0, 1), (0, -1))]
     return levels[0][0], tiles
 
 
@@ -105,9 +111,9 @@ def step(controller, snapshot):
         plan['phase'], plan['target_z'] = 'down', max(floor, plan['bottom'] - (MOST - (plan.get('levels') or 0)))
         memory['status'] = 'digging'
     if memory.get('status') == 'blocked' and not memory.get('plan') and \
-            not memory.get('wider_search_fix') and len(memory.get('failed_starts') or []) < RESTARTS:
-        # 0.100.49: no start left in the first cross after the restore; the wider search may find one.
-        memory['wider_search_fix'] = True
+            not memory.get('arm_search_fix') and len(memory.get('failed_starts') or []) < RESTARTS:
+        # 0.100.49/50: no start left in the first cross; the wider search may find one.
+        memory['arm_search_fix'] = True
         memory['status'] = None
     if not memory.get('dry_tunnels_fix') and memory.get('failed_starts'):
         # 0.100.48: three shafts were given up at z116 as 'flooded' with no water in them (dry tunnels

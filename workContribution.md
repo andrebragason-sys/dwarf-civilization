@@ -27,6 +27,9 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-10 11:40 - 0.100.50: the vampire mayor leaves the Moot; shaft starts along the arms (harness session)
+- Owner 11:20 asked about the vampire mayor. Found: confession 28 Slate 265 (identity only, no crime here), two drained after, no vampire rule, mayor seated in the Moot. Unmasked units now leave the Moot; asked the owner whether the Moot may choose execution or only sealing away.
+- z117 map: the north arm of column E is a corridor (154,170-176) over unseen ground; start search now runs 5-12 tiles along each arm.
 ## 2026-12-10 11:10 - 0.100.49: no fortifications on shaft faces; wider start search (harness session)
 - (150,181): z116 four faces smoothed, z115 three smoothed + one fortification; (154,177) z116 two smoothed + two fortifications; stairs 2-3/7. A smooth flag on a smooth wall = carve fortification (DFHack quickfort). Guards added; start search over every deep shaft's deepest sound level.
 - Soap raws verified: RENDER_FAT (kitchen), MAKE_SOAP_FROM_TALLOW / MAKE_SOAP_FROM_OIL (SOAP_MAKER custom workshop). fps 26, STALLCHECK OK.
