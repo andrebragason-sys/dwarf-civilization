@@ -527,7 +527,7 @@ def render():
     except Exception as exc:
         print('goals page skipped: %s' % exc)
     body = '''<main><header><h1>DF Chronicles</h1>
-<div class="about"><p><b>The overseer:</b> a local Ollama model that plays Dwarf Fortress through DFHack, deciding what to dig, brew, build and defend.</p>
+<div class="about"><p><b>The overseer:</b> a local Ollama model (qwen3:8b) that plays Dwarf Fortress through DFHack, deciding what to dig, grow, brew and make, what to build and trade, who works where, and how to heal, judge, honour the dead and defend the hold. Each season it sits with the hold&rsquo;s officers to make a plan and promises, which the bookkeeper judges when the season ends. In the story it speaks as the hold&rsquo;s leader, whoever holds that office, and knows only what the dwarves know.</p>
 <p><b>The harness:</b> the scaffolding around it that reads the game, checks the overseer&rsquo;s orders and records everything. It is improved on a loop: it changes when the fort teaches it something, or when a human pokes it to improve. Ideally it gets good enough that no human input is needed.</p>
 <p><b>The chronicler:</b> Claude, writing the diary, dispatches, epitaphs and the council&rsquo;s yearly minutes, kept to the facts of the game. What you read below happened.</p></div>
 %s<div class="legend"><span class="s">The overseer's diary and dispatches</span><span class="d">Diagnostics and changes to the code</span></div></header>
