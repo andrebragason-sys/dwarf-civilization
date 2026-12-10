@@ -2178,6 +2178,28 @@
       "learned": "A made thing counts only when it is set to use. A small model with eight choices and counts still strays; offering only the four that answer the most keeps the Moot's voice and the count's sense.",
       "change": "windows.lua (new): builds a green glass window in a corner of an office (the owner's first), then dining and meeting halls, one to a room, on open floor between two walls and away from doors; never more planned than free windows. fortress_skills: set_windows each pass while windows are free; glass_wants stops making windows once every room has one. fortress_moodcouncil: only the four remedies answering the most dwarves are offered (and in the form's enum). Tests.",
       "during_run": true
+    },
+    {
+      "version": "0.100.72+story",
+      "date": "2026-12-10",
+      "time": "23:09",
+      "fort": "all forts (storyteller)",
+      "title": "Fresher stories: a shape for each entry, the ledger set apart, more narrators, more of the world read",
+      "what_went_wrong": "On 10 December 279 stories were written and they had grown samey: the overseer wrote 253 of them; one entry in four carried \"A confession.\"; 34 sentences began \"The cellars\"; \"I am not brave\" came 13 times, \"The record ...\" 38, \"known to us as\" 35, \"work in the hospital\" 26 and \"full kit of iron\" 11; every tidings listed its earlier dates after \"It is not the first\". Two stories were sent back after commit for phrases a later story in the same round had worn out.",
+      "learned": "A ban on phrases only moves the habit to a synonym; the shape has to change. The writer repeats what the facts repeat (the ledger lines, the stores, four traits), so the facts must vary, and the game holds far more about each dwarf and the world than the stories were given.",
+      "change": "fortress_freshness.py (new), called from fortress_desk.enrich at read time: todays_form rotates 16 entry shapes; routine_this_period sets the ledger lines apart; about_the_stores; confession at most one entry in four, never about the stories and never against the stores; the overseer temper (full traits, values, likes, god from fortCharacter.json) and the self-portraits already used; watched narrator habits; one earlier moment for tidings; observed weather only. fortress_desk: the repetition and worn-phrase checks count only stories finished before this one, including this round's; tastes gain wood and leanings; the world line tells the war. fortress_lore: request_occasions, pages after a fight, a questioning, the season's reckoning, a masterwork, a marriage, a new post (one a week). cast_observe.lua: dreams, values, likes, squad, pets, kills, wounds, weather, performances, caravans; fortress_story keeps the weather, performances and caravans. art_observe.lua: engraving images found in loaded chunks, historical figures and the event shown. fortress_storyteller: entry and voice briefs. STORYTELLER.md. Tests.",
+      "during_run": true
+    },
+    {
+      "version": "0.100.73",
+      "date": "2026-12-10",
+      "time": "23:25",
+      "fort": "Phantomstandard",
+      "title": "The owner's wall rules checked against the city plan",
+      "what_went_wrong": "Owner 22:03: one-tile corridors and rooms laid along the lines where larger rooms' walls belong; the Cinnamon Petal hospital and the tavern beside it on level 137 have no walls. On the layout page (22:08-22:17) the owner approved rules 1-5 (walled rooms entered by doors, 3-wide corridors on a grid never sharing a room's tile line, rock between rooms, set sizes, aligned stairs), plans A-C and seven leader plans. Checked 23:21: every wing of the grand city plan, in all four styles, opens straight onto its street through a 3-wide gap and four touch each other: 20 rooms break rules 1-2 and 4 break rule 3.",
+      "learned": "Rooms were planned as tile sets with an opening, not as walled rooms with doors, so nothing in the plan could notice a wall was missing. A rule the owner sets needs a check in the code before the generators are rewritten to it.",
+      "change": "fortress_layout_rules.py (new): breaches(rooms) finds every room tile touching a street tile (rules 1-2) or another room's tile (rule 3) except through a door; summary(). fortress_city.step checks the city plan once and tells what it breaks (event layout_rules_checked). Next: leader-plan generators keeping the rules for levels not yet dug. Tests.",
+      "during_run": true
     }
   ]
 }

@@ -158,6 +158,18 @@ def step(controller, snapshot):
             deepest = max([i for i, n in enumerate(__import__('fortress_rooms').MINES, 1)
                            if (records.get(n) or {}).get('status') in SOUND] or [0])
             memory['explored'] = depth_of(deepest, core['start']['z'], quarry['quarry_z']) if deepest else None
+    # The owner's layout rules (2026-12-10, layout page): the city plan is checked once and what it
+    # breaks is told, before the generators are changed to keep the rules (0.100.73).
+    if memory.get('site') and memory.get('style') and memory.get('rules_checked') != 1:
+        from fortress_rooms import city_rooms
+        from fortress_layout_rules import breaches, summary
+        found = breaches(city_rooms(skills))
+        memory['rules_checked'] = 1
+        memory['rule_breaches'] = len(found)
+        controller.loop.event('layout_rules_checked', breaches=found[:40], count=len(found))
+        if found:
+            messages.append('Layout: the grand city plan breaks the owner\'s wall rules: %s. Levels not yet dug will be '
+                            'laid out anew to keep them.' % summary(found))
     return ' '.join(messages) or None
 
 
