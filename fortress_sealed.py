@@ -27,7 +27,7 @@ from fortress_rules import due, game_now, idle
 
 PACE, RACING = 400, 150   # Seconds between passes; sealing is a race against the water.
 MOST = 24                 # Levels one sealed shaft may go down (quarry.lua stops at 25).
-RESTARTS = 3              # Shafts started afresh after one floods.
+RESTARTS = 6              # Shafts started afresh after one floods (0.100.49: 3 were spent on a bug).
 MESSAGES = {
     'started': 'Delving: the eight shafts beside the cavern are spent and the last flooded in a deep aquifer; '
                'a sealed shaft goes down through it from {z}, each wet level walled as the quarry shaft was.',
@@ -72,19 +72,25 @@ def origin(skills, records):
     """(z, candidate start tiles) at the deepest sound deep-shaft level: its cross of
     tunnels, the tiles three and four from the column first (away from the water)."""
     from fortress_deep import attempts, column, DEPTH, REACH
-    best = None
+    # Every shaft's deepest sound level, deepest first (0.100.49: once the shafts given up had left
+    # water seen under the first cross, its starts were all refused; the other columns' crosses
+    # are tried next).
+    levels = []
     for att in attempts(skills):
+        deepest = None
         for k in range(1, DEPTH + 1):
             if (records.get('deep%s%d' % (att['letter'], k)) or {}).get('status') in ('done', 'furnishing'):
                 z = att['origin']['z'] - k
-                if best is None or z < best[0]:
-                    best = (z, column(att))
-    if best is None:
+                if deepest is None or z < deepest:
+                    deepest = z
+        if deepest is not None:
+            levels.append((deepest, column(att)))
+    if not levels:
         return None, []
-    z, c = best
+    levels.sort(key=lambda zc: zc[0])
     tiles = [{'x': c['x'] + d * sx, 'y': c['y'] + d * sy, 'z': z}
-             for d in range(REACH, 2, -1) for sx, sy in ((1, 0), (-1, 0), (0, 1), (0, -1))]
-    return z, tiles
+             for z, c in levels for d in range(REACH, 2, -1) for sx, sy in ((1, 0), (-1, 0), (0, 1), (0, -1))]
+    return levels[0][0], tiles
 
 
 def step(controller, snapshot):
@@ -98,6 +104,11 @@ def step(controller, snapshot):
         # A later campaign asks for more: the same shaft goes on down.
         plan['phase'], plan['target_z'] = 'down', max(floor, plan['bottom'] - (MOST - (plan.get('levels') or 0)))
         memory['status'] = 'digging'
+    if memory.get('status') == 'blocked' and not memory.get('plan') and \
+            not memory.get('wider_search_fix') and len(memory.get('failed_starts') or []) < RESTARTS:
+        # 0.100.49: no start left in the first cross after the restore; the wider search may find one.
+        memory['wider_search_fix'] = True
+        memory['status'] = None
     if not memory.get('dry_tunnels_fix') and memory.get('failed_starts'):
         # 0.100.48: three shafts were given up at z116 as 'flooded' with no water in them (dry tunnels
         # beside the stair were taken for flooding); only the first, at z115, truly flooded.

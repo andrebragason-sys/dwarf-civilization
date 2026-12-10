@@ -8,6 +8,7 @@
 --      so every wall of the floor goes up together.
 local rings=rawget(_G,'claude_seal')
 if not rings then return end
+local utils=require('utils')
 local function xyz(q) return {x=q.x,y=q.y,z=q.z} end
 local function attrs(q) local t=dfhack.maps.getTileType(xyz(q)); return t and df.tiletype.attrs[t] end
 local function shape(q) local a=attrs(q); return a and df.tiletype_shape[a.shape] end
@@ -43,14 +44,27 @@ end
 -- stops a light aquifer's leak; the designation is kept if the game drops it.
 local function smooth_ring(key,ring)
  local left=0
+ local at={}
  for _,t in ipairs(ring.tiles) do
   local a=attrs(t)
-  local tight=shape(t)=='WALL' and (material(t)=='CONSTRUCTION' or (a and df.tiletype_special[a.special]=='SMOOTH')
-   or not flags(t).water_table)
-  if not tight and shape(t)=='WALL' then
+  local smooth=a and df.tiletype_special[a.special]=='SMOOTH'
+  local tight=shape(t)=='WALL' and (material(t)=='CONSTRUCTION' or smooth or not flags(t).water_table)
+  local f=flags(t)
+  at[t.x..','..t.y..','..t.z]=true
+  if smooth and f.smooth~=0 then
+   -- The smooth flag on a wall already smooth means "carve a fortification" (DFHack quickfort
+   -- dig.lua), and a fortification lets the water through (0.100.49): never leave it set.
+   f.smooth=0
+  elseif not tight and shape(t)=='WALL' then
    left=left+1
-   local f=flags(t)
    if f.smooth~=1 then f.smooth=1;dfhack.maps.getTileBlock(xyz(t)).flags.designated=true end
+  end
+ end
+ -- A fortification already ordered on one of these faces is called off.
+ local carve=df.job_type.CarveFortification
+ if carve then
+  for _,j in utils.listpairs(df.global.world.jobs.list) do
+   if j.job_type==carve and j.pos and at[j.pos.x..','..j.pos.y..','..j.pos.z] then pcall(dfhack.job.removeJob,j) end
   end
  end
  if left==0 then rings[key]=nil end

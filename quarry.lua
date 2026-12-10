@@ -200,12 +200,19 @@ if plan.phase=='sealing' and plan.smooth then
  local centre={x=s.x,y=s.y,z=z}
  local tiles={}
  for _,d in ipairs(ORTHO) do table.insert(tiles,at(centre,d[1],d[2],0)) end
- local done,rough,open=0,0,0
+ local done,rough,open,fort=0,0,0,0
  for _,q in ipairs(tiles) do
-  if tight(q) then done=done+1
+  if tight(q) then
+   done=done+1
+   -- The smooth flag on a wall already smooth means "carve a fortification" (DFHack quickfort
+   -- dig.lua: do_fortification sets smooth=1 on a smooth wall); 0.100.49: faces of two shafts
+   -- were carved into fortifications, which let the water through.
+   if smoothed(q) and flags(q).smooth~=0 then flags(q).smooth=0 end
+  elseif shape(q)=='FORTIFICATION' then
+   fort=fort+1
   elseif shape(q)=='WALL' then
    rough=rough+1
-   if p.designate then
+   if p.designate and not smoothed(q) then
     local f=flags(q)
     if f.smooth~=1 then f.smooth=1;dfhack.maps.getTileBlock(xyz(q)).flags.designated=true end
    end
@@ -217,7 +224,7 @@ if plan.phase=='sealing' and plan.smooth then
   else open=open+1 end
  end
  out.water=flags(centre).flow_size
- out.ring={smoothed=done,rough=rough,open=open}
+ out.ring={smoothed=done,rough=rough,open=open,fortified=fort}
  if p.designate and p.watch_source then
   local rings=rawget(_G,'claude_seal') or {}
   rawset(_G,'claude_seal',rings)
@@ -229,7 +236,7 @@ if plan.phase=='sealing' and plan.smooth then
   plan.phase='down';plan.seal_z=nil
   table.insert(plan.log,'smoothed level '..z)
   out.status='sealed'
- elseif out.water>=4 then
+ elseif out.water>=4 or fort>0 then
   plan.phase='blocked';plan.reason='flooded at level '..z
   table.insert(plan.log,plan.reason)
   out.status='blocked'

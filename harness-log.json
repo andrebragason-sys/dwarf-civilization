@@ -1599,6 +1599,15 @@
       "went_wrong": "0.100.46's smoothing shaft gave up three sound shafts at z116 within twenty minutes as 'flooded at level 116' with 0/7 water in each stair: two of the four tiles beside each stair were the deep shafts' old dry tunnels, and any open neighbour counted as flooding. All three restarts were spent and the shaft stopped.",
       "learned": "The smoothing order itself works: the test wall (159,181,117) was smoothed by the dwarves (MineralPillar, SMOOTH) after a DFHack designation. A rule that gives something up must test the thing it names: 'flooded' must mean water in the stair.",
       "tweak": "0.100.48: quarry.lua smoothing ring: an open neighbour holding at most 1/7 water counts as tight; a shaft is given up only for 4/7 or more in its stair. fortress_sealed: once, the three false failures are cleared (only z115's start stays failed) and the stopped shaft starts again. Teacher reviews 10:40: 8 (moods 1 agree/3 better, Moot better, priorities better, season better, institutions agree)."
+    },
+    {
+      "date": "2026-12-10",
+      "time": "11:10",
+      "fort": "Phantomstandard",
+      "title": "Smoothing never carves fortifications; the sealed shaft looks wider for a start",
+      "went_wrong": "After 0.100.48 the smoothing shafts went down a level each: (150,181) smoothed all four faces at z116 and three at z115, (154,177) two at z116. But one face at (150,181,115) and two at (154,177,116) became fortifications (arrow slits), which let the aquifer through: 2-3/7 water in the stairs. Then no start was left in the first cross (water now seen under it) and the shaft stopped as 'blocked' with no plan.",
+      "learned": "DFHack quickfort dig.lua: do_fortification sets smooth=1 on a wall that is already smooth, the same flag as smoothing. A smooth flag left on (or set again) after the dwarves smooth a face is carved into a fortification. The harness's only other smoothing (rooms.lua) checks first; the exact path in the shaft code was not found, so every path is closed. In the raws: RENDER_FAT at the kitchen, MAKE_SOAP_FROM_TALLOW (lye + container + tallow) and MAKE_SOAP_FROM_OIL at the custom workshop SOAP_MAKER.",
+      "tweak": "0.100.49: quarry.lua and seal_watch.lua set the smooth flag only on a rough face, clear it on any smooth face, and seal_watch calls off CarveFortification jobs on a ring's faces; a fortified face gives the shaft up. fortress_sealed.origin offers the deepest sound level of every deep shaft, deepest first; RESTARTS 6; a 'blocked' shaft with no plan is freed once for the wider search."
     }
   ]
 }
