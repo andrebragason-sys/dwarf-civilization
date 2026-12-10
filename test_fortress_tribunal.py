@@ -70,7 +70,7 @@ class TribunalTests(unittest.TestCase):
         moot.seat = lambda controller, snapshot: MEMBERS
         try:
             with tempfile.TemporaryDirectory() as d:
-                c = SimpleNamespace(a={}, dry_run=False, saga=fort(d), loop=Loop(d),
+                c = SimpleNamespace(a={'skills': {'tribunal': {'evidence_v2': True}}}, dry_run=False, saga=fort(d), loop=Loop(d),
                                     steward=SimpleNamespace(model='m', client=lambda: client, _run=None))
                 message = tribunal.step(c, {'year': 266, 'tick': 200000, 'save': 's', 'site': 1})
                 case = c.a['skills']['tribunal']['cases']['4838']
@@ -84,6 +84,16 @@ class TribunalTests(unittest.TestCase):
                 self.assertEqual(len(client.calls), 1)  # He is not tried again.
         finally:
             tribunal.run, moot.seat = real_run, real_seat
+
+    def test_an_outlaw_is_not_tried_for_the_drained(self):
+        with tempfile.TemporaryDirectory() as d:
+            c = SimpleNamespace(saga=fort(d), loop=Loop(d))
+            rev = json.loads(Path(d, 'revelations.json').read_text(encoding='utf-8'))
+            rev['revealed']['4402'] = {'own': 'Stran Oxakafek', 'shown': 'Evala', 'role': 'outlaw', 'year': 265, 'tick': 73810}
+            Path(d, 'revelations.json').write_text(json.dumps(rev), encoding='utf-8')
+            facts = tribunal.evidence(c, 4402, {'4402': {'alive': True, 'citizen': False}})
+        self.assertEqual(facts['dwarves_found_drained_of_blood'], [])
+        self.assertEqual(facts['in_short']['dwarves_found_drained_in_all'], 0)
 
 
 if __name__ == '__main__':

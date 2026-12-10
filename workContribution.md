@@ -27,6 +27,8 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-10 12:05 - 0.100.53: an outlaw is not tried for a vampire's deeds (harness session)
+- First live trial sentenced the goblin thief Stran Oxakafek (shown as Evala Eÿaavafi) to death on the drained dwarves' evidence; kill orders withdrawn from 7 squads at 12:02 (she lives); evidence fixed; cases heard again.
 ## 2026-12-10 12:00 - 0.100.52: the Moot sits in judgement (harness session)
 - Owner 11:52: the Moot decides the vampire's fate and others' by arguing the severity and the punishment. Trial run on Tobul Zanosid Musöd (shown as Doren Konosdaros): militia commander and master smith for execution, four for exile; verdict serious, exile (dry run, not carried out). Live from 0.100.52: one case a day, sentences watch/exile/execute carried out in play.
 ## 2026-12-10 11:50 - 0.100.51: soap chain under way; the herds to the butcher (harness session)

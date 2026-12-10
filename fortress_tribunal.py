@@ -104,6 +104,10 @@ def evidence(controller, unit_id, seen):
     vampires = [{'name': v.get('own'), 'known_to_us_as': v.get('shown'), 'found_out': v.get('date'),
                  'alive': bool((seen.get(k) or {}).get('alive'))}
                 for k, v in rev.items() if v.get('role') == 'vampire' and str(k) != str(unit_id)]
+    if case.get('role') != 'vampire':
+        # Deaths by draining are a vampire's deeds; laid before the Moot in an outlaw's trial they were
+        # taken as hers (0.100.53: a goblin bard found out as a thief was sentenced to death for them).
+        drained, vampires = [], []
     crimes = (read_json(directory / 'justice.json', {}) or {}).get('crimes') or []
     accused = sorted({c.get('kind') for c in crimes if c.get('accused') == unit_id and c.get('kind')})
     after = [d for d in drained if d['after_the_unmasking']]
@@ -169,6 +173,12 @@ def step(controller, snapshot):
     now = game_now(snapshot)
     if not due(memory, now, DAY):
         return None
+    if not memory.get('evidence_v2'):
+        # 0.100.53: sentences given on 0.100.52's evidence (every trial heard of the drained dwarves) are
+        # set aside, their kill orders withdrawn by hand at 12:02, and the cases heard again.
+        memory['evidence_v2'] = True
+        memory['set_aside'] = memory.get('cases') or {}
+        memory['cases'] = {}
     cases = memory.setdefault('cases', {})
     from fortress_moot import unmasked, seat
     ids = unmasked(controller.loop.directory)
