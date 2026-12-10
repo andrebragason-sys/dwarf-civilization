@@ -98,6 +98,15 @@ def step(controller, snapshot):
         # A later campaign asks for more: the same shaft goes on down.
         plan['phase'], plan['target_z'] = 'down', max(floor, plan['bottom'] - (MOST - (plan.get('levels') or 0)))
         memory['status'] = 'digging'
+    if not memory.get('dry_tunnels_fix') and memory.get('failed_starts'):
+        # 0.100.48: three shafts were given up at z116 as 'flooded' with no water in them (dry tunnels
+        # beside the stair were taken for flooding); only the first, at z115, truly flooded.
+        memory['dry_tunnels_fix'] = True
+        truly = [g['start'] for g in memory.get('given_up') or [] if g.get('reason') != 'flooded at level 116']
+        memory['failed_starts'] = truly
+        if memory.get('status') == 'blocked' and (memory.get('plan') or {}).get('reason') == 'flooded at level 116':
+            memory['plan'], memory['status'] = None, None
+        controller.loop.event('sealed_shaft_restarts_restored', failed_starts=truly)
     if flooded(memory) and not idle(controller):
         from fortress_skills import quarry
         lost = memory['plan']

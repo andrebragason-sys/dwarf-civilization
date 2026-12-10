@@ -209,6 +209,11 @@ if plan.phase=='sealing' and plan.smooth then
     local f=flags(q)
     if f.smooth~=1 then f.smooth=1;dfhack.maps.getTileBlock(xyz(q)).flags.designated=true end
    end
+  elseif flags(q).flow_size<=1 then
+   -- Open and dry: an old tunnel beside the stair (0.100.48: three sound shafts were given up
+   -- at z116 for the deep shafts' dry tunnels there). Floors do not leak; water reaching it
+   -- from further off shows in the stair, and 4/7 there gives the shaft up.
+   done=done+1;open=open+1
   else open=open+1 end
  end
  out.water=flags(centre).flow_size
@@ -224,7 +229,7 @@ if plan.phase=='sealing' and plan.smooth then
   plan.phase='down';plan.seal_z=nil
   table.insert(plan.log,'smoothed level '..z)
   out.status='sealed'
- elseif out.water>=4 or open>0 then
+ elseif out.water>=4 then
   plan.phase='blocked';plan.reason='flooded at level '..z
   table.insert(plan.log,plan.reason)
   out.status='blocked'

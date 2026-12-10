@@ -55,7 +55,7 @@ class SealedShaftTests(unittest.TestCase):
             records['deepH0'] = {'status': 'flooded'}   # Every deep shaft spent.
             skills['rooms']['rooms'] = records
             lost = {'start': {'x': 158, 'y': 181, 'z': 117}, 'reason': 'flooded at level 115', 'bottom': 115}
-            skills['sealed_shaft'] = {'status': 'blocked', 'plan': lost}
+            skills['sealed_shaft'] = {'status': 'blocked', 'plan': lost, 'dry_tunnels_fix': True}
             skills['delve'] = {'floor_z': 100}
             c = SimpleNamespace(a={'skills': skills}, dry_run=False, steward=None,
                                 loop=SimpleNamespace(event=lambda k, **f: events.append(k), save=lambda: None))
@@ -79,6 +79,21 @@ class SealedShaftTests(unittest.TestCase):
         self.assertFalse(fs.flooded(memory))
         self.assertTrue(fs.flooded(dict(memory, failed_starts=[])))
         self.assertFalse(fs.flooded({'status': 'blocked', 'plan': {'reason': 'no stone within 25 levels'}}))
+
+    def test_shafts_given_up_for_dry_tunnels_are_restored_once(self):
+        from types import SimpleNamespace
+        import fortress_sealed as fs
+        memory = {'status': 'blocked', 'plan': {'reason': 'flooded at level 116', 'start': {'x': 154, 'y': 177, 'z': 117}},
+                  'failed_starts': [{'x': 158, 'y': 181, 'z': 117}, {'x': 150, 'y': 181, 'z': 117}, {'x': 154, 'y': 185, 'z': 117}],
+                  'given_up': [{'start': {'x': 158, 'y': 181, 'z': 117}, 'reason': 'flooded at level 115'},
+                               {'start': {'x': 150, 'y': 181, 'z': 117}, 'reason': 'flooded at level 116'},
+                               {'start': {'x': 154, 'y': 185, 'z': 117}, 'reason': 'flooded at level 116'}]}
+        c = SimpleNamespace(a={'skills': {'sealed_shaft': memory}}, dry_run=True, steward=None,
+                            loop=SimpleNamespace(event=lambda k, **f: None, save=lambda: None))
+        fs.step(c, {'year': 266, 'tick': 0, 'save': 's', 'site': 1})
+        self.assertEqual(memory['failed_starts'], [{'x': 158, 'y': 181, 'z': 117}])
+        self.assertIsNone(memory['plan'])
+        self.assertTrue(memory['dry_tunnels_fix'])
 
 
 if __name__ == '__main__':

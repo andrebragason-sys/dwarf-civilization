@@ -1903,6 +1903,17 @@
       "learned": "Every council was shown last season's plan in its own words (last_season_reckoning.plan_was), so an invented aim or a mechanic the game does not have, once written, was copied on forever. What a council needs is how the plan was judged, not its words.",
       "change": "0.100.47: last_season_reckoning without plan_was; fortress_lessons.without_invented drops sentences naming ventilation, air or oxygen, applied to every season plan (plan_words); fortress_moot.clean_speeches strips a member's own name from the start of their speech. Tests in test_fortress_moot.",
       "during_run": true
+    },
+    {
+      "version": "0.100.48",
+      "date": "2026-12-10",
+      "time": "10:40",
+      "fort": "Phantomstandard",
+      "title": "Dry tunnels beside a smoothing shaft are not flooding",
+      "what_went_wrong": "0.100.46's smoothing shaft gave up three sound shafts at z116 within twenty minutes as 'flooded at level 116' with 0/7 water in each stair: two of the four tiles beside each stair were the deep shafts' old dry tunnels, and any open neighbour counted as flooding. All three restarts were spent and the shaft stopped.",
+      "learned": "The smoothing order itself works: the test wall (159,181,117) was smoothed by the dwarves (MineralPillar, SMOOTH) after a DFHack designation. A rule that gives something up must test the thing it names: 'flooded' must mean water in the stair.",
+      "change": "0.100.48: quarry.lua smoothing ring: an open neighbour holding at most 1/7 water counts as tight; a shaft is given up only for 4/7 or more in its stair. fortress_sealed: once, the three false failures are cleared (only z115's start stays failed) and the stopped shaft starts again. Teacher reviews 10:40: 8 (moods 1 agree/3 better, Moot better, priorities better, season better, institutions agree).",
+      "during_run": true
     }
   ]
 }
