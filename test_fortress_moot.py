@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
+import fortress_charter as charter
 import fortress_lore as lore
 import fortress_moodcouncil as mc
 import fortress_moot as moot
@@ -113,6 +114,36 @@ class MootTest(unittest.TestCase):
             c = SimpleNamespace(a={}, loop=Loop(d), steward=SimpleNamespace(model='m', client=lambda: client))
             self.assertEqual(ASK(c, {'needs': [], 'bad_thoughts': []}), (['drink'], 'Thirst.', None))
         self.assertNotIn('speeches', client.calls[0]['format']['properties'])
+
+    def test_members_speak_before_anything_is_decided(self):
+        # The model writes the fields in order: speeches after a decision only echo it (0.100.45).
+        self.assertEqual(list(lore.moot_schema(MEMBERS)['properties'])[0], 'speeches')
+        client = Client({'speeches': SAID, 'remedies': ['drink'], 'reason': 'Thirst.'})
+        with tempfile.TemporaryDirectory() as d:
+            c = SimpleNamespace(a={}, loop=Loop(d), steward=SimpleNamespace(model='m', client=lambda: client))
+            ASK(c, {'needs': [], 'bad_thoughts': []}, MEMBERS)
+        self.assertEqual(list(client.calls[0]['format']['properties'])[0], 'speeches')
+        self.assertIn('never names or reads out a remedy', client.calls[0]['messages'][0]['content'])
+
+    def test_the_moot_chooses_the_next_charter(self):
+        answer = {'speeches': SAID, 'ambition': 'a_great_people', 'name': 'The Crowded Halls',
+                  'motto': 'Let every hall be full of our kin.', 'reason': 'We are few after the beast.'}
+        client = Client(answer)
+        real = moot.seat
+        moot.seat = lambda controller, snapshot: MEMBERS
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                c = SimpleNamespace(a={}, loop=Loop(d), saga=SimpleNamespace(data={}),
+                                    steward=SimpleNamespace(model='m', client=lambda: client, _run=None))
+                choice = charter.deliberate(c, {'year': 266, 'tick': 0},
+                                            {'name': 'The Deep Cellar', 'motto': 'Drink.', 'goals': []},
+                                            {'citizens': 64}, {'a_great_people': {'goal': '80 citizens', 'now': 64}})
+        finally:
+            moot.seat = real
+        self.assertEqual(choice['by'], 'moot')
+        self.assertEqual(choice['moot'][0]['name'], 'Doren Konosdaros')
+        self.assertEqual(list(client.calls[0]['format']['properties'])[0], 'speeches')
+        self.assertIn('Moot', client.calls[0]['messages'][0]['content'])
 
 
 if __name__ == '__main__':

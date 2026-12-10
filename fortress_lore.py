@@ -358,8 +358,10 @@ def council_facts(controller, snapshot, done):
 def moot_schema(members):
     from fortress_moot import priorities_schema, speeches_schema
     schema = council_schema()
-    props = {k: v for k, v in schema['properties'].items() if k in ('plan', 'targets')}
-    props.update(speeches=speeches_schema(members), priorities=priorities_schema())
+    # Speeches first: the model writes fields in this order, and members who speak after the plan
+    # only echo it (0.100.45).
+    props = {'speeches': speeches_schema(members), 'priorities': priorities_schema()}
+    props.update((k, v) for k, v in schema['properties'].items() if k in ('plan', 'targets'))
     return {'type': 'object', 'additionalProperties': False, 'required': ['speeches', 'priorities', 'plan', 'targets'],
             'properties': props}
 

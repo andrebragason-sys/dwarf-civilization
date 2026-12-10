@@ -1870,6 +1870,17 @@
       "learned": "Trials with qwen3:8b on today's seated dwarves: told only their sheets, members recite their own needs; told what they speak for, they run long and open 'I speak for'; with a manner line from their strongest facets, a two-sentence cap and the opening stripped, they speak briefly for their concern. Seating by labour alone put the bookkeeper in the mason's seat: profession first, post-holders last.",
       "change": "moot.lua + fortress_moot.py: seven seats (leader, militia, steward, healer, mason, larder, smith) filled by post, else by the most skilled dwarf whose profession is that work (labour enabled next, post-holders last); each member's sheet in words (skills by the game's level names, facets, manner, values, unmet needs, last month's feelings, stress, current job). fortress_lore.hold_moot: each speaks once, then three priorities from a fixed list, then the plan and targets; the four-officer council stays as the fallback. The priorities and season councils are told the Moot's words and priorities; the mood council is the Moot (each member speaks, then remedies). Pages, book and story show members by name and post. Decision kind 'moot'. Tests: test_fortress_moot.",
       "during_run": true
+    },
+    {
+      "version": "0.100.45",
+      "date": "2026-12-10",
+      "time": "09:35",
+      "fort": "Phantomstandard",
+      "title": "The Moot speaks before it decides; the charter is chosen by the Moot",
+      "what_went_wrong": "The Moot's first sitting on the moods (game spring 266): the seven members only read the chosen remedies out ('We must ease the drills so soldiers rest and heal'), because the answer form put the remedies before the speeches and the model writes fields in order. The season Moot had the same order (plan before speeches). The charter still used four job titles.",
+      "learned": "A small model writes structured fields in the order of the schema's properties: whatever should shape a decision has to come before it. Trial 09:25 with speeches first: members spoke from their own side ('I weigh every cost...', 'I need to stay occupied and be creative') and rest was not chosen.",
+      "change": "0.100.45: speeches first in the season Moot, the mood Moot and the charter Moot; the mood Moot is told to speak before any remedy is chosen and never name one. fortress_charter.deliberate seats the Moot (four officers as the fallback) and records its minutes with the new charter. Tests: speeches-first order, the charter chosen by the Moot.",
+      "during_run": true
     }
   ]
 }

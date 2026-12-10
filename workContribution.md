@@ -27,6 +27,10 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-10 09:35 - 0.100.45: the Moot speaks before it decides; the charter by the Moot (harness session)
+- The Moot's first sitting on the moods (09:13 real time): remedies company, fine_meals, rest; the members only read the remedies out. Cause: remedies came before speeches in the answer form. Fixed for all three Moots; trial 09:25: members speak from their own side, remedies company, fine_meals, drink.
+- A forgotten beast, Ricote Fayobaromi (deadly dust), came at spring 266 tick ~56,800; the squad was ordered to kill it, outdoor refuse gathering off; several dwarves caught in its frozen extract; fps 3 during the fight. STALLCHECK OK.
+- Lessons guard: none waiting. Charter deliberation now seats the Moot.
 ## 2026-12-10 09:00 - 0.100.44: the Moot, the fort's own dwarves in council (harness session)
 - Owner 08:36: councils of actual dwarves (post holders, else the most skilled doing that work), each a short statement from their traits and feelings, weighed for the season's top 3 priorities; the mood council the same dwarves, with a better name. Named 'the Moot'.
 - Seated now: Doren Konosdaros (mayor), Sibrek Ruldodók (militia commander), Ral èrithberdan (manager), Goden äsrab (chief medical dwarf), Zon Iladil (stone, Stoneworker), Sigun Adilthîdas (larder, Brewer), Rith Ushilmonom (smith, Armorer).
