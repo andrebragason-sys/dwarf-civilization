@@ -1,6 +1,6 @@
 import unittest
 
-from fortress_skills import stone_blocks_wanted
+from fortress_skills import glass_wants, stone_blocks_wanted
 
 
 class StoneBlockTests(unittest.TestCase):
@@ -16,6 +16,14 @@ class StoneBlockTests(unittest.TestCase):
         source = (Path(__file__).parent / 'direct_jobs.lua').read_text(encoding='utf-8')
         self.assertIn("stone_block={ws=W.Masons,job='ConstructBlocks',item='BOULDER'", source)
         self.assertIn('out.blocks={stone=stone,wood=wood}', source)
+
+
+class GlassTests(unittest.TestCase):
+    def test_sand_gathered_while_bags_last(self):
+        self.assertEqual(glass_wants({'sand': 3, 'bags': 40, 'windows': 0}, 80), {'collect_sand': 2, 'glass_window': 1})
+        self.assertEqual(glass_wants({'sand': 12, 'bags': 40, 'windows': 4}, 80), {})
+        self.assertEqual(glass_wants({'sand': 0, 'bags': 1, 'windows': 0}, 80), {})
+        self.assertEqual(glass_wants({}, 80), {})
 
 
 if __name__ == '__main__':

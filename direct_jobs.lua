@@ -161,6 +161,14 @@ for id in pairs(metal.ores) do
  RECIPES['smelt_'..id]={furnace='Smelter',job='SmeltOre',mat=index,fuel=true,
   items={{item='BOULDER',mat_type=0,mat_index=index,quantity=1}}}
 end
+-- Glass (0.100.71; production chain 'glassmaking'): sand is gathered in bags at a sand-collection
+-- zone (a CollectSand job at the glass furnace takes an empty bag), and green glass windows are
+-- made from a bag of sand and fuel. A CollectSand job with an empty-container item was tried by hand
+-- at 18:36 and taken: a sixth bag of white sand came in.
+RECIPES.collect_sand={furnace='GlassFurnace',job='CollectSand',max=2,
+ items={{item='BAG',mat_type=-1,mat_index=-1,quantity=1,flags1={'empty'}}}}
+RECIPES.glass_window={furnace='GlassFurnace',job='MakeWindow',mat=-1,mat_type=df.builtin_mats.GLASS_GREEN,fuel=true,max=2,
+ items={{item='NONE',vector='IN_PLAY',mat_type=-1,mat_index=-1,quantity=1,flags1={'sand_bearing'}}}}
 -- A rough gem is cut as the stone it is: one job per gem at hand.
 local gem
 for _,i in ipairs(df.global.world.items.other.ROUGH) do if free(i) and not i.flags.in_building then gem=gem or i end end
@@ -380,6 +388,53 @@ do
  end
  out.fat_kept_from_cooking=kept
 end
+-- Glass at hand (0.100.71): bags of sand, empty bags, green glass windows not yet set in place, and
+-- the sand-collection zones; a zone is made on the nearest revealed sand floor the furnace's
+-- workers can walk to, when sand is wanted and there is none.
+do
+ local sand,bags,windows,zones=0,0,0,0
+ for _,i in ipairs(df.global.world.items.other.POWDER_MISC) do
+  local m=dfhack.matinfo.decode(i)
+  if m and m.mode=='inorganic' and m.inorganic.id:find('SAND') and not i.flags.forbid and not i.flags.in_job then sand=sand+1 end
+ end
+ for _,i in ipairs(df.global.world.items.other.BAG) do
+  if free(i) and #dfhack.items.getContainedItems(i)==0 then bags=bags+1 end
+ end
+ for _,i in ipairs(df.global.world.items.other.WINDOW) do if free(i) and not i.flags.in_building then windows=windows+1 end end
+ for _,b in ipairs(df.global.world.buildings.other.ACTIVITY_ZONE) do if b.type==df.civzone_type.SandCollection then zones=zones+1 end end
+ if zones==0 and (p.want or {}).collect_sand then
+  local gf
+  for _,f in ipairs(df.global.world.buildings.other.FURNACE_ANY) do
+   if f:getSubtype()==df.furnace_type.GlassFurnace and f:getBuildStage()==f:getMaxBuildStage() then gf=gf or f end
+  end
+  local group=gf and dfhack.maps.getWalkableGroup(xyz2pos(gf.centerx,gf.centery,gf.z))
+  local best,bd
+  if group then
+   for _,blk in ipairs(df.global.world.map.map_blocks) do
+    for x=0,15 do for y=0,15 do
+     local d=blk.designation[x][y]
+     local a=df.tiletype.attrs[blk.tiletype[x][y]]
+     if not d.hidden and a.shape==df.tiletype_shape.FLOOR and a.material==df.tiletype_material.SOIL then
+      local pos=xyz2pos(blk.map_pos.x+x,blk.map_pos.y+y,blk.map_pos.z)
+      local ok,id=pcall(function()
+       local biome=dfhack.maps.getRegionBiome(dfhack.maps.getTileBiomeRgn(pos))
+       return df.inorganic_raw.find(df.world_geo_biome.find(biome.geo_index).layers[d.geolayer_index].mat_index).id end)
+      if ok and id and id:find('SAND') and dfhack.maps.getWalkableGroup(pos)==group then
+       local dist=math.abs(pos.x-gf.centerx)+math.abs(pos.y-gf.centery)+3*math.abs(pos.z-gf.z)
+       if not bd or dist<bd then best,bd=pos,dist end
+      end
+     end
+    end end
+   end
+  end
+  if best then
+   local bld=dfhack.buildings.constructBuilding{type=df.building_type.Civzone,subtype=df.civzone_type.SandCollection,
+    abstract=true,pos=best,width=1,height=1,fields={assigned_unit_id=-1}}
+   if bld then bld.spec_sub_flag.active=true;zones=1;out.sand_zone_made={best.x,best.y,best.z} end
+  end
+ end
+ out.glass={sand=sand,bags=bags,windows=windows,zones=zones}
+end
 -- Soap and what makes it (0.100.51): soap bars, tallow and fat (globs), lye (in buckets or barrels).
 do
  local soap,tallow,fat,lye=0,0,0,0
@@ -488,7 +543,8 @@ for name,count in pairs(p.want or {}) do
      local ji=df.job_item:new()
      ji.item_type=df.item_type[it.item];ji.item_subtype=-1;ji.mat_type=it.mat_type;ji.mat_index=it.mat_index
      ji.quantity=it.quantity;ji.min_dimension=it.min_dimension or -1
-     ji.vector_id=df.job_item_vector_id[it.item]
+     ji.vector_id=df.job_item_vector_id[it.vector or it.item] or df.job_item_vector_id.IN_PLAY
+     for _,f in ipairs(it.flags1 or {}) do ji.flags1[f]=true end
      job.job_items.elements:insert('#',ji)
     end
    else

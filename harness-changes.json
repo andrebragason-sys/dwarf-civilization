@@ -2156,6 +2156,17 @@
       "learned": "A choice a small model must keep to belongs in the answer's form (an enum), before the words that argue for it; a prose rule is not enough. What it still gets wrong can be cut from the words afterwards.",
       "change": "fortress_tribunal: the trial form opens with calls_for (each member's sentence, an enum of those offered) before the speeches; keep_to_offered cuts any sentence of a speech that calls for an execution or banishment not offered, and has the trial heard again if a speech is left empty. Tests.",
       "during_run": true
+    },
+    {
+      "version": "0.100.71",
+      "date": "2026-12-10",
+      "time": "19:05",
+      "fort": "Phantomstandard",
+      "title": "Sand gathered and green glass windows made",
+      "what_went_wrong": "Production chain 'glassmaking' was not yet started: two glass furnaces and two kilns stood unused and nothing gathered sand (5 bags of sand in store, bought or found). Steel and bronze wait on ore: no iron bars and one tin bar in store, though 890 copper bars. A CollectSand work order for the manager was never validated.",
+      "learned": "A CollectSand job placed at the glass furnace by hand, with an empty-container item and a sand-collection zone on revealed sand the workers can reach, is taken by a dwarf: a sixth bag of white sand came in within 20 minutes. Bags are their own item kind (BAG), not boxes.",
+      "change": "direct_jobs.lua: collect_sand (CollectSand at the glass furnace, an empty bag) and glass_window (MakeWindow of green glass from a sand-bearing item and fuel) recipes; job items may carry flags1 and a vector; out.glass counts bags of sand, empty bags, windows not set in place and sand zones, and makes a 1x1 sand-collection zone on the nearest revealed sand floor the furnace's workers can walk to when sand is wanted and none exists. fortress_skills.glass_wants: gather sand while under 10 bags and 2 empty bags are free; one window job while windows are under max(2, citizens/20). Tests.",
+      "during_run": true
     }
   ]
 }

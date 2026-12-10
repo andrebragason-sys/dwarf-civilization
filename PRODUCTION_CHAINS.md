@@ -10,7 +10,7 @@ happens: a workshop stands, a game standing order covers a step, or one product 
 chain is not run as a whole. The loop takes the chains marked *next* in order, one at a time; each
 finished chain gets the version that finished it.
 
-Status as of 0.100.67 (2026-12-10), from the harness code (direct_jobs.lua recipes, rooms, stocks).
+Status as of 0.100.71 (2026-12-10), from the harness code (direct_jobs.lua recipes, rooms, stocks).
 
 ## Food and drink
 
@@ -39,7 +39,7 @@ Status as of 0.100.67 (2026-12-10), from the harness code (direct_jobs.lua recip
 | [x] | Charcoal (wood furnace) | done | |
 | [x] | Smelting ore to bars | done | every ore at hand, iron first |
 | [x] | Iron arms and armour | done | the squads' iron kit |
-| [ ] | Steel (pig iron + flux) | not yet | |
+| [ ] | Steel (pig iron + flux) | not yet | waits on iron: no iron bars in store (18:26); flux: 12 chalk, 1 marble |
 | [ ] | Other metalwork (anvils, metal furniture, trap parts, chains) | partly | iron chains for the jail only |
 | [ ] | Bronze, brass and other alloys | not yet | |
 | [x] | Gem cutting | done | every rough gem cut |
@@ -66,7 +66,7 @@ Status as of 0.100.67 (2026-12-10), from the harness code (direct_jobs.lua recip
 |---|---|---|---|
 | [x] | Ash, lye and potash (ashery) | done (0.100.51 check) | ash 11, potash 23, lye 140 in store, made at the two asheries |
 | [x] | Soap (lye + tallow) for the hospital | done 0.100.67 check | the soap maker's workshop behind the fourth workshop wing makes soap from lye and the herds' tallow (MAKE_SOAP_FROM_TALLOW, kept to max(3, citizens/15) bars); 20 bars of pig soap by 16:58, four already carried to the hospital. MAKE_SOAP_FROM_OIL needs seed paste (5 quarry-bush seeds only) |
-| [ ] | Glassmaking (sand, glass furnace: vials, windows, goblets) | not yet | kiln and glass furnace built |
+| [ ] | Glassmaking (sand, glass furnace: vials, windows, goblets) | partly, 0.100.71 *next* | sand gathered in empty bags at a sand-collection zone on the white sand above the glass furnaces (kept at 10 bags); green glass windows made, one for every twenty dwarves; still to do: set the windows in the offices and halls |
 | [ ] | Pottery and porcelain (clay, kiln) | not yet | |
 | [ ] | Plaster for casts (gypsum) | not yet | hospital |
 

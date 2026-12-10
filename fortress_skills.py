@@ -563,6 +563,11 @@ def brew_step(controller, snapshot):
     blocks = memory.get('blocks') or {}
     if blocks and (blocks.get('stone') or 0) < stone_blocks_wanted(state['citizens']):
         want['stone_block'] = max(want.get('stone_block', 0), 2)
+    # Glass (0.100.71; production chain 'glassmaking'): sand gathered into empty bags while fewer than
+    # SAND_KEEP bags of sand are in store, and green glass windows made from it, one for every twenty dwarves.
+    glass = memory.get('glass') or {}
+    for name, count in glass_wants(glass, state['citizens']).items():
+        want[name] = max(want.get(name, 0), count)
     # Blank slabs for the ghosts' memorials (0.86.0).
     from fortress_memorial import wants as memorial_wants
     for name, count in memorial_wants(controller).items():
@@ -643,6 +648,8 @@ def brew_step(controller, snapshot):
         memory['ranged'] = receipt['ranged']
     if isinstance(receipt.get('blocks'), dict):
         memory['blocks'] = receipt['blocks']
+    if isinstance(receipt.get('glass'), dict):
+        memory['glass'] = receipt['glass']
     if receipt.get('stills'):
         memory['stills'] = receipt['stills']
     if isinstance(receipt.get('metal'), dict):
@@ -676,6 +683,21 @@ def brew_step(controller, snapshot):
 
 
 DIRECT_SOURCE = (ROOT / 'direct_jobs.lua').read_text(encoding='utf-8')
+
+
+SAND_KEEP = 10
+
+
+def glass_wants(glass, citizens):
+    """Sand to gather and windows to make, from what is at hand (direct_jobs' out.glass)."""
+    want = {}
+    if not glass:
+        return want
+    if (glass.get('sand') or 0) < SAND_KEEP and (glass.get('bags') or 0) >= 2:
+        want['collect_sand'] = 2
+    if (glass.get('sand') or 0) >= 1 and (glass.get('windows') or 0) < max(2, citizens // 20):
+        want['glass_window'] = 1
+    return want
 
 
 def stone_blocks_wanted(citizens):
