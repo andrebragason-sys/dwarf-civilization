@@ -14,6 +14,9 @@ local RECIPES={
  bucket={ws=W.Carpenters,job='MakeBucket',item='WOOD',category='wood'},
  barrel={ws=W.Carpenters,job='MakeBarrel',item='WOOD',category='wood'},
  wood_block={ws=W.Carpenters,job='ConstructBlocks',item='WOOD',category='wood'},
+ -- Stone blocks (0.100.66; production chain 'stone blocks'): masons cut boulders into blocks for
+ -- walls, floors and stairs, so constructions use the quarry's stone and not the woodcutters' logs.
+ stone_block={ws=W.Masons,job='ConstructBlocks',item='BOULDER',hard=true},
  crafts={ws=W.Craftsdwarfs,job='MakeCrafts',item='WOOD',category='wood'},
  -- Stone goblets: 121 dwarves at once were unhappy drinking without a cup (moods, year 260).
  goblet={ws=W.Craftsdwarfs,job='MakeGoblet',item='BOULDER'},
@@ -346,6 +349,17 @@ do
   if d and d.id=='ITEM_AMMO_BOLTS' and not i.flags.forbid and not i.flags.trader then bolts=bolts+i:getStackSize() end
  end
  out.ranged={crossbows=cb,bolts=bolts}
+end
+-- Blocks at hand by kind (0.100.66): stone blocks kept apart from wooden ones.
+do
+ local stone,wood=0,0
+ for _,i in ipairs(df.global.world.items.other.BLOCKS) do
+  if not i.flags.forbid and not i.flags.trader and not i.flags.construction and not i.flags.in_job then
+   local m=dfhack.matinfo.decode(i)
+   if m and m.mode=='inorganic' then stone=stone+i:getStackSize() else wood=wood+i:getStackSize() end
+  end
+ end
+ out.blocks={stone=stone,wood=wood}
 end
 -- Fat and tallow are kept from the kitchens' pots (0.100.55): the first slaughtered pig's tallow
 -- went into two meals before any soap was made. As the player does in the kitchen's settings, each

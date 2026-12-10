@@ -2101,6 +2101,17 @@
       "learned": "Hunting is the cheapest use of crossbows and bolts, and it feeds butchery, tallow, soap, tanning and bone crafts.",
       "change": "0.100.65: hunters.lua + fortress_hunt (daily service 'hunt'): the hunting labour for the best civilians (crossbow, sneak, awareness), one per thirty dwarves, at least one, never more than the crossbows; never soldiers, nobles, miners or the unhappy. Test.",
       "during_run": true
+    },
+    {
+      "version": "0.100.66",
+      "date": "2026-12-10",
+      "time": "16:10",
+      "fort": "Phantomstandard",
+      "title": "Masons keep stone blocks to the fort's size",
+      "what_went_wrong": "Production chain 'stone blocks' was only partly done: the harness asked only for wooden blocks (one when a building needed blocks, a few for the quarry), and nothing kept a stock of stone blocks for walls, floors and seals. Checked 16:05: 809 stone blocks and 77 wooden ones in store, all cut so far by players' orders and the quarry, not by a standing rule. Also found the soap job waiting at the soap maker's with no worker yet; its reagents (lye in a barrel, one pig tallow glob) are present.",
+      "learned": "A production chain is done when a rule keeps its stock, not when the stock happens to be high. Blocks must be counted by material, since wood and stone blocks share one item list.",
+      "change": "direct_jobs.lua: stone_block recipe (mason's ConstructBlocks from a boulder) and a count of free blocks split into stone and wood (out.blocks). fortress_skills: remembers the split and queues two stone-block jobs whenever stone blocks fall below max(20, citizens/2). Test test_fortress_blocks. PRODUCTION_CHAINS: stone blocks ticked.",
+      "during_run": true
     }
   ]
 }

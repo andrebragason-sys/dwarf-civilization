@@ -35,7 +35,7 @@ Status as of 0.100.65 (2026-12-10), from the harness code (direct_jobs.lua recip
 | [x] | Woodcutting | done | logs kept stocked |
 | [x] | Carpentry (furniture, bins, barrels, buckets, coffins) | done | |
 | [x] | Masonry (stone furniture, statues, slabs, querns, bookcases) | done | |
-| [ ] | Stone blocks (for walls, floors, seals) | partly | wood blocks made; mason's block-making not queued |
+| [x] | Stone blocks (for walls, floors, seals) | done 0.100.66 | masons cut boulders into blocks while stone blocks are below max(20, citizens/2) (809 in store at 16:05); wood blocks only for the quarry and buildings that ask |
 | [x] | Charcoal (wood furnace) | done | |
 | [x] | Smelting ore to bars | done | every ore at hand, iron first |
 | [x] | Iron arms and armour | done | the squads' iron kit |

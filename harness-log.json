@@ -1752,6 +1752,15 @@
       "went_wrong": "Production chain 4: crossbows and bolts were being made (bolts 62 -> 112 by 15:37) but nobody used them. Checked 15:37: the sealed shaft is through the deep aquifer, down to z93 (the delving target); soap and render-fat jobs at the soap maker's and kitchen; a hammerer appointed (Thob Roderustuth) after 0.100.64; migrants brought the fort to 78 and the army grew back to 28 with it.",
       "learned": "Hunting is the cheapest use of crossbows and bolts, and it feeds butchery, tallow, soap, tanning and bone crafts.",
       "tweak": "0.100.65: hunters.lua + fortress_hunt (daily service 'hunt'): the hunting labour for the best civilians (crossbow, sneak, awareness), one per thirty dwarves, at least one, never more than the crossbows; never soldiers, nobles, miners or the unhappy. Test."
+    },
+    {
+      "date": "2026-12-10",
+      "time": "16:10",
+      "fort": "Phantomstandard",
+      "title": "Masons keep stone blocks to the fort's size",
+      "went_wrong": "Production chain 'stone blocks' was only partly done: the harness asked only for wooden blocks (one when a building needed blocks, a few for the quarry), and nothing kept a stock of stone blocks for walls, floors and seals. Checked 16:05: 809 stone blocks and 77 wooden ones in store, all cut so far by players' orders and the quarry, not by a standing rule. Also found the soap job waiting at the soap maker's with no worker yet; its reagents (lye in a barrel, one pig tallow glob) are present.",
+      "learned": "A production chain is done when a rule keeps its stock, not when the stock happens to be high. Blocks must be counted by material, since wood and stone blocks share one item list.",
+      "tweak": "direct_jobs.lua: stone_block recipe (mason's ConstructBlocks from a boulder) and a count of free blocks split into stone and wood (out.blocks). fortress_skills: remembers the split and queues two stone-block jobs whenever stone blocks fall below max(20, citizens/2). Test test_fortress_blocks. PRODUCTION_CHAINS: stone blocks ticked."
     }
   ]
 }

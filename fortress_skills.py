@@ -558,6 +558,11 @@ def brew_step(controller, snapshot):
             want['crossbow'] = max(want.get('crossbow', 0), min(2, crossbows_wanted - ranged.get('crossbows', 0)))
         if (ranged.get('bolts') or 0) < 100 * crossbows_wanted:
             want['bolts'] = max(want.get('bolts', 0), 2)
+    # Stone blocks (0.100.66; production chain 'stone blocks'): the masons keep half a block for
+    # every dwarf (at least twenty) cut from the quarry's boulders, two jobs at a time.
+    blocks = memory.get('blocks') or {}
+    if blocks and (blocks.get('stone') or 0) < stone_blocks_wanted(state['citizens']):
+        want['stone_block'] = max(want.get('stone_block', 0), 2)
     # Blank slabs for the ghosts' memorials (0.86.0).
     from fortress_memorial import wants as memorial_wants
     for name, count in memorial_wants(controller).items():
@@ -636,6 +641,8 @@ def brew_step(controller, snapshot):
         memory['soap'] = receipt['soap']
     if isinstance(receipt.get('ranged'), dict):
         memory['ranged'] = receipt['ranged']
+    if isinstance(receipt.get('blocks'), dict):
+        memory['blocks'] = receipt['blocks']
     if receipt.get('stills'):
         memory['stills'] = receipt['stills']
     if isinstance(receipt.get('metal'), dict):
@@ -669,6 +676,11 @@ def brew_step(controller, snapshot):
 
 
 DIRECT_SOURCE = (ROOT / 'direct_jobs.lua').read_text(encoding='utf-8')
+
+
+def stone_blocks_wanted(citizens):
+    """Stone blocks kept in store: half a block a dwarf, at least twenty."""
+    return max(20, citizens // 2)
 
 
 def direct_jobs(steward, snapshot, want, favourite_stone=None):
