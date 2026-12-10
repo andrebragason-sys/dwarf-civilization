@@ -1770,6 +1770,15 @@
       "went_wrong": "Teacher reviews at 16:32: the mood Moot had agreed with the teacher in only 2 of 15 councils. At 16:24 it chose rest, company and crafts, though rest answered about ten dwarves (Rest 12, JoinConflict 20 as thoughts) while fine meals answered 51 (EatGoodMeal) and workshops 48 (CraftObject). The trial of the spy Mobmu Ipankanil had every member demand execution, a sentence not offered (spying for a people not at war with us), before the Moot rightly chose to watch him. Checked: the soap maker's job was taken at 16:31 (Fikod Letmosavuz, weaponsmith, items in hand); 22 tanned leather in store and no raw hide waiting.",
       "learned": "A small model does not add up counts across lists reliably; give it the sums. A speech prompt must name the choices the speakers may argue for, or they argue for one the rules have already taken away.",
       "tweak": "fortress_moodcouncil: scores(line) counts the dwarves each remedy answers (less those it makes worse); by_table uses it and the model's payload carries dwarves_it_answers for every remedy; the prompt says the count is already made. fortress_tribunal: members call only for a sentence that is offered. PRODUCTION_CHAINS: tanning ticked (game's standing order at the tannery tans every hide of the herds' surplus). Tests: scores."
+    },
+    {
+      "date": "2026-12-10",
+      "time": "17:25",
+      "fort": "Phantomstandard",
+      "title": "Open for tomorrow: the mayor's sentence and the trial speeches",
+      "went_wrong": "The vampire mayor (unit 4838, a citizen holding two posts) has stood under the Moot's death sentence since about 12:00 with two squads' kill orders; at 17:00 and 17:21 he was alive with 68 wounds, working (dressing wounds) with a soldier of squad 341 beside him. Kill orders against a citizen end in beatings, not a death; the spies' executions worked because they were not citizens. Also: the trial of 17:02 (after 0.100.67) again had all six members demand execution, which was not offered; the prompt line alone did not stop it. Ral onulkeng the bard killed the weaver Tun Cilobngotun during her fey mood (25 Hematite 267): the game recorded no crime for it, so neither its justice nor the Moot has anything to hear.",
+      "learned": "A sentence the harness cannot carry out by the game's own means needs another way chosen with the owner (walled-in cell, the game's justice, or soldiers). A small model follows a structured field better than a prose rule: the speech schema should carry each member's chosen sentence as an enum of those offered.",
+      "tweak": "None yet (asked the owner how the mayor's sentence should be carried out). Next: per-member calls_for enum in the trial schema; a death that the game records as no crime is left to the story, not the Moot."
     }
   ]
 }
