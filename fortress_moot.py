@@ -226,6 +226,9 @@ def clean_speeches(members, said, clean=lambda s: s):
     for m in members:
         text = clean(str(said.get(m['seat']) or '')).strip()
         text = re.sub(r'^\s*I speak for[^.!?]*[.!?]\s*', '', text)  # The model opens so, told not to or not.
+        name = str(m.get('name') or '')
+        if name and text.lower().startswith(name.lower()):  # 'Doren Konosdaros: I weigh...' (summer 266).
+            text = text[len(name):].lstrip(' :,-')
         text = two_sentences(text)
         if len(text.split()) < 5:
             return None

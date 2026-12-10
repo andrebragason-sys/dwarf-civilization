@@ -27,6 +27,8 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-10 10:15 - 0.100.47: invented aims stop passing on (harness session)
+- The first season Moot (summer 266): Doren Konosdaros, Sibrek Ruldodók, Ral èrithberdan, Goden äsrab, Zon Iladil, Kadol Zefonelis, Rith Ushilmonom; priorities safety, drink, food. Its plan copied the spring plan's invented aims (elves and goblins, new drink sources, ventilation) through last_season_reckoning.plan_was; removed, plans filtered for invented mechanics, names stripped from speeches.
 ## 2026-12-10 10:05 - 0.100.46: through the light aquifer by smoothing (harness session)
 - Sealed shaft at (158,181): z115 cross 7/7 deep (rows walled, sides waited); leaking faces (156,181) and (160,181), rough STONE. Aquifer light on all levels (aquifer list). Wiki wording verified (smoothed/mined/carved-stair aquifer tiles stop producing water). Shaft given up; a smoothing shaft restarts beside it.
 - Forgotten beast Ricote Fayobaromi fought at spring 266; fps 22 again by 09:53, STALLCHECK OK.

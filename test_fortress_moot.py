@@ -66,6 +66,11 @@ class MootTest(unittest.TestCase):
     def test_every_member_must_speak_and_three_priorities_be_named(self):
         self.assertEqual(moot.clean_speeches(MEMBERS, SAID), SAID)
         self.assertIsNone(moot.clean_speeches(MEMBERS, dict(SAID, mason='Zon Iladil')))  # A name is not a speech.
+        named = moot.clean_speeches(MEMBERS, dict(SAID, leader='Doren Konosdaros: ' + SAID['leader']))
+        self.assertEqual(named['leader'], SAID['leader'])  # The name is not part of the speech.
+        self.assertEqual(lore.plan_words('Arm the squads. Keep every hall properly ventilated.'), 'Arm the squads.')
+        self.assertNotIn('plan_was', lore.last_reckoning({'last_grade': {'season': 'spring', 'grade': 'B',
+                                                                         'plan_was': 'Dig.', 'results': []}}) or {})
         self.assertEqual(moot.clean_priorities(['drink', 'safety', 'drink', 'digging']), ['drink', 'safety', 'digging'])
         self.assertIsNone(moot.clean_priorities(['drink', 'drink', 'nonsense']))
 

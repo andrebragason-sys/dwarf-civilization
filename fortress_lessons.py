@@ -19,6 +19,16 @@ MAX_LESSONS = 40
 # mechanics, so that you verify them, and check them in future, and go through and check
 # previous ones"; a review had taught 'check new rooms for ventilation', which the game has not).
 HARNESS_SOURCES = {'well_attempt', 'quarry'}
+# Mechanics the game does not have, which the model keeps inventing (owner, 2026-12-10 00:08:
+# "is 'properly ventilated' a thing in dwarf fortress?"; it is not: miasma comes from rot).
+import re as _re
+INVENTED = _re.compile(r'ventilat|fresh air|air ?flow|air suppl|oxygen|breathable', _re.I)
+
+
+def without_invented(text):
+    """The text without any sentence that names a mechanic the game does not have."""
+    sentences = _re.split(r'(?<=[.!?])\s+', str(text or '').strip())
+    return ' '.join(s for s in sentences if s and not INVENTED.search(s))
 USABLE = ('verified', 'corrected')
 PROMPT = '''You review what went wrong in a Dwarf Fortress settlement run by an automated
 overseer. Use ONLY the supplied evidence. Explain the most likely causes of the deaths

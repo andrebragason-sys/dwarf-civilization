@@ -427,12 +427,16 @@ def last_reckoning(lore):
     if not last:
         return None
     from fortress_inworld import reckoning
-    return {'season': last.get('season'), 'reckoning': reckoning(last.get('grade'), last.get('results')),
-            'plan_was': last.get('plan_was')}
+    # Not the plan's own words (0.100.46): a council shown last season's plan copied it, and an
+    # invented aim ('new drink sources', 'properly ventilated') went on from season to season.
+    return {'season': last.get('season'), 'reckoning': reckoning(last.get('grade'), last.get('results'))}
 
 
 def plan_words(plan):
-    """The plan in words: a sentence that restates numbers belongs to the targets, not the plan."""
+    """The plan in words: a sentence that restates numbers belongs to the targets, not the plan, and a
+    sentence that names a mechanic the game does not have (ventilation, air) is dropped (0.100.46)."""
+    from fortress_lessons import without_invented
+    plan = without_invented(plan) or plan
     sentences = re.split(r'(?<=[.!?])\s+', plan.strip())
     kept = [s for s in sentences if not re.search(r'\d', s)]
     return ' '.join(kept) if kept else plan
