@@ -892,6 +892,13 @@ def step(controller, snapshot):
             messages.append(said[0].lower() + said[1:] if not said.startswith('City') else said)
     except Exception as exc:
         controller.loop.event('city_failed', error=str(exc))
+    try:  # Repairs of levels dug before the owner's wall rules (0.100.74).
+        from fortress_repairs import step as repairs_step
+        said = repairs_step(controller, snapshot)
+        if said:
+            messages.append(said)
+    except Exception as exc:
+        controller.loop.event('repair_failed', error=str(exc)[:300])
     memory['wanted'] = want
     memory['gate'] = plan['gate']['furniture'][0]
     barracks = plan['barracks']['zones'][0]

@@ -2200,6 +2200,17 @@
       "learned": "Rooms were planned as tile sets with an opening, not as walled rooms with doors, so nothing in the plan could notice a wall was missing. A rule the owner sets needs a check in the code before the generators are rewritten to it.",
       "change": "fortress_layout_rules.py (new): breaches(rooms) finds every room tile touching a street tile (rules 1-2) or another room's tile (rule 3) except through a door; summary(). fortress_city.step checks the city plan once and tells what it breaks (event layout_rules_checked). Next: leader-plan generators keeping the rules for levels not yet dug. Tests.",
       "during_run": true
+    },
+    {
+      "version": "0.100.74",
+      "date": "2026-12-11",
+      "time": "00:35",
+      "fort": "Phantomstandard",
+      "title": "Level 137's hospital and tavern walled in",
+      "what_went_wrong": "The level 137 repair the owner approved (22:10, keep the bedrooms reachable): the Cinnamon Petal hospital (x123-127) and the White Face tavern (x129-133) stood on rows 88-91 of one open floor with the corridor (rows 84-86) and with each other. Checked 00:26: the grand city's levels are all dug already (every city room record done), so the wall rules can only be kept there by repairs too.",
+      "learned": "A repair has to be checked against the people who use the floor: a wall line that looks right on paper can cut off a bedroom. The check floods the level from the corridor before and after and refuses if any bed is lost.",
+      "change": "repair_walls.lua (new): stone-block walls and doors on free floor only, refused if any bed reachable before would be cut off. fortress_repairs.py (new, run from the rooms pass): level 137 gets walls on row 87 (x122-134, doors at x125 and x131) and on x122, x128 and x134 rows 88-91; the corridor stays three wide. Dry run 00:27: nothing in the way, no bed cut off. Tests.",
+      "during_run": true
     }
   ]
 }
