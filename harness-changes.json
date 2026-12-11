@@ -2233,6 +2233,17 @@
       "learned": "A stock for a reaction counts only what the reaction can take: RENDER_FAT and the soap reactions need a glob of 150.",
       "change": "direct_jobs.lua: fat and tallow globs count only when their dimension is 150 or more. Test.",
       "during_run": true
+    },
+    {
+      "version": "0.100.77",
+      "date": "2026-12-11",
+      "time": "08:00",
+      "fort": "Phantomstandard",
+      "title": "Fights set aside as not brawls are told",
+      "what_went_wrong": "The manager Ral Erithberdan was choked to death by the militia commander Sibrek Ruldodok on 19 Timber 268, in a fight the brawl rule never saw (no brawl found between the fight reports and her death; justice opened disorderly-behaviour cases against him). brawl.lua leaves out any fight with someone not of the fort or marked dangerous in it, and said nothing of what it left out. 07:53: an elf siege is on (190 invaders on the map, 24,128 dead flows, fps 1, the vitals speed alarm open); the war council sent the squads out.",
+      "learned": "A rule that sets cases aside must say which and why, or a miss cannot be told from a gap in the rule.",
+      "change": "brawl.lua: fights with two or more of ours set aside because someone else is in them are returned with the reason (danger or outsider, by name); fortress_brawl records each once (event brawl_skipped). No change to which fights count.",
+      "during_run": true
     }
   ]
 }

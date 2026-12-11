@@ -1869,6 +1869,15 @@
       "went_wrong": "04:45: the reports showed a dyer cancelling 'Render fat: Needs 150 unrotten fat renderable glob': fat and tallow were counted glob by glob, and a part glob still called for a render job that could not start. Also checked: df.global.flows holds 18,863 flows, all at density 0 (item clouds 12,559, miasma 6,141, 78 of forgotten beast 753's poison dust, the likely cause of the 5 Limestone suffocations); DFHack's clear-smoke only removes smoke and is an armok tool, so nothing is cleared. Gem encrusting: a manager work order was validated, but no encrust job stood at 04:44 and nothing was encrusted; still unexplained.",
       "learned": "A stock for a reaction counts only what the reaction can take: RENDER_FAT and the soap reactions need a glob of 150.",
       "tweak": "direct_jobs.lua: fat and tallow globs count only when their dimension is 150 or more. Test."
+    },
+    {
+      "date": "2026-12-11",
+      "time": "08:00",
+      "fort": "Phantomstandard",
+      "title": "Fights set aside as not brawls are told",
+      "went_wrong": "The manager Ral Erithberdan was choked to death by the militia commander Sibrek Ruldodok on 19 Timber 268, in a fight the brawl rule never saw (no brawl found between the fight reports and her death; justice opened disorderly-behaviour cases against him). brawl.lua leaves out any fight with someone not of the fort or marked dangerous in it, and said nothing of what it left out. 07:53: an elf siege is on (190 invaders on the map, 24,128 dead flows, fps 1, the vitals speed alarm open); the war council sent the squads out.",
+      "learned": "A rule that sets cases aside must say which and why, or a miss cannot be told from a gap in the rule.",
+      "tweak": "brawl.lua: fights with two or more of ours set aside because someone else is in them are returned with the reason (danger or outsider, by name); fortress_brawl records each once (event brawl_skipped). No change to which fights count."
     }
   ]
 }

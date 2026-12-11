@@ -32,7 +32,7 @@ def run(steward, snapshot, act, locked, exempt=()):
     if 'BRAWL_RESULT:' not in output:
         raise RuntimeError('No brawl receipt')
     result = json.JSONDecoder().raw_decode(output.split('BRAWL_RESULT:', 1)[1].lstrip())[0]
-    for key in ('brawls', 'locked', 'unlocked'):
+    for key in ('brawls', 'locked', 'unlocked', 'skipped'):
         if result.get(key) == {}:
             result[key] = []
     return result
@@ -68,6 +68,12 @@ def step(controller, snapshot):
     brawls = result.get('brawls') or []
     memory['locked'] = list(result.get('locked') or [])
     memory['last'] = {'fights': result.get('fights'), 'brawls': len(brawls), 'locked': len(memory['locked'])}
+    seen = memory.setdefault('skipped_seen', [])
+    for f in result.get('skipped') or []:
+        if f.get('id') not in seen:
+            seen.append(f.get('id'))
+            controller.loop.event('brawl_skipped', fight=f)
+    memory['skipped_seen'] = seen[-200:]
     told = memory.setdefault('told', [])
     lines = tell(brawls, told)
     memory['told'] = told[-200:]

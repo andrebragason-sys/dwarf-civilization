@@ -12,7 +12,7 @@ if df.global.world.cur_savegame.save_dir~=p.save or df.global.plotinfo.site_id~=
  error('Different fortress loaded') end
 local json=require('json')
 local RADIUS=12
-local out={brawls={},fights=0,locked={},unlocked={}}
+local out={brawls={},fights=0,locked={},unlocked={},skipped={}}
 local condemned={}
 for _,id in ipairs(p.condemned or {}) do condemned[id]=true end
 local function units_of(obj,acc)
@@ -32,17 +32,17 @@ for _,a in ipairs(df.global.world.activities.all) do
   out.fights=out.fights+1
   local ids={}
   for _,ev in ipairs(a.events) do units_of(ev,ids) end
-  local ours,foe,names,where=0,false,{},nil
+  local ours,foe,names,where,why=0,false,{},nil,{}
   for id,_ in pairs(ids) do
    local u=df.unit.find(id)
    if u and not dfhack.units.isDead(u) then
-    if dfhack.units.isDanger(u) or dfhack.units.isInvader(u) then foe=true end
+    if dfhack.units.isDanger(u) or dfhack.units.isInvader(u) then foe=true;why[#why+1]='danger:'..dfhack.df2utf(dfhack.units.getReadableName(u)) end
     -- The Moot's sentence carried out (0.100.55): the squads killing a condemned citizen is no
     -- brawl, and the doors locked round it kept the soldiers from him.
     if condemned[id] then foe=true end
     if dfhack.units.isCitizen(u) then ours=ours+1;where=where or {x=u.pos.x,y=u.pos.y,z=u.pos.z} end
     -- Anyone not of the fort (a giant rat, a wild beast, a visitor): no brawl among our own.
-    if not dfhack.units.isCitizen(u) and not (dfhack.units.isResident and dfhack.units.isResident(u)) then foe=true end
+    if not dfhack.units.isCitizen(u) and not (dfhack.units.isResident and dfhack.units.isResident(u)) then foe=true;why[#why+1]='outsider:'..dfhack.df2utf(dfhack.units.getReadableName(u)) end
     if #names<8 then table.insert(names,dfhack.df2utf(dfhack.units.getReadableName(u))) end
    end
   end
@@ -51,6 +51,12 @@ for _,a in ipairs(df.global.world.activities.all) do
   if ours>=2 and not foe and where then
    table.insert(out.brawls,{id=a.id,citizens=ours,people=names,where=where})
    table.insert(spots,where)
+  end
+  -- Fights of ours set aside because someone else is in them (0.100.77): told, so a missed brawl
+  -- can be understood (the manager was choked by the militia commander on 19 Timber 268 and no
+  -- brawl was seen).
+  if ours>=2 and foe and #out.skipped<6 then
+   table.insert(out.skipped,{id=a.id,citizens=ours,why={why[1],why[2],why[3]}})
   end
  end
 end
