@@ -286,6 +286,9 @@ def wars(directory):
 
 STYLE = '''
 .lore{max-width:1100px;margin:0 auto;padding:1rem}
+.lore main a,.lore section a,.lore .card a,.lore footer a{color:var(--accent);text-decoration-color:color-mix(in srgb,var(--accent) 45%,transparent);text-underline-offset:2px}
+.lore section a:hover,.lore .card a:hover{background:none;color:var(--ink);text-decoration-color:currentColor}
+.lore summary{color:var(--muted)}
 .lore h2{margin-top:2rem}
 .lore .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:.8rem}
 .lore .card{border:1px solid var(--line,#ccc);border-radius:8px;padding:.7rem .9rem;background:var(--card,#fff)}
