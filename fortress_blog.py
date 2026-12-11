@@ -623,6 +623,22 @@ def render():
         page = fortress_site.unmask_notes(fortress_site.navigation(page), ROOT)
     except Exception as exc:
         print('navigation skipped: %s' % exc)
+    try:  # The world, the artifacts and the wars; names in the stories link to them (fortress_legends).
+        import fortress_legends
+        for path in fortress_legends.write_pages(ROOT, directories, articles, STYLE + (extra.get('style') or '')):
+            path.write_text(months(path.read_text(encoding='utf-8')), encoding='utf-8')
+        page = fortress_legends.linkify(fortress_legends.add_nav(page), directories)
+        for name in ('Dwarf Civilization Charts.html', 'Dwarf Civilization Goals.html', 'Dwarf Civilization Older Forts.html', 'Dwarf Civilization Year in Review.html'):
+            other = ROOT / name
+            if other.exists():
+                text = other.read_text(encoding='utf-8')
+                new = fortress_legends.add_nav(text)
+                if name == 'Dwarf Civilization Year in Review.html':
+                    new = fortress_legends.linkify(new, directories)
+                if new != text:
+                    other.write_text(new, encoding='utf-8')
+    except Exception as exc:
+        print('legends pages skipped: %s' % exc)
     temp = PAGE.with_suffix('.tmp')
     temp.write_text(page, encoding='utf-8')
     temp.replace(PAGE)

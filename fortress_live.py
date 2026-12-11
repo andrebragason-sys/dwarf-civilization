@@ -571,7 +571,7 @@ class Fort:
     def cast(self):
         stamp = (mtime(self.dir / 'saga.json'), mtime(self.dir / 'diary.jsonl'), mtime(self.dir / 'people.json'),
                  mtime(self.dir / 'revelations.json'),
-                 mtime(self.dir / 'portraits.json'), mtime(self.dir / 'story-links.json'))
+                 mtime(self.dir / 'portraits.json'), mtime(self.dir / 'story-links.json'), mtime(self.dir / 'world.json'))
         if self._cast[0] == stamp:
             return self._cast[1]
         saga = read_json(self.dir / 'saga.json', {})
@@ -582,6 +582,8 @@ class Fort:
         portraits = read_json(self.dir / 'portraits.json', {}) or {}
         links = read_json(self.dir / 'story-links.json', {}) or {}
         revealed = (read_json(self.dir / 'revelations.json', {}) or {}).get('revealed') or {}
+        world = read_json(self.dir / 'world.json', {}) or {}
+        cast_ids = {str(k) for k in (saga.get('cast') or {})}
         for c in (saga.get('cast') or {}).values():
             first = (c.get('name') or '').split(' ')[0]
             mentions = []
@@ -614,6 +616,11 @@ class Fort:
                 people[-1]['portrait'] = {'file': portrait.get('file'), 'date': portrait.get('date'),
                                           'place': portrait.get('place'), 'prompt': scrub(portrait.get('prompt') or '')}
             people[-1]['stories'] = links.get(str(c.get('id'))) or []
+            try:  # Posts, squads, gods, masters, pets, kills (fortress_legends; masked: posts and squads only).
+                import fortress_legends
+                people[-1]['lore'] = fortress_legends.person_lore(world, c.get('id'), c.get('name'), cast_ids)
+            except Exception as exc:
+                people[-1]['lore_error'] = str(exc)[:120]
             from fortress_grave import masked
             if masked(c.get('name') or '') != (c.get('name') or ''):  # Going by another name: nothing of the own.
                 people[-1].update({'english': None, 'age': None, 'kin': []})
@@ -1156,6 +1163,9 @@ def export_pages(forts):
     copy(ROOT / 'Dwarf Civilization Older Forts.html', PAGES_DIR / 'Dwarf Civilization Older Forts.html')
     if (ROOT / 'Dwarf Civilization Year in Review.html').exists():  # fortress_site.year_in_review
         copy(ROOT / 'Dwarf Civilization Year in Review.html', PAGES_DIR / 'Dwarf Civilization Year in Review.html')
+    for name in ('Dwarf Civilization World.html', 'Dwarf Civilization Artifacts.html', 'Dwarf Civilization Wars.html'):
+        if (ROOT / name).exists():  # fortress_legends
+            copy(ROOT / name, PAGES_DIR / name)
     copy(DASHBOARD, PAGES_DIR / 'Dwarf Civilization Live.html')
     copy(ROOT / 'live-dashboard.js', PAGES_DIR / 'live-dashboard.js')
     for fort in forts:
@@ -1400,6 +1410,14 @@ def watch(interval=2.0, idle_exit=6 * 3600):
                 stamps['depth_error'] = None
             except Exception as exc:
                 stamps['depth_error'] = ('%s: %s' % (type(exc).__name__, exc))[-300:]
+        if active and not active.info.get('fallen') and os.name == 'nt' and now - stamps.get('world_at', 0) > 10800:
+            stamps['world_at'] = now
+            try:  # The hold in its world (fortress_legends: world, peoples, artifacts, wars, dwarf pages).
+                import fortress_legends
+                fortress_legends.store(active.dir, active.observe_script(active.info, 'world_observe.lua', 'WORLD_RESULT:', timeout=150))
+                stamps['world_error'] = None
+            except Exception as exc:
+                stamps['world_error'] = ('%s: %s' % (type(exc).__name__, exc))[-300:]
         if active and not active.info.get('fallen') and os.name == 'nt' and now - stamps.get('people_at', 0) > 1800:
             stamps['people_at'] = now
             try:  # Who goes by a name not their own (fortress_grave.masked uses it everywhere).

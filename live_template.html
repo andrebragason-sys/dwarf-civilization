@@ -73,6 +73,9 @@ button.lapse{font:700 15px system-ui,sans-serif;padding:8px 18px;border-radius:9
 button.lapse:hover{filter:brightness(1.1)}button.lapse.on{background:var(--bad)}
 label.speed{font:600 13px system-ui,sans-serif;color:var(--ink)}label.speed select{font:inherit;margin-left:6px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
 
+.infobox{width:100%;margin:.4rem 0 .5rem;font-size:.82rem;border-collapse:collapse;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.infobox th{text-align:left;padding:.1rem .5rem .1rem 0;color:var(--muted,#777);font-weight:600;vertical-align:top}
+.infobox td{padding:.1rem 0}
 </style></head><body><main>
 <div class="toplinks"><a href="__BLOG__">&larr; Back to DF Chronicles</a><a href="../Dwarf Civilization Live.html">Live dashboard</a><a href="book.html">The fort&rsquo;s book</a></div>
 <header id="head"></header>
@@ -373,6 +376,35 @@ function family(p){ var seen={}, out=[];
   return out; }
 function bond(f){ var w=f.love>=90?'close friend':'friend'; if(f.love<0||f.fear>=50) w=f.fear>=50&&f.love>-20?'fears':'grudge';
   return who(f.name,f.unit_id)+' <span class="note">('+w+(f.since?', since year '+f.since:'')+')</span>'; }
+/* weblegends-style extras (fortress_legends, owner 2026-12-11): an infobox, posts, squads, gods,
+   master and apprentices, pets, kills. */
+function span(a,b){ return (a!=null?a:'?')+(b!=null?'–'+b:a!=null?'–now':''); }
+function worship(s){ return s==null?'worships':s>=90?'ardent worshipper':s>=50?'faithful worshipper':s>=25?'worshipper':'casual worshipper'; }
+function infobox(p){ var L=p.lore||{}, rows=[], d=p.death||{};
+  var spouse=(p.kin||[]).filter(function(k){return k.relation==='SPOUSE'||k.relation==='DECEASED_SPOUSE';})[0];
+  var now=(L.posts||[]).filter(function(x){return x.to==null;}).map(function(x){return x.post;});
+  if(L.born!=null) rows.push(['Born','year '+L.born+(p.age!=null?' (age '+p.age+')':'')]);
+  rows.push(['Arrived',esc(p.first_date||'?')]);
+  rows.push(['Trade',esc(p.profession||'')]);
+  if(now.length) rows.push(['Posts',esc(now.join(', '))]);
+  var sq=(L.squads||[]).filter(function(x){return x.to==null;})[0]; if(sq) rows.push(['Squad',esc(sq.name)]);
+  if(spouse) rows.push([spouse.relation==='SPOUSE'?'Spouse':'Late spouse',who(spouse.name,spouse.unit_id)]);
+  if(L.kills) rows.push(['Kills',String(L.kills)]);
+  rows.push(['Status',p.alive?'Living':'<b class="fallen">Died</b> '+esc(p.death_date||'')+(d.cause?' ('+esc(d.cause.replace(/_/g,' ').toLowerCase())+')':'')]);
+  return '<table class="infobox">'+rows.map(function(r){return '<tr><th>'+r[0]+'</th><td>'+r[1]+'</td></tr>';}).join('')+'</table>'; }
+function loreLists(p){ var L=p.lore||{}, out='';
+  function fig(f){ return (f.unit_id!=null?who(f.name,f.unit_id):esc(f.name))+(f.english&&f.english!==f.name?' <span class="note">('+esc(f.english)+')</span>':'')+(f.former?' <span class="note">(formerly)</span>':''); }
+  var posts=(L.posts||[]).map(function(x){return esc(x.post)+' <span class="note">('+span(x.from,x.to)+')</span>';});
+  var squads=(L.squads||[]).map(function(x){return esc(x.name)+' <span class="note">('+span(x.from,x.to)+')</span>';});
+  var ties=[];
+  (L.gods||[]).forEach(function(g){ ties.push(esc(g.name)+' <span class="note">('+worship(g.strength)+')</span>'); });
+  (L.masters||[]).forEach(function(f){ ties.push('Master: '+fig(f)); });
+  (L.apprentices||[]).forEach(function(f){ ties.push('Apprentice: '+fig(f)); });
+  (L.pets||[]).forEach(function(x){ ties.push('Pet: '+(x.name?esc(x.name)+', ':'')+esc(x.race||'animal')+(x.alive===false?' <span class="note">(dead)</span>':'')); });
+  if(posts.length) out+='<details><summary>Posts held ('+posts.length+')</summary><ul><li>'+posts.join('</li><li>')+'</li></ul></details>';
+  if(squads.length) out+='<details><summary>Squads ('+squads.length+')</summary><ul><li>'+squads.join('</li><li>')+'</li></ul></details>';
+  if(ties.length) out+='<details><summary>Gods, masters and pets ('+ties.length+')</summary><ul><li>'+ties.join('</li><li>')+'</li></ul></details>';
+  return out; }
 function person(p){ var d=p.death||{};
   var skills=(p.skills||[]).slice(0,4).map(function(s){return '<span>'+esc(human(s.name.toLowerCase()))+' '+s.rating+'</span>';}).join('');
   var traits=(p.traits||[]).slice(0,4).map(function(t){return '<span>'+esc(human(t.name.toLowerCase()))+'</span>';}).join('');
@@ -389,11 +421,11 @@ function person(p){ var d=p.death||{};
   return '<div class="person'+(p.alive?'':' dead')+'" id="cast-'+p.id+'" data-name="'+esc(p.name)+' '+esc(p.english||'')+' '+esc(p.profession||'')+'">'+pic+'<h3>'+esc(p.name)+'</h3><p class="sub">'+esc(p.english||'')+' · '+esc(p.profession||'')+(p.age!=null?' · age '+p.age:'')+(p.in_squad?' · soldier':'')+'</p>'+
    (p.known_as?'<p class="unmask"><b>Known to us as '+esc(p.known_as.shown)+(p.known_as.cover?', the '+esc(p.known_as.cover):'')+'</b>, until the hold found out'+(p.known_as.date?' on '+esc(p.known_as.date):'')+': '+esc(p.known_as.role||'')+'.</p>':'')+
    (p.alive?'<p class="note">Arrived '+esc(p.first_date||'?')+'</p>':'<p><b class="fallen">Died</b> '+esc(p.death_date||'')+(d.cause?' of '+esc(d.cause.replace(/_/g,' ').toLowerCase()):'')+'</p>')+
-   (skills?'<div class="tags">'+skills+'</div>':'')+(traits?'<div class="tags">'+traits+'</div>':'')+
+   infobox(p)+(skills?'<div class="tags">'+skills+'</div>':'')+(traits?'<div class="tags">'+traits+'</div>':'')+
    (feel?'<p class="note">Lately: '+feel+'</p>':'')+
    (fam.length?'<details open><summary>Family ('+fam.length+')</summary><ul><li>'+fam.join('</li><li>')+'</li></ul></details>':'')+
    (friends.length||grudges.length?'<details><summary>Friends'+(grudges.length?' and grudges':'')+' ('+(friends.length+grudges.length)+')</summary><ul>'+friends.concat(grudges).map(function(x){return '<li>'+x+'</li>';}).join('')+'</ul></details>':'')+
-   '<details><summary>Their life ('+life.length+')</summary><ul class="life">'+life.join('')+'</ul></details>'+
+   loreLists(p)+'<details><summary>Their life ('+life.length+')</summary><ul class="life">'+life.join('')+'</ul></details>'+
    (stories?'<details><summary>Stories that tell of them ('+p.stories.length+')</summary><ul>'+stories+'</ul></details>':'')+
    (mentions?'<details><summary>In the overseer\'s diary ('+p.mentions.length+')</summary>'+mentions+'</details>':'')+'</div>'; }
 function drawCast(){ if(!CAST||!CAST.length) return; var alive=CAST.filter(function(p){return p.alive;}), dead=CAST.filter(function(p){return !p.alive;});
