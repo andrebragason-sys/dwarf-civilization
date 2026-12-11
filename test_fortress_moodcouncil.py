@@ -57,6 +57,22 @@ class MoodCouncilTest(unittest.TestCase):
         self.assertIn('crafts', offered)
         self.assertEqual(sorted(seen[0]['format']['properties']['remedies']['items']['enum']), sorted(offered))
 
+    def test_the_remedy_answering_most_is_never_left_out(self):
+        class C:
+            def chat(self, **kw):
+                return SimpleNamespace(message=SimpleNamespace(content=json.dumps(
+                    {'remedies': ['workshops', 'company', 'fine_meals'], 'reason': 'r'})))
+        events = []
+        c = SimpleNamespace(steward=SimpleNamespace(model='m', client=lambda: C()),
+                            loop=SimpleNamespace(event=lambda k, **kw: events.append((k, kw))))
+        line = {'citizens': 113, 'bands': LINE['bands'], 'bad_thoughts': [],
+                'needs': [['AcquireObject', 99], ['BeWithFriends', 82], ['EatGoodMeal', 60], ['CraftObject', 58]]}
+        remedies = REAL_ASK(c, line)[0]
+        self.assertIn('crafts', remedies)
+        self.assertNotIn('workshops', remedies)
+        self.assertEqual(len(remedies), 3)
+        self.assertTrue(any(k == 'mood_council_overruled' for k, _ in events))
+
     def test_consider_once_a_month_and_pushes(self):
         with tempfile.TemporaryDirectory() as d:
             c = SimpleNamespace(a={}, dry_run=False, loop=FakeLoop(d), steward=None)

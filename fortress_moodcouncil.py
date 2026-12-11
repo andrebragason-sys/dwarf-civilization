@@ -182,6 +182,15 @@ def ask(controller, line, members=None, moot=None):
                     break
                 if r not in seen and not (r in ('company', 'worship') and {'company', 'worship'} & set(seen)):
                     seen.append(r)
+        # The remedy answering the most dwarves is never left out (0.100.75): offered four, the Moot left out
+        # crafts (97-99 dwarves) for workshops (58) in three councils running on 11 December.
+        best = by_table(line)[:1]
+        if best and seen and best[0] not in seen:
+            counted = scores(line)
+            weakest = min(seen, key=lambda r: counted.get(r, 0))
+            if getattr(controller, 'loop', None):
+                controller.loop.event('mood_council_overruled', remedies=[weakest], added=best[0])
+            seen = [best[0] if r == weakest else r for r in seen]
         return (seen[:MOST], str(answer.get('reason') or '')[:300], speeches) if seen else None
     except Exception as exc:
         controller.loop.event('mood_council_failed', error=str(exc)[:300])

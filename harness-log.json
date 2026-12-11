@@ -1851,6 +1851,15 @@
       "went_wrong": "The level 137 repair the owner approved (22:10, keep the bedrooms reachable): the Cinnamon Petal hospital (x123-127) and the White Face tavern (x129-133) stood on rows 88-91 of one open floor with the corridor (rows 84-86) and with each other. Checked 00:26: the grand city's levels are all dug already (every city room record done), so the wall rules can only be kept there by repairs too.",
       "learned": "A repair has to be checked against the people who use the floor: a wall line that looks right on paper can cut off a bedroom. The check floods the level from the corridor before and after and refuses if any bed is lost.",
       "tweak": "repair_walls.lua (new): stone-block walls and doors on free floor only, refused if any bed reachable before would be cut off. fortress_repairs.py (new, run from the rooms pass): level 137 gets walls on row 87 (x122-134, doors at x125 and x131) and on x122, x128 and x134 rows 88-91; the corridor stays three wide. Dry run 00:27: nothing in the way, no bed cut off. Tests."
+    },
+    {
+      "date": "2026-12-11",
+      "time": "02:40",
+      "fort": "Phantomstandard",
+      "title": "The mood Moot keeps the remedy that answers the most",
+      "went_wrong": "Teacher reviews 02:33: offered only the four best remedies (0.100.72), the mood Moot still left out crafts, which answered the most dwarves (97 and 99), for workshops (58) in the councils of 01:43 and 02:29. Fort 113 citizens, fps 14, STALLCHECK OK; the level-137 walls and doors stand (built by 01:30).",
+      "learned": "The model reads 'workshops' and 'crafts' as one idea and drops one; a rule after its answer keeps the count's first choice while leaving the Moot its other two.",
+      "tweak": "fortress_moodcouncil.ask: after the harmful-remedy check, the remedy answering the most dwarves replaces the weakest choice when the Moot left it out (event mood_council_overruled with added). Test."
     }
   ]
 }
