@@ -48,6 +48,32 @@ SENTENCES = {
     'execute': 'the squads are sent to kill them',
 }
 TRIES = 3
+# The council's proclamation (0.100.81; owner, 2026-12-11 22:00: "Have the council make a proclamation that from
+# now on, any citizen suspected of being a vampire shall be expelled", and of the suspicion: a citizen the hold
+# suspects strongly enough is questioned by a skilled captain of the guard (fortress_justice). A citizen the fort
+# has found out as a vampire is expelled at once, by the proclamation, without a hearing; others still go
+# before the Moot.
+PROCLAMATION = ('The council of the hold proclaims: from this day, any citizen found out to be a vampire, a drinker of '
+                'dwarven blood, shall be expelled from the hold for ever. The captain of the guard shall question any '
+                'dwarf the hold has long seen never to eat, drink or sleep.')
+
+
+def proclaimed_exiles(ids, revealed, seen, cases):
+    """Citizens found out as vampires, alive and here, whom the proclamation sends away (or whose exile
+    failed and is tried again)."""
+    out = []
+    for i in ids:
+        key = str(i)
+        if (revealed.get(key) or {}).get('role') != 'vampire':
+            continue
+        facts = seen.get(key) or {}
+        if not (facts.get('alive') and facts.get('citizen')):
+            continue
+        case = cases.get(key) or {}
+        if case.get('sentence') == 'exile' and case.get('carried') not in ('failed', None):
+            continue
+        out.append(i)
+    return out
 
 
 def prompt():
@@ -397,6 +423,52 @@ def step(controller, snapshot):
                     carry_out(controller, snapshot, int(key), case)
                 except Exception as exc:
                     controller.loop.event('tribunal_failed', error=str(exc)[:300])
+    # The council's proclamation (0.100.81), proclaimed once, then carried out on every vampire found out.
+    if not memory.get('vampire_edict'):
+        memory['vampire_edict'] = [snapshot.get('year'), snapshot.get('tick')]
+        controller.loop.event('council_proclamation', text=PROCLAMATION, year=snapshot.get('year'), tick=snapshot.get('tick'))
+        messages.append(PROCLAMATION)
+        try:
+            controller.saga.beat('announcement', snapshot['year'], snapshot['tick'], PROCLAMATION)
+        except Exception:
+            pass
+    revealed = (read_json(controller.loop.directory / 'revelations.json', {}) or {}).get('revealed') or {}
+    for unit_id in proclaimed_exiles(ids, revealed, seen, cases):
+        facts = evidence(controller, unit_id, seen)
+        name = facts['accused']['true_name'] or facts['accused']['known_to_us_as']
+        earlier = cases.get(str(unit_id)) or {}
+        case = dict(earlier) if earlier.get('proclamation') else {
+            'name': name, 'shown': facts['accused']['known_to_us_as'], 'severity': 'grave', 'sentence': 'exile',
+            'reason': 'By the council\'s proclamation, any citizen found out to be a vampire is expelled from the hold.',
+            'moot': [], 'proclamation': True, 'at': now, 'cover': facts['accused'].get('cover'),
+            'evidence': {k: facts[k] for k in ('in_short', 'accused', 'confessed_under_questioning',
+                                               'crimes_the_fort_accuses_them_of') if k in facts},
+            'date': [snapshot.get('year'), snapshot.get('tick')]}
+        if earlier and not earlier.get('proclamation'):
+            case['before'] = {k: earlier.get(k) for k in ('sentence', 'severity', 'carried', 'at')}
+        cases[str(unit_id)] = case
+        try:
+            carry_out(controller, snapshot, unit_id, case)
+        except Exception as exc:
+            controller.loop.event('tribunal_failed', error=str(exc)[:300], unit=unit_id)
+            continue
+        if earlier.get('proclamation'):
+            continue  # A retried exile: told once, when first carried out.
+        controller.loop.event('moot_judgement', unit=unit_id, proclamation=True,
+                              **{k: case.get(k) for k in ('name', 'shown', 'severity', 'sentence', 'reason', 'moot', 'carried')})
+        text = ('By the council\'s proclamation, %s, known to us as %s and found out to be a vampire, is expelled from '
+                'the hold for ever.' % (name, case['shown']))
+        messages.append(text)
+        try:
+            controller.saga.beat('announcement', snapshot['year'], snapshot['tick'], text)
+        except Exception:
+            pass
+        if case.get('carried') == 'exiled':
+            try:
+                ask_article(controller, snapshot, unit_id, case, {'outcome': 'sent away from the hold',
+                                                                 'how': 'by the council\'s proclamation, without a hearing'})
+            except Exception as exc:
+                controller.loop.event('tribunal_article_failed', error=str(exc)[:300])
     # The next case: alive and here, never judged, or watched for a season.
     waiting = [i for i in ids if (seen.get(str(i)) or {}).get('alive') and (
         str(i) not in cases or (cases[str(i)].get('sentence') == 'watch' and now - cases[str(i)].get('at', now) >= SEASON))]

@@ -207,6 +207,18 @@ if p.mode=='convict' then
  print('JUSTICE_RESULT:'..json.encode(out))
  return
 end
+-- Social skill (0.100.81; owner, 2026-12-11: "the captain of the guard must have a high social skill for
+-- this to be successful"): the officer's, counted as the nobles service counts it (reading intent twice),
+-- and the subject's skill at deceit (lying twice, intrigue, persuasion).
+local function social_of(u)
+ local t=2*dfhack.units.getEffectiveSkill(u,df.job_skill.JUDGING_INTENT)
+ for _,s in ipairs({'INTIMIDATION','FLATTERY','CONSOLE','PACIFY','PERSUASION'}) do t=t+dfhack.units.getEffectiveSkill(u,df.job_skill[s]) end
+ return t
+end
+local function deceit_of(u)
+ return 2*dfhack.units.getEffectiveSkill(u,df.job_skill.LYING)+dfhack.units.getEffectiveSkill(u,df.job_skill.INTRIGUE)
+  +dfhack.units.getEffectiveSkill(u,df.job_skill.PERSUASION)
+end
 if p.mode=='interrogate' then
  local subj=df.unit.find(p.unit)
  local officer
@@ -240,6 +252,11 @@ if p.mode=='interrogate' then
  if not subj or not dfhack.units.isActive(subj) or dfhack.units.isDead(subj) then out.status='no subject'
  elseif busy then out.status='an interrogation is under way'
  elseif not officer then out.status='no officer free'
+ elseif p.min_social and (social_of(officer)<p.min_social or social_of(officer)<=deceit_of(subj)) then
+  -- Not begun: the officer would not get the truth out of them (0.100.81).
+  out.status='officer not skilled enough'
+  out.officer=dfhack.df2utf(dfhack.units.getReadableName(officer))
+  out.social=social_of(officer);out.deceit=deceit_of(subj)
  elseif not dfhack.maps.canWalkBetween(officer.pos,subj.pos) then out.status='unreachable'
  elseif p.act then
   local j=df.job:new()
@@ -456,7 +473,7 @@ end
 out.officers={}
 for _,role in ipairs({'SHERIFF','CAPTAIN_OF_THE_GUARD','HAMMERER'}) do
  for _,u in ipairs(dfhack.units.getUnitsByNobleRole(role) or {}) do
-  table.insert(out.officers,{role=role,name=dfhack.df2utf(dfhack.units.getReadableName(u)),fit=fit(u),wounds=#u.body.wounds})
+  table.insert(out.officers,{role=role,name=dfhack.df2utf(dfhack.units.getReadableName(u)),fit=fit(u),wounds=#u.body.wounds,social=social_of(u)})
  end
 end
 -- Whether the hammerer's office exists in the fort's government and stands empty.
