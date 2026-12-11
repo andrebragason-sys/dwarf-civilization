@@ -443,7 +443,10 @@ do
  for _,i in ipairs(df.global.world.items.other.BAR) do if free(i) and token(i):find('SOAP') then soap=soap+1 end end
  for _,i in ipairs(df.global.world.items.other.GLOB) do
   if free(i) then local t=token(i)
-   if t:find(':TALLOW$') then tallow=tallow+1 elseif t:find(':FAT$') then fat=fat+1 end
+   -- Whole globs only (0.100.76): RENDER_FAT and the soap reactions take 150 of a glob, and a dyer
+   -- cancelled 'Render fat: Needs 150 unrotten fat renderable glob' on 11 December over a smaller one.
+   local whole=(i.dimension or 0)>=150
+   if t:find(':TALLOW$') and whole then tallow=tallow+1 elseif t:find(':FAT$') and whole then fat=fat+1 end
   end
  end
  pcall(function()

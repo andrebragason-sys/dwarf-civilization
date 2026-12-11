@@ -37,5 +37,12 @@ class GlassTests(unittest.TestCase):
         self.assertIn('local left=(p.limit or 0)-pending', source)
 
 
+class FatTests(unittest.TestCase):
+    def test_only_whole_globs_count(self):
+        from pathlib import Path
+        source = (Path(__file__).parent / 'direct_jobs.lua').read_text(encoding='utf-8')
+        self.assertIn('local whole=(i.dimension or 0)>=150', source)
+
+
 if __name__ == '__main__':
     unittest.main()

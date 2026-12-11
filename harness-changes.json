@@ -2222,6 +2222,17 @@
       "learned": "The model reads 'workshops' and 'crafts' as one idea and drops one; a rule after its answer keeps the count's first choice while leaving the Moot its other two.",
       "change": "fortress_moodcouncil.ask: after the harmful-remedy check, the remedy answering the most dwarves replaces the weakest choice when the Moot left it out (event mood_council_overruled with added). Test.",
       "during_run": true
+    },
+    {
+      "version": "0.100.76",
+      "date": "2026-12-11",
+      "time": "04:50",
+      "fort": "Phantomstandard",
+      "title": "Only whole globs of fat count for rendering",
+      "what_went_wrong": "04:45: the reports showed a dyer cancelling 'Render fat: Needs 150 unrotten fat renderable glob': fat and tallow were counted glob by glob, and a part glob still called for a render job that could not start. Also checked: df.global.flows holds 18,863 flows, all at density 0 (item clouds 12,559, miasma 6,141, 78 of forgotten beast 753's poison dust, the likely cause of the 5 Limestone suffocations); DFHack's clear-smoke only removes smoke and is an armok tool, so nothing is cleared. Gem encrusting: a manager work order was validated, but no encrust job stood at 04:44 and nothing was encrusted; still unexplained.",
+      "learned": "A stock for a reaction counts only what the reaction can take: RENDER_FAT and the soap reactions need a glob of 150.",
+      "change": "direct_jobs.lua: fat and tallow globs count only when their dimension is 150 or more. Test.",
+      "during_run": true
     }
   ]
 }
