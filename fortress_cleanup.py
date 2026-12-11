@@ -1,0 +1,58 @@
+"""Things that clear away with time (0.100.78; owner 2026-12-11 08:13: "fix dead units and deteriorate
+(for non dwarf corpses) on a regular interval, if we can run whatever cleanups help based on how long
+they've been there so things don't pile up too much that would be good ... it's kind of like they are
+clearing naturally over time"; and "can we clear smoke based on its age?").
+
+After an elf siege the game ran at 1-5 frames a second: 825 of the 1,069 units it walks every tick were
+dead, 596 corpses and 978 body parts lay about, and 24,128 flows sat in its list. Once a game day
+`cleanup.lua` lets the dead flows go, lets smoke that has hung in one place for a week go, wears down
+the bodies of anything but dwarves outside coffins until they crumble after about a month, and once a
+game month runs DFHack's fix/dead-units.
+"""
+import json
+
+from fortress_ai import ROOT
+from fortress_rules import due, game_now, idle
+
+SOURCE = (ROOT / 'cleanup.lua').read_text(encoding='utf-8')
+DAY = 1200
+MONTH = 28 * DAY
+
+
+def run(steward, snapshot, act, months):
+    from fortress_autonomy import lua_string
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act, 'months': months}
+    output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
+    if 'CLEANUP_RESULT:' not in output:
+        raise RuntimeError('No cleanup receipt')
+    return json.JSONDecoder().raw_decode(output.split('CLEANUP_RESULT:', 1)[1].lstrip())[0]
+
+
+def step(controller, snapshot):
+    memory = controller.a.setdefault('skills', {}).setdefault('cleanup', {})
+    if idle(controller):
+        return None
+    now = game_now(snapshot)
+    if not due(memory, now, DAY):
+        return None
+    months = (now - memory['units_at']) // MONTH if memory.get('units_at') is not None else 1
+    try:
+        result = run(controller.steward, snapshot, True, months)
+    except Exception as exc:
+        controller.loop.event('cleanup_failed', error=str(exc)[:300])
+        return None
+    if result.get('dead_units') is not None:
+        memory['units_at'] = now
+    memory['last'] = result
+    controller.loop.save()
+    told = []
+    if result.get('bodies_gone'):
+        told.append('%d bodies of beasts and enemies crumbled to dust' % result['bodies_gone'])
+    if result.get('dead_units'):
+        told.append('%d long-dead creatures struck from the rolls' % result['dead_units'])
+    if result.get('smoke_aged'):
+        told.append('%d wisps of old smoke cleared' % result['smoke_aged'])
+    if told:
+        controller.loop.event('cleanup', **{k: result.get(k) for k in ('bodies_gone', 'dead_units', 'smoke_aged', 'active_units', 'flows')})
+        return 'Time: %s.' % '; '.join(told)
+    return None

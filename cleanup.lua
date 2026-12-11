@@ -1,0 +1,71 @@
+-- Things that clear away with time (0.100.78; owner 2026-12-11 08:13: "fix dead units and deteriorate
+-- (for non dwarf corpses) on a regular interval ... run whatever cleanups help based on how long
+-- they've been there so things don't pile up too much ... it's kind of like they are clearing naturally
+-- over time"). Run once a game day. `p`: save, site, act, months (game months since the last dead-units pass).
+--   flows   gas, smoke and dust the game has already marked dead are handed back to it (their pool is
+--           woken, the way DFHack's clear-smoke lets the game remove a flow); smoke still alive is left
+--           until it has hung in one place for SMOKE_DAYS game days, then let go the same way.
+--   bodies  corpses and unusable body parts of anything but dwarves, not in a coffin, wear away a step
+--           each day and crumble after about BODY_DAYS days (deteriorate's own wear rule, at its pace).
+--   units   once a game month, DFHack's fix/dead-units scrubs creatures dead over a month from the list
+--           the game walks every tick.
+if not dfhack.isMapLoaded() or not dfhack.world.isFortressMode() then error('No fortress loaded') end
+if df.global.world.cur_savegame.save_dir~=p.save or df.global.plotinfo.site_id~=p.site then error('Different fortress loaded') end
+local json=require('json')
+local SMOKE_DAYS=7
+local BODY_STEP=8   -- days per wear step; four steps and it crumbles: about a month
+local out={flows_dead=0,smoke_aged=0,smoke_live=0,bodies_worn=0,bodies_gone=0,dead_units=nil}
+local now=df.global.cur_year*403200+df.global.cur_year_tick
+local function wake(flow)
+ local block=dfhack.maps.getTileBlock(flow.pos)
+ if block then block.flow_pool.flags.active=true else df.global.world.orphaned_flow_pool.flags.active=true end
+end
+_G.dc_smoke_seen=_G.dc_smoke_seen or {}
+local seen,keep=_G.dc_smoke_seen,{}
+for _,f in ipairs(df.global.flows) do
+ if f.flags.DEAD then
+  out.flows_dead=out.flows_dead+1
+  if p.act then wake(f) end
+ elseif f.type==df.flow_type.Smoke then
+  out.smoke_live=out.smoke_live+1
+  local k=f.pos.x..','..f.pos.y..','..f.pos.z
+  local first=seen[k] or now
+  keep[k]=first
+  if now-first>=SMOKE_DAYS*1200 then
+   out.smoke_aged=out.smoke_aged+1
+   if p.act then f.flags.DEAD=true;wake(f) end
+  end
+ end
+end
+_G.dc_smoke_seen=keep
+-- Bodies of anything but dwarves, out of coffins.
+local DWARF=df.global.plotinfo.race_id
+local usable={'plant','silk','leather','bone','shell','wood','soap','tooth','horn','pearl','skull','hair_wool','yarn'}
+local function usable_piece(i)
+ if i.corpse_flags.unbutchered then return true end
+ for _,f in ipairs(usable) do if i.corpse_flags[f] then return true end end
+ return false
+end
+local gone={}
+local function wear(i)
+ if i.flags.in_building or i.flags.dead_dwarf or i.flags.garbage_collect or i.flags.in_job then return end
+ if i.race==DWARF then return end
+ i.wear_timer=i.wear_timer+1
+ if i.wear_timer>BODY_STEP then i.wear_timer=0;i.wear=i.wear+1 end
+ out.bodies_worn=out.bodies_worn+1
+ if i.wear>3 then gone[#gone+1]=i end
+end
+if p.act then
+ for _,v in ipairs{df.global.world.items.other.CORPSE,df.global.world.items.other.REMAINS} do
+  for _,i in ipairs(v) do pcall(wear,i) end end
+ for _,i in ipairs(df.global.world.items.other.CORPSEPIECE) do
+  if not usable_piece(i) then pcall(wear,i) end end
+ for _,i in ipairs(gone) do if dfhack.items.remove(i) then out.bodies_gone=out.bodies_gone+1 end end
+ if (p.months or 0)>=1 then
+  local o,r=dfhack.run_command_silent('fix/dead-units','--active','-q')
+  out.dead_units=tonumber((o or ''):match('(%d+)')) or 0
+ end
+end
+out.active_units=#df.global.world.units.active
+out.flows=#df.global.flows
+print('CLEANUP_RESULT:'..json.encode(out))

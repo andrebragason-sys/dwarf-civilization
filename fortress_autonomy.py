@@ -695,6 +695,8 @@ class AutonomousController:
         service('moods', lambda: moods_step(self, s))  # How the fort feels, once a game day.
         from fortress_herd import step as herd_step
         service('herd', lambda: herd_step(self, s))  # The herds' surplus to the butcher (0.100.51).
+        from fortress_cleanup import step as cleanup_step
+        service('cleanup', lambda: cleanup_step(self, s))  # What clears away with time (0.100.78).
         from fortress_hunt import step as hunt_step
         service('hunt', lambda: hunt_step(self, s))  # Hunters with crossbow and bolts (0.100.65).
         from fortress_tribunal import step as tribunal_step
