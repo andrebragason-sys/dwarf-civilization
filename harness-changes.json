@@ -2266,6 +2266,17 @@
       "learned": "A dig the owner drew step by step is carried out as phases the game can confirm, one at a time, rather than all at once.",
       "change": "welldig.lua + fortress_westwell.py (new service 'westwell', every 400 ticks): phases surface (stone-block house walls and door, the stair (52,93) from the ground to 140, the 3x3 room on 141 and its door), dry (the 140 chamber), aq_49/50/51 (channel from 140 into the aquifer, far line first), stair_down (to 138), deep_49/50/51 (channel from 139 into 138), shaft (49,93 on 141 then 142), wells (lower then upper), smooth, engrave. Each phase designates only its own work and moves on when the tiles show it done. Tests.",
       "during_run": true
+    },
+    {
+      "version": "0.100.80",
+      "date": "2026-12-11",
+      "time": "10:25",
+      "fort": "Phantomstandard",
+      "title": "Crypt halls for the siege dead",
+      "what_went_wrong": "10:14: 293 dwarves' bodies lay outside coffins (191 of them on the surface where the elves were fought), with 289 of the 304 tombs already holding or awaiting their dead and only 15 free; the catacomb (250 tombs) and the hall of the dead are full. Performance was mending: 675 game steps a minute, fps 11, 374 dead in the active list (from 825 at 08:06).",
+      "learned": "Graves are capacity like beds: a fort that loses many at once needs room for them ready, or the bodies lie about breeding miasma and grief. New burial rooms are held to the owner's wall rules too.",
+      "change": "fortress_burial: six crypt halls laid off a 3-wide corridor from the hall of the dead (south first, or the next way if water is met; never the catacomb's way), each 15x15, walled, one door, 49 coffins with their own tombs (294 in all); keep() leaves their ground undug by veins. fortress_rooms: crypt k is dug once crypt k-1 (or the catacomb) is done. Test: the halls pass fortress_layout_rules.breaches.",
+      "during_run": true
     }
   ]
 }

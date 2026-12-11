@@ -213,6 +213,62 @@ def catacomb(skills, start, z):
             'label': 'a catacomb beside the hall of the dead, room for %d more' % len(coffins)}
 
 
+# Crypt halls (0.100.80; 2026-12-11: 293 dwarves lay outside coffins after the elf siege of 269 with
+# 15 free tombs left, the catacomb's 250 full; the owner: dwarves' bodies are left to burial, never
+# crumbled). Kept to the owner's wall rules (2026-12-10): a 3-wide corridor from the hall's edge, and
+# off it walled halls of 15 by 15 with one door each, 49 coffins in rows inside, every coffin its own
+# tomb. Laid south, or north if the south met water; three halls each side, dug one at a time.
+CRYPT_HALLS = 6
+CRYPT_TURNS = ((0, 1), (0, -1), (1, 0), (-1, 0))
+
+
+def crypt_dir(skills):
+    memory = skills.setdefault('burial', {})
+    records = (skills.get('rooms') or {}).get('rooms') or {}
+    used = TURNS[memory.get('catacomb_turn', 0)]
+    turns = [d for d in CRYPT_TURNS if d != used]
+    if any((records.get('burial_crypt%d' % k) or {}).get('status') == 'flooded' for k in range(1, CRYPT_HALLS + 1)) \
+            and memory.get('crypt_turn', 0) < len(turns) - 1:
+        memory['crypt_turn'] = memory.get('crypt_turn', 0) + 1
+        for k in range(1, CRYPT_HALLS + 1):
+            records.pop('burial_crypt%d' % k, None)
+    return turns[memory.get('crypt_turn', 0)]
+
+
+def crypt_shape(start, k):
+    """(corridor cells, hall cells, door, coffins) of hall k (1-6), laid east from u=start."""
+    i, side = (k - 1) // 2, 1 if k % 2 else -1
+    u0 = start + 2 + 16 * i
+    corridor = {(u, v) for u in range(start, u0 + 15) for v in (-1, 0, 1)}
+    hall = {(u, side * v) for u in range(u0, u0 + 15) for v in range(3, 18)}
+    door = (u0 + 7, side * 2)
+    coffins = [(u0 + 1 + 2 * a, side * (4 + 2 * b)) for a in range(7) for b in range(7)]
+    return corridor, hall, door, coffins
+
+
+def crypt_cells(skills):
+    """Every dug cell of the crypt halls (for keep())."""
+    d = crypt_dir(skills)
+    start = catacomb_start(chosen_shape(skills), d)
+    cells = set()
+    for k in range(1, CRYPT_HALLS + 1):
+        corridor, hall, door, _ = crypt_shape(start, k)
+        cells |= {turn(p, d) for p in corridor | hall | {door}}
+    return cells
+
+
+def crypt(skills, start, z, k):
+    d = crypt_dir(skills)
+    corridor, hall, door, coffins = crypt_shape(catacomb_start(chosen_shape(skills), d), k)
+    cx, cy = start['x'] + 52, start['y']
+    world = lambda p: dict(zip(('x', 'y'), (cx + turn(p, d)[0], cy + turn(p, d)[1])), z=z)
+    return {'name': 'burial_crypt%d' % k, 'tiles': [world(p) for p in sorted(corridor | hall | {door})],
+            'zones': [dict(world(p), w=1, h=1, code='T', type='Tomb') for p in coffins],
+            'furniture': [dict(world(door), type='Door')] + [dict(world(p), type='Coffin') for p in coffins],
+            'finish': True, 'burial': True, 'urgent': True,
+            'label': 'crypt hall %d of %d beside the hall of the dead, 49 tombs behind one door' % (k, CRYPT_HALLS)}
+
+
 def layout(skills):
     """The burial floor's one room ('burial_hall'), or {} before the city has a site."""
     z = floor_z(skills)
@@ -233,7 +289,8 @@ def layout(skills):
                             # unburied and four ghosts walked while it waited its turn.
                             'urgent': True,
                             'label': '%s, alone on its own floor' % NAMES[kind]},
-            'burial_catacomb': catacomb(skills, start, z)}
+            'burial_catacomb': catacomb(skills, start, z),
+            **{'burial_crypt%d' % k: crypt(skills, start, z, k) for k in range(1, CRYPT_HALLS + 1)}}
 
 
 def keep(skills):
@@ -245,6 +302,7 @@ def keep(skills):
         return set()
     floor, _, _, _ = shape(chosen_shape(skills))
     floor = floor | {(0, 0)} | catacomb_cells(skills)[0]  # The catacomb's ground is dug, not kept (0.100.25).
+    floor = floor | crypt_cells(skills)  # And the crypt halls' (0.100.80).
     us, vs = [p[0] for p in floor], [p[1] for p in floor]
     cx, cy = start['x'] + 52, start['y']
     out = set()

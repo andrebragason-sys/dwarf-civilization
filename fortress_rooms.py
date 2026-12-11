@@ -586,6 +586,12 @@ def wanted(controller, snapshot, memory):
         need['burial_catacomb'] = stone and status_of('burial_hall') == 'done' and (
             status_of('burial_catacomb') is not None or survival(skills, snapshot, beds=False))
         order.append('burial_catacomb')
+        # Crypt halls (0.100.80), one at a time once the catacomb is done: the siege dead of 269.
+        from fortress_burial import CRYPT_HALLS
+        for k in range(1, CRYPT_HALLS + 1):
+            before = 'burial_catacomb' if k == 1 else 'burial_crypt%d' % (k - 1)
+            need['burial_crypt%d' % k] = stone and status_of(before) == 'done'
+            order.append('burial_crypt%d' % k)
     # The grand city, once it has a site and a style: slowly, one room at a time,
     # a floor's streets before its wings, and only while the fort is safe.
     city = city_rooms(skills)

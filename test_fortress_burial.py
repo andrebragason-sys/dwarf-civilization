@@ -13,7 +13,8 @@ def skills(**leanings):
 class BurialTests(unittest.TestCase):
     def test_own_floor_three_above_the_public_floor(self):
         rooms = fb.layout(skills(faith=90))
-        self.assertEqual(list(rooms), ['burial_hall', 'burial_catacomb'])  # The catacomb beside it (0.100.25).
+        self.assertEqual(list(rooms)[:2], ['burial_hall', 'burial_catacomb'])  # The catacomb beside it (0.100.25).
+        self.assertEqual(list(rooms)[2:], ['burial_crypt%d' % k for k in range(1, 7)])  # Crypt halls (0.100.80).
         hall = rooms['burial_hall']
         self.assertTrue(all(t['z'] == 131 for t in hall['tiles'] + hall['furniture'] + hall['zones']))
         coffins = [f for f in hall['furniture'] if f['type'] == 'Coffin']
