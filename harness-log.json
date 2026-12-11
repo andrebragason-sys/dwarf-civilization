@@ -1905,6 +1905,15 @@
       "went_wrong": "10:14: 293 dwarves' bodies lay outside coffins (191 of them on the surface where the elves were fought), with 289 of the 304 tombs already holding or awaiting their dead and only 15 free; the catacomb (250 tombs) and the hall of the dead are full. Performance was mending: 675 game steps a minute, fps 11, 374 dead in the active list (from 825 at 08:06).",
       "learned": "Graves are capacity like beds: a fort that loses many at once needs room for them ready, or the bodies lie about breeding miasma and grief. New burial rooms are held to the owner's wall rules too.",
       "tweak": "fortress_burial: six crypt halls laid off a 3-wide corridor from the hall of the dead (south first, or the next way if water is met; never the catacomb's way), each 15x15, walled, one door, 49 coffins with their own tombs (294 in all); keep() leaves their ground undug by veins. fortress_rooms: crypt k is dug once crypt k-1 (or the catacomb) is done. Test: the halls pass fortress_layout_rules.breaches."
+    },
+    {
+      "date": "2026-12-11",
+      "time": "10:55",
+      "fort": "Phantomstandard",
+      "title": "Claude writes every three hours",
+      "went_wrong": "The owner's weekly Claude usage reached 90%.",
+      "learned": "Only the scheduled storyteller-and-publisher task uses Claude; the harness, the bridge and the syncer do not.",
+      "tweak": "The scheduled task now runs every three hours (at :44). config.json story_fallback_minutes 180 -> 200, so stories still wait for Claude's next run before the local model writes them. Loads at the next harness restart."
     }
   ]
 }
