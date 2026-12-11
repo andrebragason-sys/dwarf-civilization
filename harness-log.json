@@ -1887,6 +1887,15 @@
       "went_wrong": "After the elf siege of early 269 (about 190 invaders, all dead by 08:06) the game crawled at 1-5 frames a second: 825 of the 1,069 units it walks every tick were dead, 596 corpses and 978 body parts lay about, and 24,128 flows (all already marked dead) sat in its list. Owner 08:13: fix dead units and deteriorate non-dwarf corpses on a regular interval, clean up by age so nothing piles up, like natural clearing; and smoke by its age. DFHack's fix/dead-units, run by hand at 08:06, scrubbed 319 dead units.",
       "learned": "DF keeps flows in a pool and reuses dead ones; waking their pool is how DFHack's clear-smoke hands a flow back, and it did not shrink the list (it is a pool, not a pile). Smoke has no age of its own, so its age is how long it has hung in one place.",
       "tweak": "cleanup.lua + fortress_cleanup.py (new service 'cleanup', once a game day): wakes the pools of flows already dead; lets live smoke go after it has stood 7 game days in one place; wears down corpses, remains and unusable body parts of anything but dwarves outside coffins a step every 8 days, so they crumble in about a month (deteriorate's own wear rule); once a game month runs fix/dead-units --active. Tests."
+    },
+    {
+      "date": "2026-12-11",
+      "time": "09:05",
+      "fort": "Phantomstandard",
+      "title": "The west well house begins",
+      "went_wrong": "Owner approved the west well house and the repair of the grand city on the layout page at 08:06. Performance at 09:00: 632 game steps a minute (306 over the last hour), fps about 5, active units 806 with 506 dead, 597 corpses of which 294 are dwarves' outside coffins (202 of them on the surface, level 142), 37 empty coffins; the cleanup service has worn 80 beasts' bodies so far. The elf siege killed twenty of ours over three days from 15 Granite.",
+      "learned": "A dig the owner drew step by step is carried out as phases the game can confirm, one at a time, rather than all at once.",
+      "tweak": "welldig.lua + fortress_westwell.py (new service 'westwell', every 400 ticks): phases surface (stone-block house walls and door, the stair (52,93) from the ground to 140, the 3x3 room on 141 and its door), dry (the 140 chamber), aq_49/50/51 (channel from 140 into the aquifer, far line first), stair_down (to 138), deep_49/50/51 (channel from 139 into 138), shaft (49,93 on 141 then 142), wells (lower then upper), smooth, engrave. Each phase designates only its own work and moves on when the tiles show it done. Tests."
     }
   ]
 }
