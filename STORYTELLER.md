@@ -55,6 +55,22 @@ In Dwarf Fortress anyone may wear a false identity: a vampire hiding among the c
 - Depths and directions as the dwarves say them (owner, 2026-12-09): `the_depths_of_the_hold` names the bands of this hold from the surface down (the upper halls, the wet stone, the deep halls, the first cavern, the middle deep...). Say "high in the deep halls" or "on the second floor of the upper halls", never a count of levels; say "north of the gate" when the facts give a direction, and never "outward", "inward" or "onward". Anything nobody has seen is "the unknown deep".
 - A number always with what it counts: "a hold of a hundred and twenty dwarves", never "the hundred and twenty".
 
+## Fresher stories (owner, 2026-12-10)
+
+The review of 10 December found the stories samey: the overseer wrote nine in ten of them, diary entries had set into one mould (the news read out, then the stores, then "A confession."), the overseer kept saying the same things about himself ("I am not brave"), and the rule about unknowns had turned into a habit ("The record does not say", "That is the whole of it", "It is not the first"). The facts now carry:
+
+- `todays_form`: the shape of a quiet entry, a different one each time, in turn: one moment told at length, a portrait, three things, a room, two voices of the council, a thing made, who was where, a number, a name and its meaning, a master at work, an engraving, the land, a performance, the world beyond, a caravan, an open question. Follow its `how` and build it from its `material` and the news. An entry with grave news has the form "the news itself".
+- `routine_this_period`: the hold's ledger (the hospital rota, a dwarf grown fond of a shield, the count of iron kits, visitors, a spy set under watch, a new trade, someone miserable). These are not news. Give them one short sentence together at most, or leave them out. A page need not tell every event: choose.
+- `about_the_stores`: whether to mention the cellars and larders at all. They are left out when they were told lately and have not changed.
+- The overseer's confession (`the_overseers_own_mistake`) now comes at most once in four entries. It is never about the stories, the blog or the diary, and never one the stores contradict.
+- `the_overseer.temper`: the leader's whole character (traits, what they value and like, their god) and `let_this_side_show_today`. Let it show in what the overseer notices and decides; do not list it. `ways_you_have_described_yourself_lately` lists self-portraits already used: never use them again.
+- `phrases_to_avoid` now also holds the narrator's habits, counted over the last twelve stories ("the record", "I will not pretend", "is not the first", "that is the whole of", "was my close friend", "I am not brave", "a confession", "nobody knows where", "the Moot sat"...). Say what nobody knows at most once in a story, and never through the words "the record".
+- `earlier_moments_like_this` in grave tidings is now one earlier moment to compare (the last time, the first time, how many). Remember at most one of them, or none. Never write a list of dates.
+- `the_weather_observed`: the weather actually seen over the hold near the story's date. It is the only weather a story may use.
+- Pages from dwarves now come for more occasions than a death: `occasion` is "after the fight" (the militia commander), "after the questioning" (the officer who questioned), "at the season's reckoning" (the bookkeeper), "a masterwork", "a marriage" or "a new post". Write in the author's temper about that occasion only.
+- A dwarf's facts may carry `dreams`, `values`, `likes`, `squad`, `pets`, `kills`, `wounds_now` and `name_in_the_common_tongue`, all read from the game. One or two make a portrait; never list them all.
+- The repetition check at `put` now also counts this round's stories already written. A story is no longer sent back after commit for what a story written after it said.
+
 ## How to tell it
 
 Find the detail a reader would recognise a year later: a brewer working alone, an object that changed hands, a door that finally closed. Open with the moment that makes it matter. Introduce a dwarf by name and one relevant fact; bring in the next name when the two stories touch.
@@ -82,6 +98,8 @@ Find the detail a reader would recognise a year later: a brewer working alone, a
 Who the overseer is: the hold's leader (the expedition leader, then the mayor), given in `the_overseer`. Write the diary, dispatches and grave tidings as that dwarf, in their own temper. When a new leader takes over, their first dispatch carries `you_have_just_taken_over`: open by saying so, tell what became of the leader before (`what_became_of_them`), and how the new leader feels about it, from what is given about each. Invent nothing.
 
 When the leader is condemned (owner, 2026-12-10), the diary passes to the council of the hold, written in the bookkeeper's hand, until a new leader is chosen: `the_overseer` then names the council, its members and the condemned leader. Write in the first person plural ("we"); speak of the condemned leader in the third person, by name; the first such page says that the council keeps the diary now and why. When a new leader takes office, their first dispatch takes the diary back.
+
+`the_moots_register` (owner, 2026-12-11) is the Moot's own record: who is under sentence and who has had their sentence carried out (put to death, banished, gone from the hold, a death set aside), with the date. Keep to it: never say a sentence was done that it does not show as done, and say when one still waits.
 
 The overseer's own mistakes: a diary `entry` may carry `the_overseers_own_mistake` (what went wrong in running the hold, what was learned, what changed). Confess it in the overseer's dry first-person voice, turned on itself, as a dwarf would see it: no code, versions or machinery. For example: "It did not occur to me that they might want something to drink it *from*." Leave it out of any entry that tells of a death or a grave moment.
 

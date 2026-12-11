@@ -571,7 +571,8 @@ class Fort:
     def cast(self):
         stamp = (mtime(self.dir / 'saga.json'), mtime(self.dir / 'diary.jsonl'), mtime(self.dir / 'people.json'),
                  mtime(self.dir / 'revelations.json'),
-                 mtime(self.dir / 'portraits.json'), mtime(self.dir / 'story-links.json'), mtime(self.dir / 'world.json'))
+                 mtime(self.dir / 'portraits.json'), mtime(self.dir / 'story-links.json'), mtime(self.dir / 'world.json'),
+                 mtime(self.dir / 'sentences.json'))
         if self._cast[0] == stamp:
             return self._cast[1]
         saga = read_json(self.dir / 'saga.json', {})
@@ -583,6 +584,7 @@ class Fort:
         links = read_json(self.dir / 'story-links.json', {}) or {}
         revealed = (read_json(self.dir / 'revelations.json', {}) or {}).get('revealed') or {}
         world = read_json(self.dir / 'world.json', {}) or {}
+        register = (read_json(self.dir / 'sentences.json', {}) or {}).get('cases') or {}
         cast_ids = {str(k) for k in (saga.get('cast') or {})}
         for c in (saga.get('cast') or {}).values():
             first = (c.get('name') or '').split(' ')[0]
@@ -621,6 +623,10 @@ class Fort:
                 people[-1]['lore'] = fortress_legends.person_lore(world, c.get('id'), c.get('name'), cast_ids)
             except Exception as exc:
                 people[-1]['lore_error'] = str(exc)[:120]
+            case = register.get(str(c.get('id')))
+            if case:  # The Moot's sentences on them, and what was done (fortress_register).
+                people[-1]['judged'] = [{'date': h.get('date'), 'sentence': h.get('sentence')} for h in case.get('hearings') or []]
+                people[-1]['judged_outcome'] = case.get('outcome')
             from fortress_grave import masked
             if masked(c.get('name') or '') != (c.get('name') or ''):  # Going by another name: nothing of the own.
                 people[-1].update({'english': None, 'age': None, 'kin': []})
@@ -1163,7 +1169,8 @@ def export_pages(forts):
     copy(ROOT / 'Dwarf Civilization Older Forts.html', PAGES_DIR / 'Dwarf Civilization Older Forts.html')
     if (ROOT / 'Dwarf Civilization Year in Review.html').exists():  # fortress_site.year_in_review
         copy(ROOT / 'Dwarf Civilization Year in Review.html', PAGES_DIR / 'Dwarf Civilization Year in Review.html')
-    for name in ('Dwarf Civilization World.html', 'Dwarf Civilization Artifacts.html', 'Dwarf Civilization Wars.html'):
+    for name in ('Dwarf Civilization World.html', 'Dwarf Civilization Artifacts.html', 'Dwarf Civilization Wars.html',
+                 'Dwarf Civilization Justice.html'):
         if (ROOT / name).exists():  # fortress_legends
             copy(ROOT / name, PAGES_DIR / name)
     copy(DASHBOARD, PAGES_DIR / 'Dwarf Civilization Live.html')

@@ -18,6 +18,7 @@ PAGE = ROOT / 'Dwarf Civilization Blog.html'
 STATE_DIRS = ('play-progress', 'season-test-progress', 'season-test-automation-progress', 'city-autonomy-progress')
 
 STYLE = '''
+a{color:var(--accent);text-underline-offset:2px}
 :root{--bg:#f6f1e7;--card:#fffdf8;--ink:#2b2622;--muted:#6f655c;--line:#e4dccd;--accent:#8a4b1f;--good:#2f6b3a;--bad:#9b2d20;
 --story:#fff6e6;--story-edge:#c9873e;--diag:#edf2f7;--diag-edge:#4f7396;--diag-ink:#2b3a48}
 @media (prefers-color-scheme:dark){:root{--bg:#1b1916;--card:#24211d;--ink:#ece6dc;--muted:#a79d90;--line:#3a352f;--accent:#e09a5b;--good:#7fbf8a;--bad:#e5806f;

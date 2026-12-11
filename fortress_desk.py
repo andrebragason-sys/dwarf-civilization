@@ -347,6 +347,13 @@ def enrich(record, fort):
         facts = council_keeper(fort, facts, record.get('kind'))
     except Exception as exc:
         facts['council_keeper_error'] = str(exc)[:200]
+    try:  # The Moot's register: open sentences and sentences done (owner, 2026-12-11: notes kept).
+        import fortress_register
+        register = fortress_register.facts(fort)
+        if register['open_cases'] or register['sentences_carried_out']:
+            facts['the_moots_register'] = register
+    except Exception as exc:
+        facts['moots_register_error'] = str(exc)[:200]
     try:
         looks = hold_as_it_looks(fort)
         if looks:
@@ -382,6 +389,12 @@ def enrich(record, fort):
             record['brief'] = (record.get('brief') or '') + '\n\n' + VARIETY_BRIEF
     except Exception as exc:
         facts['variety_error'] = str(exc)[:200]
+    try:  # Fresher stories: shapes, routine, stores, confessions, the overseer's temper, habits (owner, 2026-12-10).
+        from fortress_freshness import freshen
+        facts, brief = freshen(record, fort, facts)
+        record['brief'] = (record.get('brief') or '') + '\n\n' + brief
+    except Exception as exc:
+        facts['freshness_error'] = str(exc)[:200]
     try:  # Found out: how to name them now (fortress_masks).
         import fortress_masks
         text = json.dumps(facts, ensure_ascii=False)
@@ -506,13 +519,24 @@ def cast_sexes(fort):
     return {c.get('name'): c.get('sex') for c in (saga.get('cast') or {}).values() if c.get('name')}
 
 
-def earlier_texts(fort, kind=None, count=15):
+def earlier_texts(fort, kind=None, count=15, exclude=None):
+    """The stories finished before this one (fortress_freshness.cutoff): the archive, the diary, and
+    the stories of this round already written. Never later ones: a story is not sent back at commit
+    for what a story written after it said (owner, 2026-12-10)."""
+    try:
+        from fortress_freshness import cutoff, texts_before
+        until = cutoff(fort, exclude)
+        mine = [t for _, _, _, t in texts_before(fort, exclude, count)]
+    except Exception:
+        until, mine = None, []
     rows = []
     for path in (Path(fort) / 'story-queue' / 'archive').glob('*.json'):
+        if exclude and path.name.startswith(str(exclude)):
+            continue
         r = read_json(path, {}) or {}
-        if r.get('text'):
+        if r.get('text') and (until is None or (r.get('finished_at') or 0) < until):
             rows.append((r.get('finished_at') or 0, r['text']))
-    return [t for _, t in sorted(rows)[-count:]]
+    return list(dict.fromkeys([t for _, t in sorted(rows)[-count:]] + mine))
 
 
 def shingles(text, n=6):
@@ -641,7 +665,7 @@ def check(record, text, fort, earlier=None):
 
     # Word for word from earlier stories.
     old = set()
-    for t in (earlier if earlier is not None else earlier_texts(fort)):
+    for t in (earlier if earlier is not None else earlier_texts(fort, exclude=record.get('id'))):
         old |= shingles(t, 7)
     fact_bits = shingles(known, 4)
     copied = [s for s in shingles(body, 7) if s in old and not re.search(r'\d', s)
@@ -673,9 +697,14 @@ STOP = set('the a an and of to in on at by for with from was were is are be been
            ' that this these those as or but not no had has have he she they them us my me'.split())
 
 
-def phrases_to_avoid(fort, count=20, limit=14):
-    """Four-word phrases and openings used three times or more in the last stories."""
-    rows = [r for r in read_jsonl(Path(fort) / 'diary.jsonl') if r.get('text')][-count:]
+def phrases_to_avoid(fort, count=20, limit=14, exclude=None):
+    """Four-word phrases and openings used three times or more in the last stories: those finished
+    before this one, including this round's stories not yet committed (fortress_freshness)."""
+    try:
+        from fortress_freshness import texts_before
+        rows = [{'text': t} for _, _, _, t in texts_before(fort, exclude, count)]
+    except Exception:
+        rows = [r for r in read_jsonl(Path(fort) / 'diary.jsonl') if r.get('text')][-count:]
     grams, openings = {}, {}
     for r in rows:
         words = re.findall(r"[a-z']+", fold(r['text']))
@@ -722,7 +751,16 @@ def tastes(fort):
     """The hold's own tastes and gods (fortCharacter.json), for colour."""
     data = (read_json(Path(fort) / 'fortCharacter.json', {}) or {}).get('current') or {}
     fav = data.get('favourites') or {}
-    out = {k: fav[k] for k in ('stone', 'metal', 'gem', 'motif') if fav.get(k)}
+    out = {k: fav[k] for k in ('stone', 'metal', 'gem', 'wood', 'motif') if fav.get(k)}
+    leanings = data.get('leanings') or {}
+    strong = sorted(((v, k) for k, v in leanings.items() if isinstance(v, (int, float)) and abs(v - 50) >= 15),
+                    key=lambda vk: -abs(vk[0] - 50))[:2]
+    words = {'splendour': ('thrift', 'splendour'), 'arms': ('peace', 'arms'), 'learning': ('plain work', 'learning'),
+             'company': ('solitude', 'company'), 'ways': ('new ways', 'the old ways'), 'depth': ('the surface', 'the deep'),
+             'faith': ('the everyday', 'the gods')}
+    if strong:
+        out['what_the_hold_leans_to'] = ['%s%s' % ('strongly ' if abs(v - 50) >= 25 else '', words.get(k, (k, k))[v > 50])
+                                         for v, k in strong]
     gods = fav.get('gods') or []
     if gods:
         out['gods'] = ['%s, god of %s (%s worshippers)' % (g['name'], ' and '.join(s.lower() for s in g.get('spheres') or []),
@@ -741,6 +779,13 @@ def works_lately(fort, facts):
 
 
 def world_line(fort, key):
+    try:  # The wars, rulers and settlements in words (fortress_freshness).
+        from fortress_freshness import world_lines
+        lines = world_lines(fort)
+        if lines:
+            return lines[zlib_hash(key) % len(lines)]
+    except Exception:
+        pass
     legends = read_json(Path(fort) / 'legends.json', {}) or {}
     lines = []
     civ = legends.get('civilization') or {}
@@ -888,7 +933,7 @@ write less.'''
 
 def variety(record, fort, facts):
     out = {}
-    avoid = phrases_to_avoid(fort)
+    avoid = phrases_to_avoid(fort, exclude=record.get('id'))
     known = fold(json.dumps({k: v for k, v in facts.items() if k not in ('shadows_over_the_hold',)}, ensure_ascii=False))
     saga = read_json(Path(fort) / 'saga.json', {}) or {}
     names = {fold(w) for p in (saga.get('cast') or {}).values() for w in str(p.get('name') or '').split(' ') if len(w) > 2}

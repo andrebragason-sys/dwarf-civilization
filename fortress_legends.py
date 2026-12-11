@@ -318,7 +318,8 @@ LAND = {'o': ('#2f5f8f', 'Ocean'), 'l': ('#4d8fc9', 'Lake'), 'f': ('#3f6f35', 'F
 
 def nav(here):
     links = [('Dwarf Civilization Blog.html', '&larr; Back to the story'), (WORLD_PAGE, 'The world'),
-             (ARTIFACTS_PAGE, 'Artifacts'), (WARS_PAGE, 'Wars'), ('Dwarf Civilization Goals.html', 'Goals'),
+             (ARTIFACTS_PAGE, 'Artifacts'), (WARS_PAGE, 'Wars'), ('Dwarf Civilization Justice.html', 'Justice'),
+             ('Dwarf Civilization Goals.html', 'Goals'),
              ('Dwarf Civilization Charts.html', 'Charts')]
     return '<nav class="topnav">%s</nav>' % ''.join('<a href="%s">%s</a>' % (esc(h), t) for h, t in links if h != here)
 
@@ -632,9 +633,12 @@ def linkify(page_html, directories):
 
 def add_nav(page_html):
     """The world, the artifacts and the wars in a page's top menu."""
-    if WORLD_PAGE in page_html:
+    if 'Dwarf Civilization Justice.html' in page_html:
         return page_html
-    links = '<a href="%s">The world</a><a href="%s">Artifacts</a><a href="%s">Wars</a>' % (WORLD_PAGE, ARTIFACTS_PAGE, WARS_PAGE)
+    page_html = re.sub(r'<a href="%s">The world</a><a href="%s">Artifacts</a><a href="%s">Wars</a>' % (
+        re.escape(WORLD_PAGE), re.escape(ARTIFACTS_PAGE), re.escape(WARS_PAGE)), '', page_html, count=1)
+    links = '<a href="%s">The world</a><a href="%s">Artifacts</a><a href="%s">Wars</a><a href="%s">Justice</a>' % (
+        WORLD_PAGE, ARTIFACTS_PAGE, WARS_PAGE, 'Dwarf Civilization Justice.html')
     return re.sub(r'(<nav class="topnav">.*?)(</nav>)', lambda m: m.group(1) + links + m.group(2), page_html, count=1, flags=re.S)
 
 
@@ -655,4 +659,13 @@ def write_pages(root, directories, articles, style):
         temp.write_text(text, encoding='utf-8')
         temp.replace(path)
         written.append(path)
+    try:  # The Moot's register (fortress_register): who was sentenced, and if and when it was done.
+        import fortress_register
+        path = root / fortress_register.JUSTICE_PAGE
+        temp = path.with_suffix('.tmp')
+        temp.write_text(fortress_register.page(directory, style), encoding='utf-8')
+        temp.replace(path)
+        written.append(path)
+    except Exception as exc:
+        print('justice page skipped: %s' % exc)
     return written
