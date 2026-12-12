@@ -47,7 +47,8 @@ class OfficerOffices(unittest.TestCase):
         self.assertEqual(row9, {(s['x'], s['y'] - 9)})
 
     def test_offices_come_right_after_the_hatch(self):
-        self.assertEqual(fr.ORDER[1:11], list(fr.OFFICES) + ['kitchen0'])
+        self.assertEqual(fr.ORDER[1:10], list(fr.OFFICES))
+        self.assertEqual(fr.ORDER[10:13], ['dorm2', 'pantry', 'kitchen0'])
 
 
 if __name__ == '__main__':

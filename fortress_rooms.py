@@ -26,7 +26,7 @@ MINES = tuple('mine%d' % n for n in range(1, 31))  # Deeper and deeper for ore a
 MINE_PACE = 28 * 1200  # Game ticks between one mine level's start and the next.
 EXPLORE_PACE = 7 * 1200  # Faster while the mine is still looking for the grand city's site.
 OFFICES = tuple('office%d' % n for n in range(1, 10))  # Officers' offices beyond the wing (0.100.85).
-ORDER = ['gate'] + list(OFFICES) + ['kitchen0', 'dorm2', 'pantry'] + list(FARMS) + ['dining', 'barracks', 'tombs', 'dorm3', 'deep_hall', 'homes1',
+ORDER = ['gate'] + list(OFFICES) + ['dorm2', 'pantry', 'kitchen0'] + list(FARMS) + ['dining', 'barracks', 'tombs', 'dorm3', 'deep_hall', 'homes1',
          # Soon after survival: metal and gems, and tunnels to look for them.
          'hall2', 'hall3', 'foundry', 'smithy', 'prospect_a',
          'homes2', 'hospital', 'tavern', 'temple', 'works', 'prospect_b', 'library', 'offices',
@@ -536,7 +536,7 @@ def wanted(controller, snapshot, memory):
     held = memory.get('officer_offices') or {}
     for name in OFFICES:
         need[name] = core.get('status') == 'ready' and (status_of(name) is not None or held.get(name) is not None)
-    need['kitchen0'] = core.get('status') == 'ready'
+    need['kitchen0'] = core.get('status') == 'ready' and (started('dining') or citizens >= 10)  # After beds and food.
     order = list(ORDER)
     if breached_level(records):
         need['mine_seal'] = True
