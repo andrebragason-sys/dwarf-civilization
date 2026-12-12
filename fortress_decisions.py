@@ -36,7 +36,8 @@ from pathlib import Path
 
 from fortress_ai import ROOT
 
-STATE = ROOT / 'phantomstandard-progress'
+from fortress_whichfort import current_folder
+STATE = current_folder()  # 0.100.84: the fort being played (autonomy-runtime/current-fort.json).
 SEASON = 403200 // 4
 # The callers whose reply is a decision about the fort (story, lore and chronicle are writing).
 KINDS = {

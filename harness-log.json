@@ -1941,6 +1941,15 @@
       "went_wrong": "Minutes after 0.100.82 lifted the specialist lock, 105 citizens had it again. The harness itself switched on DFHack's labor engine (autolabor, via 'labormanager enable') whenever it found it off; the engine made the work details auto:Care, auto:Laborers and auto:Skill:Stonecutter, put 105 dwarves in them and marked them specialists, so building and hauling went undone.",
       "learned": "The specialist lock was the harness's own doing through the labor plugin; clearing the flag fights the engine every few minutes, so the engine itself has to go.",
       "tweak": "fortress_autonomy labor_service: instead of enabling the labor engine it disables it (disable autolabor, falling back to labormanager disable), checks it is off, emits labor_engine_disabled and tells the fort log once. The daily cleanup still lifts any specialist lock. Test: test_fortress_labor_off."
+    },
+    {
+      "date": "2026-12-12",
+      "time": "22:30",
+      "fort": "Raptorpicks (new fort)",
+      "title": "One launcher starts or continues any fort",
+      "went_wrong": "After Phantomstandard the owner ran Keep Dwarf Civilization Running.cmd and got 'Different fortress loaded; mutations blocked for this saved goal': the launcher always used play-progress, which is bound to the world's first fort (Archstone, site 2188). Phantomstandard and Aquagorges had only worked because their overseer was started with an extra --state-dir by hand, and fortress_decisions.py had Phantomstandard's folder written into it.",
+      "learned": "A fort's folder has to be chosen from the game each time, not fixed in the launcher; the storyteller, blog and live pages already read every *-progress folder, so they follow once the folder exists.",
+      "tweak": "New fortress_whichfort.py: asks DFHack for the loaded world, save, site and fort name; continues the folder whose fort.json matches (or an older folder named after the fort with the same site), else makes <fort>-progress; writes fort.json there and autonomy-runtime/current-fort.json and .txt. Keep Dwarf Civilization Running.cmd runs it before every start (waits while no fort is loaded) and passes --state-dir of the chosen folder; Start Dwarf Civilization.cmd now calls it. fortress_decisions uses the current fort's folder. Test: test_fortress_whichfort."
     }
   ]
 }

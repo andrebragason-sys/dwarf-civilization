@@ -1,5 +1,4 @@
 @echo off
-title Dwarf Civilization
+rem Kept for old shortcuts: the one launcher is "Keep Dwarf Civilization Running.cmd" (0.100.84).
 cd /d "%~dp0"
-".venv\Scripts\python.exe" -u fortress_loop.py --autonomous
-pause
+call "Keep Dwarf Civilization Running.cmd" %*
