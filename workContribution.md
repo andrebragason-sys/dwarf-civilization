@@ -27,6 +27,8 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-13 00:05 - 0.100.86: a kitchen room on the main level (owner request, live session)
+- 0.100.85's kitchen placement reported 'no open floor within fifteen tiles of the kitchen' (the core's workshop hall is full). Room kitchen0 (3x5, wall and door, off corridor C past the offices) now holds the first kitchen. Files: fortress_rooms.py, test_fortress_officer_offices.py, VERSION 0.100.86.
 ## 2026-12-13 00:30 - 0.100.85: offices for every officer, the deep quarter past wet ground, the first kitchen (owner request, live session)
 - Owner: "lets make sure there are offices created immediately for all officers as they are appointed. lets also make sure construction on main fortress (deeper below) is started as soon as the fort has built out what it has built out now." and "let also make sure that a kitchen is built on the main current fortress level, and cooks start making meals there, once these workshops are rebuilt on the main deep fortress levels (once those are built) we should deconstruct the workshops on this level (current -1 elevation)".
 - Files: fortress_rooms.py (OFFICES office1-9 after 'gate' in ORDER, office_layout, assign_offices, drop_stone_quarter, deep_layout stair), rooms.lua (zone owner), autonomy_observe.lua + fortress_autonomy.py (snapshot officers), direct_jobs.lua (first kitchen on home_z; retiring home-level workshops), fortress_skills.py (direct_jobs home_z/deep_z, deep_workshops_level, events first_kitchen_planned and workshops_retired), three new tests, VERSION 0.100.85.

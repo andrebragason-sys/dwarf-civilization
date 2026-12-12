@@ -26,7 +26,7 @@ MINES = tuple('mine%d' % n for n in range(1, 31))  # Deeper and deeper for ore a
 MINE_PACE = 28 * 1200  # Game ticks between one mine level's start and the next.
 EXPLORE_PACE = 7 * 1200  # Faster while the mine is still looking for the grand city's site.
 OFFICES = tuple('office%d' % n for n in range(1, 10))  # Officers' offices beyond the wing (0.100.85).
-ORDER = ['gate'] + list(OFFICES) + ['dorm2', 'pantry'] + list(FARMS) + ['dining', 'barracks', 'tombs', 'dorm3', 'deep_hall', 'homes1',
+ORDER = ['gate'] + list(OFFICES) + ['kitchen0', 'dorm2', 'pantry'] + list(FARMS) + ['dining', 'barracks', 'tombs', 'dorm3', 'deep_hall', 'homes1',
          # Soon after survival: metal and gems, and tunnels to look for them.
          'hall2', 'hall3', 'foundry', 'smithy', 'prospect_a',
          'homes2', 'hospital', 'tavern', 'temple', 'works', 'prospect_b', 'library', 'offices',
@@ -59,6 +59,7 @@ LABELS = {'farm2': 'another farm plot beside the dormitory', 'farm3': 'a farm pl
           'homes5': 'a third terrace of private bedrooms', 'homes6': 'a fourth terrace of private bedrooms',
           'homes7': 'a fifth terrace of private bedrooms', 'homes8': 'a sixth terrace of private bedrooms'}
 LABELS.update({name: 'an office for an officer' for name in OFFICES})
+LABELS['kitchen0'] = 'a kitchen on the main level'
 LABELS.update({name: 'a mine gallery %d levels below the stone quarter' % (n + 1) for n, name in enumerate(MINES)})
 LABELS['mine1'] = 'a mine stair from the workshop street and a first gallery below'
 LABELS.update({'array1': 'a row of three carpenter\'s workshops', 'array2': 'a row of three mason\'s workshops',
@@ -535,6 +536,7 @@ def wanted(controller, snapshot, memory):
     held = memory.get('officer_offices') or {}
     for name in OFFICES:
         need[name] = core.get('status') == 'ready' and (status_of(name) is not None or held.get(name) is not None)
+    need['kitchen0'] = core.get('status') == 'ready'
     order = list(ORDER)
     if breached_level(records):
         need['mine_seal'] = True
@@ -802,6 +804,15 @@ def office_layout(plan, holders):
                        'zones': [zone],
                        'furniture': [dict(at(-9, 0), type='Door'), dict(door, type='Door'),
                                      dict(at(rows[1], col), type='Table'), dict(at(rows[1] - 1, col), type='Chair')]}
+    # The first kitchen (0.100.85; owner: "make sure that a kitchen is built on the main current fortress
+    # level, and cooks start making meals there"): the workshop hall has no room for one, so a room of
+    # three by five off corridor C, past the last office, behind a wall with a door, holds it.
+    kitchen_way = way_c + tiles(-10, -10, 10, 13)
+    room = tiles(-14, -12, 11, 15)
+    corner = rect(-14, -12, 12, 14)
+    rooms['kitchen0'] = {'name': 'kitchen0', 'tiles': kitchen_way + [at(-11, 13)] + room,
+                         'furniture': [dict(at(-9, 0), type='Door'), dict(at(-11, 13), type='Door'),
+                                       {'x': corner['x'], 'y': corner['y'], 'z': z, 'type': 'Workshop', 'subtype': 'Kitchen'}]}
     return rooms
 
 

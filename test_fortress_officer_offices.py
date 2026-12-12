@@ -27,14 +27,15 @@ class OfficerOffices(unittest.TestCase):
 
     def test_layout_walls_doors_owner_and_no_corridor_on_wall_lines(self):
         rooms = fr.office_layout(PLAN, {'office1': 7})
-        self.assertEqual(len(rooms), 9)
+        self.assertEqual(len(rooms), 10)
+        self.assertEqual(rooms['kitchen0']['furniture'][-1]['subtype'], 'Kitchen')
         zone = rooms['office1']['zones'][0]
         self.assertEqual((zone['type'], zone['w'] * zone['h'], zone['owner']), ('Office', 9, 7))
         self.assertNotIn('owner', rooms['office2']['zones'][0])
         self.assertTrue(rooms['office1']['urgent'])
         # Interiors of different offices never touch, and no dug tile sits on another office's wall ring
         # except its own door.
-        inner = {n: {(t['x'], t['y']) for t in fr.office_layout(PLAN, {})[n]['tiles'][-9:]} for n in rooms}
+        inner = {n: {(t['x'], t['y']) for t in fr.office_layout(PLAN, {})[n]['tiles'][-(15 if n == 'kitchen0' else 9):]} for n in rooms}
         for a in inner:
             for b in inner:
                 if a < b:
@@ -46,7 +47,7 @@ class OfficerOffices(unittest.TestCase):
         self.assertEqual(row9, {(s['x'], s['y'] - 9)})
 
     def test_offices_come_right_after_the_hatch(self):
-        self.assertEqual(fr.ORDER[1:10], list(fr.OFFICES))
+        self.assertEqual(fr.ORDER[1:11], list(fr.OFFICES) + ['kitchen0'])
 
 
 if __name__ == '__main__':

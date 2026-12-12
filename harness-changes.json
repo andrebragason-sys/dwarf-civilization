@@ -2332,6 +2332,17 @@
       "learned": "One wet room at the head of a chain of rooms stalls the whole fort; a fixed first room needs a way around wet ground. A kitchen and offices belong to the fort's first level, not its later quarters.",
       "change": "fortress_rooms: drop_stone_quarter moves the quarry's stone level down one (up to four) when the first hall floods, and deep_layout carries the shaft's stair down to it. office_layout and assign_offices: nine walled offices off two corridors behind the wing (passage through the barracks' middle, no corridor on the far rooms' wall line), one given to each officer without an office as soon as they hold a post, urgent so a crew digs it first; rooms.lua sets a zone's owner; autonomy_observe lists every officer. direct_jobs.lua plans the first kitchen beside a finished workshop on the main level when meals are wanted and none exists, and retires a kind of main-level workshop or furnace once the deep levels hold as many finished ones (fortress_skills.deep_workshops_level: only after the stone quarter's workshop rooms are begun). Tests: test_fortress_stone_drop, test_fortress_officer_offices, test_fortress_first_kitchen.",
       "during_run": true
+    },
+    {
+      "version": "0.100.86",
+      "date": "2026-12-13",
+      "time": "00:05",
+      "fort": "Raptorpicks",
+      "title": "A kitchen room on the main level",
+      "what_went_wrong": "0.100.85's first kitchen found no place: the workshop hall on the main level (Raptorpicks: five workshops in a row, x 52, y 38-51) has no open floor of five by five within fifteen tiles ('no open floor within fifteen tiles of the kitchen'), so meals still could not be cooked.",
+      "learned": "The core's hall is built full; a kitchen on the first level needs a room laid out for it.",
+      "change": "fortress_rooms: room kitchen0, three by five behind a wall and door off the offices' corridor C, holds a kitchen workshop; dug right after the officers' offices once the core is ready. The steward's meal rule then cooks there, and the kitchen is retired with the other main-level workshops once the deep levels have one.",
+      "during_run": true
     }
   ]
 }
