@@ -27,6 +27,9 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-12 00:10 - 0.100.82: the specialist lock is lifted (owner request, live session)
+- Owner: "lets make sure not to use the 'this worker is specialized...' tag, as that makes so many dwarves not pick up random tasks they could be doing, leading to disfunction in the fort, like how no one is building at the moment". 104 of 123 citizens had unit.flags4.only_do_assigned_jobs; the harness never set it.
+- Files: cleanup.lua (daily pass clears the flag on every citizen, out.specialists), fortress_cleanup.py (fort log line, event field), test_fortress_cleanup.py, VERSION 0.100.82.
 ## 2026-12-11 22:05 - 0.100.81: the council proclaims against the undead (owner request, live session)
 - Owner: "any citizen suspected of being a vampire shall be expelled"; high suspicion leads to questioning about the drained deaths by a captain of the guard with high social skill (40+, and above the suspect's deceit). Undead suspects (never-eats tell) are questioned only at suspicion 1,000+, by the captain alone, again after a season. A citizen found out as a vampire is expelled at once by the proclamation, without a Moot hearing.
 - Files: fortress_justice.py, justice.lua (interrogate min_social; officers[].social), fortress_tribunal.py (PROCLAMATION, proclaimed_exiles), test_fortress_undead.py, VERSION 0.100.81. New events: council_proclamation, interrogation_refused; interrogation_begun may carry undead/score/about; moot_judgement may carry proclamation=true.

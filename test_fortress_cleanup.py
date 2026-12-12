@@ -39,6 +39,12 @@ class CleanupTests(unittest.TestCase):
         self.assertIn('i.flags.in_building', source)
         self.assertIn("fix/dead-units','--active'", source)
 
+    def test_lua_lifts_the_specialist_lock(self):
+        from pathlib import Path
+        source = (Path(__file__).parent / 'cleanup.lua').read_text(encoding='utf-8')
+        self.assertIn('u.flags4.only_do_assigned_jobs=false', source)
+        self.assertIn('dfhack.units.isCitizen(u)', source)
+
 
 if __name__ == '__main__':
     unittest.main()

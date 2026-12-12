@@ -8,6 +8,10 @@ dead, 596 corpses and 978 body parts lay about, and 24,128 flows sat in its list
 `cleanup.lua` lets the dead flows go, lets smoke that has hung in one place for a week go, wears down
 the bodies of anything but dwarves outside coffins until they crumble after about a month, and once a
 game month runs DFHack's fix/dead-units.
+
+0.100.82 (owner 2026-12-12: "lets make sure not to use the 'this worker is specialized...' tag, as that
+makes so many dwarves not pick up random tasks they could be doing"): the same daily pass lifts the
+specialist lock (unit.flags4.only_do_assigned_jobs) from every citizen; 104 of 123 had it.
 """
 import json
 
@@ -50,9 +54,11 @@ def step(controller, snapshot):
         told.append('%d bodies of beasts and enemies crumbled to dust' % result['bodies_gone'])
     if result.get('dead_units'):
         told.append('%d long-dead creatures struck from the rolls' % result['dead_units'])
+    if result.get('specialists'):
+        told.append('%d dwarves no longer keep only to their own trade' % result['specialists'])
     if result.get('smoke_aged'):
         told.append('%d wisps of old smoke cleared' % result['smoke_aged'])
     if told:
-        controller.loop.event('cleanup', **{k: result.get(k) for k in ('bodies_gone', 'dead_units', 'smoke_aged', 'active_units', 'flows')})
+        controller.loop.event('cleanup', **{k: result.get(k) for k in ('bodies_gone', 'dead_units', 'smoke_aged', 'specialists', 'active_units', 'flows')})
         return 'Time: %s.' % '; '.join(told)
     return None

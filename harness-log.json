@@ -1923,6 +1923,15 @@
       "went_wrong": "Owner 22:00 asked the council to proclaim that any citizen suspected of being a vampire be expelled, then (22:30) that a high suspicion lead to questioning about the relevant crimes by a captain of the guard of high social skill. 21:55: the sheriff's ledger held five citizens never seen to eat, drink or sleep (suspicion 5,467, 444, 443, 413, 250; listing needs 25); all five had been questioned once, three by the former captain and one, Rith Ushilmonom, begun by the captain Oddom Ònullanlar (social 128) but finished by the sheriff (social 37); nothing came of it. 27 dwarves have died drained of blood in all, each a murder on the fort's record with nobody accused. 104 citizens.",
       "learned": "A suspicion is grounds for questioning, not for punishment: the game's own interrogation, done by an officer who can get the truth, decides who is found out, and the proclamation acts only on that.",
       "tweak": "0.100.81: fortress_justice: a citizen with the never-eats tell is questioned only at suspicion 1,000 or more (VAMPIRE_QUESTION_AT), by the captain of the guard alone, only when he can serve and has social skill 40 or more (reading intent twice, intimidation, flattery, consoling, pacifying, persuasion) and more than the suspect's deceit (lying twice, intrigue, persuasion); asked again a season later while the suspicion holds; the questioning names the drained deaths on the record (interrogation_begun 'about'); a captain unable is told once. justice.lua: interrogate takes min_social (status 'officer not skilled enough'); officers carry their social score. fortress_tribunal: the council's proclamation (told once, event council_proclamation) and every citizen found out to be a vampire expelled at once without a hearing (moot_judgement with proclamation=true; a failed exile retried daily). Test: test_fortress_undead."
+    },
+    {
+      "date": "2026-12-12",
+      "time": "00:10",
+      "fort": "Phantomstandard",
+      "title": "No dwarf keeps only to his own trade",
+      "went_wrong": "Nobody was building. 104 of 123 citizens carried the game's specialist lock ('this worker is specialized', unit.flags4.only_do_assigned_jobs), so they took only jobs from their own work details and left building, hauling and odd jobs undone. The harness never set the flag itself.",
+      "learned": "The lock comes in from outside the harness (arrivals or the game) and quietly starves every job nobody is assigned to; it has to be kept off, not only cleared once.",
+      "tweak": "cleanup.lua: the daily cleanup pass lifts only_do_assigned_jobs from every citizen and counts them (out.specialists); fortress_cleanup tells the fort log ('N dwarves no longer keep only to their own trade') and the cleanup event carries specialists. Test: test_fortress_cleanup.test_lua_lifts_the_specialist_lock."
     }
   ]
 }

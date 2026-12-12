@@ -66,6 +66,15 @@ if p.act then
   out.dead_units=tonumber((o or ''):match('(%d+)')) or 0
  end
 end
+-- 0.100.82 (owner 2026-12-12): no dwarf keeps the specialist lock ("only do assigned tasks"), which
+-- stopped most of the fort from picking up building, hauling and other odd jobs.
+out.specialists=0
+if p.act then
+ for _,u in ipairs(df.global.world.units.active) do
+  if dfhack.units.isCitizen(u) and u.flags4.only_do_assigned_jobs then
+   u.flags4.only_do_assigned_jobs=false;out.specialists=out.specialists+1 end
+ end
+end
 out.active_units=#df.global.world.units.active
 out.flows=#df.global.flows
 print('CLEANUP_RESULT:'..json.encode(out))
