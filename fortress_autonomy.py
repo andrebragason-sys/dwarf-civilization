@@ -516,12 +516,25 @@ class AutonomousController:
                 messages.append(name + ': ' + clean(str(exc)) + '; other checks continue.')
 
         def labor_service():
+            # 0.100.83 (owner 2026-12-12): DFHack's labor engine (autolabor) made the auto:Care,
+            # auto:Laborers and auto:Skill:* work details and locked 105 of 123 dwarves as specialists
+            # ("only do assigned tasks"), so nobody built or hauled. The harness used to switch it on
+            # whenever it was off; now it switches it off and keeps it off. The cleanup pass lifts the
+            # specialist lock (0.100.82).
             labor = s.get('labor_automation')
-            if labor and (not labor['enabled'] or labor['mode'] != 1) and not self.dry_run:
-                from fortress_management import maintain
-                if not (ROOT / 'autonomy-runtime' / 'stop').exists():
-                    receipt = maintain(self.steward, s, labor=True)
-                    self.loop.event('labor_management_verified', receipt=receipt)
+            if labor and labor.get('enabled') and not self.dry_run:
+                if (ROOT / 'autonomy-runtime' / 'stop').exists():
+                    return None
+                output = self.steward._run('lua', "local ap=require('plugins.autolabor');"
+                    "dfhack.run_command_silent('disable','autolabor');"
+                    "if ap.isEnabled() then dfhack.run_command_silent('labormanager','disable') end;"
+                    "print('LABOR_OFF:'..tostring(not ap.isEnabled()))")
+                off = 'LABOR_OFF:true' in (output or '')
+                self.loop.event('labor_engine_disabled', ok=off)
+                if off:
+                    return ('Labor: the automatic labor engine is switched off, so dwarves are no longer '
+                            'locked to their own trade and any idle hand takes building and hauling.')
+                raise RuntimeError('Labor engine did not switch off')
 
         def starter_service():
             if not self.a.get('survey') or time.time() - self.a.get('survey_at', 0) >= 300:

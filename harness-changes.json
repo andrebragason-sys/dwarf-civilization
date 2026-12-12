@@ -2299,6 +2299,17 @@
       "learned": "The lock comes in from outside the harness (arrivals or the game) and quietly starves every job nobody is assigned to; it has to be kept off, not only cleared once.",
       "change": "cleanup.lua: the daily cleanup pass lifts only_do_assigned_jobs from every citizen and counts them (out.specialists); fortress_cleanup tells the fort log ('N dwarves no longer keep only to their own trade') and the cleanup event carries specialists. Test: test_fortress_cleanup.test_lua_lifts_the_specialist_lock.",
       "during_run": true
+    },
+    {
+      "version": "0.100.83",
+      "date": "2026-12-12",
+      "time": "00:20",
+      "fort": "Phantomstandard",
+      "title": "The automatic labor engine is switched off",
+      "what_went_wrong": "Minutes after 0.100.82 lifted the specialist lock, 105 citizens had it again. The harness itself switched on DFHack's labor engine (autolabor, via 'labormanager enable') whenever it found it off; the engine made the work details auto:Care, auto:Laborers and auto:Skill:Stonecutter, put 105 dwarves in them and marked them specialists, so building and hauling went undone.",
+      "learned": "The specialist lock was the harness's own doing through the labor plugin; clearing the flag fights the engine every few minutes, so the engine itself has to go.",
+      "change": "fortress_autonomy labor_service: instead of enabling the labor engine it disables it (disable autolabor, falling back to labormanager disable), checks it is off, emits labor_engine_disabled and tells the fort log once. The daily cleanup still lifts any specialist lock. Test: test_fortress_labor_off.",
+      "during_run": true
     }
   ]
 }

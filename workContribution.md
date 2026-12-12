@@ -27,6 +27,9 @@ A shared log for every AI (Claude sessions, ChatGPT, anything else) that changes
 ---
 
 # Log (newest first)
+## 2026-12-12 00:20 - 0.100.83: the automatic labor engine is switched off (owner request, live session)
+- Owner: "look for where it is coming from, are there any df hacks doing this?, I see there are some 'work details' that look to be called 'auto:care', 'auto:laborers' and 'auto:Skill:Stonecutter', maybe running these is not a good idea". Source: the harness's labor service re-enabled DFHack autolabor (labormanager enable, mode 1) whenever it was off; the plugin made the auto: details and re-locked 105 dwarves as specialists within minutes.
+- Files: fortress_autonomy.py (labor_service now disables the engine; event labor_engine_disabled), test_fortress_labor_off.py, VERSION 0.100.83.
 ## 2026-12-12 00:10 - 0.100.82: the specialist lock is lifted (owner request, live session)
 - Owner: "lets make sure not to use the 'this worker is specialized...' tag, as that makes so many dwarves not pick up random tasks they could be doing, leading to disfunction in the fort, like how no one is building at the moment". 104 of 123 citizens had unit.flags4.only_do_assigned_jobs; the harness never set it.
 - Files: cleanup.lua (daily pass clears the flag on every citizen, out.specialists), fortress_cleanup.py (fort log line, event field), test_fortress_cleanup.py, VERSION 0.100.82.
