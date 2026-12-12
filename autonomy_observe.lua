@@ -18,6 +18,13 @@ local function snapshot()
     for role,ids in pairs(s.administrator_roles) do
         for _,u in ipairs(dfhack.units.getUnitsByNobleRole(role)) do table.insert(ids,u.id) end
     end
+    -- Every citizen holding a post, for their office (0.100.85).
+    s.officers={}
+    for _,u in ipairs(dfhack.units.getCitizens(true,true)) do
+        for _,np in ipairs(dfhack.units.getNoblePositions(u) or {}) do
+            table.insert(s.officers,{id=u.id,code=np.position.code})
+        end
+    end
     -- Ownership only: an existing office is not proof of room value or job execution.
     s.owned_offices={}
     s.military_squads={}

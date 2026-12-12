@@ -582,12 +582,21 @@ end
 -- dwarves. While the steward asks (want.kitchens), a kitchen is planned beside the first,
 -- on dry, open, indoor floor the cooks reach, as a player would place it.
 out.kitchens=complete(RECIPES.meal)
-if kitchens_wanted and out.kitchens>=1 and out.kitchens<kitchens_wanted then
+if kitchens_wanted and out.kitchens<kitchens_wanted then
  local first,pending=nil,false
  for _,w in ipairs(df.global.world.buildings.other.WORKSHOP_ANY) do
   if w.type==W.Kitchen then
    if w:getBuildStage()<w:getMaxBuildStage() then pending=true elseif not first then first=w end
   end
+ end
+ -- The first kitchen (0.100.85; owner 2026-12-12: "make sure that a kitchen is built on the main
+ -- current fortress level, and cooks start making meals there"): with none at all, it goes beside a
+ -- finished workshop on the fort's main level (p.home_z), found the same way as a second one.
+ if not first and not pending and out.kitchens==0 and p.home_z then
+  for _,w in ipairs(df.global.world.buildings.other.WORKSHOP_ANY) do
+   if w.z==p.home_z and w:getBuildStage()>=w:getMaxBuildStage() then first=w;out.first_kitchen=true;break end
+  end
+  if not first then out.kitchen_blocked='no finished workshop on the main level to stand beside' end
  end
  out.kitchen_pending=pending
  if first and not pending then
@@ -625,5 +634,33 @@ if kitchens_wanted and out.kitchens>=1 and out.kitchens<kitchens_wanted then
    else out.kitchen_blocked='the game would not place it' end
   else out.kitchen_blocked='no open floor within fifteen tiles of the kitchen' end
  end
+end
+-- Retire the main level's workshops (0.100.85; owner: "once these workshops are rebuilt on the main
+-- deep fortress levels (once those are built) we should deconstruct the workshops on this level"):
+-- a kind of workshop or furnace on p.home_z is taken down once the deep levels (p.deep_z and below)
+-- hold at least as many finished ones of that kind, so no trade loses a bench.
+if p.home_z and p.deep_z then
+ local deep,home={},{}
+ local function kind(b) return tostring(b:getType())..':'..tostring(b:getSubtype())..':'..tostring(b:getCustomType()) end
+ for _,list in ipairs({df.global.world.buildings.other.WORKSHOP_ANY,df.global.world.buildings.other.FURNACE_ANY}) do
+  for _,b in ipairs(list) do
+   if b:getBuildStage()>=b:getMaxBuildStage() then
+    local k=kind(b)
+    if b.z<=p.deep_z then deep[k]=(deep[k] or 0)+1
+    elseif b.z==p.home_z then home[k]=home[k] or {};table.insert(home[k],b) end
+   end
+  end
+ end
+ out.retired={}
+ for k,list in pairs(home) do
+  if (deep[k] or 0)>=#list then
+   for _,b in ipairs(list) do
+    local going=false
+    for _,j in ipairs(b.jobs) do if j.job_type==df.job_type.DestroyBuilding then going=true end end
+    if not going and dfhack.buildings.deconstruct(b) then table.insert(out.retired,k) end
+   end
+  end
+ end
+ if #out.retired==0 then out.retired=nil end
 end
 print('DIRECT_RESULT:'..json.encode(out))

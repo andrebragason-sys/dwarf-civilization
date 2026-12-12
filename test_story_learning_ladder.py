@@ -417,7 +417,7 @@ class ControllerTests(unittest.TestCase):
                  'still': True, 'carpenter': True, 'pending': {}, 'orders': [], 'chains': 3, 'mechanisms': 0,
                  'hard_boulders': 2}
         wanted = []
-        def jobs(steward, snapshot, want):
+        def jobs(steward, snapshot, want, **kw):
             wanted.append(dict(want))
             return {'jobs': {}, 'added': dict(want), 'missing': []}
         self.c.a['skills'] = {'well': {'plan': {'kind': 'tunnel'}, 'status': 'exploring_down'}}
@@ -520,7 +520,7 @@ class ControllerTests(unittest.TestCase):
                  'still': False, 'carpenter': True, 'pending': {}, 'orders': [], 'chains': 0, 'mechanisms': 0,
                  'hard_boulders': 0}
         wanted = []
-        def jobs(steward, snapshot, want):
+        def jobs(steward, snapshot, want, **kw):
             wanted.append(dict(want))
             return {'jobs': {}, 'added': dict(want), 'missing': []}
         self.c.a['skills'] = {'well': {'plan': {'kind': 'tunnel'}, 'status': 'planned'}}

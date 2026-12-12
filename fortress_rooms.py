@@ -25,7 +25,8 @@ LEVELS = (1, 2, 3)  # Levels of homes under the stone quarter, dug as the dwarve
 MINES = tuple('mine%d' % n for n in range(1, 31))  # Deeper and deeper for ore and gems, a level at a time.
 MINE_PACE = 28 * 1200  # Game ticks between one mine level's start and the next.
 EXPLORE_PACE = 7 * 1200  # Faster while the mine is still looking for the grand city's site.
-ORDER = ['gate', 'dorm2', 'pantry'] + list(FARMS) + ['dining', 'barracks', 'tombs', 'dorm3', 'deep_hall', 'homes1',
+OFFICES = tuple('office%d' % n for n in range(1, 10))  # Officers' offices beyond the wing (0.100.85).
+ORDER = ['gate'] + list(OFFICES) + ['dorm2', 'pantry'] + list(FARMS) + ['dining', 'barracks', 'tombs', 'dorm3', 'deep_hall', 'homes1',
          # Soon after survival: metal and gems, and tunnels to look for them.
          'hall2', 'hall3', 'foundry', 'smithy', 'prospect_a',
          'homes2', 'hospital', 'tavern', 'temple', 'works', 'prospect_b', 'library', 'offices',
@@ -57,6 +58,7 @@ LABELS = {'farm2': 'another farm plot beside the dormitory', 'farm3': 'a farm pl
           'homes4': 'a second terrace of bedrooms across the great hall',
           'homes5': 'a third terrace of private bedrooms', 'homes6': 'a fourth terrace of private bedrooms',
           'homes7': 'a fifth terrace of private bedrooms', 'homes8': 'a sixth terrace of private bedrooms'}
+LABELS.update({name: 'an office for an officer' for name in OFFICES})
 LABELS.update({name: 'a mine gallery %d levels below the stone quarter' % (n + 1) for n, name in enumerate(MINES)})
 LABELS['mine1'] = 'a mine stair from the workshop street and a first gallery below'
 LABELS.update({'array1': 'a row of three carpenter\'s workshops', 'array2': 'a row of three mason\'s workshops',
@@ -136,6 +138,10 @@ def deep_layout(quarry_plan):
         return {'x': s['x'] + row, 'y': s['y'] + col, 'z': z}
 
     hall = [at(r, c) for r in range(1, 19) for c in (-1, 0, 1)]
+    top = quarry_plan.get('stair_from')
+    if top and top > z:  # 0.100.85: the quarter moved down past wet ground; carry the shaft's stair down.
+        hall = [dict(at(0, 0), z=level, dig='UpDownStair') for level in range(top, z, -1)] + \
+            [dict(at(0, 0), dig='UpStair')] + hall
 
     def homes(rows):
         tiles, zones, furniture = list(hall), [], []
@@ -525,6 +531,10 @@ def wanted(controller, snapshot, memory):
         need[name] = core.get('status') == 'ready' and (before is None or settled(before)) and \
             (status(name) in ('digging', 'furnishing', 'done') or farms_short(skills, citizens, growing))
         before = name
+    # Officers' offices: one as soon as an officer has no office (0.100.85); a room begun goes on.
+    held = memory.get('officer_offices') or {}
+    for name in OFFICES:
+        need[name] = core.get('status') == 'ready' and (status_of(name) is not None or held.get(name) is not None)
     order = list(ORDER)
     if breached_level(records):
         need['mine_seal'] = True
@@ -755,6 +765,101 @@ def rooms(steward, snapshot, specs, designate):
     return result
 
 
+def office_layout(plan, holders):
+    """0.100.85 (owner 2026-12-12: "lets make sure there are offices created immediately for all officers
+    as they are appointed"): offices beyond the wing's far side, on the core's level. Row 9 is the wall
+    of the rooms behind corridor B, so a passage runs from corridor B through the barracks' middle (a
+    door in that wall) to corridor C (row 10). Off corridor C, behind a wall with a door each, four
+    offices of three by three (rows 12-14); the passage goes on between them to corridor D (row 16),
+    and off it five more (rows 18-20). Each office: a door, a table and a chair, an office zone given
+    to its officer (rooms.lua sets the owner). `holders`: {office name: unit id}."""
+    s, (fx, fy) = plan['start'], plan['dir']
+    sx, sy = fy, fx
+    z = s['z'] - 1
+
+    def at(row, col):
+        return {'x': s['x'] + fx * row + sx * col, 'y': s['y'] + fy * row + sy * col, 'z': z}
+
+    def tiles(r1, r2, c1, c2):
+        return [at(r, c) for r in range(min(r1, r2), max(r1, r2) + 1) for c in range(min(c1, c2), max(c1, c2) + 1)]
+
+    def rect(r1, r2, c1, c2):
+        a, b = at(r1, c1), at(r2, c2)
+        return {'x': min(a['x'], b['x']), 'y': min(a['y'], b['y']), 'z': z,
+                'w': abs(a['x'] - b['x']) + 1, 'h': abs(a['y'] - b['y']) + 1}
+
+    way_c = tiles(-1, -1, -9, 9) + tiles(-4, -2, 0, 0) + tiles(-5, -5, -9, 9) + tiles(-9, -6, 0, 0) + tiles(-10, -10, -9, 9)
+    way_d = way_c + tiles(-15, -11, 0, 0) + tiles(-16, -16, -9, 9)
+    slots = [(way_c, -11, (-14, -12), c) for c in (-8, -4, 4, 8)] + [(way_d, -17, (-20, -18), c) for c in (-8, -4, 0, 4, 8)]
+    rooms = {}
+    for name, (way, door_row, rows, col) in zip(OFFICES, slots):
+        door = at(door_row, col)
+        zone = dict(rect(rows[0], rows[1], col - 1, col + 1), code='o', type='Office')
+        if holders.get(name) is not None:
+            zone['owner'] = holders[name]
+        rooms[name] = {'name': name, 'urgent': True,
+                       'tiles': way + [door] + tiles(rows[0], rows[1], col - 1, col + 1),
+                       'zones': [zone],
+                       'furniture': [dict(at(-9, 0), type='Door'), dict(door, type='Door'),
+                                     dict(at(rows[1], col), type='Table'), dict(at(rows[1] - 1, col), type='Chair')]}
+    return rooms
+
+
+def assign_offices(memory, snapshot):
+    """Give every officer without an office one of the office slots, as soon as they hold the post.
+    An officer who already owns an office (the manager's in the core) needs none. A slot whose
+    holder no longer holds a post (or has died) is freed for the next officer."""
+    officers = []
+    for o in snapshot.get('officers') or []:
+        if o.get('id') is not None and o['id'] not in officers:
+            officers.append(o['id'])
+    if not officers and 'officers' not in snapshot:
+        return memory.get('officer_offices') or {}
+    held = memory.setdefault('officer_offices', {})
+    for name in list(held):
+        if held[name] not in officers:
+            held[name] = None
+    mine = {v for v in held.values() if v is not None}
+    elsewhere = {o['unit_id'] for o in snapshot.get('owned_offices') or []} - mine
+    for unit in officers:
+        if unit in mine or unit in elsewhere:
+            continue
+        free = next((n for n in OFFICES if held.get(n) is None), None)
+        if free is None:
+            break
+        held[free] = unit
+        mine.add(unit)
+    return held
+
+
+MAX_DROPS = 4  # Levels the stone quarter may move down past wet ground.
+
+
+def drop_stone_quarter(controller, quarry_plan, records):
+    """0.100.85 (owner 2026-12-12: "make sure construction on main fortress (deeper below) is started as
+    soon as the fort has built out what it has built out now"): the stone quarter's first hall is laid
+    on the level where the quarry shaft met stone. When that hall turns out wet ('flooded') nothing
+    deeper could ever start, since every later room waits for it. Move the quarter a level down instead:
+    the quarry's stone level drops by one, the shaft's stair is carried down to it (deep_layout), and
+    the hall is planned again. At most MAX_DROPS levels."""
+    hall = records.get('deep_hall') or {}
+    if hall.get('status') != 'flooded' or not quarry_plan.get('quarry_z') or not quarry_plan.get('start'):
+        return None
+    drops = quarry_plan.setdefault('drops', [])
+    if len(drops) >= MAX_DROPS:
+        return None
+    quarry_plan.setdefault('stair_from', quarry_plan['quarry_z'])
+    drops.append(quarry_plan['quarry_z'])
+    quarry_plan['quarry_z'] -= 1
+    quarry_plan['bottom'] = quarry_plan['quarry_z']
+    quarry_plan.setdefault('log', []).append('wet ground at level %d; the stone quarter moves to level %d'
+                                             % (drops[-1], quarry_plan['quarry_z']))
+    records.pop('deep_hall', None)
+    controller.loop.event('stone_quarter_lowered', wet_level=drops[-1], level=quarry_plan['quarry_z'])
+    controller.loop.save()
+    return quarry_plan['quarry_z']
+
+
 def step(controller, snapshot):
     skills = controller.a.setdefault('skills', {})
     memory = skills.setdefault('rooms', {'rooms': {}})
@@ -771,7 +876,12 @@ def step(controller, snapshot):
     if not due(memory, game_now(snapshot), 600):
         return None
     plan = layout(core['plan'])
+    plan.update(office_layout(core['plan'], assign_offices(memory, snapshot)))
     quarry_plan = (skills.get('quarry') or {}).get('plan') or {}
+    dropped = drop_stone_quarter(controller, quarry_plan, memory.setdefault('rooms', {}))
+    if dropped is not None:
+        return ('Rooms: the ground was wet where the broad hall of the stone quarter was to go, so the stone '
+                'quarter moves a level deeper (level %d) and the shaft\'s stair goes down to it.' % dropped)
     if quarry_plan.get('quarry_z') and quarry_plan.get('start'):
         plan.update(deep_layout(quarry_plan))
         plan.update(city_rooms(skills))

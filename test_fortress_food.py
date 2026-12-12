@@ -81,7 +81,7 @@ class FoodTests(unittest.TestCase):
                  'blocks': 20, 'buckets': 3, 'mechanisms': 2, 'chains': 2, 'hard_boulders': 5, 'logs': 100,
                  'manager': True, 'orders': [], 'pending': {}, 'free': {}, 'carpenter': True}
         placed = {}
-        def direct(steward, snapshot, want):
+        def direct(steward, snapshot, want, **kw):
             placed.update(want)
             return {'added': dict(want), 'jobs': {}, 'missing': [], 'metal': {}}
         snap = {'year': 256, 'tick': 300000, 'citizens': 47, 'save': 's', 'site': 1, 'manager_count': 1}

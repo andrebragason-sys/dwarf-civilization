@@ -57,6 +57,7 @@ against current observations. Never copy old coordinates or bypass tool restrict
 def normalise(s):
     if s.get('military_squads')=={}:s['military_squads']=[]
     if s.get('owned_offices')=={}:s['owned_offices']=[]
+    if s.get('officers')=={}:s['officers']=[]
     if s.get('orders') == {}:
         s['orders'] = []
     for key in ('inventory', 'installed', 'workshops', 'professions'):

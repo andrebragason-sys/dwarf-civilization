@@ -293,6 +293,14 @@ for _,room in ipairs(p.rooms or {}) do
     blueprint('zone',z.code..'('..z.w..'x'..z.h..')',z);zone=zone_at(z)
    end
    if zone then r.zones=r.zones+1;r.zone=zone.id end
+   -- An office kept for one officer (0.100.85): the zone is given to them, again if lost.
+   if zone and z.owner and p.designate then
+    local own=dfhack.buildings.getOwner(zone)
+    if not own or own.id~=z.owner then
+     local u=df.unit.find(z.owner)
+     if u and dfhack.units.isAlive(u) then dfhack.buildings.setOwner(zone,u);r.owned=(r.owned or 0)+1 end
+    end
+   end
   end
   -- One stockpile, or several (a storage wing holds two kinds).
   local piles=room.stockpiles or (room.stockpile and {room.stockpile}) or {}

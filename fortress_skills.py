@@ -636,7 +636,16 @@ def brew_step(controller, snapshot):
         return watchdog
     from fortress_variety import favourite
     stone = favourite(controller.a.get('skills', {}), 'stone_token')
-    receipt = direct_jobs(controller.steward, snapshot, want, **({'favourite_stone': stone} if stone else {}))
+    skills = controller.a.get('skills', {})
+    core_plan = (skills.get('core') or {}).get('plan') or {}
+    home_z = core_plan.get('z') or (((core_plan.get('start') or {}).get('z') or 0) - 1) or None
+    deep_z = deep_workshops_level(skills)
+    receipt = direct_jobs(controller.steward, snapshot, want, home_z=home_z, deep_z=deep_z,
+                          **({'favourite_stone': stone} if stone else {}))
+    if receipt.get('first_kitchen') and receipt.get('kitchen_planned'):
+        controller.loop.event('first_kitchen_planned', at=receipt['kitchen_planned'])
+    if receipt.get('retired'):
+        controller.loop.event('workshops_retired', kinds=receipt['retired'])
     memory['jobs'] = receipt.get('jobs')
     if receipt.get('meals') is not None:
         memory['meals'] = receipt['meals']
@@ -734,12 +743,25 @@ def stone_blocks_wanted(citizens):
     return max(20, citizens // 2)
 
 
-def direct_jobs(steward, snapshot, want, favourite_stone=None):
+def deep_workshops_level(skills):
+    """The level from which workshops count as rebuilt deep (0.100.85): the stone quarter's level, once
+    its workshop rooms are begun ('works' or 'kitchens'), else None (nothing is retired yet)."""
+    quarry_z = ((skills.get('quarry') or {}).get('plan') or {}).get('quarry_z')
+    records = (skills.get('rooms') or {}).get('rooms') or {}
+    begun = any((records.get(n) or {}).get('status') in ('furnishing', 'done') for n in ('works', 'kitchens', 'hall3'))
+    return quarry_z if quarry_z and begun else None
+
+
+def direct_jobs(steward, snapshot, want, favourite_stone=None, home_z=None, deep_z=None):
     import json
     from fortress_autonomy import lua_string
     payload = {'save': snapshot['save'], 'site': snapshot['site'], 'want': want}
     if favourite_stone:
         payload['favourite_stone'] = favourite_stone  # Statues and slabs of the leaders' favourite stone.
+    if home_z is not None:
+        payload['home_z'] = home_z  # The main level: the first kitchen goes there (0.100.85).
+    if home_z is not None and deep_z is not None:
+        payload['deep_z'] = deep_z  # Its workshops are retired as the deep levels match them.
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + DIRECT_SOURCE)
     if 'DIRECT_RESULT:' not in output:
         raise RuntimeError('No direct jobs receipt')
