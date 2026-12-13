@@ -101,6 +101,8 @@ class Quarter(unittest.TestCase):
         q = fq.Quarter({}, shift=1)
         q.give('hall3', chooser(['B']))
         self.assertEqual(q.m['given']['hall3']['level'], 0)     # The workshop street on the first new level.
+        stair = [(t['z'], t['dig']) for t in q.records(START, 122, 123)['hall3']['tiles'] if t.get('dig')]
+        self.assertEqual(stair, [(123, 'UpDownStair'), (122, 'UpStair')])  # Reached from the old stone level.
 
 
 if __name__ == '__main__':

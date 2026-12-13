@@ -505,6 +505,8 @@ class AutonomousController:
             if time.time() < retry:
                 self.a['runtime']['services'][name] = 'retry_pending'
                 return
+            import fortress_ai
+            fortress_ai.CURRENT['service'] = name  # The breadcrumb names the service (0.100.91).
             try:
                 result = operation()
                 self.a['runtime']['services'][name] = 'checked'
@@ -515,6 +517,8 @@ class AutonomousController:
                 self.a['runtime']['services'][name] = 'failed'
                 self.loop.event('service_retry_pending', service=name, error=str(exc))
                 messages.append(name + ': ' + clean(str(exc)) + '; other checks continue.')
+            finally:
+                fortress_ai.CURRENT['service'] = 'after ' + name  # Calls between services say so.
 
         def labor_service():
             # 0.100.83 (owner 2026-12-12): DFHack's labor engine (autolabor) made the auto:Care,

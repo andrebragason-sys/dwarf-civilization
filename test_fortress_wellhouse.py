@@ -1,5 +1,7 @@
 """0.100.87: a well house dug from inside the fort, the room above the aquifer, the stair opposite the door."""
+import tempfile
 import unittest
+from pathlib import Path
 from types import SimpleNamespace
 
 import fortress_wellhouse as wh
@@ -7,6 +9,19 @@ import fortress_wellhouse as wh
 SKILLS = {'core': {'plan': {'start': {'x': 49, 'y': 46, 'z': 129}, 'dir': [1, 0], 'z': 128}},
           'quarry': {'plan': {'sealed': [126, 125], 'quarry_z': 123,
                               'log': ['aquifer at level 126', 'sealed level 126', 'aquifer at level 125']}}}
+
+
+class NoHold(unittest.TestCase):
+    """The tests run as if no hold file were in the fort's folder."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self._root = wh.ROOT
+        wh.ROOT = Path(self._tmp.name)
+
+    def tearDown(self):
+        wh.ROOT = self._root
+        self._tmp.cleanup()
 
 
 class Loop:
@@ -20,20 +35,26 @@ class Loop:
         pass
 
 
-class WellHouse(unittest.TestCase):
+class WellHouse(NoHold):
     def setUp(self):
+        super().setUp()
         self.plan = wh.plan_for(SKILLS)
 
-    def test_room_two_levels_above_the_aquifer_where_the_fort_allows(self):
-        self.assertEqual((self.plan['aquifer_top'], self.plan['W']), (126, 128))
-        self.assertTrue(all(t['z'] == 128 for t in self.plan['room']))
-        deeper = {k: dict(v) for k, v in SKILLS.items()}
-        deeper['quarry'] = {'plan': {'sealed': [120, 119]}}
-        self.assertEqual(wh.plan_for(deeper)['W'], 122)     # A stair down to it from the main level.
+    def test_room_one_level_above_the_aquifer(self):
+        self.assertEqual((self.plan['aquifer_top'], self.plan['W']), (126, 127))
+        self.assertTrue(all(t['z'] == 127 for t in self.plan['room']))
         shallow = {k: dict(v) for k, v in SKILLS.items()}
-        shallow['quarry'] = {'plan': {'sealed': [127]}}
-        self.assertEqual(wh.plan_for(shallow)['W'], 128)    # One above when that is all there is.
-        self.assertEqual(len(self.plan['room']), 9)
+        shallow['quarry'] = {'plan': {'sealed': [128]}}
+        self.assertIsNone(wh.plan_for(shallow))            # No room for a well above the aquifer.
+
+    def test_the_owners_comb_and_sump_are_the_template(self):
+        self.assertEqual(len(self.plan['comb']), len(wh.TEMPLATE['aquifer']))
+        self.assertTrue(all(t['z'] == 126 for t in self.plan['comb']))
+        self.assertEqual([(t['x'], t['y'], t['z']) for t in self.plan['sump']], [(32, 63, 125), (33, 63, 125), (34, 63, 125)])
+        self.assertEqual(self.plan['well'], {'x': 33, 'y': 63})   # Raptorpicks: the well over the sump.
+        st = self.plan['stair']
+        d = [abs(t['x'] - st['x']) + abs(t['y'] - st['y']) for t in self.plan['comb']]
+        self.assertEqual(d, sorted(d))                              # Dug from the stair outward.
 
     def test_stair_outside_the_room_opposite_the_door(self):
         room = {(t['x'], t['y']) for t in self.plan['room']}
@@ -54,13 +75,9 @@ class WellHouse(unittest.TestCase):
         access = self.plan['access']
         self.assertTrue(all(t['z'] <= 128 for t in access))       # Nothing on the surface (129).
         self.assertEqual(access[0]['z'], 128)                       # From the fort's main level.
-        self.assertFalse([t for t in access if t.get('dig')])       # Room on the main level: no stair.
+        stairs = [(t['x'], t['y'], t['z'], t['dig']) for t in access if t.get('dig')]
+        self.assertEqual(stairs, [(33, 57, 128, 'DownStair'), (33, 57, 127, 'UpStair')])  # As dug on Raptorpicks.
         self.assertEqual(access[-1], self.plan['door'])
-        deeper = {k: dict(v) for k, v in SKILLS.items()}
-        deeper['quarry'] = {'plan': {'sealed': [120]}}
-        stairs = [(t['z'], t['dig']) for t in wh.plan_for(deeper)['access'] if t.get('dig')]
-        self.assertEqual(stairs[0], (128, 'DownStair'))
-        self.assertEqual(stairs[-1], (122, 'UpStair'))
 
     def test_no_plan_without_an_aquifer_or_a_core(self):
         self.assertIsNone(wh.plan_for({'core': SKILLS['core'], 'quarry': {'plan': {'log': ['stone at level 124']}}}))
@@ -68,10 +85,10 @@ class WellHouse(unittest.TestCase):
 
     def test_phases_follow_the_owners_order(self):
         p = wh.PHASES
-        self.assertEqual(p[:3], ['access', 'room', 'dry'])
-        self.assertEqual(p[3:6], ['aq_0', 'aq_1', 'aq_2'])           # Far, middle, near.
-        self.assertLess(p.index('stair_down'), p.index('deep_0'))
-        self.assertLess(p.index('well'), p.index('smooth'))
+        self.assertEqual(p[:3], ['access', 'room', 'comb'])
+        self.assertLess(p.index('sump_stair'), p.index('sump'))
+        self.assertLess(p.index('well'), p.index('floor'))
+        self.assertLess(p.index('floor'), p.index('smooth'))
 
     def test_step_plans_then_advances_and_the_old_rule_stands_down(self):
         answers = iter([{'done': True, 'water': 0}])
@@ -80,7 +97,7 @@ class WellHouse(unittest.TestCase):
         try:
             c = SimpleNamespace(a={'skills': {k: dict(v) for k, v in SKILLS.items()}}, loop=Loop(), steward=None, dry_run=False)
             snap = lambda t: {'year': 250, 'tick': t, 'save': 's', 'site': 2188}
-            self.assertIn('level 128', wh.step(c, snap(1000)))
+            self.assertIn('level 127', wh.step(c, snap(1000)))
             self.assertTrue(wh.active(c.a['skills']))
             self.assertIn('next, the well room', wh.step(c, snap(1500)))
             self.assertEqual(c.a['skills']['wellhouse']['phase'], 'room')
@@ -92,7 +109,19 @@ if __name__ == '__main__':
     unittest.main()
 
 
-class OldPlan(unittest.TestCase):
+class OldPlan(NoHold):
+    def test_a_dug_v2_chamber_goes_straight_to_the_well(self):
+        real = wh.run
+        wh.run = lambda *a, **k: {'done': False}
+        try:
+            skills = {k: dict(v) for k, v in SKILLS.items()}
+            skills['wellhouse'] = {'plan': {'v': 2, 'W': 128}, 'phase': 'deep_1'}
+            c = SimpleNamespace(a={'skills': skills}, loop=Loop(), steward=None, dry_run=False)
+            wh.step(c, {'year': 256, 'tick': 5000, 'save': 's', 'site': 2188})
+            self.assertEqual((skills['wellhouse']['plan']['W'], skills['wellhouse']['phase']), (127, 'well'))
+        finally:
+            wh.run = real
+
     def test_a_0_100_87_plan_is_planned_again(self):
         real = wh.run
         wh.run = lambda *a, **k: {'done': False}

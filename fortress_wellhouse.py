@@ -25,25 +25,25 @@ from fortress_rules import due, game_now, idle
 
 SOURCE = (ROOT / 'wellhouse.lua').read_text(encoding='utf-8')
 PACE = 400
-PLAN_VERSION = 2
-# 0.100.88: as the west well house was dug. The room stands two levels above the aquifer's top where the
-# fort allows (one at least): the level under it is dry and dug out whole from the stair; the aquifer's
-# floors are then channelled from the floor above, a line at a time, the diggers standing on the lines
-# not yet channelled. 0.100.87 dug the aquifer floor straight under the room line by line from the
-# stair, the far line first: the far line was out of reach behind the other two, and it never began.
-PHASES = ['access', 'room', 'dry', 'aq_0', 'aq_1', 'aq_2', 'stair_down', 'deep_0', 'deep_1', 'deep_2',
-          'shaft', 'well', 'smooth', 'engrave', 'done']
+PLAN_VERSION = 3
+# 0.100.91 (owner 2026-12-13 11:51): "make note of the currently dug layout of the bottom layer of the well, it
+# is the way it is so that we maximise the amount of water seeping into the room from wet wall tiles, make
+# this what the harness tries to create when making a well, also make sure to add a well object to the
+# open space above in the well room, and fill in the rest of the holes in the floor with flooring".
+# The template (well_template.json): on the aquifer's top level a comb of tunnels round the well, a wet
+# wall beside every open tile; on the level beneath, a sump under the well's line. The room stands one
+# level above the aquifer; the well over the open shaft; any other hole in the room's floor is floored.
+PHASES = ['access', 'room', 'comb', 'sump_stair', 'sump', 'shaft', 'well', 'floor', 'smooth', 'engrave', 'done']
+TEMPLATE = json.loads((ROOT / 'well_template.json').read_text(encoding='utf-8'))
 LINE = ('far', 'middle', 'near')
 
 
 def words(phase, plan):
-    if phase.startswith(('aq_', 'deep_')):
-        k = int(phase[-1])
-        level = plan['W'] - (2 if phase.startswith('aq_') else 3)
-        return 'the %s line of the floor on level %d' % (LINE[k], level)
     return {'access': 'the way in from the fort', 'room': 'the well room and its stair',
-            'dry': 'the dry chamber on level %d' % (plan['W'] - 1), 'stair_down': 'the stair down to the bottom floor',
-            'shaft': 'the well shaft', 'well': 'the well', 'smooth': 'smoothing the well room',
+            'comb': 'the comb of tunnels on level %d, the aquifer' % (plan['W'] - 1),
+            'sump_stair': 'the stair down to level %d' % (plan['W'] - 2),
+            'sump': 'the sump under the well on level %d' % (plan['W'] - 2), 'shaft': 'the well shaft',
+            'well': 'the well', 'floor': 'flooring the rest of the room', 'smooth': 'smoothing the well room',
             'engrave': 'engraving the well room', 'done': 'nothing'}[phase]
 
 
@@ -66,8 +66,8 @@ def plan_for(skills):
     s, (fx, fy) = core['start'], core['dir']
     sx, sy = fy, fx
     main = core.get('z') or s['z'] - 1
-    W = min(main, top + 2)  # Two above the aquifer where the fort allows: a dry chamber beneath the room.
-    if W < top + 1:
+    W = top + 1  # One level above the aquifer (the owner's first rule for the well, 2026-12-13).
+    if W > main:
         return None
 
     def at(row, col, z, **more):
@@ -97,7 +97,12 @@ def plan_for(skills):
     room = tiles(R - 1, R + 1, c0 + 6, c0 + 8, W)  # Two clear of the kitchen's corner: no way through diagonally.
     stair = at(R, c0 + 9, W)  # Opposite the door.
     lines = [[at(r, c, 0) for r in (R - 1, R, R + 1)] for c in (c0 + 6, c0 + 7, c0 + 8)]  # Far (from the stair), middle, near.
-    return {'v': PLAN_VERSION, 'W': W, 'main': main, 'aquifer_top': top,
+    well_rc = (R, c0 + 6)
+    comb = [at(well_rc[0] + r, well_rc[1] + c, W - 1) for r, c in TEMPLATE['aquifer']]
+    sump = [at(well_rc[0] + r, well_rc[1] + c, W - 2) for r, c in TEMPLATE['sump']]
+    stair_xy = {'x': stair['x'], 'y': stair['y']}
+    comb.sort(key=lambda t: abs(t['x'] - stair_xy['x']) + abs(t['y'] - stair_xy['y']))  # Nearest the stair first.
+    return {'v': PLAN_VERSION, 'W': W, 'main': main, 'aquifer_top': top, 'comb': comb, 'sump': sump,
             'access': way + hall + [door], 'door': door, 'room': room,
             'stair': {'x': stair['x'], 'y': stair['y']}, 'lines': [[{'x': t['x'], 'y': t['y']} for t in l] for l in lines],
             'well': {'x': lines[0][1]['x'], 'y': lines[0][1]['y']}, 'ring': tiles(R - 2, R + 2, c0 + 5, c0 + 9, W)}
@@ -124,11 +129,20 @@ def step(controller, snapshot):
     memory = skills.setdefault('wellhouse', {})
     if memory.get('phase') == 'done' or idle(controller):
         return None
+    if (ROOT / 'autonomy-runtime' / 'wellhouse-hold').exists():
+        return None  # Held while the owner's dug layout is taken as the template (0.100.91).
     now = game_now(snapshot)
     if not due(memory, now, PACE):
         return None
     if memory.get('plan') and memory['plan'].get('v') != PLAN_VERSION:
-        memory.pop('plan')  # Planned the 0.100.87 way: planned again (what is dug already counts).
+        dug = memory['plan'].get('v') == 2 and str(memory.get('phase', '')).startswith(('stair_down', 'deep_', 'shaft', 'well'))
+        memory.pop('plan')  # Planned again (what is dug already counts).
+        if dug:  # The chamber is dug (Raptorpicks): straight on to the well and the floor over the rest.
+            plan = plan_for(skills)
+            if plan is not None:
+                memory.update(plan=plan, phase='well', started=False)
+                controller.loop.event('wellhouse_template', level=plan['W'], phase='well')
+                controller.loop.save()
     if not memory.get('plan'):
         plan = plan_for(skills)
         if plan is None:

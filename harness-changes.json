@@ -2376,6 +2376,17 @@
       "learned": "Approved designs have to become the generator itself, with the validator run on what it makes; a fort's finished rooms must never be re-planned under it.",
       "change": "New fortress_levelplan.py (plans A, B, C and the martial, proud, orderly, sociable, private, craftsman and nature plans ported from the layout page, the page's validator, slots and ways from the stair, choose() after the leader's traits and values) and fortress_quarter.py (the stone quarter's rooms given to plan rooms of their kind on levels planned when needed, up to six, each after the leader of the day (rule 6), stairs on the quarry shaft (rule 5); bedrooms as 3x3 cells, offices, halls, workshops placed in their rooms, prospecting tunnels from the plan's edges). fortress_rooms: quarter mode for forts whose stone quarter had not begun; the mine on the quarter's stair below its levels (quarry plan mine_z; fortress_city, fortress_deep, fortress_delve count from it; burial, civic, drill, great works and jail centre on it via mine_x); no vein followed through the quarter's levels; a new fort's shallow wing (layout_v2, office_layout_v2, wing version 2) with three-wide corridors and every room behind a wall and door, the well house following it. city.lua reports the leader's values. Tests: test_fortress_quarter, test_fortress_wing_v2. Raptorpicks keeps its finished wing (version 1).",
       "during_run": true
+    },
+    {
+      "version": "0.100.91",
+      "date": "2026-12-13",
+      "time": "12:10",
+      "fort": "Raptorpicks",
+      "title": "A breadcrumb for crashes, the quarter held, and the owner's well as the template",
+      "what_went_wrong": "The game closed at 11:22 with no crash report, 20 seconds after the steward's last good call and a minute after the deep quarter's first pass laid out level 122; DFHack's log was overwritten on restart, so nothing named the call. The quarter's first new level had no stair down to it from the old stone level, and vein following on the old level had been switched off by mistake. The well house was digging its chamber line by line under a plan of its own while the owner had dug a comb of tunnels in the aquifer to draw the most water.",
+      "learned": "Every call to the game should leave a trace before it runs, so a crash names its cause. The owner's dug comb (open tiles between wet walls) is the shape a well should take.",
+      "change": "fortress_ai: every steward call writes 'start' and 'end' lines (service, script) to autonomy-runtime/calls.log; fortress_autonomy names the service. fortress_rooms: autonomy-runtime/quarter-hold holds the quarter (nothing new planned or dug; what the old quarter built stays); a quarter level below the old stone level gets its stair from that level (Quarter.records stair_top); veins on the old level followed again. fortress_wellhouse plan v3 + wellhouse.lua: the room one level above the aquifer; phases access, room, comb (the owner's comb from well_template.json, dug from the stair outward), sump_stair, sump (the far line channelled beneath), shaft, well (with buildingplan), floor (every other hole in the room floored with whatever material is to hand), smooth, engrave; a v2 well house with its chamber dug goes straight to the well; autonomy-runtime/wellhouse-hold holds it. New well_template.json (108 comb tiles, the sump). Tests updated.",
+      "during_run": true
     }
   ]
 }

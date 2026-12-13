@@ -145,8 +145,9 @@ class Quarter:
         return None
 
     # --- map records ---------------------------------------------------------------------------
-    def records(self, anchor, top_z):
-        """Room records (the fort's names) for every room given, in map coordinates."""
+    def records(self, anchor, top_z, stair_top=None):
+        """Room records (the fort's names) for every room given, in map coordinates. stair_top: the level
+        the quarter's stair starts from (the stone level above when the old quarter holds it, 0.100.91)."""
         from fortress_levelplan import to_map, streets
         out = {}
         for name, given in self.m['given'].items():
@@ -156,7 +157,7 @@ class Quarter:
             g = self.grid(k)
             z = top_z - k
             at = to_map(g, anchor, z)
-            stairs = self.stairs(anchor, top_z, k)
+            stairs = self.stairs(anchor, top_z, k, stair_top)
             if name in PROSPECTS:
                 out[name] = self.prospect(name, g, at, stairs)
                 continue
@@ -169,12 +170,14 @@ class Quarter:
             out[name] = self.room(name, rooms, at, stairs)
         return out
 
-    def stairs(self, anchor, top_z, k):
+    def stairs(self, anchor, top_z, k, stair_top=None):
         """The stair at the level's 'X', lined up from the stone level down to level k (rule 5)."""
-        if k == 0:
+        start = stair_top if stair_top is not None else top_z
+        bottom = top_z - k
+        if bottom >= start:
             return []
-        col = [dict(anchor, z=top_z - j, dig='UpDownStair') for j in range(0, k)]
-        return col + [dict(anchor, z=top_z - k, dig='UpStair')]
+        col = [dict(anchor, z=z, dig='UpDownStair') for z in range(start, bottom, -1)]
+        return col + [dict(anchor, z=bottom, dig='UpStair')]
 
     def room(self, name, rooms, at, stairs):
         tiles, zones, furniture, cells = list(stairs), [], [], []

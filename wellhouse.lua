@@ -46,34 +46,54 @@ elseif ph=='room' then
   ok=false
  end
  out.done=ok
-elseif ph=='dry' then
- -- The level under the room (above the aquifer where the fort allows), dug out whole from the stair.
+elseif ph=='comb' then
+ -- The comb on the aquifer's top level (well_template.json), dug from the stair, nearest first.
  local ok=true
- for _,l in ipairs(P.lines) do for _,t in ipairs(l) do
-  if not open(shape(t.x,t.y,W-1)) then ok=false;if p.act then des(t.x,t.y,W-1,D.Default) end end
- end end
- out.done=ok
-elseif ph:match('^aq_%d$') or ph:match('^deep_%d$') then
- -- One line channelled from the floor above: aq_ from W-1 into W-2, deep_ from W-2 into W-3; the far
- -- line first, the diggers standing on the lines not yet channelled.
- local k=tonumber(ph:sub(-1))+1
- local z=ph:match('^aq_') and W-1 or W-2
- local ok=true
- for _,t in ipairs(P.lines[k]) do
-  local s=shape(t.x,t.y,z)
-  if s~='EMPTY' and s~='RAMP_TOP' then ok=false;if p.act then des(t.x,t.y,z,D.Channel) end end
+ for _,t in ipairs(P.comb) do
+  if not open(shape(t.x,t.y,t.z)) then ok=false;if p.act then des(t.x,t.y,t.z,D.Default) end end
  end
  out.done=ok
-elseif ph=='stair_down' then
- out.done=dig_all({{x=P.stair.x,y=P.stair.y,z=W-1,dig='UpDownStair'},{x=P.stair.x,y=P.stair.y,z=W-2,dig='UpDownStair'},
-  {x=P.stair.x,y=P.stair.y,z=W-3,dig='UpStair'}})
+elseif ph=='sump_stair' then
+ out.done=dig_all({{x=P.stair.x,y=P.stair.y,z=W-1,dig='UpDownStair'},{x=P.stair.x,y=P.stair.y,z=W-2,dig='UpStair'}})
+elseif ph=='sump' then
+ -- The sump under the well's line, channelled from the comb's floor above it.
+ local ok=true
+ for _,t in ipairs(P.sump) do
+  local s=shape(t.x,t.y,t.z+1)
+  if s~='EMPTY' and s~='RAMP_TOP' then ok=false;if p.act then des(t.x,t.y,t.z+1,D.Channel) end end
+ end
+ out.done=ok
+elseif ph=='floor' then
+ -- Every other hole in the room's floor is floored with whatever building material is to hand.
+ local ok=true
+ for _,t in ipairs(P.room) do
+  if not (t.x==P.well.x and t.y==P.well.y) then
+   local s=shape(t.x,t.y,W)
+   if s=='EMPTY' or s=='RAMP_TOP' then
+    local c=building(t.x,t.y,W,B.Construction)
+    if not c then
+     ok=false
+     if p.act then
+      local b=dfhack.buildings.constructBuilding{type=B.Construction,subtype=df.construction_type.Floor,pos=xyz2pos(t.x,t.y,W)}
+      if b then pcall(function() require('plugins.buildingplan').addPlannedBuilding(b) end);out.built=out.built+1
+      else table.insert(out.waiting,'floor '..t.x..','..t.y) end
+     end
+    elseif not built(c) then ok=false end
+   end
+  end
+ end
+ out.done=ok
 elseif ph=='shaft' then
  local s=shape(P.well.x,P.well.y,W)
  if s~='EMPTY' and s~='RAMP_TOP' then if p.act then des(P.well.x,P.well.y,W,D.Channel) end else out.done=true end
 elseif ph=='well' then
  local w=building(P.well.x,P.well.y,W,B.Well)
  if not w then
-  if p.act then if dfhack.buildings.constructBuilding{type=B.Well,pos=xyz2pos(P.well.x,P.well.y,W)} then out.built=out.built+1 else table.insert(out.waiting,'well') end end
+  if p.act then
+   local b=dfhack.buildings.constructBuilding{type=B.Well,pos=xyz2pos(P.well.x,P.well.y,W)}
+   if b then pcall(function() require('plugins.buildingplan').addPlannedBuilding(b) end);out.built=out.built+1
+   else table.insert(out.waiting,'well') end
+  end
  else out.done=built(w) end
 elseif ph=='smooth' or ph=='engrave' then
  -- Every wall and floor of the room and its ring (but the well, the stair and the door) smoothed, then engraved.
@@ -99,9 +119,9 @@ elseif ph=='smooth' or ph=='engrave' then
  end
  out.done=ok
 end
--- Water in the chamber below the room.
+-- Water in the comb and the sump.
 local water=0
-for _,z in ipairs{W-2,W-3} do for _,l in ipairs(P.lines) do for _,t in ipairs(l) do
- local f=dfhack.maps.getTileFlags(t.x,t.y,z) if f and f.liquid_type==df.tile_liquid.Water then water=water+f.flow_size end end end end
+for _,list in ipairs({P.comb or {},P.sump or {}}) do for _,t in ipairs(list) do
+ local f=dfhack.maps.getTileFlags(t.x,t.y,t.z) if f and f.flow_size>0 and not f.liquid_type then water=water+f.flow_size end end end
 out.water=water
 print('WELLHOUSE_RESULT:'..json.encode(out))

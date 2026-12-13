@@ -101,6 +101,6 @@ elseif ph=='smooth' or ph=='engrave' then
  out.done=ok
 end
 -- Water in the chamber, for the record.
-local water=0 for _,z in ipairs{139,138} do for _,t in ipairs(room) do local f=dfhack.maps.getTileFlags(t[1],t[2],z) if f and f.liquid_type==df.tile_liquid.Water then water=water+f.flow_size end end end
+local water=0 for _,z in ipairs{139,138} do for _,t in ipairs(room) do local f=dfhack.maps.getTileFlags(t[1],t[2],z) if f and f.flow_size>0 and not f.liquid_type then water=water+f.flow_size end end end
 out.water=water
 print('WELLDIG_RESULT:'..json.encode(out))

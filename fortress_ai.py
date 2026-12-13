@@ -46,6 +46,43 @@ def clean(text):
     return ''.join(c for c in text if c in '\n\t' or (c.isprintable() and ord(c) != 127))
 
 
+# The breadcrumb (0.100.91; owner 2026-12-13 after the game closed at 11:22 with no crash report).
+CURRENT = {'service': None}
+CRUMBS = ROOT / 'autonomy-runtime' / 'calls.log'
+
+
+def _what(args):
+    if len(args) == 2 and args[0] == 'lua':
+        lines = args[1].split('\n')
+        for line in lines[:6]:
+            if line.startswith('--'):
+                return line[2:].strip()[:90]
+        return lines[0][:90]
+    return ' '.join(str(a) for a in args)[:90]
+
+
+def breadcrumb(args):
+    crumb = {'t': time.strftime('%H:%M:%S'), 'service': CURRENT.get('service'), 'what': _what(args)}
+    try:
+        line = '%s start %s | %s\n' % (crumb['t'], crumb['service'], crumb['what'])
+        if CRUMBS.exists() and CRUMBS.stat().st_size > 400000:
+            keep = CRUMBS.read_text(encoding='utf-8', errors='replace')[-100000:]
+            CRUMBS.write_text(keep, encoding='utf-8')
+        with open(CRUMBS, 'a', encoding='utf-8') as f:
+            f.write(line)
+    except OSError:
+        pass
+    return crumb
+
+
+def breadcrumb_end(crumb, how):
+    try:
+        with open(CRUMBS, 'a', encoding='utf-8') as f:
+            f.write('%s end   %s | %s | %s\n' % (time.strftime('%H:%M:%S'), crumb['service'], crumb['what'], how))
+    except OSError:
+        pass
+
+
 class Steward:
     def __init__(self, config, allow_orders=False):
         self.exe = Path(config['dfhack_executable'])
@@ -130,6 +167,19 @@ class Steward:
                 time.sleep(0.02)
 
     def _run(self, *args):
+        """Every call to the game, with a breadcrumb (0.100.91): before it runs, the service and the
+        script are written to autonomy-runtime/last-call.json and appended to calls.log; after it, the
+        end is marked. If the game closes, the last line that never ended names the call."""
+        crumb = breadcrumb(args)
+        try:
+            out = self._run_inner(*args)
+        except BaseException as exc:
+            breadcrumb_end(crumb, 'failed: ' + str(exc)[:80].replace('\n', ' '))
+            raise
+        breadcrumb_end(crumb, 'ok')
+        return out
+
+    def _run_inner(self, *args):
         with self.interface_lock:
             if self.use_bridge and len(args) == 2 and args[0] == 'lua':
                 if self._bridge is None and time.time() - self._bridge_tried > 60:

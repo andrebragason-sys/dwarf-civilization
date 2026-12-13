@@ -1075,6 +1075,10 @@ def step(controller, snapshot):
                 'quarter moves a level deeper (level %d) and the shaft\'s stair goes down to it.' % dropped)
     records_now = memory.setdefault('rooms', {})
     quartered = quarter_mode(memory, records_now) if quarry_plan.get('quarry_z') and quarry_plan.get('start') else None
+    held = quartered and (ROOT / 'autonomy-runtime' / 'quarter-hold').exists()
+    # 0.100.91: the game closed at 11:22 on 2026-12-13 just after the quarter's second pass. While
+    # autonomy-runtime/quarter-hold exists the quarter's levels are neither planned nor dug; what the old
+    # quarter built stays, and nothing else of the quarter is asked for.
     if quartered:
         from fortress_quarter import LEVELS, Quarter
         top = quarry_plan['quarry_z'] - (1 if quartered == 'below' else 0)
@@ -1082,8 +1086,9 @@ def step(controller, snapshot):
         old = deep_layout(quarry_plan)
         if quartered == 'below':  # What the old quarter began stays as it is.
             plan.update({n: r for n, r in old.items() if (records_now.get(n) or {}).get('status') in BEGUN})
-        plan.update(quarter_mines(quarry_plan, top))
-        plan.update(Quarter(memory, shift=1 if quartered == 'below' else 0).records(quarry_plan['start'], top))
+        if not held:
+            plan.update(quarter_mines(quarry_plan, top))
+            plan.update(Quarter(memory, shift=1 if quartered == 'below' else 0).records(quarry_plan['start'], top, quarry_plan['quarry_z']))
         if quartered == 'full' and 'deep_hall' in plan:  # The shaft's stair carried down past wet ground.
             plan['deep_hall']['tiles'] = [t for t in old['deep_hall']['tiles'] if t.get('dig')] + plan['deep_hall']['tiles']
     if quarry_plan.get('quarry_z') and quarry_plan.get('start') and not quartered:
@@ -1120,7 +1125,9 @@ def step(controller, snapshot):
     new_levels = []
     want = [n for n in wanted(controller, snapshot, memory)
             if (records.get(n) or {}).get('status') not in ('flooded', 'skipped', 'breached')]
-    if quartered:  # Rooms for the names the fort now asks for, a new level planned when needed (rule 6).
+    if quartered and held:
+        want = [n for n in want if n in plan]
+    if quartered and not held:  # Rooms for the names the fort now asks for, a new level planned when needed (rule 6).
         from fortress_quarter import Quarter, handles
         quarter = Quarter(memory, shift=1 if quartered == 'below' else 0)
         levels_before = len((memory.get('quarter') or {}).get('levels') or [])
@@ -1128,7 +1135,7 @@ def step(controller, snapshot):
         for n in want:
             if handles(n) and n not in plan:
                 quarter.give(n, chooser)
-        plan.update(quarter.records(quarry_plan['start'], top))
+        plan.update(quarter.records(quarry_plan['start'], top, quarry_plan['quarry_z']))
         for level in quarter.m['levels'][levels_before:]:
             controller.loop.event('quarter_level_planned', plan=level['plan'], why=level['why'], leader=level.get('leader'),
                                   level=top - quarter.m['levels'].index(level))
@@ -1205,7 +1212,7 @@ def step(controller, snapshot):
     if quarry_plan.get('quarry_z') and quarry_plan.get('start') and records.get('deep_hall') and veins != 'none':
         try:  # Follow the ore and gems the digging has uncovered.
             # The quarter's levels are left as planned: no vein is followed through them (0.100.90).
-            found = {'ore': 0, 'gems': 0, 'marked': 0, 'kinds': {}} if quartered else \
+            found = {'ore': 0, 'gems': 0, 'marked': 0, 'kinds': {}} if quartered == 'full' else \
                 prospect(controller.steward, snapshot, box(quarry_plan), keep, veins)
             deepest = max([i for i, name in enumerate(MINES, 1) if name in records] or [0])
             if met:  # Nothing is followed on the cavern's level or the sealed one above it.
