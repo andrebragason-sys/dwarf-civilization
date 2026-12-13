@@ -270,6 +270,11 @@ def well_step(controller, snapshot):
     memory = controller.a.setdefault('skills', {}).setdefault('well', {'status': 'unplanned'})
     if memory['status'] == 'working' or idle(controller):
         return None
+    # The well house (0.100.87) is dug from inside the fort; this older rule tunnelled from the
+    # surface and stood stuck. It stands down while the well house is planned and unfinished.
+    from fortress_wellhouse import active as wellhouse_active
+    if wellhouse_active(controller.a.get('skills', {})):
+        return None
     now = game_now(snapshot)
     emergency = thirst_emergency(controller, snapshot)
     if memory.get('emergency') != emergency:

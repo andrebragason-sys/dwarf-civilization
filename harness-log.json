@@ -1968,6 +1968,15 @@
       "went_wrong": "0.100.85's first kitchen found no place: the workshop hall on the main level (Raptorpicks: five workshops in a row, x 52, y 38-51) has no open floor of five by five within fifteen tiles ('no open floor within fifteen tiles of the kitchen'), so meals still could not be cooked.",
       "learned": "The core's hall is built full; a kitchen on the first level needs a room laid out for it.",
       "tweak": "fortress_rooms: room kitchen0, three by five behind a wall and door off the offices' corridor C, holds a kitchen workshop; dug right after the officers' offices once the core is ready. The steward's meal rule then cooks there, and the kitchen is retired with the other main-level workshops once the deep levels have one."
+    },
+    {
+      "date": "2026-12-13",
+      "time": "00:30",
+      "fort": "Raptorpicks",
+      "title": "A well house dug from inside the fort",
+      "went_wrong": "The well rule had tunnelled a stair down from the surface at (49,50) to level 127 and channelled into the aquifer (water 7/7 on 126), then stood at 'digging_access' with no well. The west well house service, written for Phantomstandard's map, also ran on Raptorpicks and planned 21 walls in the sky at Phantomstandard's coordinates (removed by hand).",
+      "learned": "A well is surest as a planned room: a dry room one level above the aquifer, reached from inside, with the water chamber dug under it a line at a time. Map-specific services must check which fort they are on.",
+      "tweak": "New fortress_wellhouse.py + wellhouse.lua (service 'wellhouse'): from the core plan and the quarry's aquifer levels, a passage from the main level's corridor D to a stair down to the level above the aquifer, a hallway to the well room's door, a 3x3 room with its dig stair outside it opposite the door; below it three floors, each a line at a time (far, middle, near from the stair), the first dug from the stair, the next two channelled from above after the stair goes down; then the shaft, the well, smoothing and engraving. The old well rule stands down while the well house is unfinished; the west well house runs on Phantomstandard's site only. Test: test_fortress_wellhouse."
     }
   ]
 }

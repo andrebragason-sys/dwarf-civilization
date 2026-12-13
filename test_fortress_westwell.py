@@ -28,7 +28,7 @@ class WestWellTests(unittest.TestCase):
         ww.run = lambda steward, snapshot, phase, act, started=False: seen.append(phase) or next(answers)
         try:
             c = SimpleNamespace(a={}, loop=Loop(), steward=None, dry_run=False)
-            snap = lambda t: {'year': 269, 'tick': t, 'save': 's', 'site': 1}
+            snap = lambda t: {'year': 269, 'tick': t, 'save': 's', 'site': ww.PHANTOMSTANDARD_SITE}
             self.assertIsNone(ww.step(c, snap(1000)))
             said = ww.step(c, snap(1500))
             self.assertIn('next, the dry chamber', said)

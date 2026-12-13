@@ -15,6 +15,7 @@ from fortress_rules import due, game_now, idle
 
 SOURCE = (ROOT / 'welldig.lua').read_text(encoding='utf-8')
 PACE = 400
+PHANTOMSTANDARD_SITE = 2190
 PHASES = ['surface', 'dry', 'aq_49', 'aq_50', 'aq_51', 'stair_down', 'deep_49', 'deep_50', 'deep_51',
           'shaft', 'wells', 'smooth', 'engrave', 'done']
 WORDS = {'surface': 'the well house walls and the stair down', 'dry': 'the dry chamber on level 140',
@@ -35,6 +36,10 @@ def run(steward, snapshot, phase, act, started=False):
 
 
 def step(controller, snapshot):
+    # Phantomstandard's map only (0.100.87): on Raptorpicks it planned 21 walls in the sky at these
+    # coordinates. Other forts build fortress_wellhouse's well house.
+    if snapshot.get('site') != PHANTOMSTANDARD_SITE:
+        return None
     memory = controller.a.setdefault('skills', {}).setdefault('westwell', {})
     phase = memory.get('phase') or PHASES[0]
     if phase == 'done' or idle(controller):

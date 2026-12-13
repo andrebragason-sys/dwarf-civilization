@@ -713,6 +713,8 @@ class AutonomousController:
         service('cleanup', lambda: cleanup_step(self, s))  # What clears away with time (0.100.78).
         from fortress_westwell import step as westwell_step
         service('westwell', lambda: westwell_step(self, s))  # The west well house (0.100.79).
+        from fortress_wellhouse import step as wellhouse_step
+        service('wellhouse', lambda: wellhouse_step(self, s))  # Any fort's well house, from inside (0.100.87).
         from fortress_hunt import step as hunt_step
         service('hunt', lambda: hunt_step(self, s))  # Hunters with crossbow and bolts (0.100.65).
         from fortress_tribunal import step as tribunal_step
