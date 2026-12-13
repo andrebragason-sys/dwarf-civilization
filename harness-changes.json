@@ -2398,6 +2398,17 @@
       "learned": "A hold must leave a room with no layout at all, never fall back to an older one.",
       "change": "fortress_rooms: in 'below' mode a room given to the quarter's levels is never taken from the old layout; a one-time cleanup (quarter_fix_91) lifts the false flooded marks from given rooms. Watched pass after lifting the hold: rooms.lua ran with the quarter's rooms at 12:08:37 and 12:09:51 and the game stayed up.",
       "during_run": true
+    },
+    {
+      "version": "0.100.93",
+      "date": "2026-12-13",
+      "time": "12:25",
+      "fort": "Raptorpicks",
+      "title": "Levels named as the game counts them",
+      "what_went_wrong": "The harness's newer messages named levels by the game's raw z numbers (the well room 'on level 127', the quarter's new level 122), which the owner could not match to the game's screen, where the surface is level 0.",
+      "learned": "Every level told to the owner is counted from the surface: level 0 where the caravan arrives, -1 the floor below.",
+      "change": "fortress_rules.level_name(z, surface_z); the well house (plan keeps 'surface'), the stone quarter's drop and the quarter's new levels now say 'level -2' and so on. Test: test_fortress_wellhouse.Levels.",
+      "during_run": true
     }
   ]
 }

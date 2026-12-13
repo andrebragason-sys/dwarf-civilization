@@ -1039,8 +1039,10 @@ def drop_stone_quarter(controller, quarry_plan, records):
     drops.append(quarry_plan['quarry_z'])
     quarry_plan['quarry_z'] -= 1
     quarry_plan['bottom'] = quarry_plan['quarry_z']
-    quarry_plan.setdefault('log', []).append('wet ground at level %d; the stone quarter moves to level %d'
-                                             % (drops[-1], quarry_plan['quarry_z']))
+    from fortress_rules import level_name
+    surface = (quarry_plan.get('start') or {}).get('z')
+    quarry_plan.setdefault('log', []).append('wet ground at %s; the stone quarter moves to %s'
+                                             % (level_name(drops[-1], surface), level_name(quarry_plan['quarry_z'], surface)))
     records.pop('deep_hall', None)
     controller.loop.event('stone_quarter_lowered', wet_level=drops[-1], level=quarry_plan['quarry_z'])
     controller.loop.save()
@@ -1072,7 +1074,8 @@ def step(controller, snapshot):
     dropped = drop_stone_quarter(controller, quarry_plan, memory.setdefault('rooms', {}))
     if dropped is not None:
         return ('Rooms: the ground was wet where the broad hall of the stone quarter was to go, so the stone '
-                'quarter moves a level deeper (level %d) and the shaft\'s stair goes down to it.' % dropped)
+                'quarter moves a level deeper (%s) and the shaft\'s stair goes down to it.' % __import__('fortress_rules').level_name(
+                    dropped, (quarry_plan.get('start') or {}).get('z')))
     records_now = memory.setdefault('rooms', {})
     quartered = quarter_mode(memory, records_now) if quarry_plan.get('quarry_z') and quarry_plan.get('start') else None
     held = quartered and (ROOT / 'autonomy-runtime' / 'quarter-hold').exists()
@@ -1146,6 +1149,8 @@ def step(controller, snapshot):
                 quarter.give(n, chooser)
         plan.update(quarter.records(quarry_plan['start'], top, quarry_plan['quarry_z']))
         for level in quarter.m['levels'][levels_before:]:
+            level['where'] = __import__('fortress_rules').level_name(
+                top - quarter.m['levels'].index(level), (quarry_plan.get('start') or {}).get('z'))
             controller.loop.event('quarter_level_planned', plan=level['plan'], why=level['why'], leader=level.get('leader'),
                                   level=top - quarter.m['levels'].index(level))
             new_levels.append(level)
@@ -1180,8 +1185,8 @@ def step(controller, snapshot):
     messages = []
     from fortress_levelplan import NAMES as PLAN_NAMES
     for level in new_levels:  # Rule 6: each new level after the leader of the day.
-        messages.append('a new level of the main fortress is laid out as %s: %s' % (
-            PLAN_NAMES.get(level['plan'], level['plan']), level['why']))
+        messages.append('a new level of the main fortress (%s) is laid out as %s: %s' % (
+            level.get('where', 'below'), PLAN_NAMES.get(level['plan'], level['plan']), level['why']))
     if met:  # A shaft beside the cavern that met it in turn: the next attempt, further off (0.74.0).
         from fortress_deep import advance, column
         for name in active:

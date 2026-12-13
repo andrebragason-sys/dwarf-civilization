@@ -52,3 +52,12 @@ def stuck_for(memory, stuck, now, key='stuck_since'):
         return 0
     memory[key] = memory.get(key) or now
     return now - memory[key]
+
+
+def level_name(z, surface_z):
+    """A level as the game's own screen counts it (owner 2026-12-13: "always consider the surface to be level
+    0, and anything below that to be level minus value, the floor directly below the surface is -1, the
+    caravan arrives on level 0"): 'level -2' for two floors below the surface."""
+    if z is None or surface_z is None:
+        return 'level %s' % z
+    return 'level %d' % (z - surface_z)

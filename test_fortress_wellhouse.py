@@ -97,7 +97,7 @@ class WellHouse(NoHold):
         try:
             c = SimpleNamespace(a={'skills': {k: dict(v) for k, v in SKILLS.items()}}, loop=Loop(), steward=None, dry_run=False)
             snap = lambda t: {'year': 250, 'tick': t, 'save': 's', 'site': 2188}
-            self.assertIn('level 127', wh.step(c, snap(1000)))
+            self.assertIn('level -2', wh.step(c, snap(1000)))  # Counted from the surface (owner 2026-12-13).
             self.assertTrue(wh.active(c.a['skills']))
             self.assertIn('next, the well room', wh.step(c, snap(1500)))
             self.assertEqual(c.a['skills']['wellhouse']['phase'], 'room')
@@ -133,3 +133,10 @@ class OldPlan(NoHold):
             self.assertEqual((skills['wellhouse']['plan']['v'], skills['wellhouse']['phase']), (wh.PLAN_VERSION, 'access'))
         finally:
             wh.run = real
+
+
+class Levels(unittest.TestCase):
+    def test_levels_are_counted_from_the_surface(self):
+        from fortress_rules import level_name
+        self.assertEqual(level_name(128, 129), 'level -1')   # The floor directly below the surface.
+        self.assertEqual(level_name(129, 129), 'level 0')    # Where the caravan arrives.

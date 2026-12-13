@@ -39,10 +39,12 @@ LINE = ('far', 'middle', 'near')
 
 
 def words(phase, plan):
+    from fortress_rules import level_name
+    lv = lambda z: level_name(z, plan.get('surface'))
     return {'access': 'the way in from the fort', 'room': 'the well room and its stair',
-            'comb': 'the comb of tunnels on level %d, the aquifer' % (plan['W'] - 1),
-            'sump_stair': 'the stair down to level %d' % (plan['W'] - 2),
-            'sump': 'the sump under the well on level %d' % (plan['W'] - 2), 'shaft': 'the well shaft',
+            'comb': 'the comb of tunnels on %s, the aquifer' % lv(plan['W'] - 1),
+            'sump_stair': 'the stair down to %s' % lv(plan['W'] - 2),
+            'sump': 'the sump under the well on %s' % lv(plan['W'] - 2), 'shaft': 'the well shaft',
             'well': 'the well', 'floor': 'flooring the rest of the room', 'smooth': 'smoothing the well room',
             'engrave': 'engraving the well room', 'done': 'nothing'}[phase]
 
@@ -102,7 +104,7 @@ def plan_for(skills):
     sump = [at(well_rc[0] + r, well_rc[1] + c, W - 2) for r, c in TEMPLATE['sump']]
     stair_xy = {'x': stair['x'], 'y': stair['y']}
     comb.sort(key=lambda t: abs(t['x'] - stair_xy['x']) + abs(t['y'] - stair_xy['y']))  # Nearest the stair first.
-    return {'v': PLAN_VERSION, 'W': W, 'main': main, 'aquifer_top': top, 'comb': comb, 'sump': sump,
+    return {'v': PLAN_VERSION, 'W': W, 'main': main, 'surface': s['z'], 'aquifer_top': top, 'comb': comb, 'sump': sump,
             'access': way + hall + [door], 'door': door, 'room': room,
             'stair': {'x': stair['x'], 'y': stair['y']}, 'lines': [[{'x': t['x'], 'y': t['y']} for t in l] for l in lines],
             'well': {'x': lines[0][1]['x'], 'y': lines[0][1]['y']}, 'ring': tiles(R - 2, R + 2, c0 + 5, c0 + 9, W)}
@@ -150,8 +152,10 @@ def step(controller, snapshot):
         memory.update(plan=plan, phase=PHASES[0], started=False)
         controller.loop.event('wellhouse_planned', level=plan['W'], aquifer_top=plan['aquifer_top'], main=plan['main'])
         controller.loop.save()
-        return ('Well house: planned from inside the fort, the well room on level %d above the aquifer '
-                '(its top on level %d), with its stair opposite the door.' % (plan['W'], plan['aquifer_top']))
+        from fortress_rules import level_name
+        return ('Well house: planned from inside the fort, the well room on %s above the aquifer '
+                '(its top on %s), with its stair opposite the door.' % (level_name(plan['W'], plan.get('surface')),
+                                                                         level_name(plan['aquifer_top'], plan.get('surface'))))
     plan, phase = memory['plan'], memory['phase']
     try:
         result = run(controller.steward, snapshot, plan, phase, not controller.dry_run, bool(memory.get('started')))
