@@ -13,6 +13,9 @@ local function snapshot()
                       civ=df.global.plotinfo.civ_id,site=df.global.plotinfo.site_id}
     s.paused=df.global.pause_state
     s.citizens=#dfhack.units.getCitizens(true,true)
+    -- Everyone who lives in the hold, residents too (0.100.95): the game's list showed 92 where the
+    -- harness counted 38 citizens, and beds, food and drink were sized for 38.
+    s.dwellers=#dfhack.units.getCitizens(false,true)
     s.manager_count=#dfhack.units.getUnitsByNobleRole('MANAGER')
     s.administrator_roles={MANAGER={},BOOKKEEPER={}}
     for role,ids in pairs(s.administrator_roles) do

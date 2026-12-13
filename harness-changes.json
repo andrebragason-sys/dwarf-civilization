@@ -2420,6 +2420,17 @@
       "learned": "To carry a stair on down, a down stair is cut into the up stair and the game makes it up/down (tried on Raptorpicks: done within a minute). A stair column is cut top first, in list order.",
       "change": "rooms.lua: an up/down or down stair asked for on an up stair is marked as a down stair; rock marked for the wrong kind of digging where a stair goes is marked again. fortress_quarter: a quarter level's stair column starts with a down stair. fortress_rooms: the mine's stair column top to bottom, a down stair at the top; the mine seal counts from mine_z. On Raptorpicks the -6 stair was cut by hand (now up/down) and the -7 stair tile, wrongly marked for a plain dig, marked as an up stair.",
       "during_run": true
+    },
+    {
+      "version": "0.100.95",
+      "date": "2026-12-13",
+      "time": "17:20",
+      "fort": "Raptorpicks",
+      "title": "Residents counted: beds, food and drink for everyone in the hold",
+      "what_went_wrong": "No bedrooms were added though the game listed 92 people in the hold: the harness counted citizens only (DFHack getCitizens(true, true) leaves residents out), 38 of them, against 52 beds, so no bedroom was ever short. The 54 residents (16 dwarves, 16 elves, 13 goblins, 9 humans) also ate and drank unseen: food, farms and drink were sized for 38, and the fort ran out of food.",
+      "learned": "Residents live, sleep and eat in the hold; anything sized by mouths or beds must count them.",
+      "change": "autonomy_observe.lua: the snapshot's 'dwellers' (getCitizens(false, true), residents included). fortress_rooms.wanted sizes the hold by the greater of citizens and dwellers (bedrooms, dormitories, farms, halls). supply.lua counts every mouth (drink, meals, brewing). fortress_food sizes the plump-helmet target and food floor by dwellers. Offices and noble milestones still count citizens. Test: test_fortress_rooms.",
+      "during_run": true
     }
   ]
 }

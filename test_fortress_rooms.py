@@ -168,6 +168,9 @@ class DeepQuarterTests(unittest.TestCase):
         self.assertNotIn('lower1b', wanted(c, {'citizens': 40}, skills['rooms']))  # Fifty beds for forty.
         want = wanted(c, {'citizens': 60}, skills['rooms'])
         self.assertIn('lower1b', want)
+        # Residents sleep in the hold too (0.100.95): 38 citizens and 54 residents want beds, not 38.
+        self.assertNotIn('lower1b', wanted(c, {'citizens': 38}, skills['rooms']))
+        self.assertIn('lower1b', wanted(c, {'citizens': 38, 'dwellers': 92}, skills['rooms']))
         self.assertNotIn('lower2', want)  # One level at a time.
 
     def test_the_mine_goes_deeper_a_level_at_a_time(self):

@@ -78,7 +78,7 @@ def step(controller, snapshot):
     keep autofarm's threshold to match. Called from the supply rule."""
     from fortress_rules import game_now
     memory = controller.a.setdefault('skills', {}).setdefault('food', {})
-    citizens = snapshot.get('citizens') or 0
+    citizens = max(snapshot.get('citizens') or 0, snapshot.get('dwellers') or 0)  # Residents eat too (0.100.95).
     counted = food(controller.steward, snapshot, None, False)
     stock = counted.get('food') or 0
     now = game_now(snapshot)

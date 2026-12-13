@@ -20,7 +20,8 @@ local function usable(i)
  local f=i.flags
  return not (f.forbid or f.dump or f.removed or f.garbage_collect or f.trader or f.rotten or f.on_fire or f.in_job or f.owned or f.hostile)
 end
-local out={plants=0,growths=0,drink=0,empty_barrels=0,blocks=0,citizens=#dfhack.units.getCitizens(true,true),
+-- Residents eat and drink too (0.100.95): every mouth in the hold is counted, citizens and residents.
+local out={plants=0,growths=0,drink=0,empty_barrels=0,blocks=0,citizens=#dfhack.units.getCitizens(false,true),
  still=false,carpenter=false,pending={}}
 for _,i in ipairs(df.global.world.items.all) do
  local kind=df.item_type[i:getType()]

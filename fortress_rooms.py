@@ -430,7 +430,9 @@ def beds_coming(skills):
 def wanted(controller, snapshot, memory):
     """Which rooms the fort needs now, in building order."""
     skills = controller.a.get('skills', {})
-    citizens = snapshot.get('citizens', 0)
+    # Everyone who lives in the hold, residents too (0.100.95; owner 2026-12-13: "the harness don't feel the need
+    # to add any bedrooms to the hold, yet there are over 90 citizens"): 38 citizens and 54 residents slept in 52 beds.
+    citizens = max(snapshot.get('citizens', 0), snapshot.get('dwellers') or 0)
     core = skills.get('core') or {}
     beds = beds_built(skills)
     records = memory.get('rooms', {})
