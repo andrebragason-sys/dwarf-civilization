@@ -176,8 +176,8 @@ class Quarter:
         bottom = top_z - k
         if bottom >= start:
             return []
-        col = [dict(anchor, z=z, dig='UpDownStair') for z in range(start, bottom, -1)]
-        return col + [dict(anchor, z=bottom, dig='UpStair')]
+        col = [dict(anchor, z=z, dig='DownStair' if z == start else 'UpDownStair') for z in range(start, bottom, -1)]
+        return col + [dict(anchor, z=bottom, dig='UpStair')]  # The top cut as a down stair (0.100.94).
 
     def room(self, name, rooms, at, stairs):
         tiles, zones, furniture, cells = list(stairs), [], [], []

@@ -1009,9 +1009,10 @@ def quarter_mines(quarry_plan, top=None):
     rooms = {}
     for n, name in enumerate(MINES, 1):
         zz = base - n
-        stairs = [dict(x=s['x'], y=s['y'], z=base, dig='UpDownStair')] + \
-            [dict(x=s['x'], y=s['y'], z=z, dig='UpDownStair') for z in range(top - 1, base, -1)] + \
-            [dict(x=s['x'], y=s['y'], z=base - k, dig='UpDownStair') for k in range(1, n + 1)]
+        # Top to bottom: rooms.lua cuts a stair one level at a time, in the list's order (0.100.94).
+        stairs = [dict(x=s['x'], y=s['y'], z=top, dig='DownStair')] + \
+            [dict(x=s['x'], y=s['y'], z=z, dig='UpDownStair') for z in range(top - 1, base - n, -1)] + \
+            [dict(x=s['x'], y=s['y'], z=base - n, dig='UpStair')]
         gallery = [{'x': s['x'], 'y': s['y'] + c, 'z': zz} for c in range(-30, 31) if c] + \
                   [{'x': s['x'] + r, 'y': s['y'], 'z': zz} for r in range(-8, 9) if r]
         rooms[name] = {'name': name, 'tiles': stairs + gallery, 'mine': True, 'finish': False,
@@ -1124,6 +1125,8 @@ def step(controller, snapshot):
     met = breached_level(records)
     if met and met >= 2 and 'mine1' in plan:
         top = plan['mine1']['tiles'][0]
+        if quartered:  # The mine's levels are counted from mine_z (0.100.94), not from its stair's top.
+            top = dict(top, z=mine_z(quarry_plan))
         plan['mine_seal'] = {'name': 'mine_seal', 'tiles': [], 'lock': True,
                              'furniture': [dict(top, z=top['z'] - (met - 1), type='Hatch')]}
         plan['mine_seal']['furniture'][0].pop('dig', None)

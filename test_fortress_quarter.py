@@ -71,7 +71,7 @@ class Quarter(unittest.TestCase):
         # A room on the second level is reached by the stair on the quarry shaft (rule 5).
         level1 = recs['hall3']['tiles']
         stair = [t for t in level1 if t.get('dig')]
-        self.assertEqual([(t['x'], t['y'], t['z']) for t in stair], [(50, 37, 123), (50, 37, 122)])
+        self.assertEqual([(t['x'], t['y'], t['z'], t['dig']) for t in stair], [(50, 37, 123, 'DownStair'), (50, 37, 122, 'UpStair')])
         shops = [f for f in recs['smithy']['furniture'] if f['type'] in ('Workshop', 'Furnace')]
         self.assertEqual([f['subtype'] for f in shops], ['MetalsmithsForge', 'Jewelers'])
 
@@ -86,7 +86,10 @@ class Quarter(unittest.TestCase):
         plan = {'start': START, 'quarry_z': 123, 'mine_z': 123 - fq.LEVELS}
         mines = fr.quarter_mines(plan)
         tiles = mines['mine1']['tiles']
-        self.assertEqual(tiles[0]['z'], 123 - fq.LEVELS)                 # The mine's top: counted from here.
+        stair = [(t['z'], t['dig']) for t in tiles if t.get('dig')]
+        self.assertEqual(stair[0], (123, 'DownStair'))                   # Cut from the stone level down...
+        self.assertEqual(stair[-1], (123 - fq.LEVELS - 1, 'UpStair'))     # ...to the first mine level.
+        self.assertEqual([z for z, _ in stair], list(range(123, 123 - fq.LEVELS - 2, -1)))  # In order, top first.
         gallery = [t for t in tiles if not t.get('dig')]
         self.assertTrue(all(t['z'] == 123 - fq.LEVELS - 1 for t in gallery))
         self.assertTrue(all((t['x'], t['y']) == (50, 37) for t in tiles if t.get('dig')))
@@ -102,7 +105,7 @@ class Quarter(unittest.TestCase):
         q.give('hall3', chooser(['B']))
         self.assertEqual(q.m['given']['hall3']['level'], 0)     # The workshop street on the first new level.
         stair = [(t['z'], t['dig']) for t in q.records(START, 122, 123)['hall3']['tiles'] if t.get('dig')]
-        self.assertEqual(stair, [(123, 'UpDownStair'), (122, 'UpStair')])  # Reached from the old stone level.
+        self.assertEqual(stair, [(123, 'DownStair'), (122, 'UpStair')])  # Reached from the old stone level.
 
 
 if __name__ == '__main__':

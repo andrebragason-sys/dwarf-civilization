@@ -2409,6 +2409,17 @@
       "learned": "Every level told to the owner is counted from the surface: level 0 where the caravan arrives, -1 the floor below.",
       "change": "fortress_rules.level_name(z, surface_z); the well house (plan keeps 'surface'), the stone quarter's drop and the quarter's new levels now say 'level -2' and so on. Test: test_fortress_wellhouse.Levels.",
       "during_run": true
+    },
+    {
+      "version": "0.100.94",
+      "date": "2026-12-13",
+      "time": "12:40",
+      "fort": "Raptorpicks",
+      "title": "Stairs carried on down from an up stair",
+      "what_went_wrong": "Nothing was dug on level -7 (the first planned level). Its 510 corridor tiles and the kitchens' room were marked to dig, but the quarry shaft ended on level -6 as an up-only stair, and rooms.lua marks a stair only in solid rock (or a down stair in a floor); an up/down stair asked for on an up stair was never marked, so no way down was ever cut and no miner could reach -7. The mine's stair column would have stalled the same way, and listed its deepest tile first.",
+      "learned": "To carry a stair on down, a down stair is cut into the up stair and the game makes it up/down (tried on Raptorpicks: done within a minute). A stair column is cut top first, in list order.",
+      "change": "rooms.lua: an up/down or down stair asked for on an up stair is marked as a down stair; rock marked for the wrong kind of digging where a stair goes is marked again. fortress_quarter: a quarter level's stair column starts with a down stair. fortress_rooms: the mine's stair column top to bottom, a down stair at the top; the mine seal counts from mine_z. On Raptorpicks the -6 stair was cut by hand (now up/down) and the -7 stair tile, wrongly marked for a plain dig, marked as an up stair.",
+      "during_run": true
     }
   ]
 }

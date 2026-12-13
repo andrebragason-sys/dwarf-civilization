@@ -270,8 +270,16 @@ for _,room in ipairs(p.rooms or {}) do
      -- A stair down is cut into the floor that is there; the others into rock.
      local sh=shape(t)
      if not dug(t) then
-      if first and f.dig==df.tile_dig_designation.No and (sh=='WALL' or (t.dig=='DownStair' and sh=='FLOOR')) then
+      if first and sh=='WALL' and f.dig~=df.tile_dig_designation.No and f.dig~=df.tile_dig_designation[t.dig] then
+       -- Rock marked for the wrong kind of digging (a plain dig where the stair goes, 0.100.94): marked again.
        f.dig=df.tile_dig_designation[t.dig];dfhack.maps.getTileBlock(xyz(t)).flags.designated=true
+      elseif first and f.dig==df.tile_dig_designation.No and (sh=='WALL' or (t.dig=='DownStair' and sh=='FLOOR')) then
+       f.dig=df.tile_dig_designation[t.dig];dfhack.maps.getTileBlock(xyz(t)).flags.designated=true
+      elseif first and f.dig==df.tile_dig_designation.No and sh=='STAIR_UP' and (t.dig=='UpDownStair' or t.dig=='DownStair') then
+       -- 0.100.94: a stair goes on down from an up stair by cutting a down stair into it, which the game
+       -- makes an up/down stair (tried on Raptorpicks 2026-12-13); an up/down designation was never made,
+       -- so level -7 waited for a way down that never came.
+       f.dig=df.tile_dig_designation.DownStair;dfhack.maps.getTileBlock(xyz(t)).flags.designated=true
       end
       first=false
      end
