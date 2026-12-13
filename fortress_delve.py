@@ -140,7 +140,7 @@ def step(controller, snapshot):
     messages = []
     memory.setdefault('since_year', snapshot['year'])
     quarry_plan = (skills.get('quarry') or {}).get('plan') or {}
-    top = (quarry_plan.get('quarry_z') or 200) - (breached_level(records) - 1)
+    top = (quarry_plan.get('mine_z') or quarry_plan.get('quarry_z') or 200) - (breached_level(records) - 1)
     try:
         cav = read_cavern(controller.steward, snapshot, [column(a) for a in attempts(skills)], top)
         known = memory.get('cavern') or {}

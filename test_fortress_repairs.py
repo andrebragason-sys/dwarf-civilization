@@ -28,12 +28,13 @@ class RepairTests(unittest.TestCase):
         fr.run = lambda steward, snapshot, repair, act: calls.append(act) or {'status': 'planned', 'walls': 19, 'doors': 2}
         try:
             c = SimpleNamespace(a={}, loop=Loop(), steward=None)
-            self.assertIn('planned', fr.step(c, {}))
-            self.assertIsNone(fr.step(c, {}))
+            self.assertIn('planned', fr.step(c, {'site': 2190}))
+            self.assertIsNone(fr.step(c, {'site': 2190}))
             self.assertEqual(calls, [True])
             fr.run = lambda *a, **k: {'status': 'refused: beds would be cut off', 'unreachable': [[1, 2]]}
             c2 = SimpleNamespace(a={}, loop=Loop(), steward=None)
-            self.assertIn('held back', fr.step(c2, {}))
+            self.assertIn('held back', fr.step(c2, {'site': 2190}))
+            self.assertIsNone(fr.step(SimpleNamespace(a={}, loop=Loop(), steward=None), {'site': 2188}))  # Another fort's map.
         finally:
             fr.run = real
 

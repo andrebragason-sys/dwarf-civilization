@@ -16,5 +16,10 @@ if u and u.status.current_soul then
  out.name=dfhack.units.getReadableName(u);out.id=u.id
  out.traits={}
  for k,v in pairs(u.status.current_soul.personality.traits) do if type(k)=='string' then out.traits[k]=v end end
+ -- What the leader values (0.100.90): the martial, craftsman and nature plans follow values.
+ out.values={}
+ for _,v in ipairs(u.status.current_soul.personality.values) do
+  local k=df.value_type[v.type] if k then out.values[k]=v.strength end
+ end
 end
 print('CITY_RESULT:'..require('json').encode(out))

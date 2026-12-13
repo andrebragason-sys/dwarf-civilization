@@ -486,7 +486,7 @@ def wanted(controller, snapshot, memory):
     before = 'homes2'
     for name in ('homes3', 'homes4', 'homes5', 'homes6', 'homes7', 'homes8'):
         street = {20: 'prospect_a', 26: 'prospect_b', 32: 'prospect_c'}[TERRACES[name][0]]
-        need[name] = stone and done('cross') and done(street) and settled(before) and \
+        need[name] = stone and done('cross') and (done(street) or memory.get('quarter_mode')) and settled(before) and \
             (started(name) or room_for < citizens + 4)
         before = name
     # Then new levels below: a stair and a hall, and bedrooms off it, eighteen and twenty at a time.
@@ -517,7 +517,7 @@ def wanted(controller, snapshot, memory):
         else:
             from fortress_city import exploring
             surface = ((core.get('plan') or {}).get('start') or {}).get('z')
-            quarry_z = ((skills.get('quarry') or {}).get('plan') or {}).get('quarry_z')
+            quarry_z = mine_z((skills.get('quarry') or {}).get('plan') or {})
             from fortress_variety import mine_pace  # A delver's fort digs faster, a builder's slower.
             pace = EXPLORE_PACE if surface and quarry_z and exploring(records, surface, quarry_z) else mine_pace(skills, MINE_PACE)
             paced = now is None or now - began.get(before, now) >= pace
@@ -665,7 +665,9 @@ def city_rooms(skills):
     if not (city.get('site') and city.get('style') and start):
         return {}
     from fortress_city import city_layout
-    return city_layout(city['site'], city['style'], {'x': start['x'] + 52, 'y': start['y']})
+    centre = {'x': start['x'], 'y': start['y']} if (skills.get('rooms') or {}).get('quarter_mode') else \
+        {'x': start['x'] + 52, 'y': start['y']}  # 0.100.90: the quarter's stair is the mine's.
+    return city_layout(city['site'], city['style'], centre)
 
 
 def survival(skills, snapshot, beds=True):
@@ -816,6 +818,111 @@ def office_layout(plan, holders):
     return rooms
 
 
+WING_NAMES = ('dorm2', 'pantry', 'dining', 'barracks', 'tombs', 'dorm3') + FARMS
+
+
+def wing_version(memory):
+    """0.100.90: a fort that has dug none of the shallow wing gets the wing laid out by the owner's rules
+    (version 2); a fort that has keeps the wing it has (version 1), so its rooms are never dug again."""
+    if memory.get('wing') is None:
+        records = memory.get('rooms') or {}
+        begun = any((records.get(n) or {}).get('status') in ('digging', 'furnishing', 'done', 'flooded') for n in WING_NAMES)
+        memory['wing'] = 1 if begun else 2
+    return memory['wing']
+
+
+def wing_frame(plan):
+    s, (fx, fy) = plan['start'], plan['dir']
+    sx, sy = fy, fx
+    z = s['z'] - 1
+
+    def at(row, col):
+        return {'x': s['x'] + fx * row + sx * col, 'y': s['y'] + fy * row + sy * col, 'z': z}
+
+    def rect(r1, r2, c1, c2):
+        a, b = at(r1, c1), at(r2, c2)
+        return {'x': min(a['x'], b['x']), 'y': min(a['y'], b['y']), 'z': z,
+                'w': abs(a['x'] - b['x']) + 1, 'h': abs(a['y'] - b['y']) + 1}
+
+    def tiles(r1, r2, c1, c2):
+        return [at(r, c) for r in range(min(r1, r2), max(r1, r2) + 1) for c in range(min(c1, c2), max(c1, c2) + 1)]
+    return at, rect, tiles
+
+
+def layout_v2(plan):
+    """The shallow wing by the owner's rules (rules 1-4): corridors three wide behind the core's stair
+    (A, rows 1-3 back; B, rows 9-11), joined by cross corridors at both ends (columns 11-13 either side);
+    every room three deep behind a wall with its own door, a tile of rock between neighbours."""
+    at, rect, tiles = wing_frame(plan)
+    s = plan['start']
+    corridor_a, corridor_b = tiles(-3, -1, -29, 29), tiles(-11, -9, -29, 29)
+    cross = tiles(-16, -4, 11, 13) + tiles(-16, -4, -13, -11)
+    way_a, way_b = corridor_a, corridor_a + cross + corridor_b
+
+    def walled(way, door_row, rows, c1, c2):
+        door = at(door_row, (c1 + c2) // 2)
+        return way + [door] + tiles(rows[0], rows[1], c1, c2), door
+
+    def beds(rows, c1, c2):
+        return [dict(at(r, c), type='Bed') for r in rows for c in range(c1, c2 + 1)]
+    rooms = {'gate': {'tiles': [], 'furniture': [dict(s, type='Hatch')],
+                      'burrow': dict(rect(-31, 9, -29, 29), name='Inside')}}
+    t, d = walled(way_a, -4, (-7, -5), 3, 9)
+    rooms['dorm2'] = {'tiles': t, 'zones': [dict(rect(-7, -5, 3, 9), code='D', type='Dormitory')],
+                      'furniture': [dict(d, type='Door')] + beds((-7, -5), 3, 9)}
+    t, d = walled(way_a, -4, (-7, -5), -1, 1)
+    rooms['pantry'] = {'tiles': t, 'stockpile': dict(rect(-7, -5, -1, 1), code='f'), 'furniture': [dict(d, type='Door')]}
+    t, d = walled(way_a, -4, (-7, -5), -9, -3)
+    rooms['dining'] = {'tiles': t, 'zones': [dict(rect(-7, -5, -9, -3), code='h', type='DiningHall')],
+                       'furniture': [dict(d, type='Door')] + [dict(at(-6, c), type='Table') for c in (-8, -6, -4)] +
+                                    [dict(at(r, c), type='Chair') for r in (-7, -5) for c in (-8, -6, -4)]}
+    t, d = walled(way_b, -12, (-15, -13), -1, 1)
+    rooms['barracks'] = {'tiles': t, 'zones': [dict(rect(-15, -13, -1, 1), code='B', type='Barracks')],
+                         'furniture': [dict(d, type='Door')]}
+    t, d = walled(way_b, -12, (-15, -13), -9, -3)
+    rooms['tombs'] = {'tiles': t, 'zones': [dict(rect(r, r, c, c), code='T', type='Tomb') for r in (-15, -13) for c in (-9, -7, -5, -3)],
+                      'furniture': [dict(d, type='Door')] + [dict(at(r, c), type='Coffin') for r in (-15, -13) for c in (-9, -7, -5, -3)]}
+    t, d = walled(way_b, -12, (-15, -13), 3, 9)
+    rooms['dorm3'] = {'tiles': t, 'zones': [dict(rect(-15, -13, 3, 9), code='D', type='Dormitory')],
+                      'furniture': [dict(d, type='Door')] + beds((-15, -13), 3, 9)}
+    for name, way, door_row, rows, cols in (('farm2', way_a, -4, (-7, -5), (15, 21)), ('farm3', way_b, -12, (-15, -13), (15, 21)),
+                                            ('farm4', way_a, -4, (-7, -5), (-21, -15)), ('farm5', way_b, -12, (-15, -13), (-21, -15)),
+                                            ('farm6', way_a, -4, (-7, -5), (23, 29)), ('farm7', way_b, -12, (-15, -13), (23, 29)),
+                                            ('farm8', way_a, -4, (-7, -5), (-29, -23)), ('farm9', way_b, -12, (-15, -13), (-29, -23))):
+        t, d = walled(way, door_row, rows, cols[0], cols[1])
+        rooms[name] = {'tiles': t, 'furniture': [dict(d, type='Door'), dict(rect(rows[0], rows[1], cols[0], cols[1]), type='FarmPlot')]}
+    for name, room in rooms.items():
+        room['name'] = name
+    return rooms
+
+
+def office_layout_v2(plan, holders):
+    """Version 2's offices: corridor C (rows 17-19 back) off the cross corridors, five offices behind a
+    wall with a door each (rows 21-23) and the kitchen room beside them; corridor D (rows 25-27) and
+    four more offices behind it (rows 29-31)."""
+    at, rect, tiles = wing_frame(plan)
+    corridor_a, corridor_b = tiles(-3, -1, -29, 29), tiles(-11, -9, -29, 29)
+    cross = tiles(-16, -4, 11, 13) + tiles(-16, -4, -13, -11)
+    way_c = corridor_a + cross + corridor_b + tiles(-19, -17, -13, 19)
+    way_d = way_c + tiles(-24, -20, 11, 13) + tiles(-27, -25, -13, 13)
+    slots = [(way_c, -20, (-23, -21), c) for c in (-8, -4, 0, 4, 8)] + [(way_d, -28, (-31, -29), c) for c in (-8, -4, 0, 4)]
+    rooms = {}
+    for name, (way, door_row, rows, col) in zip(OFFICES, slots):
+        door = at(door_row, col)
+        zone = dict(rect(rows[0], rows[1], col - 1, col + 1), code='o', type='Office')
+        if holders.get(name) is not None:
+            zone['owner'] = holders[name]
+        rooms[name] = {'name': name, 'urgent': True, 'tiles': way + [door] + tiles(rows[0], rows[1], col - 1, col + 1),
+                       'zones': [zone], 'furniture': [dict(door, type='Door'), dict(at(rows[1], col), type='Table'),
+                                                      dict(at(rows[1] - 1, col), type='Chair')]}
+    door = at(-20, 17)
+    corner = rect(-23, -21, 16, 18)
+    rooms['kitchen0'] = {'name': 'kitchen0', 'tiles': way_c + [door] + tiles(-23, -21, 15, 19),
+                         'furniture': [dict(door, type='Door'),
+                                       {'x': corner['x'], 'y': corner['y'], 'z': corner['z'], 'type': 'Workshop', 'subtype': 'Kitchen'}]}
+    return rooms
+
+
 def assign_offices(memory, snapshot):
     """Give every officer without an office one of the office slots, as soon as they hold the post.
     An officer who already owns an office (the manager's in the core) needs none. A slot whose
@@ -841,6 +948,75 @@ def assign_offices(memory, snapshot):
         held[free] = unit
         mine.add(unit)
     return held
+
+
+def leader_chooser(controller, snapshot):
+    """Rule 6: a new level's plan after the leader of the day, asked of the game once per pass."""
+    asked = {}
+
+    def choose_plan(k):
+        from fortress_levelplan import choose
+        if 'leader' not in asked:
+            try:
+                from fortress_city import leader
+                asked['leader'] = leader(controller.steward, snapshot) or {}
+            except Exception as exc:
+                controller.loop.event('quarter_leader_unread', error=str(exc)[:200])
+                asked['leader'] = {}
+        who = asked['leader']
+        key, why = choose(who.get('traits') or {}, who.get('values') or {}, k)
+        return key, why, who.get('name')
+    return choose_plan
+
+
+def mine_x(skills, start):
+    """The mine stair's x (0.100.90): on the quarter's stair in a fort laid out on the approved plans,
+    52 tiles out from the quarry shaft in a fort with the old stone quarter."""
+    return start['x'] if (skills.get('rooms') or {}).get('quarter_mode') else start['x'] + 52
+
+
+BEGUN = ('digging', 'furnishing', 'done')
+
+
+def quarter_mode(memory, records):
+    """0.100.90: the stone quarter on the approved plans (fortress_quarter). 'full': a fort whose stone
+    quarter had not begun lays it all out so, from the stone level down. 'below': a fort that began the
+    old quarter keeps what is begun on the stone level, and everything else (what met water there too)
+    goes onto planned levels from the level beneath."""
+    if memory.get('quarter_kind') is None:
+        from fortress_quarter import NAMES
+        old = any((records.get(n) or {}).get('status') in BEGUN for n in NAMES if n != 'deep_hall')
+        memory['quarter_kind'] = 'below' if old else 'full'
+        if old:
+            for n in NAMES:  # Rooms the old quarter met water for are planned again on the new levels.
+                if (records.get(n) or {}).get('status') in ('flooded', 'skipped'):
+                    records.pop(n)
+        memory['quarter_mode'] = True
+    return memory['quarter_kind']
+
+
+def mine_z(quarry_plan):
+    """The level the mine's levels are counted from: the stone level, or below the quarter's levels."""
+    return quarry_plan.get('mine_z') or quarry_plan.get('quarry_z')
+
+
+def quarter_mines(quarry_plan, top=None):
+    """The mine on the quarter's stair (rule 5): the stair goes on down below the quarter's levels and
+    on each mine level a gallery runs out in a cross; a hatch closes it at the quarter's deepest level."""
+    from fortress_quarter import LEVELS
+    s = quarry_plan['start']
+    top, base = (top or quarry_plan['quarry_z']), mine_z(quarry_plan)
+    rooms = {}
+    for n, name in enumerate(MINES, 1):
+        zz = base - n
+        stairs = [dict(x=s['x'], y=s['y'], z=base, dig='UpDownStair')] + \
+            [dict(x=s['x'], y=s['y'], z=z, dig='UpDownStair') for z in range(top - 1, base, -1)] + \
+            [dict(x=s['x'], y=s['y'], z=base - k, dig='UpDownStair') for k in range(1, n + 1)]
+        gallery = [{'x': s['x'], 'y': s['y'] + c, 'z': zz} for c in range(-30, 31) if c] + \
+                  [{'x': s['x'] + r, 'y': s['y'], 'z': zz} for r in range(-8, 9) if r]
+        rooms[name] = {'name': name, 'tiles': stairs + gallery, 'mine': True, 'finish': False,
+                       'furniture': [dict(x=s['x'], y=s['y'], z=top - LEVELS + 1, type='Hatch')]}
+    return rooms
 
 
 MAX_DROPS = 4  # Levels the stone quarter may move down past wet ground.
@@ -886,14 +1062,31 @@ def step(controller, snapshot):
             return None
     if not due(memory, game_now(snapshot), 600):
         return None
-    plan = layout(core['plan'])
-    plan.update(office_layout(core['plan'], assign_offices(memory, snapshot)))
+    if wing_version(memory) == 2:  # 0.100.90: the shallow wing by the owner's rules.
+        plan = layout_v2(core['plan'])
+        plan.update(office_layout_v2(core['plan'], assign_offices(memory, snapshot)))
+    else:
+        plan = layout(core['plan'])
+        plan.update(office_layout(core['plan'], assign_offices(memory, snapshot)))
     quarry_plan = (skills.get('quarry') or {}).get('plan') or {}
     dropped = drop_stone_quarter(controller, quarry_plan, memory.setdefault('rooms', {}))
     if dropped is not None:
         return ('Rooms: the ground was wet where the broad hall of the stone quarter was to go, so the stone '
                 'quarter moves a level deeper (level %d) and the shaft\'s stair goes down to it.' % dropped)
-    if quarry_plan.get('quarry_z') and quarry_plan.get('start'):
+    records_now = memory.setdefault('rooms', {})
+    quartered = quarter_mode(memory, records_now) if quarry_plan.get('quarry_z') and quarry_plan.get('start') else None
+    if quartered:
+        from fortress_quarter import LEVELS, Quarter
+        top = quarry_plan['quarry_z'] - (1 if quartered == 'below' else 0)
+        quarry_plan['mine_z'] = top - LEVELS
+        old = deep_layout(quarry_plan)
+        if quartered == 'below':  # What the old quarter began stays as it is.
+            plan.update({n: r for n, r in old.items() if (records_now.get(n) or {}).get('status') in BEGUN})
+        plan.update(quarter_mines(quarry_plan, top))
+        plan.update(Quarter(memory, shift=1 if quartered == 'below' else 0).records(quarry_plan['start'], top))
+        if quartered == 'full' and 'deep_hall' in plan:  # The shaft's stair carried down past wet ground.
+            plan['deep_hall']['tiles'] = [t for t in old['deep_hall']['tiles'] if t.get('dig')] + plan['deep_hall']['tiles']
+    if quarry_plan.get('quarry_z') and quarry_plan.get('start') and not quartered:
         plan.update(deep_layout(quarry_plan))
         plan.update(city_rooms(skills))
         from fortress_greatworks import layout as great_layout
@@ -924,8 +1117,23 @@ def step(controller, snapshot):
         plan.update(deep_rooms(skills, records, (skills.get('quarry') or {}).get('plan') or {}, met))
         from fortress_delve import way
         plan.update(way(skills, records))  # The way down to the cavern's floor (0.99.0).
+    new_levels = []
     want = [n for n in wanted(controller, snapshot, memory)
             if (records.get(n) or {}).get('status') not in ('flooded', 'skipped', 'breached')]
+    if quartered:  # Rooms for the names the fort now asks for, a new level planned when needed (rule 6).
+        from fortress_quarter import Quarter, handles
+        quarter = Quarter(memory, shift=1 if quartered == 'below' else 0)
+        levels_before = len((memory.get('quarter') or {}).get('levels') or [])
+        chooser = leader_chooser(controller, snapshot)
+        for n in want:
+            if handles(n) and n not in plan:
+                quarter.give(n, chooser)
+        plan.update(quarter.records(quarry_plan['start'], top))
+        for level in quarter.m['levels'][levels_before:]:
+            controller.loop.event('quarter_level_planned', plan=level['plan'], why=level['why'], leader=level.get('leader'),
+                                  level=top - quarter.m['levels'].index(level))
+            new_levels.append(level)
+        want = [n for n in want if n in plan]
     # Everything already started goes on; new rooms are dug several at a time in a
     # big fort (crews: one, and one more for every thirty dwarves, five at most).
     # An urgent room (the hall of the dead, the refuse floor) takes a crew first
@@ -954,6 +1162,10 @@ def step(controller, snapshot):
     specs = dress(skills, [plan[n] for n in active], records, memory, game_now(snapshot))
     state = rooms(controller.steward, snapshot, specs, designate=True)
     messages = []
+    from fortress_levelplan import NAMES as PLAN_NAMES
+    for level in new_levels:  # Rule 6: each new level after the leader of the day.
+        messages.append('a new level of the main fortress is laid out as %s: %s' % (
+            PLAN_NAMES.get(level['plan'], level['plan']), level['why']))
     if met:  # A shaft beside the cavern that met it in turn: the next attempt, further off (0.74.0).
         from fortress_deep import advance, column
         for name in active:
@@ -992,13 +1204,16 @@ def step(controller, snapshot):
     veins = season_choice(skills, 'veins', 'all')  # The season's council: which veins to follow (0.75.0).
     if quarry_plan.get('quarry_z') and quarry_plan.get('start') and records.get('deep_hall') and veins != 'none':
         try:  # Follow the ore and gems the digging has uncovered.
-            found = prospect(controller.steward, snapshot, box(quarry_plan), keep, veins)
+            # The quarter's levels are left as planned: no vein is followed through them (0.100.90).
+            found = {'ore': 0, 'gems': 0, 'marked': 0, 'kinds': {}} if quartered else \
+                prospect(controller.steward, snapshot, box(quarry_plan), keep, veins)
             deepest = max([i for i, name in enumerate(MINES, 1) if name in records] or [0])
             if met:  # Nothing is followed on the cavern's level or the sealed one above it.
                 deepest = min(deepest, met - 2)
             if deepest:  # The mine's levels, under the workshop street only (the homes below keep their walls).
-                area = dict(box(quarry_plan), x1=quarry_plan['start']['x'] + 41,
-                            z1=quarry_plan['quarry_z'] - deepest, z2=quarry_plan['quarry_z'] - 1)
+                base = mine_z(quarry_plan)
+                area = dict(box(quarry_plan), x1=quarry_plan['start']['x'] + (-34 if quartered else 41),
+                            z1=base - deepest, z2=base - 1)
                 below = prospect(controller.steward, snapshot, area, keep, veins)
                 kinds = dict(found.get('kinds') if isinstance(found.get('kinds'), dict) else {})
                 kinds.update(below.get('kinds') if isinstance(below.get('kinds'), dict) else {})

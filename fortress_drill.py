@@ -25,7 +25,7 @@ def layout(skills):
     start = ((skills.get('quarry') or {}).get('plan') or {}).get('start')
     if not (z and start):
         return {}
-    cx, cy = start['x'] + 52, start['y']
+    cx, cy = __import__('fortress_rooms').mine_x(skills, start), start['y']
     half = WIDTH // 2
     world = lambda u, v: {'x': cx + u, 'y': cy + v, 'z': z}
     cells = [world(u, v) for v in range(2, 2 + DEPTH) for u in range(-half, half + 1)]

@@ -144,7 +144,7 @@ def step(controller, snapshot):
         controller.loop.event('workshop_array_planned', at=at, why=why)
         messages.append('Workshops: %s.' % why)
     if quarry.get('quarry_z') and (core.get('start') or {}).get('z') and not memory.get('site'):
-        found = site(records, core['start']['z'], quarry['quarry_z'])
+        found = site(records, core['start']['z'], quarry.get('mine_z') or quarry['quarry_z'])  # 0.100.90: below the quarter.
         if found:
             memory['site'] = found
             controller.loop.event('city_site', site=found)
@@ -157,7 +157,7 @@ def step(controller, snapshot):
         else:
             deepest = max([i for i, n in enumerate(__import__('fortress_rooms').MINES, 1)
                            if (records.get(n) or {}).get('status') in SOUND] or [0])
-            memory['explored'] = depth_of(deepest, core['start']['z'], quarry['quarry_z']) if deepest else None
+            memory['explored'] = depth_of(deepest, core['start']['z'], quarry.get('mine_z') or quarry['quarry_z']) if deepest else None
     # The owner's layout rules (2026-12-10, layout page): the city plan is checked once and what it
     # breaks is told, before the generators are changed to keep the rules (0.100.73).
     if memory.get('site') and memory.get('style') and memory.get('rules_checked') != 1:

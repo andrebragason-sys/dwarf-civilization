@@ -2365,6 +2365,17 @@
       "learned": "The west well house worked because the level under the room was dry and dug whole; the aquifer floors were channelled from it, the diggers standing on the lines not yet taken. Line-by-line digging has to happen from the floor above, never from the side.",
       "change": "fortress_wellhouse/wellhouse.lua plan v2: the room two levels above the aquifer's top where the fort allows (one at least); phases access, room, dry (the level under the room dug whole), aq_0-2 (channelled from the dry level, far, middle, near), stair_down, deep_0-2 (channelled from the aquifer floor), shaft, well, smooth, engrave. The room moves two tiles clear of the kitchen's corner. A 0.100.87 plan is planned again; what is dug already counts. Raptorpicks: room on the main level 128, dry chamber 127, aquifer floors 126 and 125.",
       "during_run": true
+    },
+    {
+      "version": "0.100.90",
+      "date": "2026-12-13",
+      "time": "12:30",
+      "fort": "Raptorpicks",
+      "title": "The fort laid out on the owner's approved plans",
+      "what_went_wrong": "The approved layout rules (walled rooms entered by doors, corridors three wide on a grid, set room sizes, aligned stairs) and plans A/B/C with the leader plans had only become a checker and a repair on Phantomstandard; the room planner still drew the stone quarter around one hall and the shallow wing on one-tile corridors with rooms open onto them. On Raptorpicks' 96x96 map the old quarter even ran off the map (the mine stair at x 102).",
+      "learned": "Approved designs have to become the generator itself, with the validator run on what it makes; a fort's finished rooms must never be re-planned under it.",
+      "change": "New fortress_levelplan.py (plans A, B, C and the martial, proud, orderly, sociable, private, craftsman and nature plans ported from the layout page, the page's validator, slots and ways from the stair, choose() after the leader's traits and values) and fortress_quarter.py (the stone quarter's rooms given to plan rooms of their kind on levels planned when needed, up to six, each after the leader of the day (rule 6), stairs on the quarry shaft (rule 5); bedrooms as 3x3 cells, offices, halls, workshops placed in their rooms, prospecting tunnels from the plan's edges). fortress_rooms: quarter mode for forts whose stone quarter had not begun; the mine on the quarter's stair below its levels (quarry plan mine_z; fortress_city, fortress_deep, fortress_delve count from it; burial, civic, drill, great works and jail centre on it via mine_x); no vein followed through the quarter's levels; a new fort's shallow wing (layout_v2, office_layout_v2, wing version 2) with three-wide corridors and every room behind a wall and door, the well house following it. city.lua reports the leader's values. Tests: test_fortress_quarter, test_fortress_wing_v2. Raptorpicks keeps its finished wing (version 1).",
+      "during_run": true
     }
   ]
 }

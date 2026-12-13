@@ -125,7 +125,7 @@ def layout(skills, chosen):
         return {}
     from fortress_city import slots
     entries, street = slots(style['plan'])
-    cx, cy, z = start['x'] + 52, start['y'], site['top_z'] + 1
+    cx, cy, z = __import__('fortress_rooms').mine_x(skills, start), start['y'], site['top_z'] + 1
     world = lambda u, v: {'x': cx + u, 'y': cy + v, 'z': z}
     tiles = [world(u, v) for (u, v) in sorted(street) if (u, v) != (0, 0)]
     for eu, ev, ou, ov in entries:

@@ -204,7 +204,7 @@ def catacomb_cells(skills):
 
 def catacomb(skills, start, z):
     floor, coffins = catacomb_cells(skills)
-    cx, cy = start['x'] + 52, start['y']
+    cx, cy = __import__('fortress_rooms').mine_x(skills, start), start['y']
     world = lambda p: {'x': cx + p[0], 'y': cy + p[1], 'z': z}
     return {'name': 'burial_catacomb', 'tiles': [world(p) for p in sorted(floor)],
             'zones': [dict(world(p), w=1, h=1, code='T', type='Tomb') for p in coffins],
@@ -260,7 +260,7 @@ def crypt_cells(skills):
 def crypt(skills, start, z, k):
     d = crypt_dir(skills)
     corridor, hall, door, coffins = crypt_shape(catacomb_start(chosen_shape(skills), d), k)
-    cx, cy = start['x'] + 52, start['y']
+    cx, cy = __import__('fortress_rooms').mine_x(skills, start), start['y']
     world = lambda p: dict(zip(('x', 'y'), (cx + turn(p, d)[0], cy + turn(p, d)[1])), z=z)
     return {'name': 'burial_crypt%d' % k, 'tiles': [world(p) for p in sorted(corridor | hall | {door})],
             'zones': [dict(world(p), w=1, h=1, code='T', type='Tomb') for p in coffins],
@@ -277,7 +277,7 @@ def layout(skills):
         return {}
     kind = chosen_shape(skills)
     floor, coffins, statues, slabs = shape(kind)
-    cx, cy = start['x'] + 52, start['y']
+    cx, cy = __import__('fortress_rooms').mine_x(skills, start), start['y']
     world = lambda p: {'x': cx + p[0], 'y': cy + p[1], 'z': z}
     tiles = [dict(world((0, 0)), dig='UpDownStair')] + [world(p) for p in sorted(floor)]
     furniture = [dict(world(p), type='Coffin') for p in coffins] + [dict(world(p), type='Statue') for p in statues] + \
@@ -304,7 +304,7 @@ def keep(skills):
     floor = floor | {(0, 0)} | catacomb_cells(skills)[0]  # The catacomb's ground is dug, not kept (0.100.25).
     floor = floor | crypt_cells(skills)  # And the crypt halls' (0.100.80).
     us, vs = [p[0] for p in floor], [p[1] for p in floor]
-    cx, cy = start['x'] + 52, start['y']
+    cx, cy = __import__('fortress_rooms').mine_x(skills, start), start['y']
     out = set()
     for u in range(min(us) - MARGIN, max(us) + MARGIN + 1):
         for v in range(min(vs) - MARGIN, max(vs) + MARGIN + 1):

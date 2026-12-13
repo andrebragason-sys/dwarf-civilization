@@ -39,8 +39,9 @@ def attempts(skills):
 def start(skills, records, quarry_plan, met):
     """The first attempt: from the last sound mine level, at the mine stair."""
     s = quarry_plan['start']
-    z = quarry_plan['quarry_z'] - (met - 1)
-    return {'letter': 'A', 'origin': {'x': s['x'] + 52, 'y': s['y'], 'z': z}, 'offset': 0}
+    z = (quarry_plan.get('mine_z') or quarry_plan['quarry_z']) - (met - 1)
+    x = s['x'] if quarry_plan.get('mine_z') else s['x'] + 52  # 0.100.90: the mine is on the quarter's stair.
+    return {'letter': 'A', 'origin': {'x': x, 'y': s['y'], 'z': z}, 'offset': 0}
 
 
 def column(attempt):

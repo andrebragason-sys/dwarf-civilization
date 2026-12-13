@@ -58,7 +58,7 @@ def layout(skills):
         return {}
     from fortress_city import slots
     entries, street = slots(style['plan'])
-    cx, cy = start['x'] + 52, start['y']
+    cx, cy = __import__('fortress_rooms').mine_x(skills, start), start['y']
     rooms = {}
 
     def streets(name, zz, label):

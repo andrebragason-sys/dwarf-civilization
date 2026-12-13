@@ -1,0 +1,415 @@
+"""Levels laid out by the owner's approved plans (0.100.90; owner 2026-12-13: "it also looks like the
+construction of the main fort level has not used any of the new approved layouts and looks bad";
+asked to apply them all at once, with rule 6).
+
+The approvals (layout page, 2026-12-10; project doc claude/layout-plan.md):
+  Rule 1  every room is walled, entered only by doors.
+  Rule 2  corridors three wide (five for a main street) on a fixed grid; a room never shares a tile
+          line with a corridor.
+  Rule 3  one tile of rock between neighbouring rooms.
+  Rule 4  set room sizes: bedroom 3x3, office 3x3, workshop 5x5 and up, hall 7x7 and up.
+  Rule 5  stairs line up through the levels.
+  Rule 6  each new level follows the leader of the day.
+  Plans A (city blocks), B (spine and ribs), C (hub floors), and the leader plans martial, proud,
+  orderly, sociable, private, craftsman and nature (wary was not approved).
+
+A plan is a character grid, as the layout page drew them: '#' rock, '=' corridor, '+' door, 'X' the
+level's stair, letters rooms (H hall or temple, D dining hall or tavern, M hospital, B bedroom,
+O office, W workshop, S stockpile or vault, A barracks, F garden court). `check` is the page's
+validator; every plan passes it. `slots` turns a grid into rooms (kind, inside, door, the corridor way
+from the stair to the door) and `to_map` puts them on the map around a stair.
+"""
+from collections import deque
+
+
+def grid(w, h, ch='#'):
+    return [[ch] * w for _ in range(h)]
+
+
+def fill(g, x0, y0, x1, y1, c):
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            if 0 <= y < len(g) and 0 <= x < len(g[0]):
+                g[y][x] = c
+
+
+def room(g, x0, y0, x1, y1, k, dx=None, dy=None):
+    fill(g, x0, y0, x1, y1, k)
+    if dx is not None:
+        g[dy][dx] = '+'
+
+
+def cells(g, x0, y0, x1, y1, k, side):
+    """Rooms three wide (rock between) along the side that faces the street, up to three deep."""
+    if side in ('N', 'S'):
+        d = min(3, y1 - y0 + 1)
+        ya = y0 if side == 'N' else y1 - d + 1
+        x = x0
+        while x + 2 <= x1:
+            fill(g, x, ya, x + 2, ya + d - 1, k)
+            g[y0 - 1 if side == 'N' else y1 + 1][x + 1] = '+'
+            x += 4
+    else:
+        d = min(3, x1 - x0 + 1)
+        xa = x0 if side == 'W' else x1 - d + 1
+        y = y0
+        while y + 2 <= y1:
+            fill(g, xa, y, xa + d - 1, y + 2, k)
+            g[y + 1][x0 - 1 if side == 'W' else x1 + 1] = '+'
+            y += 4
+
+
+def plan_a():
+    W, H = 51, 39
+    g = grid(W, H)
+    for s in (0, 12, 24, 36, 48):
+        fill(g, s, 0, s + 2, H - 1, '=')
+    for s in (0, 12, 24, 36):
+        fill(g, 0, s, W - 1, s + 2, '=')
+    blocks = [(3, 3, 'H'), (15, 3, 'D'), (27, 3, 'M'), (39, 3, 'O4'), (3, 15, 'B4'), (15, 15, 'B4'), (27, 15, 'W'),
+              (39, 15, 'S'), (3, 27, 'B4'), (15, 27, 'B4'), (27, 27, 'H'), (39, 27, 'B4')]
+    for x, y, k in blocks:
+        if k in ('B4', 'O4'):
+            c = k[0]
+            for dx, dy in ((1, 1), (5, 1), (1, 5), (5, 5)):
+                fill(g, x + dx, y + dy, x + dx + 2, y + dy + 2, c)
+            for px, py in ((x + 2, y), (x + 6, y), (x + 2, y + 8), (x + 6, y + 8)):
+                g[py][px] = '+'
+            for px, py in ((x + 2, y + 1), (x + 6, y + 1), (x + 2, y + 7), (x + 6, y + 7)):
+                g[py][px] = c
+        else:
+            fill(g, x + 1, y + 1, x + 7, y + 7, k)
+            g[y][x + 4] = '+'
+            g[y + 8][x + 4] = '+'
+    g[13][13] = 'X'
+    return g
+
+
+def plan_b():
+    W, H = 51, 39
+    g = grid(W, H)
+    fill(g, 0, 17, W - 1, 21, '=')
+    ribs = (5, 17, 29, 41)
+    for r in ribs:
+        fill(g, r, 1, r + 2, 16, '=')
+        fill(g, r, 22, r + 2, 37, '=')
+        for y in (2, 5, 8, 29, 32, 35):
+            fill(g, r - 4, y, r - 2, y + 1, 'B')
+            fill(g, r + 4, y, r + 6, y + 1, 'B')
+            g[y][r - 1] = '+'
+            g[y][r + 3] = '+'
+    for i, r in enumerate(ribs[:3]):
+        fill(g, r + 4, 11, r + 10, 15, 'HDM'[i])
+        g[16][r + 7] = '+'
+        fill(g, r + 4, 23, r + 10, 27, 'WSO'[i])
+        g[22][r + 7] = '+'
+    g[19][25] = 'X'
+    return g
+
+
+def plan_c():
+    W = H = 47
+    g = grid(W, H)
+    fill(g, 21, 0, 25, H - 1, '=')
+    fill(g, 0, 21, W - 1, 25, '=')
+    g[23][23] = 'X'
+    for x, y, k in ((3, 3, 'H'), (27, 3, 'D'), (3, 27, 'M'), (27, 27, 'W')):
+        fill(g, x, y, x + 16, y + 16, k)
+    for x, y in ((20, 11), (11, 20), (26, 11), (35, 20), (20, 35), (11, 26), (26, 35), (35, 26)):
+        g[y][x] = '+'
+    return g
+
+
+def plan_orderly():
+    g = grid(41, 41)
+    for s in (7, 19, 31):
+        fill(g, s, 0, s + 2, 40, '=')
+        fill(g, 0, s, 40, s + 2, '=')
+    R = ((1, 5), (11, 17), (23, 29), (35, 39))
+    for i in range(4):
+        for j in range(4):
+            (x0, x1), (y0, y1) = R[i], R[j]
+            if i in (1, 2) and j in (1, 2):
+                k = {(1, 1): 'H', (2, 1): 'D', (1, 2): 'M', (2, 2): 'W'}[(i, j)]
+                room(g, x0, y0, x1, y1, k, x1 + 1 if i == 1 else x0 - 1, (y0 + y1) // 2)
+            else:
+                k = 'O' if j == 0 and i in (1, 2) else 'B'
+                side = 'E' if i == 0 else 'W' if i == 3 else 'S' if j == 0 else 'N'
+                cells(g, x0, y0, x1, y1, k, side)
+    g[20][20] = 'X'
+    return g
+
+
+def plan_sociable():
+    g = grid(41, 41)
+    fill(g, 10, 10, 30, 30, '=')
+    fill(g, 13, 13, 27, 27, '#')
+    room(g, 14, 14, 26, 26, 'H')
+    for x, y in ((20, 13), (13, 20), (27, 20), (20, 27)):
+        g[y][x] = '+'
+    fill(g, 19, 0, 21, 9, '=')
+    fill(g, 19, 31, 21, 40, '=')
+    fill(g, 0, 19, 9, 21, '=')
+    fill(g, 31, 19, 40, 21, '=')
+    room(g, 13, 1, 17, 8, 'D', 15, 9)
+    room(g, 23, 1, 27, 8, 'H', 25, 9)
+    room(g, 13, 32, 17, 39, 'M', 15, 31)
+    cells(g, 23, 32, 27, 39, 'B', 'N')
+    cells(g, 1, 13, 8, 17, 'B', 'E')
+    cells(g, 1, 23, 8, 27, 'O', 'E')
+    room(g, 32, 13, 39, 17, 'W', 31, 15)
+    room(g, 32, 23, 39, 27, 'S', 31, 25)
+    g[11][11] = 'X'
+    return g
+
+
+def plan_private():
+    g = grid(47, 41)
+    fill(g, 0, 19, 46, 21, '=')
+    for r in (6, 22, 38):
+        fill(g, r, 1, r + 2, 18, '=')
+        fill(g, r, 22, r + 2, 39, '=')
+        for y in (2, 7, 31, 36):
+            fill(g, r - 4, y, r - 2, y + 2, 'B')
+            g[y + 1][r - 1] = '+'
+            fill(g, r + 4, y, r + 6, y + 2, 'B')
+            g[y + 1][r + 3] = '+'
+    for r, a, b in ((6, 'H', 'M'), (22, 'D', 'W')):
+        room(g, r + 5, 13, r + 11, 17, a, r + 8, 18)
+        room(g, r + 5, 23, r + 11, 27, b, r + 8, 22)
+    g[20][30] = 'X'
+    return g
+
+
+def plan_proud():
+    g = grid(47, 41)
+    fill(g, 0, 18, 36, 22, '=')
+    room(g, 38, 10, 45, 30, 'O', 37, 20)
+    fill(g, 2, 4, 33, 6, '=')
+    fill(g, 2, 34, 33, 36, '=')
+    for l in (11, 23):
+        fill(g, l, 4, l + 2, 36, '=')
+    B = ((2, 9), (15, 21), (27, 33))
+    for i, (a, b) in enumerate(B):
+        room(g, a, 8, b, 16, 'HDH'[i], (a + b) // 2, 17)
+        room(g, a, 24, b, 32, 'MWS'[i], (a + b) // 2, 23)
+    cells(g, 2, 1, 33, 2, 'B', 'S')
+    cells(g, 2, 38, 33, 39, 'B', 'N')
+    g[20][5] = 'X'
+    return g
+
+
+def plan_martial():
+    g = grid(41, 41)
+    fill(g, 18, 0, 22, 40, '=')
+    fill(g, 0, 18, 40, 22, '=')
+    for x0, y0, dx, dy in ((8, 8, 17, 12), (24, 8, 23, 12), (8, 24, 17, 28), (24, 24, 23, 28)):
+        room(g, x0, y0, x0 + 8, y0 + 8, 'A', dx, dy)
+    cells(g, 14, 1, 16, 6, 'B', 'E')
+    cells(g, 24, 1, 26, 6, 'B', 'W')
+    cells(g, 14, 34, 16, 39, 'B', 'E')
+    cells(g, 24, 34, 26, 39, 'B', 'W')
+    cells(g, 1, 14, 6, 16, 'B', 'S')
+    cells(g, 34, 14, 39, 16, 'O', 'S')
+    cells(g, 1, 24, 6, 26, 'B', 'N')
+    room(g, 34, 24, 39, 26, 'D', 36, 23)
+    g[20][20] = 'X'
+    return g
+
+
+def plan_craftsman():
+    g = grid(41, 37)
+    fill(g, 0, 9, 40, 11, '=')
+    fill(g, 0, 27, 40, 29, '=')
+    fill(g, 19, 9, 21, 29, '=')
+    X = ((1, 5), (7, 11), (13, 17), (23, 27), (29, 33), (35, 39))
+    for i, (a, b) in enumerate(X):
+        k = 'S' if i % 2 else 'W'
+        room(g, a, 3, b, 7, k, (a + b) // 2, 8)
+        room(g, a, 13, b, 17, 'W' if i % 2 else 'S', (a + b) // 2, 12)
+        room(g, a, 21, b, 25, k, (a + b) // 2, 26)
+    cells(g, 1, 31, 39, 33, 'B', 'N')
+    g[19][20] = 'X'
+    return g
+
+
+def plan_nature():
+    g = grid(43, 21)
+    for o in (0, 22):
+        fill(g, o + 5, 5, o + 15, 15, '=')
+        fill(g, o + 8, 8, o + 12, 12, 'F')
+        cells(g, o + 5, 1, o + 15, 3, 'B', 'S')
+        cells(g, o + 5, 17, o + 15, 19, 'B', 'N')
+    cells(g, 1, 5, 3, 15, 'O', 'E')
+    room(g, 39, 5, 41, 15, 'M', 38, 10)
+    fill(g, 16, 9, 26, 11, '=')
+    room(g, 17, 5, 20, 7, 'D', 18, 8)
+    room(g, 17, 13, 20, 15, 'H', 18, 12)
+    room(g, 23, 5, 25, 7, 'W', 24, 8)
+    room(g, 23, 13, 25, 15, 'S', 24, 12)
+    g[10][21] = 'X'
+    return g
+
+
+PLANS = {'A': plan_a, 'B': plan_b, 'C': plan_c, 'orderly': plan_orderly, 'sociable': plan_sociable,
+         'private': plan_private, 'proud': plan_proud, 'martial': plan_martial, 'craftsman': plan_craftsman,
+         'nature': plan_nature}
+NAMES = {'A': 'city blocks (plan A)', 'B': 'spine and ribs (plan B)', 'C': 'hub floors (plan C)',
+         'orderly': 'a mirrored grid (the orderly plan)', 'sociable': 'a ring round the great hall (the sociable plan)',
+         'private': 'quiet branches (the private plan)', 'proud': 'a grand avenue (the proud plan)',
+         'martial': 'barracks first (the martial plan)', 'craftsman': 'a workshop quarter (the craftsman plan)',
+         'nature': 'garden courts (the nature plan)'}
+
+
+def is_room(c):
+    return c.isalpha() and c.isupper() and c not in ('X', 'F')
+
+
+def is_open(c):
+    return c in ('=', 'F', 'X')
+
+
+def components(g):
+    H, W = len(g), len(g[0])
+    comp = [[-1] * W for _ in range(H)]
+    found = []
+    for y in range(H):
+        for x in range(W):
+            if is_room(g[y][x]) and comp[y][x] < 0:
+                k, tiles, stack = g[y][x], [], [(x, y)]
+                comp[y][x] = len(found)
+                while stack:
+                    a, b = stack.pop()
+                    tiles.append((a, b))
+                    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                        p, q = a + dx, b + dy
+                        if 0 <= p < W and 0 <= q < H and g[q][p] == k and comp[q][p] < 0:
+                            comp[q][p] = len(found)
+                            stack.append((p, q))
+                found.append({'kind': k, 'tiles': sorted(tiles)})
+    return comp, found
+
+
+def check(g):
+    """The layout page's validator: rooms never touch another room or a corridor; each room has a door
+    from a corridor, and no door joins two rooms."""
+    H, W = len(g), len(g[0])
+    comp, rooms = components(g)
+    bad, doors = [], [0] * len(rooms)
+    for y in range(H):
+        for x in range(W):
+            c = g[y][x]
+            nb = [(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)) if 0 <= x + dx < W and 0 <= y + dy < H]
+            if is_room(c):
+                for p, q in nb:
+                    d = g[q][p]
+                    if is_room(d) and comp[q][p] != comp[y][x]:
+                        bad.append('rooms touch %d,%d' % (x, y))
+                    if is_open(d):
+                        bad.append('room open to street %d,%d' % (x, y))
+            if c == '+':
+                rs = {comp[q][p] for p, q in nb if is_room(g[q][p])}
+                street = any(is_open(g[q][p]) for p, q in nb)
+                if len(rs) == 1 and street:
+                    doors[next(iter(rs))] += 1
+                elif len(rs) > 1:
+                    bad.append('door joins two rooms %d,%d' % (x, y))
+                elif not rs and not street:
+                    bad.append('door in rock %d,%d' % (x, y))
+    bad += ['room without door #%d' % i for i, d in enumerate(doors) if not d]
+    return bad
+
+
+def stair_of(g):
+    for y, row in enumerate(g):
+        for x, c in enumerate(row):
+            if c == 'X':
+                return x, y
+    raise ValueError('plan without a stair')
+
+
+def slots(g):
+    """Rooms of a grid: kind, inside tiles, door, and the corridor way (tiles) from the stair to the door."""
+    H, W = len(g), len(g[0])
+    comp, rooms = components(g)
+    sx, sy = stair_of(g)
+    # Corridor distances from the stair, to find each door's way.
+    prev, seen, queue = {}, {(sx, sy)}, deque([(sx, sy)])
+    while queue:
+        a, b = queue.popleft()
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            p, q = a + dx, b + dy
+            if 0 <= p < W and 0 <= q < H and (p, q) not in seen and is_open(g[q][p]):
+                seen.add((p, q))
+                prev[(p, q)] = (a, b)
+                queue.append((p, q))
+    out = []
+    for i, r in enumerate(rooms):
+        door = None
+        for x, y in ((x, y) for y in range(H) for x in range(W) if g[y][x] == '+'):
+            near = [(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))]
+            if any(0 <= p < W and 0 <= q < H and comp[q][p] == i for p, q in near):
+                street = next(((p, q) for p, q in near if (p, q) in seen), None)
+                if street:
+                    door = (x, y, street)
+                    break
+        if door is None:
+            continue
+        way, at = [], door[2]
+        while at != (sx, sy):
+            way.append(at)
+            at = prev[at]
+        way.append((sx, sy))
+        xs = [t[0] for t in r['tiles']]
+        ys = [t[1] for t in r['tiles']]
+        out.append({'id': i, 'kind': r['kind'], 'tiles': r['tiles'], 'door': door[:2], 'way': list(reversed(way)),
+                    'box': (min(xs), min(ys), max(xs), max(ys))})
+    return out
+
+
+def streets(g):
+    """Every corridor tile reachable from the stair (and the stair)."""
+    H, W = len(g), len(g[0])
+    sx, sy = stair_of(g)
+    seen, queue = {(sx, sy)}, deque([(sx, sy)])
+    while queue:
+        a, b = queue.popleft()
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            p, q = a + dx, b + dy
+            if 0 <= p < W and 0 <= q < H and (p, q) not in seen and is_open(g[q][p]):
+                seen.add((p, q))
+                queue.append((p, q))
+    return sorted(seen)
+
+
+def choose(traits, values, level_index=0):
+    """The plan for a level, after the leader of the day (rule 6). Precedence martial, proud, orderly,
+    sociable, private, craftsman, nature (the doc's triggers; wary was not approved); otherwise plans
+    A, B and C in turn by level. Returns (plan key, why)."""
+    t = lambda k: (traits or {}).get(k, 50)
+    v = lambda k: (values or {}).get(k, 0)
+    if v('MARTIAL_PROWESS') >= 25:
+        return 'martial', 'the leader values martial prowess'
+    if t('IMMODESTY') >= 60 or t('VANITY') >= 60 or t('AMBITION') >= 65:
+        return 'proud', 'the leader is proud'
+    if t('ORDERLINESS') >= 60:
+        return 'orderly', 'the leader is orderly'
+    if t('GREGARIOUSNESS') >= 60:
+        return 'sociable', 'the leader is sociable'
+    if t('PRIVACY') >= 60 or t('BASHFUL') >= 60:
+        return 'private', 'the leader keeps to themselves'
+    if v('CRAFTSMANSHIP') >= 25:
+        return 'craftsman', 'the leader values craftsmanship'
+    if v('NATURE') >= 25:
+        return 'nature', 'the leader loves nature'
+    key = 'ABC'[level_index % 3]
+    return key, 'an even-tempered leader: %s' % NAMES[key]
+
+
+def to_map(g, anchor, z):
+    """A function from grid (x, y) to map tiles: the grid's stair lands on `anchor` (x, y)."""
+    sx, sy = stair_of(g)
+
+    def at(x, y, zz=None):
+        return {'x': anchor['x'] + (y - sy), 'y': anchor['y'] + (x - sx), 'z': z if zz is None else zz}
+    return at

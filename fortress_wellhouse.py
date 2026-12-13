@@ -77,23 +77,30 @@ def plan_for(skills):
         return [at(r, c, z) for r in range(min(r1, r2), max(r1, r2) + 1) for c in range(min(c1, c2), max(c1, c2) + 1)]
 
     # The main level's way to corridor D (as the officers' offices lay it out), then on to the house.
-    way = tiles(-1, -1, -9, 9, main) + tiles(-4, -2, 0, 0, main) + tiles(-5, -5, -9, 9, main) + \
-        tiles(-9, -6, 0, 0, main) + tiles(-10, -10, -9, 9, main) + tiles(-15, -11, 0, 0, main) + \
-        tiles(-16, -16, -9, 10, main)
-    if main > W:
-        way += [at(-16, 11, main, dig='DownStair')] + \
-            [at(-16, 11, z, dig='UpDownStair') for z in range(main - 1, W, -1)] + [at(-16, 11, W, dig='UpStair')]
+    if ((skills.get('rooms') or {}).get('wing') or 1) == 2:  # The wing by the owner's rules (0.100.90).
+        R, c0 = -26, 15
+        way = tiles(-3, -1, -29, 29, main) + tiles(-16, -4, 11, 13, main) + tiles(-11, -9, -29, 29, main) + \
+            tiles(-19, -17, -13, 19, main) + tiles(-24, -20, 11, 13, main) + tiles(-27, -25, -13, 13, main) + \
+            tiles(-26, -26, 14, 14, main)
     else:
-        way.append(at(-16, 11, main))
-    hall = tiles(-16, -16, 12, 15, W)
-    door = at(-16, 16, W)
-    room = tiles(-17, -15, 17, 19, W)  # Two clear of the kitchen's corner: no way through diagonally.
-    stair = at(-16, 20, W)  # Opposite the door.
-    lines = [[at(r, c, 0) for r in (-17, -16, -15)] for c in (17, 18, 19)]  # Far (from the stair), middle, near.
+        R, c0 = -16, 11
+        way = tiles(-1, -1, -9, 9, main) + tiles(-4, -2, 0, 0, main) + tiles(-5, -5, -9, 9, main) + \
+            tiles(-9, -6, 0, 0, main) + tiles(-10, -10, -9, 9, main) + tiles(-15, -11, 0, 0, main) + \
+            tiles(-16, -16, -9, 10, main)
+    if main > W:
+        way += [at(R, c0, main, dig='DownStair')] + \
+            [at(R, c0, z, dig='UpDownStair') for z in range(main - 1, W, -1)] + [at(R, c0, W, dig='UpStair')]
+    else:
+        way.append(at(R, c0, main))
+    hall = tiles(R, R, c0 + 1, c0 + 4, W)
+    door = at(R, c0 + 5, W)
+    room = tiles(R - 1, R + 1, c0 + 6, c0 + 8, W)  # Two clear of the kitchen's corner: no way through diagonally.
+    stair = at(R, c0 + 9, W)  # Opposite the door.
+    lines = [[at(r, c, 0) for r in (R - 1, R, R + 1)] for c in (c0 + 6, c0 + 7, c0 + 8)]  # Far (from the stair), middle, near.
     return {'v': PLAN_VERSION, 'W': W, 'main': main, 'aquifer_top': top,
             'access': way + hall + [door], 'door': door, 'room': room,
             'stair': {'x': stair['x'], 'y': stair['y']}, 'lines': [[{'x': t['x'], 'y': t['y']} for t in l] for l in lines],
-            'well': {'x': lines[0][1]['x'], 'y': lines[0][1]['y']}, 'ring': tiles(-18, -14, 16, 20, W)}
+            'well': {'x': lines[0][1]['x'], 'y': lines[0][1]['y']}, 'ring': tiles(R - 2, R + 2, c0 + 5, c0 + 9, W)}
 
 
 def run(steward, snapshot, plan, phase, act, started=False):

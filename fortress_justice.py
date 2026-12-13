@@ -110,7 +110,7 @@ def chains_wanted(citizens):
 
 def centre(skills):
     start = ((skills.get('quarry') or {}).get('plan') or {}).get('start')
-    return (start['x'] + 52, start['y']) if start else None
+    return (__import__('fortress_rooms').mine_x(skills, start), start['y']) if start else None
 
 
 def candidates(skills):
