@@ -1084,8 +1084,17 @@ def step(controller, snapshot):
         top = quarry_plan['quarry_z'] - (1 if quartered == 'below' else 0)
         quarry_plan['mine_z'] = top - LEVELS
         old = deep_layout(quarry_plan)
-        if quartered == 'below':  # What the old quarter began stays as it is.
-            plan.update({n: r for n, r in old.items() if (records_now.get(n) or {}).get('status') in BEGUN})
+        given = set(((memory.get('quarter') or {}).get('given') or {}))
+        if quartered == 'below':  # What the old quarter began stays as it is; never a room given to the new levels.
+            plan.update({n: r for n, r in old.items()
+                         if (records_now.get(n) or {}).get('status') in BEGUN and n not in given})
+        if not memory.get('quarter_fix_91'):
+            # 0.100.91: while the quarter was held, hall3 and the kitchens were checked on the old level 123
+            # (where the old quarter met water) and marked flooded; their rooms are on level 122.
+            for n in given:
+                if (records_now.get(n) or {}).get('status') in ('flooded', 'skipped'):
+                    records_now.pop(n)
+            memory['quarter_fix_91'] = True
         if not held:
             plan.update(quarter_mines(quarry_plan, top))
             plan.update(Quarter(memory, shift=1 if quartered == 'below' else 0).records(quarry_plan['start'], top, quarry_plan['quarry_z']))
