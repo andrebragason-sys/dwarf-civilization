@@ -25,17 +25,24 @@ from fortress_rules import due, game_now, idle
 
 SOURCE = (ROOT / 'wellhouse.lua').read_text(encoding='utf-8')
 PACE = 400
-PHASES = ['access', 'room', 'f1_0', 'f1_1', 'f1_2', 'stair2', 'f2_0', 'f2_1', 'f2_2', 'stair3', 'f3_0', 'f3_1', 'f3_2',
+PLAN_VERSION = 2
+# 0.100.88: as the west well house was dug. The room stands two levels above the aquifer's top where the
+# fort allows (one at least): the level under it is dry and dug out whole from the stair; the aquifer's
+# floors are then channelled from the floor above, a line at a time, the diggers standing on the lines
+# not yet channelled. 0.100.87 dug the aquifer floor straight under the room line by line from the
+# stair, the far line first: the far line was out of reach behind the other two, and it never began.
+PHASES = ['access', 'room', 'dry', 'aq_0', 'aq_1', 'aq_2', 'stair_down', 'deep_0', 'deep_1', 'deep_2',
           'shaft', 'well', 'smooth', 'engrave', 'done']
 LINE = ('far', 'middle', 'near')
 
 
 def words(phase, plan):
-    if phase.startswith('f'):
-        floor, k = int(phase[1]), int(phase[3])
-        return 'the %s line of the floor on level %d' % (LINE[k], plan['W'] - floor)
-    return {'access': 'the way in from the fort (a stair and a hallway)', 'room': 'the well room and its stair',
-            'stair2': 'the stair down a floor', 'stair3': 'the stair down to the bottom floor',
+    if phase.startswith(('aq_', 'deep_')):
+        k = int(phase[-1])
+        level = plan['W'] - (2 if phase.startswith('aq_') else 3)
+        return 'the %s line of the floor on level %d' % (LINE[k], level)
+    return {'access': 'the way in from the fort', 'room': 'the well room and its stair',
+            'dry': 'the dry chamber on level %d' % (plan['W'] - 1), 'stair_down': 'the stair down to the bottom floor',
             'shaft': 'the well shaft', 'well': 'the well', 'smooth': 'smoothing the well room',
             'engrave': 'engraving the well room', 'done': 'nothing'}[phase]
 
@@ -59,8 +66,8 @@ def plan_for(skills):
     s, (fx, fy) = core['start'], core['dir']
     sx, sy = fy, fx
     main = core.get('z') or s['z'] - 1
-    W = top + 1
-    if W > main:
+    W = min(main, top + 2)  # Two above the aquifer where the fort allows: a dry chamber beneath the room.
+    if W < top + 1:
         return None
 
     def at(row, col, z, **more):
@@ -69,26 +76,24 @@ def plan_for(skills):
     def tiles(r1, r2, c1, c2, z):
         return [at(r, c, z) for r in range(min(r1, r2), max(r1, r2) + 1) for c in range(min(c1, c2), max(c1, c2) + 1)]
 
-    # The main level's way to corridor D (as the officers' offices lay it out), then to the stair.
+    # The main level's way to corridor D (as the officers' offices lay it out), then on to the house.
     way = tiles(-1, -1, -9, 9, main) + tiles(-4, -2, 0, 0, main) + tiles(-5, -5, -9, 9, main) + \
         tiles(-9, -6, 0, 0, main) + tiles(-10, -10, -9, 9, main) + tiles(-15, -11, 0, 0, main) + \
         tiles(-16, -16, -9, 10, main)
-    stair_down = []
     if main > W:
-        stair_down = [at(-16, 11, main, dig='DownStair')] + \
+        way += [at(-16, 11, main, dig='DownStair')] + \
             [at(-16, 11, z, dig='UpDownStair') for z in range(main - 1, W, -1)] + [at(-16, 11, W, dig='UpStair')]
     else:
         way.append(at(-16, 11, main))
-    hall = tiles(-16, -16, 12, 14, W)
-    door = at(-16, 15, W)
-    room = tiles(-17, -15, 16, 18, W)
-    stair = at(-16, 19, W)  # Opposite the door.
-    lines = [[at(r, c, 0) for r in (-17, -16, -15)] for c in (16, 17, 18)]  # Far (from the stair), middle, near.
-    ring = [t for t in tiles(-18, -14, 15, 19, W)]
-    return {'W': W, 'main': main, 'aquifer_top': top,
-            'access': way + stair_down + hall + [door], 'door': door, 'room': room,
+    hall = tiles(-16, -16, 12, 15, W)
+    door = at(-16, 16, W)
+    room = tiles(-17, -15, 17, 19, W)  # Two clear of the kitchen's corner: no way through diagonally.
+    stair = at(-16, 20, W)  # Opposite the door.
+    lines = [[at(r, c, 0) for r in (-17, -16, -15)] for c in (17, 18, 19)]  # Far (from the stair), middle, near.
+    return {'v': PLAN_VERSION, 'W': W, 'main': main, 'aquifer_top': top,
+            'access': way + hall + [door], 'door': door, 'room': room,
             'stair': {'x': stair['x'], 'y': stair['y']}, 'lines': [[{'x': t['x'], 'y': t['y']} for t in l] for l in lines],
-            'well': {'x': lines[0][1]['x'], 'y': lines[0][1]['y']}, 'ring': ring}
+            'well': {'x': lines[0][1]['x'], 'y': lines[0][1]['y']}, 'ring': tiles(-18, -14, 16, 20, W)}
 
 
 def run(steward, snapshot, plan, phase, act, started=False):
@@ -115,6 +120,8 @@ def step(controller, snapshot):
     now = game_now(snapshot)
     if not due(memory, now, PACE):
         return None
+    if memory.get('plan') and memory['plan'].get('v') != PLAN_VERSION:
+        memory.pop('plan')  # Planned the 0.100.87 way: planned again (what is dug already counts).
     if not memory.get('plan'):
         plan = plan_for(skills)
         if plan is None:
@@ -122,8 +129,8 @@ def step(controller, snapshot):
         memory.update(plan=plan, phase=PHASES[0], started=False)
         controller.loop.event('wellhouse_planned', level=plan['W'], aquifer_top=plan['aquifer_top'], main=plan['main'])
         controller.loop.save()
-        return ('Well house: planned from inside the fort, the well room on level %d, one above the aquifer, '
-                'with its stair opposite the door.' % plan['W'])
+        return ('Well house: planned from inside the fort, the well room on level %d above the aquifer '
+                '(its top on level %d), with its stair opposite the door.' % (plan['W'], plan['aquifer_top']))
     plan, phase = memory['plan'], memory['phase']
     try:
         result = run(controller.steward, snapshot, plan, phase, not controller.dry_run, bool(memory.get('started')))

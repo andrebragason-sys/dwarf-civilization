@@ -46,23 +46,27 @@ elseif ph=='room' then
   ok=false
  end
  out.done=ok
-elseif ph:match('^f%d_%d$') then
- -- Floor 1 (W-1) is dug from the stair; floors 2 and 3 are channelled from the floor above.
- local floor,k=tonumber(ph:sub(2,2)),tonumber(ph:sub(4,4))+1
+elseif ph=='dry' then
+ -- The level under the room (above the aquifer where the fort allows), dug out whole from the stair.
+ local ok=true
+ for _,l in ipairs(P.lines) do for _,t in ipairs(l) do
+  if not open(shape(t.x,t.y,W-1)) then ok=false;if p.act then des(t.x,t.y,W-1,D.Default) end end
+ end end
+ out.done=ok
+elseif ph:match('^aq_%d$') or ph:match('^deep_%d$') then
+ -- One line channelled from the floor above: aq_ from W-1 into W-2, deep_ from W-2 into W-3; the far
+ -- line first, the diggers standing on the lines not yet channelled.
+ local k=tonumber(ph:sub(-1))+1
+ local z=ph:match('^aq_') and W-1 or W-2
  local ok=true
  for _,t in ipairs(P.lines[k]) do
-  if floor==1 then
-   if not open(shape(t.x,t.y,W-1)) then ok=false;if p.act then des(t.x,t.y,W-1,D.Default) end end
-  else
-   local z=W-floor+1
-   local s=shape(t.x,t.y,z)
-   if s~='EMPTY' and s~='RAMP_TOP' then ok=false;if p.act then des(t.x,t.y,z,D.Channel) end end
-  end
+  local s=shape(t.x,t.y,z)
+  if s~='EMPTY' and s~='RAMP_TOP' then ok=false;if p.act then des(t.x,t.y,z,D.Channel) end end
  end
  out.done=ok
-elseif ph=='stair2' or ph=='stair3' then
- local n=ph=='stair2' and 1 or 2
- out.done=dig_all({{x=P.stair.x,y=P.stair.y,z=W-n,dig='UpDownStair'},{x=P.stair.x,y=P.stair.y,z=W-n-1,dig='UpStair'}})
+elseif ph=='stair_down' then
+ out.done=dig_all({{x=P.stair.x,y=P.stair.y,z=W-1,dig='UpDownStair'},{x=P.stair.x,y=P.stair.y,z=W-2,dig='UpDownStair'},
+  {x=P.stair.x,y=P.stair.y,z=W-3,dig='UpStair'}})
 elseif ph=='shaft' then
  local s=shape(P.well.x,P.well.y,W)
  if s~='EMPTY' and s~='RAMP_TOP' then if p.act then des(P.well.x,P.well.y,W,D.Channel) end else out.done=true end
@@ -97,7 +101,7 @@ elseif ph=='smooth' or ph=='engrave' then
 end
 -- Water in the chamber below the room.
 local water=0
-for _,z in ipairs{W-1,W-2,W-3} do for _,l in ipairs(P.lines) do for _,t in ipairs(l) do
+for _,z in ipairs{W-2,W-3} do for _,l in ipairs(P.lines) do for _,t in ipairs(l) do
  local f=dfhack.maps.getTileFlags(t.x,t.y,z) if f and f.liquid_type==df.tile_liquid.Water then water=water+f.flow_size end end end end
 out.water=water
 print('WELLHOUSE_RESULT:'..json.encode(out))

@@ -2354,6 +2354,17 @@
       "learned": "A well is surest as a planned room: a dry room one level above the aquifer, reached from inside, with the water chamber dug under it a line at a time. Map-specific services must check which fort they are on.",
       "change": "New fortress_wellhouse.py + wellhouse.lua (service 'wellhouse'): from the core plan and the quarry's aquifer levels, a passage from the main level's corridor D to a stair down to the level above the aquifer, a hallway to the well room's door, a 3x3 room with its dig stair outside it opposite the door; below it three floors, each a line at a time (far, middle, near from the stair), the first dug from the stair, the next two channelled from above after the stair goes down; then the shaft, the well, smoothing and engraving. The old well rule stands down while the well house is unfinished; the west well house runs on Phantomstandard's site only. Test: test_fortress_wellhouse.",
       "during_run": true
+    },
+    {
+      "version": "0.100.89",
+      "date": "2026-12-13",
+      "time": "10:55",
+      "fort": "Raptorpicks",
+      "title": "The well house dug as the west well house was",
+      "what_went_wrong": "No well after eight hours: the well house (0.100.87) stood at its first floor below the room. That floor was the aquifer, dug line by line from the stair with the far line first, but the far line lay behind the middle and near lines, out of the diggers' reach, so it never began (and the room at 127 sat right on the aquifer with no dry level under it).",
+      "learned": "The west well house worked because the level under the room was dry and dug whole; the aquifer floors were channelled from it, the diggers standing on the lines not yet taken. Line-by-line digging has to happen from the floor above, never from the side.",
+      "change": "fortress_wellhouse/wellhouse.lua plan v2: the room two levels above the aquifer's top where the fort allows (one at least); phases access, room, dry (the level under the room dug whole), aq_0-2 (channelled from the dry level, far, middle, near), stair_down, deep_0-2 (channelled from the aquifer floor), shaft, well, smooth, engrave. The room moves two tiles clear of the kitchen's corner. A 0.100.87 plan is planned again; what is dug already counts. Raptorpicks: room on the main level 128, dry chamber 127, aquifer floors 126 and 125.",
+      "during_run": true
     }
   ]
 }
