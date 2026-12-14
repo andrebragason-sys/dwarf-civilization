@@ -290,7 +290,7 @@ def components(g):
     return comp, found
 
 
-def check(g):
+def check(g, stair=True):
     """The layout page's validator: rooms never touch another room or a corridor; each room has a door
     from a corridor, and no door joins two rooms."""
     H, W = len(g), len(g[0])
@@ -317,7 +317,34 @@ def check(g):
                 elif not rs and not street:
                     bad.append('door in rock %d,%d' % (x, y))
     bad += ['room without door #%d' % i for i, d in enumerate(doors) if not d]
+    if stair:
+        bad += stair_breaches(g)
     return bad
+
+
+def stair_breaches(g):
+    """The stair standard (owner 2026-12-14, "a proper plan for staircases that will work with other designs"):
+    one main stair 'X' in a 3x3 hall of open floor, so a floor of any plan stands on a floor of any other plan with
+    the main stair on the shaft and the second stair (SECOND_STAIR from it) lined up in every hall."""
+    xs = [(x, y) for y, row in enumerate(g) for x, c in enumerate(row) if c == 'X']
+    if len(xs) != 1:
+        return ['plan has %d main stairs (one wanted)' % len(xs)]
+    sx, sy = xs[0]
+    out = []
+    for dx in (-1, 0, 1):
+        for dy in (-1, 0, 1):
+            x, y = sx + dx, sy + dy
+            if not (0 <= y < len(g) and 0 <= x < len(g[0])) or not is_open(g[y][x]):
+                out.append('stair hall closed at %d,%d' % (x, y))
+    return out
+
+
+SECOND_STAIR = (1, 1)   # Grid offset from the main stair; inside the 3x3 hall on every plan.
+
+
+def second_stair(g):
+    sx, sy = stair_of(g)
+    return sx + SECOND_STAIR[0], sy + SECOND_STAIR[1]
 
 
 def stair_of(g):

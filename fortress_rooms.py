@@ -593,7 +593,11 @@ def wanted(controller, snapshot, memory):
         order.append(jail_name)
     # The burial floor (0.77.0): one level for the dead alone, shaped by the fort's character.
     from fortress_burial import layout as burial_layout
-    if burial_layout(skills):
+    burial_plan = burial_layout(skills)
+    if 'burial_streets' in burial_plan:  # 0.100.97: the necropolis's street first, the hall behind its door.
+        need['burial_streets'] = stone and (status_of('burial_streets') is not None or survival(skills, snapshot, beds=False))
+        order.append('burial_streets')
+    if burial_plan:
         need['burial_hall'] = stone and (status_of('burial_hall') is not None or survival(skills, snapshot, beds=False))
         order.append('burial_hall')
         # The catacomb, once the hall is done (0.100.24): more graves for the unburied.
@@ -669,7 +673,33 @@ def city_rooms(skills):
     from fortress_city import city_layout
     centre = {'x': start['x'], 'y': start['y']} if (skills.get('rooms') or {}).get('quarter_mode') else \
         {'x': start['x'] + 52, 'y': start['y']}  # 0.100.90: the quarter's stair is the mine's.
+    from fortress_floorplans import version, city_v2
+    if version(skills, 'city') == 2:  # 0.100.97: the city's floors on the approved plans.
+        return city_v2(skills, city['site'], city['style'], centre)
     return city_layout(city['site'], city['style'], centre)
+
+
+def special_floors(skills, below_z=None):
+    """The deep floors' rooms (city, great works, civic, burial, drill, jail), each kept only when all its
+    ground lies beneath `below_z`."""
+    from fortress_greatworks import layout as great_layout
+    from fortress_civic import layout as civic_layout
+    from fortress_burial import layout as burial_layout
+    from fortress_drill import layout as drill_layout
+    from fortress_justice import layout as jail_layout
+    out = {}
+    for part in (city_rooms(skills), great_layout(skills, (skills.get('greatworks') or {}).get('chosen') or []),
+                 civic_layout(skills), burial_layout(skills), drill_layout(skills), jail_layout(skills)):
+        for name, rec in part.items():
+            zs = [t['z'] for t in rec.get('tiles') or []] + [t['z'] for c in rec.get('cells') or [] for t in c.get('tiles') or []]
+            if below_z is None or (zs and max(zs) < below_z):
+                out[name] = rec
+            elif name.startswith('jail_floor') and rec.get('zones'):
+                # The jail has its own way down from open floor above; only its hall must miss the quarter's levels.
+                from fortress_quarter import LEVELS
+                if not below_z <= rec['zones'][0]['z'] <= below_z + LEVELS:
+                    out[name] = rec
+    return out
 
 
 def survival(skills, snapshot, beds=True):
@@ -1104,6 +1134,10 @@ def step(controller, snapshot):
         if not held:
             plan.update(quarter_mines(quarry_plan, top))
             plan.update(Quarter(memory, shift=1 if quartered == 'below' else 0).records(quarry_plan['start'], top, quarry_plan['quarry_z']))
+            # 0.100.97: the deep floors below the quarter (the grand city, great works, civic, burial, guild, drill
+            # and jail floors) were left out of a quartered fort's plan, so they were never dug. Only floors
+            # wholly beneath the quarter's levels are taken.
+            plan.update(special_floors(skills, quarry_plan['mine_z']))
         if quartered == 'full' and 'deep_hall' in plan:  # The shaft's stair carried down past wet ground.
             plan['deep_hall']['tiles'] = [t for t in old['deep_hall']['tiles'] if t.get('dig')] + plan['deep_hall']['tiles']
     if quarry_plan.get('quarry_z') and quarry_plan.get('start') and not quartered:
@@ -1166,6 +1200,21 @@ def step(controller, snapshot):
     # (0.95.1): marked urgent, the guild floor's streets still waited behind four
     # other rooms, and their new ground was never marked to dig.
     want = sorted(want, key=lambda n: not (plan.get(n) or {}).get('urgent'))
+    # Ground nobody can reach (0.100.96): a room the watchdog has had to clear twice is left, so the fort goes on
+    # with the next (Raptorpicks reported the same three unreachable tiles 131 times).
+    cleared = ((controller.a.get('watchdog') or {}).get('cleared_tiles') or {})
+    left_rooms = []
+    if cleared:
+        for name in list(want):
+            if (records.get(name) or {}).get('status') != 'digging':
+                continue
+            hits = sum(1 for t in (plan.get(name) or {}).get('tiles') or []
+                       if cleared.get('%d,%d,%d' % (t['x'], t['y'], t['z']), 0) >= 2)
+            if hits >= 3:
+                records[name] = dict(records.get(name) or {}, status='skipped', why='unreachable')
+                want.remove(name)
+                left_rooms.append(name)
+                controller.loop.event('room_left_unreachable', room=name, tiles=hits)
     active, digging = [], 0
     limit = crews(snapshot.get('citizens', 0))
     from fortress_seasoncouncil import choice  # The season's council may hold the crews back (0.75.0).
@@ -1188,6 +1237,8 @@ def step(controller, snapshot):
     specs = dress(skills, [plan[n] for n in active], records, memory, game_now(snapshot))
     state = rooms(controller.steward, snapshot, specs, designate=True)
     messages = []
+    for name in left_rooms:
+        messages.append('%s is left: nobody can reach its ground' % label(name, plan))
     from fortress_levelplan import NAMES as PLAN_NAMES
     for level in new_levels:  # Rule 6: each new level after the leader of the day.
         messages.append('a new level of the main fortress (%s) is laid out as %s: %s' % (

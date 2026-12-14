@@ -123,6 +123,9 @@ def layout(skills, chosen):
     start = ((skills.get('quarry') or {}).get('plan') or {}).get('start')
     if not (site.get('top_z') and style.get('plan') and start and chosen):
         return {}
+    from fortress_floorplans import version, great_v2
+    if version(skills, 'great') == 2:  # 0.100.97: the great works floor on an approved plan.
+        return great_v2(skills, chosen)
     from fortress_city import slots
     entries, street = slots(style['plan'])
     cx, cy, z = __import__('fortress_rooms').mine_x(skills, start), start['y'], site['top_z'] + 1

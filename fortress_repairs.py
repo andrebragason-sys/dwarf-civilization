@@ -14,7 +14,7 @@ SOURCE = (ROOT / 'repair_walls.lua').read_text(encoding='utf-8')
 
 # Level 137: the corridor is rows 84-86; hospital x123-127 and tavern x129-133, rows 88-91; row 92 is rock.
 REPAIRS = {
-    'level137': {'z': 137, 'site': 2190, 'label': 'the hospital and the tavern on level 137',
+    'level137': {'z': 137, 'site': 2190, 'fort': 'Phantomstandard', 'label': 'the hospital and the tavern on level 137',
                  'walls': [[x, 87] for x in range(122, 135) if x not in (125, 131)] +
                           [[x, y] for x in (122, 128, 134) for y in range(88, 92)],
                  'doors': [[125, 87], [131, 87]],
@@ -64,7 +64,7 @@ def stone_quarter_repair(skills):
 
 def run(steward, snapshot, repair, act):
     from fortress_autonomy import lua_string
-    payload = dict({k: v for k, v in repair.items() if k not in ('site', 'label')}, save=snapshot['save'], site=snapshot['site'], act=bool(act))
+    payload = dict({k: v for k, v in repair.items() if k not in ('site', 'label', 'fort')}, save=snapshot['save'], site=snapshot['site'], act=bool(act))
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
     if 'REPAIR_RESULT:' not in output:
         raise RuntimeError('No repair receipt')
@@ -81,6 +81,8 @@ def step(controller, snapshot):
     for name, repair in repairs.items():
         if repair.get('site') is not None and snapshot.get('site') != repair['site']:
             continue  # A repair of one fort's map only (level 137: Phantomstandard's).
+        if repair.get('fort') and __import__('fortress_rules').fort_name() != repair['fort']:
+            continue  # 0.100.98: a later fort on the same site (Safetytrumpets on 2190) is not that fort.
         if (memory.get(name) or {}).get('status') == 'planned':
             continue
         tries = (memory.get(name) or {}).get('tries', 0)

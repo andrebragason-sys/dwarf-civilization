@@ -160,16 +160,18 @@ def step(controller, snapshot):
             memory['explored'] = depth_of(deepest, core['start']['z'], quarry.get('mine_z') or quarry['quarry_z']) if deepest else None
     # The owner's layout rules (2026-12-10, layout page): the city plan is checked once and what it
     # breaks is told, before the generators are changed to keep the rules (0.100.73).
-    if memory.get('site') and memory.get('style') and memory.get('rules_checked') != 1:
+    if memory.get('site') and memory.get('style') and memory.get('rules_checked') != 2:
+        # 0.100.97: the strict check (a room's own way in is corridor, not its inside).
         from fortress_rooms import city_rooms
-        from fortress_layout_rules import breaches, summary
-        found = breaches(city_rooms(skills))
-        memory['rules_checked'] = 1
-        memory['rule_breaches'] = len(found)
-        controller.loop.event('layout_rules_checked', breaches=found[:40], count=len(found))
-        if found:
-            messages.append('Layout: the grand city plan breaks the owner\'s wall rules: %s. Levels not yet dug will be '
-                            'laid out anew to keep them.' % summary(found))
+        from fortress_layout_rules import strict
+        opened, touching = strict(city_rooms(skills))
+        memory['rules_checked'] = 2
+        memory['rule_breaches'] = len(opened) + len(touching)
+        controller.loop.event('layout_rules_checked', opened=opened[:40], touching=[list(p) for p in touching[:40]],
+                              count=memory['rule_breaches'])
+        if opened or touching:
+            messages.append('Layout: %d rooms of the grand city open straight onto a corridor and %d pairs touch; '
+                            'the city was begun before the approved plans and keeps its old layout.' % (len(opened), len(touching)))
     return ' '.join(messages) or None
 
 
@@ -230,6 +232,31 @@ def slots(plan):
     return entries, street
 
 
+def public_halls(chosen):
+    """The public floor's halls (code, zone, label, furniture across and deep in a wing) and the four built."""
+    tables = [(t, a + d, b) for b in (3, 6, 9, 12) for a in (-4, 0, 4) for t, d in (('Table', 0), ('Chair', -1), ('Chair', 1))]
+    wards = [('Bed', a, b) for b in (2, 5, 8, 11) for a in (-5, -2, 2, 5)] + [('Table', 0, 4), ('Table', 0, 9), ('Box', 0, 6)]
+    desks = [(t, a + d, b) for b in (3, 7, 11) for a in (-3, 3) for t, d in (('Table', 0), ('Chair', 1))] + [('Box', 0, 2)]
+    chests = [('Box', -6, 1), ('Box', 6, 1)]  # Goblets and instruments are kept in a hall's chests (0.78.0).
+    public = {'tavern': ('h{location=tavern}', 'DiningHall', 'the grand dining hall and tavern', tables + chests),
+              'dining': ('h', 'DiningHall', 'the grand dining hall', tables),
+              'hospital': ('m{location=hospital}', 'MeetingHall', 'the city hospital',
+                           wards + ([('Bed', a, b) for b in (3, 6, 9, 12) for a in (-5, -2, 2, 5)] if chosen.get('hospital') == 'large' else [])),
+              'hospital2': ('m{location=hospital}', 'MeetingHall', 'the hospital\'s second ward', wards),
+              # Bookcases along both walls for the written works, chests for blank quires and scrolls (0.77.0).
+              'library': ('m{location=library}', 'MeetingHall', 'the city library',
+                          desks + [('Bookcase', a, b) for a in (-6, 6) for b in (2, 4, 6, 8, 10, 12)] + [('Box', a, 13) for a in (-2, 2)]),
+              'temple': ('m{location=temple}', 'MeetingHall', 'the city temple', chests),
+              'guildhall': ('m', 'MeetingHall', 'a guildhall', desks)}
+    heart = chosen.get('heart', 'dining')
+    # Four wings: the heart, the hospital, then library and temple (a large
+    # hospital gets its second ward on the lowest floor's spare ground instead).
+    first = [heart, 'hospital']
+    rest = [k for k in ('tavern' if heart not in ('tavern', 'dining') else None, 'library', 'temple', 'guildhall') if k and k not in first]
+    order = (first + rest)[:4]
+    return public, order
+
+
 def city_layout(found, chosen, centre):
     """Room records for the grand city: `found` from site(), `chosen` from style(),
     `centre` the stair's x and y. Returns {name: room} in building order."""
@@ -272,26 +299,7 @@ def city_layout(found, chosen, centre):
         return {'tiles': tiles, 'zones': [dict(rect(-WING, 1, WING, 13), code=code, type=kind)],
                 'furniture': [dict(at(a, b), type=t) for t, a, b in furniture], 'city': True, 'label': label}
 
-    tables = [(t, a + d, b) for b in (3, 6, 9, 12) for a in (-4, 0, 4) for t, d in (('Table', 0), ('Chair', -1), ('Chair', 1))]
-    wards = [('Bed', a, b) for b in (2, 5, 8, 11) for a in (-5, -2, 2, 5)] + [('Table', 0, 4), ('Table', 0, 9), ('Box', 0, 6)]
-    desks = [(t, a + d, b) for b in (3, 7, 11) for a in (-3, 3) for t, d in (('Table', 0), ('Chair', 1))] + [('Box', 0, 2)]
-    chests = [('Box', -6, 1), ('Box', 6, 1)]  # Goblets and instruments are kept in a hall's chests (0.78.0).
-    public = {'tavern': ('h{location=tavern}', 'DiningHall', 'the grand dining hall and tavern', tables + chests),
-              'dining': ('h', 'DiningHall', 'the grand dining hall', tables),
-              'hospital': ('m{location=hospital}', 'MeetingHall', 'the city hospital',
-                           wards + ([('Bed', a, b) for b in (3, 6, 9, 12) for a in (-5, -2, 2, 5)] if chosen.get('hospital') == 'large' else [])),
-              'hospital2': ('m{location=hospital}', 'MeetingHall', 'the hospital\'s second ward', wards),
-              # Bookcases along both walls for the written works, chests for blank quires and scrolls (0.77.0).
-              'library': ('m{location=library}', 'MeetingHall', 'the city library',
-                          desks + [('Bookcase', a, b) for a in (-6, 6) for b in (2, 4, 6, 8, 10, 12)] + [('Box', a, 13) for a in (-2, 2)]),
-              'temple': ('m{location=temple}', 'MeetingHall', 'the city temple', chests),
-              'guildhall': ('m', 'MeetingHall', 'a guildhall', desks)}
-    heart = chosen.get('heart', 'dining')
-    # Four wings: the heart, the hospital, then library and temple (a large
-    # hospital gets its second ward on the lowest floor's spare ground instead).
-    first = [heart, 'hospital']
-    rest = [k for k in ('tavern' if heart not in ('tavern', 'dining') else None, 'library', 'temple', 'guildhall') if k and k not in first]
-    order = (first + rest)[:4]
+    public, order = public_halls(chosen)
 
     # Floor 1: the public rooms.
     rooms['city_streets1'] = streets(floors[0], 'public')

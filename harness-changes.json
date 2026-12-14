@@ -2431,6 +2431,39 @@
       "learned": "Residents live, sleep and eat in the hold; anything sized by mouths or beds must count them.",
       "change": "autonomy_observe.lua: the snapshot's 'dwellers' (getCitizens(false, true), residents included). fortress_rooms.wanted sizes the hold by the greater of citizens and dwellers (bedrooms, dormitories, farms, halls). supply.lua counts every mouth (drink, meals, brewing). fortress_food sizes the plump-helmet target and food floor by dwellers. Offices and noble milestones still count citizens. Test: test_fortress_rooms.",
       "during_run": true
+    },
+    {
+      "version": "0.100.96",
+      "date": "2026-12-14",
+      "time": "12:45",
+      "fort": "Raptorpicks (fell)",
+      "title": "Resilience: survival ladders, open threats and a stuck ledger",
+      "what_went_wrong": "Raptorpicks fell in year 258 (citizens 75 at the height, 0 at the end; 12 residents left). Drink stood at nothing for about eight game hours while the old well rule reported the same stall 274 times ('a mechanism needs hard stone and the fort has none above the aquifer'): 18 died of thirst. Food was sized for 38 citizens while about 90 ate: 64 starved, 13,857 'No food available'. The harness itself appointed 'Tirist Langgudushrir, sheriff necromancer' as sheriff; he became mayor and raised the dead 117 times in the last fight (287 found dead). The same three unreachable tiles were reported 131 times, every autosave (33) brought a burst of 'Different fortress loaded' failures, and the local model timed out 27 times on priorities.",
+      "learned": "A stall reported twice means the way tried does not work: change something. Survival needs rungs tried until the outcome recovers, measured by drink and food, not by actions taken. What the game openly shows (a necromancer's title) is known to the fort.",
+      "change": "New fortress_resilience.py + resilience.lua (service 'resilience', twice a game day in an emergency): the drink ladder adds a Water Source zone on reachable open water when drink is short and no well works; the food ladder adds a Fishing zone when food runs short (both counted for every mouth); anyone the game names a necromancer is recorded as found out (revelations.json), kept out of every office and replaced if holding one (fortress_skills.choose_officers, unfit), and expelled by the council's proclamation, which now covers necromancers (fortress_tribunal.EXPELLED). The stuck ledger (fortress_watchdog.report -> fortress_resilience.escalate): a stall reported again escalates: the old well rule gives way to the well house, or gives up and switches approach; idle digging wants two more miners each time; rooms whose ground the watchdog cleared twice are left (fortress_rooms, cleared_tiles); any other repeat is told once. fortress_ai: the steward no longer compares the save's name (autosaves rename it), only the site. Test: test_fortress_resilience.",
+      "during_run": true
+    },
+    {
+      "version": "0.100.97",
+      "date": "2026-12-14",
+      "time": "14:10",
+      "fort": "none running (Raptorpicks fell; next fort not yet started)",
+      "title": "Deep floors on the approved plans, new layouts for every floor, and a stair standard",
+      "what_went_wrong": "Only the shallow wing and the stone quarter were drawn on the owner's approved plans. The grand city (20 of 27 rooms open straight onto a street, two pairs touching), the civic floor (3 open), the burial floor (the catacomb open, touching crypt 1) and the jail (its way in ran straight into the hall) broke the wall rules, and no floor had a stair rule, so plans could not be stacked safely. Worse: in every fort laid out on the quarter (all forts since 0.100.90, Raptorpicks among them) the city, great works, civic, burial, guild, drill and jail floors were never put in the plan, so they would never have been dug.",
+      "learned": "All approved plans already shared a 3x3 open hall round the stair, so that is the standard: the main stair on the shaft in it, a second stair at (+1,+1). Halls of 13 by 13 keep every old furnishing list (across -6..6, deep 1..13 from the door), so the halls move onto plans without losing what they hold. The loose rules checker counts a room's own way in as its inside; a strict checker was needed.",
+      "change": "fortress_levelplan.check enforces the stair hall (stair_breaches, SECOND_STAIR, second_stair). New fortress_floorplans.py: plans forum, gallery, crossing (four 13x13 halls), parade (drill), guildrow (workshops), vaults (storerooms), terraces (48 bedrooms), manor and court (rulers), cloister, and a necropolis generated for each burial-hall shape (the hall behind its door, ten 15x15 crypt halls of 49 tombs: the catacomb's four and crypts 1-6). Each floor's plan is picked once among the plans that hold what it needs (new plans plus fitting approved ones: craftsman, B, C), after the leader of the day, kept in skills['floors']; a family begun the old way keeps its old layout. city_rooms, greatworks, civic (and guild), burial (with burial_streets and keep), drill use them; the jail gets a door. fortress_rooms.special_floors puts the deep floors into a quartered fort's plan (only floors wholly below the quarter). fortress_layout_rules.strict; the city's rules check uses it. test_fortress_floorplans.py (11 tests, every floor 0 open / 0 touching for all seven hall shapes).",
+      "during_run": true
+    },
+    {
+      "version": "0.100.98",
+      "date": "2026-12-14",
+      "time": "14:03",
+      "fort": "Safetytrumpets (new, site 2190)",
+      "title": "Phantomstandard's own fixes fenced by fort name, not only site",
+      "what_went_wrong": "Safetytrumpets was founded on Phantomstandard's site (2190 in Intelligent Arc). The west well and the level-137 wall repair, Phantomstandard-only, were fenced by the site number alone and would have dug and walled at Phantomstandard's coordinates on the new fort (as the west well once planned 21 walls in the sky on Raptorpicks). Caught before either ran.",
+      "learned": "A site number is not a fort: a new fort can be founded on an old fort's site.",
+      "change": "fortress_rules.fort_name() reads the launcher's current-fort.json; fortress_westwell.step and fortress_repairs (repair key 'fort') also require the name Phantomstandard. Tests patch the name.",
+      "during_run": true
     }
   ]
 }

@@ -1,0 +1,82 @@
+-- Resilience (0.100.96; owner 2026-12-14: "go through all the errors and stalls Raptorpicks went through during
+-- its collapse, and make the harness more adaptable and resilient against the problems it encountered, so that
+-- it will find a way to accomplish what it needs to do"). One call reads what the survival ladders need and,
+-- with p.act, takes the rung asked for:
+--   p.water_zone  a Water Source zone on reachable water, so the dwarves can drink when there is no drink
+--                 and no working well (Raptorpicks: drink 0 for eight game hours; 18 died of thirst);
+--   p.fishing     a Fishing zone on reachable water when food runs short (64 starved).
+-- Always: who in the hold the game openly names a necromancer (the mayor "Tirist Langgudushrir, mayor
+-- necromancer" raised the dead 117 times), drink and food at hand, wells, and the hold's people.
+if not dfhack.isMapLoaded() or not dfhack.world.isFortressMode() then error('No fortress loaded') end
+if df.global.plotinfo.site_id~=p.site then error('Different fortress loaded') end
+local json=require('json')
+local out={threats={},drink=0,food=0,wells=0,working_wells=0,dwellers=#dfhack.units.getCitizens(false,true),
+ citizens=#dfhack.units.getCitizens(true,true),zones={}}
+local function free(i) local f=i.flags return not (f.forbid or f.dump or f.rotten or f.trader or f.garbage_collect or f.hostile) end
+for _,i in ipairs(df.global.world.items.other.DRINK) do if free(i) then out.drink=out.drink+i:getStackSize() end end
+for _,k in ipairs({'FOOD','MEAT','FISH','PLANT','CHEESE','EGG'}) do
+ local list=df.global.world.items.other[k]
+ if list then for _,i in ipairs(list) do if free(i) then out.food=out.food+i:getStackSize() end end end
+end
+for _,b in ipairs(df.global.world.buildings.other.WELL or {}) do
+ out.wells=out.wells+1
+ if b:getBuildStage()>=b:getMaxBuildStage() then out.working_wells=out.working_wells+1 end
+end
+-- The hold's people the game names a necromancer (shown on screen: fair play).
+for _,u in ipairs(dfhack.units.getCitizens(false,true)) do
+ local name=dfhack.df2utf(dfhack.units.getReadableName(u)) or ''
+ if name:lower():find('necromancer') then
+  table.insert(out.threats,{id=u.id,name=name,role='necromancer',citizen=dfhack.units.isCitizen(u,true) and true or false})
+ end
+end
+-- Zones by kind name (the game's own names; missing kinds are reported, never guessed).
+local function zone_kind(names) for _,n in ipairs(names) do if df.civzone_type[n] then return df.civzone_type[n],n end end end
+local function count(kind) local n=0 for _,b in ipairs(df.global.world.buildings.other.ACTIVITY_ZONE) do if b.type==kind then n=n+1 end end return n end
+local WATER,wname=zone_kind({'WaterSource','Water_Source'})
+local FISH,fname=zone_kind({'FishingArea','Fishing','Fish'})
+out.zones.water=WATER and count(WATER) or 'unsupported'
+out.zones.fishing=FISH and count(FISH) or 'unsupported'
+-- Reachable open water (3/7 or more), nearest to a citizen; never under a building.
+local function find_water()
+ local cits=dfhack.units.getCitizens(true,true)
+ local anchor=cits[1] or dfhack.units.getCitizens(false,true)[1]
+ if not anchor then return nil,'nobody to walk there' end
+ local best,bd
+ for _,blk in ipairs(df.global.world.map.map_blocks) do
+  for x=0,15 do for y=0,15 do
+   local d=blk.designation[x][y]
+   if d.flow_size>=3 and not d.liquid_type and not d.hidden then
+    local pos=xyz2pos(blk.map_pos.x+x,blk.map_pos.y+y,blk.map_pos.z)
+    if not dfhack.buildings.findAtTile(pos) then
+     -- A dwarf must be able to stand beside it.
+     local stand
+     for dx=-1,1 do for dy=-1,1 do
+      local q=xyz2pos(pos.x+dx,pos.y+dy,pos.z)
+      if not stand and (dx~=0 or dy~=0) and dfhack.maps.isValidTilePos(q) and dfhack.maps.canWalkBetween(anchor.pos,q) then stand=q end
+     end end
+     if stand then
+      local dist=math.abs(pos.x-anchor.pos.x)+math.abs(pos.y-anchor.pos.y)+3*math.abs(pos.z-anchor.pos.z)
+      if not bd or dist<bd then best,bd=pos,dist end
+     end
+    end
+   end
+  end end
+ end
+ if not best then return nil,'no open water a dwarf can walk to' end
+ return best
+end
+local function make_zone(kind,label)
+ local pos,why=find_water()
+ if not pos then out[label]={status='none',why=why};return end
+ local ok,bld=pcall(dfhack.buildings.constructBuilding,{type=df.building_type.Civzone,subtype=kind,abstract=true,
+  pos=pos,width=1,height=1,fields={assigned_unit_id=-1}})
+ if ok and bld then pcall(function() bld.spec_sub_flag.active=true end);out[label]={status='made',at={pos.x,pos.y,pos.z}}
+ else out[label]={status='refused',why='the game would not place it'} end
+end
+if p.act and p.water_zone then
+ if not WATER then out.water_zone={status='unsupported'} elseif count(WATER)==0 then make_zone(WATER,'water_zone') end
+end
+if p.act and p.fishing then
+ if not FISH then out.fishing_zone={status='unsupported'} elseif count(FISH)==0 then make_zone(FISH,'fishing_zone') end
+end
+print('RESILIENCE_RESULT:'..json.encode(out))

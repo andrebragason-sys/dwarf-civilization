@@ -61,9 +61,10 @@ class DrillTests(unittest.TestCase):
         with mock.patch('fortress_civic.guild_z', return_value=132):
             hall = drill.layout(s)['drill_hall']
             self.assertEqual(hall['tiles'][0]['z'], 133)
-            open_tiles = len(hall['tiles']) - 2
+            zone = hall['zones'][0]  # 0.100.97: the hall behind a door; its open tiles are those under the zone.
+            open_tiles = len({(t['x'], t['y']) for t in hall['tiles'] if zone['x'] <= t['x'] < zone['x'] + zone['w']
+                              and zone['y'] <= t['y'] < zone['y'] + zone['h']})
             self.assertGreaterEqual(open_tiles, drill.SQUAD * drill.MOST_SQUADS)
-            zone = hall['zones'][0]
             self.assertEqual(zone['w'] * zone['h'], open_tiles)
             core = {'x': 1, 'y': 2, 'z': 3}
             self.assertEqual(drill.barracks(s, {}, core), core)

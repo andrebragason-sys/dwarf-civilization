@@ -25,6 +25,9 @@ def layout(skills):
     start = ((skills.get('quarry') or {}).get('plan') or {}).get('start')
     if not (z and start):
         return {}
+    from fortress_floorplans import version, drill_v2
+    if version(skills, 'drill') == 2:  # 0.100.97: the drill hall behind a door off the stair hall.
+        return drill_v2(skills, z)
     cx, cy = __import__('fortress_rooms').mine_x(skills, start), start['y']
     half = WIDTH // 2
     world = lambda u, v: {'x': cx + u, 'y': cy + v, 'z': z}

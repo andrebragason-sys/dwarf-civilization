@@ -46,7 +46,7 @@ class WingV2(unittest.TestCase):
         rooms.update(fr.office_layout_v2(PLAN, {}))
         rooms.pop('gate')
         g = render(rooms)
-        self.assertEqual(lp.check(g), [])
+        self.assertEqual(lp.check(g, stair=False), [])  # The shallow wing's stair is the shaft's top, not a deep floor's.
 
     def test_a_fort_with_a_wing_keeps_it(self):
         self.assertEqual(fr.wing_version({'rooms': {'dorm2': {'status': 'done'}}}), 1)

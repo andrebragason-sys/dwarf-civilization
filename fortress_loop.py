@@ -239,6 +239,8 @@ class GoalLoop:
 
 
 def main():
+    import fortress_ai as _crumbs
+    _crumbs.BREADCRUMB['on'] = True  # Every game call leaves a trace (0.100.91).
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--goal-file', type=Path)
     p.add_argument('--state-dir', type=Path)

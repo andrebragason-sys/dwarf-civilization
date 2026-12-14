@@ -1,4 +1,5 @@
 import unittest
+from unittest import mock
 from types import SimpleNamespace
 
 import fortress_westwell as ww
@@ -16,6 +17,11 @@ class Loop:
 
 
 class WestWellTests(unittest.TestCase):
+    def setUp(self):  # 0.100.98: these are Phantomstandard's own.
+        p = mock.patch('fortress_rules.fort_name', return_value='Phantomstandard')
+        p.start()
+        self.addCleanup(p.stop)
+
     def test_phases_in_the_owners_order(self):
         self.assertEqual(ww.PHASES[2:5], ['aq_49', 'aq_50', 'aq_51'])     # Far line, middle, near.
         self.assertLess(ww.PHASES.index('stair_down'), ww.PHASES.index('deep_49'))

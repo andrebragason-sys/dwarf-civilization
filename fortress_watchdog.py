@@ -93,7 +93,17 @@ class Watchdog:
                 handle.write(json.dumps(record, default=str) + '\n')
         except Exception:
             pass
-        return 'Watchdog: ' + text + ((' ' + remedy) if remedy else '')
+        said = 'Watchdog: ' + text + ((' ' + remedy) if remedy else '')
+        # The stuck ledger (0.100.96): the same stall again means the way tried is not working.
+        ledger = self.memory.setdefault('ledger', {})
+        ledger[key] = ledger.get(key, 0) + 1
+        try:
+            from fortress_resilience import escalate
+            more = escalate(self.c, key, ledger[key], text)
+        except Exception as exc:
+            more = None
+            self.c.loop.event('escalation_failed', stall=key, error=str(exc)[:200])
+        return said + ((' ' + more) if more else '')
 
     def clear(self, key):
         self.memory['stalls'].pop(key, None)
@@ -162,7 +172,8 @@ class Watchdog:
         messages = []
         # A pick lying free and fewer miners than the fort should have: another dwarf takes it up.
         from fortress_metal import miners_wanted
-        want = miners_wanted(snapshot.get('citizens'))
+        want = miners_wanted(snapshot.get('citizens')) + \
+            ((self.c.a.get('skills') or {}).get('resilience') or {}).get('extra_miners', 0)  # The ledger's (0.100.96).
         if state.get('spare_picks', 0) > 0 and state.get('miners', 0) < want:
             from fortress_skills import miners
             crew = miners(self.c.steward, snapshot, want, assign=True)
@@ -190,6 +201,13 @@ class Watchdog:
         old = [k for k, since in dead.items() if now - since >= DIG_IDLE]
         if old:
             cleared = dig_watch(self.c.steward, snapshot, clear=old).get('cleared', 0)
+            # Remembered (0.100.96): a room whose ground is cleared again and again is left by fortress_rooms.
+            counts = self.memory.setdefault('cleared_tiles', {})
+            for k in old:
+                counts[k] = counts.get(k, 0) + 1
+            if len(counts) > 4000:
+                for k in sorted(counts, key=counts.get)[:1000]:
+                    counts.pop(k)
             for k in old:
                 dead.pop(k, None)
             message = self.report('unreachable:' + ','.join(sorted(old))[:80], now,

@@ -54,6 +54,16 @@ def stuck_for(memory, stuck, now, key='stuck_since'):
     return now - memory[key]
 
 
+def fort_name():
+    """The running fort's name as the launcher chose it (autonomy-runtime/current-fort.json), or ''."""
+    import json
+    from fortress_ai import ROOT
+    try:
+        return json.loads((ROOT / 'autonomy-runtime' / 'current-fort.json').read_text(encoding='utf-8')).get('name') or ''
+    except Exception:
+        return ''
+
+
 def level_name(z, surface_z):
     """A level as the game's own screen counts it (owner 2026-12-13: "always consider the surface to be level
     0, and anything below that to be level minus value, the floor directly below the surface is -1, the

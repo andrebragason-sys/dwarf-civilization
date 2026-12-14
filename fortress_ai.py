@@ -48,6 +48,8 @@ def clean(text):
 
 # The breadcrumb (0.100.91; owner 2026-12-13 after the game closed at 11:22 with no crash report).
 CURRENT = {'service': None}
+BREADCRUMB = {'on': False}  # Switched on by the overseer (fortress_loop.main); tests leave the real log alone.
+SAVE_GUARD = 'df.global.world.cur_savegame.save_dir~=p.save or '
 CRUMBS = ROOT / 'autonomy-runtime' / 'calls.log'
 
 
@@ -62,6 +64,8 @@ def _what(args):
 
 
 def breadcrumb(args):
+    if not BREADCRUMB['on']:
+        return {'t': None, 'service': None, 'what': None, 'off': True}
     crumb = {'t': time.strftime('%H:%M:%S'), 'service': CURRENT.get('service'), 'what': _what(args)}
     try:
         line = '%s start %s | %s\n' % (crumb['t'], crumb['service'], crumb['what'])
@@ -76,6 +80,8 @@ def breadcrumb(args):
 
 
 def breadcrumb_end(crumb, how):
+    if crumb.get('off'):
+        return
     try:
         with open(CRUMBS, 'a', encoding='utf-8') as f:
             f.write('%s end   %s | %s | %s\n' % (time.strftime('%H:%M:%S'), crumb['service'], crumb['what'], how))
@@ -180,6 +186,12 @@ class Steward:
         return out
 
     def _run_inner(self, *args):
+        if len(args) == 2 and args[0] == 'lua' and SAVE_GUARD in args[1]:
+            # 0.100.96: an autosave renames the save ("autosave 1", "autosave 2"...), and every script that
+            # compared the save's name failed as "Different fortress loaded" until the next cycle (Raptorpicks:
+            # 33 rollovers, a burst of failures each). The site is still checked here, and the overseer checks
+            # the fort's identity (world, site, citizens) every cycle before any service runs.
+            args = (args[0], args[1].replace(SAVE_GUARD, ''))
         with self.interface_lock:
             if self.use_bridge and len(args) == 2 and args[0] == 'lua':
                 if self._bridge is None and time.time() - self._bridge_tried > 60:

@@ -276,6 +276,9 @@ def layout(skills):
     if not (z and start):
         return {}
     kind = chosen_shape(skills)
+    from fortress_floorplans import version, burial_v2
+    if version(skills, 'burial') == 2:  # 0.100.97: a necropolis on the owner's rules.
+        return burial_v2(skills, kind, z)
     floor, coffins, statues, slabs = shape(kind)
     cx, cy = __import__('fortress_rooms').mine_x(skills, start), start['y']
     world = lambda p: {'x': cx + p[0], 'y': cy + p[1], 'z': z}
@@ -300,6 +303,9 @@ def keep(skills):
     start = ((skills.get('quarry') or {}).get('plan') or {}).get('start')
     if not (z and start):
         return set()
+    from fortress_floorplans import version, burial_floor
+    if version(skills, 'burial') == 2:
+        return burial_floor(skills, chosen_shape(skills), z).keep()
     floor, _, _, _ = shape(chosen_shape(skills))
     floor = floor | {(0, 0)} | catacomb_cells(skills)[0]  # The catacomb's ground is dug, not kept (0.100.25).
     floor = floor | crypt_cells(skills)  # And the crypt halls' (0.100.80).

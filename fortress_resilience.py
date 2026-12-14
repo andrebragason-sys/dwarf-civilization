@@ -1,0 +1,160 @@
+"""Resilience: find another way when the first one fails (0.100.96; owner 2026-12-14: "go through all the errors
+and stalls Raptorpicks went through during its collapse, and make the harness more adaptable and resilient
+against the problems it encountered, so that it will find a way to accomplish what it needs to do").
+
+What Raptorpicks met, and what is done about it here:
+  * Drink at nothing for eight game hours while the old well rule stood stuck (274 times: "a mechanism needs
+    hard stone and the fort has none above the aquifer"); 18 died of thirst. The drink ladder: brewing (the
+    steward), the well house (fortress_wellhouse), and when drink is short with no working well, a Water Source
+    zone on open water a dwarf can walk to.
+  * Food for 38 citizens while 90 people ate (fixed in 0.100.95); 64 starved. The food ladder adds a Fishing zone
+    on reachable water when food runs short.
+  * The mayor was openly a necromancer ("Tirist Langgudushrir, mayor necromancer", appointed sheriff by the
+    harness) and raised the dead 117 times in the last fight. Anyone the game names a necromancer is recorded as
+    found out (revelations.json), kept out of every office (fortress_skills.choose_officers) and expelled by the
+    council's proclamation (fortress_tribunal).
+  * Stalls reported again and again without anything changing (the stuck ledger, escalate()): a stuck well rule
+    gives up for the well house; rooms whose ground nobody can reach are left (fortress_rooms); idle digging
+    brings more miners each time; any other stall that comes back is told once as needing a change.
+"""
+import json
+
+from fortress_ai import ROOT
+from fortress_rules import due, game_now, idle
+
+SOURCE = (ROOT / 'resilience.lua').read_text(encoding='utf-8')
+DAY = 1200
+DRINK_PER_HEAD = 2      # Below this many drinks a head, with no working well, the dwarves need open water.
+FOOD_PER_HEAD = 2       # Below this much food a head the food ladder's next rung is taken.
+
+
+def run(steward, snapshot, **rungs):
+    from fortress_autonomy import lua_string
+    payload = dict({'site': snapshot['site'], 'act': bool(rungs)}, **rungs)
+    output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
+    if 'RESILIENCE_RESULT:' not in output:
+        raise RuntimeError('No resilience receipt')
+    result = json.JSONDecoder().raw_decode(output.split('RESILIENCE_RESULT:', 1)[1].lstrip())[0]
+    if result.get('threats') == {}:
+        result['threats'] = []
+    return result
+
+
+def rungs(state):
+    """Which emergency rungs the hold needs now, from what the game shows."""
+    heads = max(state.get('dwellers') or 0, state.get('citizens') or 0, 1)
+    want = {}
+    if state.get('working_wells', 0) == 0 and (state.get('drink') or 0) < DRINK_PER_HEAD * heads \
+            and (state.get('zones') or {}).get('water') == 0:
+        want['water_zone'] = True
+    if (state.get('food') or 0) < FOOD_PER_HEAD * heads and (state.get('zones') or {}).get('fishing') == 0:
+        want['fishing'] = True
+    return want
+
+
+def reveal_open(directory, threats, year=None, tick=None):
+    """Record the hold's openly named necromancers as found out, as fortress_masks records the unmasked."""
+    from fortress_masks import game_date, read_json
+    import time
+    path = directory / 'revelations.json'
+    data = read_json(path, {}) or {}
+    revealed = data.setdefault('revealed', {})
+    fresh = []
+    for t in threats:
+        key = str(t['id'])
+        if key in revealed:
+            continue
+        revealed[key] = {'own': t['name'].split(',')[0], 'shown': t['name'].split(',')[0], 'citizen': t.get('citizen'),
+                         'role': t.get('role', 'necromancer'), 'role_words': 'a necromancer',
+                         'how': 'the game names them a necromancer', 'year': year, 'tick': tick,
+                         'date': game_date(year, tick) if year is not None else None, 'at': time.time()}
+        fresh.append(key)
+    if fresh:
+        path.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding='utf-8')
+    return fresh
+
+
+def unfit(skills, directory):
+    """Who may hold no office: the found out (vampires, necromancers, werebeasts) and the openly named."""
+    from fortress_masks import revealed
+    out = {int(k) for k, v in (revealed(directory) or {}).items()
+           if v.get('role') in ('vampire', 'necromancer', 'werebeast') and str(k).isdigit()}
+    out |= {t['id'] for t in ((skills.get('resilience') or {}).get('threats') or [])}
+    return out
+
+
+def step(controller, snapshot):
+    skills = controller.a.setdefault('skills', {})
+    memory = skills.setdefault('resilience', {})
+    if idle(controller):
+        return None
+    now = game_now(snapshot)
+    emergency = memory.get('emergency')
+    if not due(memory, now, DAY // 2 if emergency else DAY):
+        return None
+    state = run(controller.steward, snapshot)
+    memory.update(threats=state.get('threats') or [], last={k: state.get(k) for k in
+                  ('drink', 'food', 'dwellers', 'citizens', 'wells', 'working_wells', 'zones')})
+    messages = []
+    fresh = reveal_open(controller.loop.directory, memory['threats'], snapshot.get('year'), snapshot.get('tick'))
+    for key in fresh:
+        who = next(t for t in memory['threats'] if str(t['id']) == key)
+        controller.loop.event('threat_found_out', unit=who['id'], name=who['name'], role=who['role'])
+        messages.append('Danger: the game names %s a necromancer. No office is theirs, and the council\'s proclamation '
+                        'sends them away.' % who['name'].split(',')[0])
+    want = rungs(state)
+    memory['emergency'] = bool(want)
+    if want:
+        result = run(controller.steward, snapshot, **want)
+        for rung, label, words in (('water_zone', 'water_zone', 'a water source on open water, so the dwarves can drink'),
+                                   ('fishing', 'fishing_zone', 'a fishing zone on open water')):
+            if rung not in want:
+                continue
+            got = result.get(label) or {}
+            told = memory.setdefault('told', {})
+            controller.loop.event('resilience_rung', rung=rung, result=got, drink=state.get('drink'), food=state.get('food'),
+                                  dwellers=state.get('dwellers'))
+            if got.get('status') == 'made':
+                messages.append('Survival: %s (drink %s, food %s for %s mouths).' % (
+                    words, state.get('drink'), state.get('food'), state.get('dwellers')))
+            elif told.get(rung) != got.get('status'):
+                messages.append('Survival: %s was wanted but %s.' % (words, got.get('why') or got.get('status')))
+            told[rung] = got.get('status')
+    controller.loop.save()
+    return ' '.join(messages) or None
+
+
+def escalate(controller, key, count, text):
+    """The stuck ledger: a stall reported again means the way tried is not working; change something."""
+    skills = controller.a.setdefault('skills', {})
+    memory = skills.setdefault('resilience', {})
+    ledger = memory.setdefault('escalated', {})
+    if count < 2:
+        return None
+    if key == 'service:well':
+        well = skills.setdefault('well', {})
+        from fortress_wellhouse import plan_for
+        if plan_for(skills) is not None:  # The well house can be dug: it takes over (the old rule stands down for it).
+            if ledger.get(key):
+                return None
+            ledger[key] = count
+            controller.loop.event('stall_escalated', stall=key, count=count, action='well house takes over')
+            return 'Escalated: the old well rule has stood still %d times; the well house takes over.' % count
+        if well.get('status') != 'exhausted':
+            well['status'] = 'exhausted'
+            well['exhausted_by'] = 'stuck ledger: %s' % text[:120]
+            controller.loop.event('stall_escalated', stall=key, count=count, action='old well rule gives up; well house')
+            return ('Escalated: the old well rule has stood still %d times; it gives up, and the well house and the '
+                    'water ladder take over.' % count)
+        return None
+    if key == 'digging':
+        memory['extra_miners'] = min(10, memory.get('extra_miners', 0) + 2)
+        controller.loop.event('stall_escalated', stall=key, count=count, action='more miners', extra=memory['extra_miners'])
+        return 'Escalated: digging stood idle again; %d more miners are wanted.' % memory['extra_miners']
+    if key.startswith('unreachable:'):
+        return None  # fortress_rooms leaves the rooms whose ground nobody reaches.
+    if ledger.get(key):
+        return None
+    ledger[key] = count
+    controller.loop.event('stall_escalated', stall=key, count=count, action='told')
+    return 'Escalated: "%s" has come back %d times and needs another way.' % (text[:140], count)

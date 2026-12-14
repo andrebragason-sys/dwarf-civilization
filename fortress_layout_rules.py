@@ -67,3 +67,33 @@ def summary(found):
     open_ = sorted({b['room'] for b in found if b['rule'] == 1})
     touch = sorted({b['room'] for b in found if b['rule'] == 3} | {b['other'] for b in found if b['rule'] == 3})
     return '%d rooms open straight onto a street (rules 1-2), %d touch another room (rule 3)' % (len(open_), len(touch))
+
+
+def strict(rooms):
+    """The strict reading of rules 1-3 (0.100.97): a tile dug for one room alone is that room's inside; a tile
+    dug for several records, or for a streets or mine record, is corridor. Returns (rooms open to a corridor
+    without a door, pairs of rooms touching). `breaches` above counts a room's own access corridor as its
+    inside and so reports false rule-3 breaches for records that carry their way in."""
+    count, owner, doors = {}, {}, set()
+    for n, r in rooms.items():
+        doors |= _doors(r)
+        for t in {(t['x'], t['y'], t['z']) for t in _tiles(r)}:
+            count[t] = count.get(t, 0) + 1
+            owner[t] = n
+
+    def street(t):
+        n = owner.get(t, '')
+        return count.get(t, 0) > 1 or 'streets' in n or is_street(n, rooms.get(n) or {}) or bool((rooms.get(n) or {}).get('mine'))
+    opened, touching = set(), set()
+    for t, n in owner.items():
+        if t in doors or street(t):
+            continue
+        for dx, dy in STEPS:
+            q = (t[0] + dx, t[1] + dy, t[2])
+            if q not in owner or q in doors:
+                continue
+            if street(q):
+                opened.add(n)
+            elif owner[q] != n:
+                touching.add(tuple(sorted((n, owner[q]))))
+    return sorted(opened), sorted(touching)

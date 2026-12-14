@@ -58,13 +58,18 @@ PROCLAMATION = ('The council of the hold proclaims: from this day, any citizen f
                 'dwarf the hold has long seen never to eat, drink or sleep.')
 
 
+# 0.100.96: necromancers too. Raptorpicks' mayor, openly named "mayor necromancer", raised the dead 117 times in
+# the fight that ended the hold; the proclamation now sends away any citizen the hold knows to raise the dead.
+EXPELLED = ('vampire', 'necromancer')
+
+
 def proclaimed_exiles(ids, revealed, seen, cases):
     """Citizens found out as vampires, alive and here, whom the proclamation sends away (or whose exile
     failed and is tried again)."""
     out = []
     for i in ids:
         key = str(i)
-        if (revealed.get(key) or {}).get('role') != 'vampire':
+        if (revealed.get(key) or {}).get('role') not in EXPELLED:
             continue
         facts = seen.get(key) or {}
         if not (facts.get('alive') and facts.get('citizen')):
@@ -329,6 +334,10 @@ def step(controller, snapshot):
             case['article_interim'] = True
     from fortress_moot import unmasked, seat
     ids = unmasked(controller.loop.directory)
+    # The openly named necromancers (fortress_resilience) are judged with the unmasked (0.100.96).
+    for t in ((controller.a.get('skills') or {}).get('resilience') or {}).get('threats') or []:
+        if t['id'] not in ids:
+            ids.append(t['id'])
     if not ids:
         return None
     try:
@@ -439,7 +448,8 @@ def step(controller, snapshot):
         earlier = cases.get(str(unit_id)) or {}
         case = dict(earlier) if earlier.get('proclamation') else {
             'name': name, 'shown': facts['accused']['known_to_us_as'], 'severity': 'grave', 'sentence': 'exile',
-            'reason': 'By the council\'s proclamation, any citizen found out to be a vampire is expelled from the hold.',
+            'reason': 'By the council\'s proclamation, any citizen found out to be %s is expelled from the hold.' % (
+                'a vampire' if (revealed.get(str(unit_id)) or {}).get('role') == 'vampire' else 'a necromancer'),
             'moot': [], 'proclamation': True, 'at': now, 'cover': facts['accused'].get('cover'),
             'evidence': {k: facts[k] for k in ('in_short', 'accused', 'confessed_under_questioning',
                                                'crimes_the_fort_accuses_them_of') if k in facts},
@@ -456,8 +466,9 @@ def step(controller, snapshot):
             continue  # A retried exile: told once, when first carried out.
         controller.loop.event('moot_judgement', unit=unit_id, proclamation=True,
                               **{k: case.get(k) for k in ('name', 'shown', 'severity', 'sentence', 'reason', 'moot', 'carried')})
-        text = ('By the council\'s proclamation, %s, known to us as %s and found out to be a vampire, is expelled from '
-                'the hold for ever.' % (name, case['shown']))
+        text = ('By the council\'s proclamation, %s, known to us as %s and found out to be %s, is expelled from '
+                'the hold for ever.' % (name, case['shown'], 'a vampire' if (revealed.get(str(unit_id)) or {}).get('role') == 'vampire'
+                                        else 'a necromancer'))
         messages.append(text)
         try:
             controller.saga.beat('announcement', snapshot['year'], snapshot['tick'], text)

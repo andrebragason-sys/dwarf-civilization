@@ -69,9 +69,10 @@ class GreatWorkTests(unittest.TestCase):
         rooms = gw.layout(s, [{'key': 'statue_garden', 'slot': 0}, {'key': 'great_forge', 'slot': 1}])
         self.assertEqual(list(rooms), ['great_streets', 'great1', 'great2'])
         self.assertTrue(all(t['z'] == 129 for t in rooms['great1']['tiles']))
-        self.assertEqual(len(rooms['great1']['tiles']), 13 * 13)
+        z = rooms['great1']['zones'][0]  # 0.100.97: the hall behind its door on an approved plan.
+        self.assertEqual(z['w'] * z['h'], 13 * 13)
         self.assertEqual(sum(1 for f in rooms['great1']['furniture'] if f['type'] == 'Statue'), 9)
-        self.assertEqual(rooms['great2']['furniture'][0]['subtype'], 'MetalsmithsForge')
+        self.assertEqual(rooms['great2']['furniture'][1]['subtype'], 'MetalsmithsForge')  # After its door.
 
     def test_step_chooses_by_character_without_a_council_answer(self):
         s = skills_with(faith=95, depth=90)

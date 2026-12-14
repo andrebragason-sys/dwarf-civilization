@@ -170,8 +170,10 @@ def layout(skills):
     chains = chains_wanted(memory.get('citizens'))
     zone = {'x': cx - half, 'y': cy + 3, 'z': z, 'w': HALL, 'h': HALL, 'code': 'j', 'type': 'Dungeon'}
     name = room_name(memory)
+    # 0.100.97 (the owner's rules): the way in ends at a door; the hall is walled all round.
     return {name: {'name': name, 'tiles': tiles, 'zones': [zone], 'finish': True,
-                           'furniture': [dict(world(u, v), type='Chain') for u, v in CHAIN_SPOTS[:chains]],
+                           'furniture': [dict(world(0, 2), type='Door')] +
+                                        [dict(world(u, v), type='Chain') for u, v in CHAIN_SPOTS[:chains]],
                            'label': 'the jail, on a floor of its own (%d chains)' % chains}}
 
 

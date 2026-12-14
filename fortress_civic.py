@@ -56,6 +56,9 @@ def layout(skills):
     z = floor_z(skills)
     if not (z and style.get('plan') and start):
         return {}
+    from fortress_floorplans import version, civic_v2
+    if version(skills, 'civic') == 2:  # 0.100.97: the civic and guild floors on approved plans.
+        return civic_v2(skills)
     from fortress_city import slots
     entries, street = slots(style['plan'])
     cx, cy = __import__('fortress_rooms').mine_x(skills, start), start['y']

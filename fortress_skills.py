@@ -798,18 +798,25 @@ def nobles(steward, snapshot, mode, assign=None):
     return json.JSONDecoder().raw_decode(output.split('NOBLES_RESULT:', 1)[1].lstrip())[0]
 
 
-def choose_officers(state, citizens):
+def choose_officers(state, citizens, unfit=()):
     """Pick a holder for each empty office: the best-skilled dwarf, preferring
-    one who holds no office yet. A holder who died leaves the office empty."""
+    one who holds no office yet. A holder who died leaves the office empty.
+    0.100.96: nobody in `unfit` (found out as a vampire, necromancer or werebeast, or openly named a
+    necromancer by the game) is chosen, and one who holds an office is replaced (Raptorpicks' sheriff,
+    appointed by the harness, was "Tirist Langgudushrir, sheriff necromancer" and became mayor)."""
+    unfit = set(unfit or ())
     offices = {o['code']: o for o in state.get('offices', [])}
     codes = {code for code, _ in OFFICES}
-    taken = {o['holder']['id'] for o in offices.values() if o['code'] in codes and (o.get('holder') or {}).get('id')}
+    holder = lambda o: (o.get('holder') or {}).get('id')
+    taken = {holder(o) for o in offices.values() if o['code'] in codes and holder(o) and holder(o) not in unfit}
     picks = {}
     for code, minimum in OFFICES:
         office = offices.get(code)
-        if not office or citizens < minimum or (office.get('holder') or {}).get('id'):
+        if not office or (holder(office) and holder(office) not in unfit):
             continue
-        candidates = office.get('candidates') or []
+        if citizens < minimum and not holder(office):
+            continue
+        candidates = [c for c in office.get('candidates') or [] if c['id'] not in unfit and 'necromancer' not in (c.get('name') or '').lower()]
         free = [c for c in candidates if c['id'] not in taken and not c.get('offices')]
         pool = free or [c for c in candidates if c['id'] not in taken] or candidates
         if pool:
@@ -857,7 +864,9 @@ def nobles_step(controller, snapshot):
     state = nobles(controller.steward, snapshot, 'inspect')
     from fortress_rules import milestone_citizens
     # An office opened at a milestone stays filled after losses (0.100.64): measured by the fort's peak.
-    picks = choose_officers(state, milestone_citizens(controller, snapshot))
+    from fortress_resilience import unfit
+    picks = choose_officers(state, milestone_citizens(controller, snapshot),
+                            unfit(controller.a.get('skills', {}), controller.loop.directory))
     for code, uid in reconsider_justice(state, memory, snapshot.get('year')).items():
         picks.setdefault(code, uid)
     if not ((controller.a.get('skills') or {}).get('justice') or {}).get('hammerer_ok'):

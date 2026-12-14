@@ -22,7 +22,7 @@ class JusticeTest(unittest.TestCase):
         room = fj.layout(sk)['jail_floor']
         self.assertEqual({t['z'] for t in room['tiles']}, {138})
         self.assertEqual(room['tiles'][0], {'x': 154, 'y': 86, 'z': 138, 'dig': 'DownStair'})
-        self.assertEqual(len(room['furniture']), 14)
+        self.assertEqual(len(room['furniture']), 15)  # Fourteen chains and the door (0.100.97).
         self.assertEqual(room['zones'][0]['type'], 'Dungeon')
         self.assertEqual(fj.layout({}), {})
 
@@ -35,7 +35,7 @@ class JusticeTest(unittest.TestCase):
                                              {'x': 103, 'y': 86, 'z': 139, 'dig': 'UpDownStair'},
                                              {'x': 103, 'y': 86, 'z': 138, 'dig': 'UpStair'}])
         self.assertEqual(room['zones'][0]['x'], 97)
-        self.assertEqual(room['furniture'][0]['y'], 90)
+        self.assertEqual(room['furniture'][1]['y'], 90)
 
 
     def test_cases_ready_told_once(self):

@@ -38,7 +38,9 @@ def run(steward, snapshot, phase, act, started=False):
 def step(controller, snapshot):
     # Phantomstandard's map only (0.100.87): on Raptorpicks it planned 21 walls in the sky at these
     # coordinates. Other forts build fortress_wellhouse's well house.
-    if snapshot.get('site') != PHANTOMSTANDARD_SITE:
+    # 0.100.98: Safetytrumpets was founded on Phantomstandard's own site (2190), so the fort's name is checked too.
+    from fortress_rules import fort_name
+    if snapshot.get('site') != PHANTOMSTANDARD_SITE or fort_name() != 'Phantomstandard':
         return None
     memory = controller.a.setdefault('skills', {}).setdefault('westwell', {})
     phase = memory.get('phase') or PHASES[0]

@@ -1,4 +1,5 @@
 import unittest
+from unittest import mock
 from types import SimpleNamespace
 
 import fortress_repairs as fr
@@ -13,6 +14,11 @@ class Loop:
 
 
 class RepairTests(unittest.TestCase):
+    def setUp(self):  # 0.100.98: these are Phantomstandard's own.
+        p = mock.patch('fortress_rules.fort_name', return_value='Phantomstandard')
+        p.start()
+        self.addCleanup(p.stop)
+
     def test_level_137_walls_close_hospital_and_tavern(self):
         r = fr.REPAIRS['level137']
         walls = {tuple(w) for w in r['walls']}
