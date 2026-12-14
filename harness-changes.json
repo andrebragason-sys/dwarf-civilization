@@ -2517,7 +2517,7 @@
       "title": "The well's tunnel waited forever on a stair the game cannot carve",
       "what_went_wrong": "With the well house standing aside, Brassvessels' tunnel to the aquifer still did not move: its first step down wanted an up/down stair at 98,95 on z150, but the core hall had already dug that tile to open floor. The game refuses an up/down stair on open floor ('Inappropriate dig square'); well.lua marked it again every check and counted it 'waiting', for ever. rooms.lua had the same fault, fixed in 0.100.94; the well's own digger never had the fix.",
       "learned": "Every digger must ask what the game can dig on the tile as it is now, not what the plan wanted when the tile was rock.",
-      "change": "well.lua dig_for(): an up/down stair wanted on open floor (or on an up stair) is marked as a down stair, the way on down; an up stair wanted on open floor needs no digging. done() takes a down stair for an up/down one. The 'designated' count uses the same rule.",
+      "change": "well.lua dig_for(): an up/down stair wanted on open floor (or on an up stair) is marked as a down stair, the way on down; an up stair wanted on open floor needs no digging. done() takes a down stair for an up/down one. The 'designated' count uses the same rule. Also fortress_skills.well_step: the two-season deadline now counts from the last progress (status, level, stage or tiles left changed), not from the start: the tunnel was dropped the moment its first stair was dug.",
       "during_run": true
     }
   ]

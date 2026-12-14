@@ -358,6 +358,11 @@ def well_step(controller, snapshot):
         state = well(controller.steward, snapshot, 'advance', memory['plan'], designate=True)
         if state.get('plan'):
             memory['plan'] = state.pop('plan')  # The tunnel's exploration state.
+        # 0.100.103: the two-season deadline counts from the last progress, not from the start (Brassvessels' tunnel
+        # was dropped the moment its first stair was dug, after a season stuck on a stair the game would not carve).
+        mark = lambda s: (s.get('status'), s.get('levels'), s.get('stage'), s.get('remaining'), s.get('phase'))
+        if memory.get('last') and mark(state) != mark(memory['last']):
+            memory['started_at'] = now
         memory.update(status=state['status'], last=state)
         if state.get('needs') is not None:
             memory['needs'] = [n.get('item') for n in state['needs'] if n.get('item')]
