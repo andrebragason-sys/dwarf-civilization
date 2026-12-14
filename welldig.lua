@@ -14,10 +14,13 @@ local B=df.building_type
 local D=df.tile_dig_designation
 local out={phase=p.phase,done=false,designated=0,built=0,waiting={}}
 local function shape(x,y,z) local tt=dfhack.maps.getTileType(x,y,z) return tt and df.tiletype_shape[df.tiletype.attrs[tt].shape] or 'NONE' end
+-- Damp dig (0.100.106): DFHack's dig marker keeps the game from cancelling the job on damp stone.
+local function damp(pos) pcall(function() require('plugins.dig').addTileDampDig(pos) end) end
 local function des(x,y,z,kind)
  local block=dfhack.maps.getTileBlock(xyz2pos(x,y,z)) if not block then return end
  local d=block.designation[x%16][y%16]
  if d.dig~=kind then d.dig=kind;block.flags.designated=true;out.designated=out.designated+1 end
+ if kind~=D.No then damp(xyz2pos(x,y,z)) end
 end
 local function open(s) return s=='FLOOR' or s=='RAMP' or s=='RAMP_TOP' or s=='EMPTY' or s:find('STAIR') end
 local function building(x,y,z,t) local b=dfhack.buildings.findAtTile(xyz2pos(x,y,z)) return b and b:getType()==t and b end

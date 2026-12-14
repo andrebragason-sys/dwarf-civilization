@@ -2541,6 +2541,17 @@
       "learned": "From the Dwarf Fortress wiki (Well, Well guide, Aquifer): a well needs 3/7 water or more straight below through open space, never through a stairwell; bucket, chain or rope, block, mechanism; an aquifer is tapped by channelling one tile into it from above and fills itself (light: about 4/7 a month per open side); a brook is used by channelling off its surface; an outside well freezes; murky pools are stagnant and can dry.",
       "change": "well.lua over-water survey also takes brook tops (channel the surface, the well over it), with outside tiles placed after underground ones. The model's choice prompt now carries the game's rules for a well and the over_water option. With 0.100.104 (over-water at every check while drink is short; any working well ends the goal) the rule takes water wherever it already is before it digs for it. Also well.lua and water_observe.lua: a well counts as reachable when a tile beside it is (a well stands over open space; Brassvessels' working well was counted unreachable).",
       "during_run": true
+    },
+    {
+      "version": "0.100.106",
+      "date": "2026-12-14",
+      "time": "20:47",
+      "fort": "Brassvessels",
+      "title": "Damp dig for every purposeful dig into an aquifer",
+      "what_went_wrong": "The harness dug into aquifers on purpose (the well house's comb and sump, the well tunnel's tap, the quarry's shaft, Phantomstandard's well digger) with plain designations, which the game cancels on damp stone, so the work stalled or had to be marked again and again.",
+      "learned": "DFHack's dig plugin has warm/damp dig markers: tiles marked with plugins.dig.addTileDampDig(pos) are dug without the damp-stone cancellation; quickfort writes the same marker as 'md' (its aquifer_tap blueprint uses it). The game's own standing order (Labor > Standing orders > Other) turns the auto-cancel off for every dig.",
+      "change": "wellhouse.lua, well.lua, quarry.lua and welldig.lua mark every tile they designate for damp dig. Room and core digging are unchanged: there the dampness is the warning to keep away. The model's well prompt says so.",
+      "during_run": true
     }
   ]
 }

@@ -231,10 +231,14 @@ local function dig_for(t)
  if s=='STAIR_UP' and t.dig=='UpDownStair' then return 'DownStair' end
  return t.dig
 end
+-- Damp dig (0.100.106; owner 2026-12-14: "When purposefully digging through an aquifer of course we should be using the
+-- dig through damp method"): DFHack's dig marker keeps the game from cancelling the job on damp stone.
+local function damp(pos) pcall(function() require('plugins.dig').addTileDampDig(pos) end) end
 local function designate(t)
  local f=flags(t)
  local want=dig_for(t)
  if want and f.dig~=DIG[want] then f.dig=DIG[want];dfhack.maps.getTileBlock(xyz(t)).flags.designated=true end
+ if want then damp(xyz(t)) end
 end
 
 -- Tunnel exploration, until an aquifer has been uncovered.

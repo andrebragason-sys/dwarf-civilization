@@ -29,11 +29,15 @@ local function at(q,dx,dy,dz) return {x=q.x+(dx or 0),y=q.y+(dy or 0),z=q.z+(dz 
 local STONE={STONE=true,MINERAL=true,LAVA_STONE=true}
 local OPEN={FLOOR=true,STAIR_UP=true,STAIR_DOWN=true,STAIR_UPDOWN=true,RAMP=true,EMPTY=true}
 local function aquifer(q) local f=flags(q); return f and not f.hidden and f.water_table end
+-- Damp dig (0.100.106; owner 2026-12-14: "When purposefully digging through an aquifer of course we should be using the
+-- dig through damp method"): DFHack's dig marker keeps the game from cancelling the job on damp stone.
+local function damp(pos) pcall(function() require('plugins.dig').addTileDampDig(pos) end) end
 local function designate(q,kind)
  local f=flags(q)
  if f.dig~=df.tile_dig_designation[kind] then
   f.dig=df.tile_dig_designation[kind];dfhack.maps.getTileBlock(xyz(q)).flags.designated=true
  end
+ if kind~='No' then damp(xyz(q)) end
 end
 local RING={{-1,-1},{0,-1},{1,-1},{-1,0},{1,0},{-1,1},{0,1},{1,1}}
 local ORTHO={{0,-1},{-1,0},{1,0},{0,1}}
