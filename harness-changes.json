@@ -2508,6 +2508,17 @@
       "learned": "A well site must be checked against the water on the map before it is taken, and one blocked plan must not block the other way to a well.",
       "change": "fortress_wellhouse: footprint_wet checks every tile of the house (way in, stair column, room, ring, comb, sump) in the game for brook, river or pool ground or standing water two levels above and two tiles round, or beside it. plan_for takes side=-1, the mirror image. A plan is taken only where its footprint is dry; a plan from before the check (in 'access' or 'room') is checked once and dropped if wet. With both sides wet the house is marked wet (event wellhouse_no_dry_site) and active() is False, so the older well rule's tunnel to the aquifer goes on. On Brassvessels: side 1 wet 150 tiles, side -1 wet 89 (its way in through the flooded wing).",
       "during_run": true
+    },
+    {
+      "version": "0.100.103",
+      "date": "2026-12-14",
+      "time": "20:04",
+      "fort": "Brassvessels",
+      "title": "The well's tunnel waited forever on a stair the game cannot carve",
+      "what_went_wrong": "With the well house standing aside, Brassvessels' tunnel to the aquifer still did not move: its first step down wanted an up/down stair at 98,95 on z150, but the core hall had already dug that tile to open floor. The game refuses an up/down stair on open floor ('Inappropriate dig square'); well.lua marked it again every check and counted it 'waiting', for ever. rooms.lua had the same fault, fixed in 0.100.94; the well's own digger never had the fix.",
+      "learned": "Every digger must ask what the game can dig on the tile as it is now, not what the plan wanted when the tile was rock.",
+      "change": "well.lua dig_for(): an up/down stair wanted on open floor (or on an up stair) is marked as a down stair, the way on down; an up stair wanted on open floor needs no digging. done() takes a down stair for an up/down one. The 'designated' count uses the same rule.",
+      "during_run": true
     }
   ]
 }

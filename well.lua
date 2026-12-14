@@ -178,14 +178,24 @@ local DIG={Default=df.tile_dig_designation.Default,DownStair=df.tile_dig_designa
  UpStair=df.tile_dig_designation.UpStair,UpDownStair=df.tile_dig_designation.UpDownStair,
  Channel=df.tile_dig_designation.Channel}
 local DONE={Default=OPEN,DownStair={STAIR_DOWN=true,STAIR_UPDOWN=true},UpStair={STAIR_UP=true,STAIR_UPDOWN=true},
- UpDownStair={STAIR_UPDOWN=true},Channel={EMPTY=true,RAMP_TOP=true}}
+ UpDownStair={STAIR_UPDOWN=true,STAIR_DOWN=true},Channel={EMPTY=true,RAMP_TOP=true}}
 local function done(t)
  local s=shape(t)
  return DONE[t.dig][s] or (t.dig~='Channel' and s=='EMPTY')
 end
+-- What the game will dig on this tile (0.100.102): an up/down stair cannot be carved into a floor that is already
+-- open (Brassvessels' tunnel waited on one under its first stair: the core hall had dug that tile), so the floor gets
+-- a down stair, the way on down; an up stair wanted on an open floor is already as good as dug.
+local function dig_for(t)
+ local s=shape(t)
+ if s=='FLOOR' and (t.dig=='UpDownStair' or t.dig=='UpStair') then return t.dig=='UpDownStair' and 'DownStair' or nil end
+ if s=='STAIR_UP' and t.dig=='UpDownStair' then return 'DownStair' end
+ return t.dig
+end
 local function designate(t)
  local f=flags(t)
- if f.dig~=DIG[t.dig] then f.dig=DIG[t.dig];dfhack.maps.getTileBlock(xyz(t)).flags.designated=true end
+ local want=dig_for(t)
+ if want and f.dig~=DIG[want] then f.dig=DIG[want];dfhack.maps.getTileBlock(xyz(t)).flags.designated=true end
 end
 
 -- Tunnel exploration, until an aquifer has been uncovered.
@@ -308,7 +318,7 @@ if stage then
  local designated,blocked=0,0
  for _,t in ipairs(remaining) do
   local f=flags(t)
-  if f.dig==DIG[t.dig] then designated=designated+1
+  if dig_for(t) and f.dig==DIG[dig_for(t)] then designated=designated+1
   elseif p.designate then
    -- Only water the dwarves have uncovered stops the digging. The tunnel's final
    -- channel is meant to open the aquifer, so only it may sit beside water.
