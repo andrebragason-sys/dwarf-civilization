@@ -2563,6 +2563,17 @@
       "learned": "An aquifer is safe to dig through when every face it leaks from is replaced with a constructed wall straight away (constructed walls do not leak; aquifer water seeps sideways and downward, so a ceiling of aquifer cannot be walled from below). Damp stone that is not the aquifer's is the sign of hidden water and must keep the game's stop.",
       "change": "New aquifer_seal.lua, prepended to rooms.lua and core.lua: AQ.mark puts the damp-dig marker only on tiles whose dampness is an aquifer's (the tile, a side, or above), so other damp stone still stops the dig; AQ.seal digs out every aquifer wall a dug room or core tile opens onto (outside every room asked for) and plans a constructed wall there. rooms.lua and core.lua: standing water stops a room as before; an aquifer stops it only straight above; a seep of up to 2/7 on dug ground is not a flood. fortress_rooms reports walls planned (event aquifer_walled).",
       "during_run": true
+    },
+    {
+      "version": "0.100.108",
+      "date": "2026-12-14",
+      "time": "21:13",
+      "fort": "Brassvessels",
+      "title": "Wells with a big room of water beneath: the well house placed anywhere dry round the core",
+      "what_went_wrong": "Brassvessels' working well stands over a single flooded stair tile fed by four aquifer faces: too little to sustain a large fort. The well house (the owner's design: a comb of 108 tunnels on the aquifer level, a wet wall beside every one, and a sump beneath) was the right well, but it could stand only in two fixed places reached through the wing's corridors; both were wet here, so it stood aside for good.",
+      "learned": "The owner: \"future wells must be dug with larger rooms underneath that fill with water\". A light aquifer gives about 4/7 a month to each open side, so the yield grows with the number of wet faces: the comb, not a single tap.",
+      "change": "fortress_wellhouse: SPOTS, twelve places round the core, nearest first; plan_for(skills, side, spot) lays the house at a spot with its way in down the core's own stair, carried to the well level, and along a hallway on that level, which nothing else uses. A place is taken only when its whole footprint is dry and not already dug by something else (footprint_wet busy=True). With no dry place the house looks again once a game day, instead of never. A quick well (over water, tunnel) is a stopgap: the house goes on being built. On Brassvessels the first dry place is spot (12,4) mirrored: the well at 82,104 on z149, 23 tiles of way in, the comb on z148, the sump on z147.",
+      "during_run": true
     }
   ]
 }

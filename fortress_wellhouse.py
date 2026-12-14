@@ -56,9 +56,18 @@ def aquifer_top(quarry_plan):
     return max(levels) if levels else None
 
 
-def plan_for(skills, side=1):
+# Places for the well house round the core (0.100.108): (row R, column c0), nearest first. Reached by the core's own stair
+# carried down to the well level and a hallway on that level, which nothing else uses.
+SPOTS = [(-12, 4), (12, 4), (-12, -16), (12, -16), (-18, 6), (18, 6), (-18, -18), (18, -18), (-26, 4), (26, 4),
+         (-26, -16), (26, -16)]
+
+
+def plan_for(skills, side=1, spot=None):
     """The well house in map coordinates, or None (no core plan yet, or no aquifer found). side=-1: the mirror
-    image across the core's axis (0.100.102), tried when the first place lies under or beside surface water."""
+    image across the core's axis (0.100.102), tried when the first place lies under or beside surface water.
+    spot=(R, c0): the house at that place, its way in down the core's own stair and along a hallway on the well's
+    level (0.100.108; the owner 2026-12-14: "future wells must be dug with larger rooms underneath that fill with
+    water": the house's comb is that room, and it is no longer tied to one place)."""
     core = (skills.get('core') or {}).get('plan') or {}
     quarry = (skills.get('quarry') or {}).get('plan') or {}
     if not core.get('start') or not core.get('dir'):
@@ -80,6 +89,19 @@ def plan_for(skills, side=1):
         return [at(r, c, z) for r in range(min(r1, r2), max(r1, r2) + 1) for c in range(min(c1, c2), max(c1, c2) + 1)]
 
     # The main level's way to corridor D (as the officers' offices lay it out), then on to the house.
+    if spot is not None:
+        R, c0 = spot
+        way = []
+        if main > W:  # The core's stair, carried down (its foot on the main level is an up stair: a down stair is cut into it).
+            way += [at(0, 0, main, dig='DownStair')] + [at(0, 0, z, dig='UpDownStair') for z in range(main - 1, W, -1)] + \
+                [at(0, 0, W, dig='UpStair')]
+        way += tiles(1 if R > 0 else -1, R, 0, 0, W) if R else []
+        way += tiles(R, R, 1 if c0 >= 0 else -1, c0, W)
+        hall = tiles(R, R, c0 + 1, c0 + 4, W)
+        door = at(R, c0 + 5, W)
+        room = tiles(R - 1, R + 1, c0 + 6, c0 + 8, W)
+        stair = at(R, c0 + 9, W)
+        return _house(skills, s, at, tiles, W, main, top, R, c0, way, hall, door, room, stair, side, spot)
     if ((skills.get('rooms') or {}).get('wing') or 1) == 2:  # The wing by the owner's rules (0.100.90).
         R, c0 = -26, 15
         way = tiles(-3, -1, -29, 29, main) + tiles(-16, -4, 11, 13, main) + tiles(-11, -9, -29, 29, main) + \
@@ -99,6 +121,10 @@ def plan_for(skills, side=1):
     door = at(R, c0 + 5, W)
     room = tiles(R - 1, R + 1, c0 + 6, c0 + 8, W)  # Two clear of the kitchen's corner: no way through diagonally.
     stair = at(R, c0 + 9, W)  # Opposite the door.
+    return _house(skills, s, at, tiles, W, main, top, R, c0, way, hall, door, room, stair, side, None)
+
+
+def _house(skills, s, at, tiles, W, main, top, R, c0, way, hall, door, room, stair, side, spot):
     lines = [[at(r, c, 0) for r in (R - 1, R, R + 1)] for c in (c0 + 6, c0 + 7, c0 + 8)]  # Far (from the stair), middle, near.
     well_rc = (R, c0 + 6)
     comb = [at(well_rc[0] + r, well_rc[1] + c, W - 1) for r, c in TEMPLATE['aquifer']]
@@ -109,7 +135,7 @@ def plan_for(skills, side=1):
             'access': way + hall + [door], 'door': door, 'room': room,
             'stair': {'x': stair['x'], 'y': stair['y']}, 'lines': [[{'x': t['x'], 'y': t['y']} for t in l] for l in lines],
             'well': {'x': lines[0][1]['x'], 'y': lines[0][1]['y']}, 'ring': tiles(R - 2, R + 2, c0 + 5, c0 + 9, W),
-            'side': side}
+            'side': side, 'spot': list(spot) if spot else None}
 
 
 def run(steward, snapshot, plan, phase, act, started=False):
@@ -157,6 +183,8 @@ def step(controller, snapshot):
             memory.pop('plan')
     if not memory.get('plan'):
         plan, why = None, None
+        if memory.get('wet') and not due(memory, now, 1200, key='site_tried_at'):
+            return None  # No dry place found: looked for again once a game day (0.100.108).
         for side in (1, -1):
             candidate = plan_for(skills, side)
             if candidate is None:
@@ -166,6 +194,14 @@ def step(controller, snapshot):
                 plan = candidate
                 break
             why = wet
+        for spot in ([] if plan else SPOTS):  # 0.100.108: places round the core, reached down the core's stair.
+            for side in (1, -1):
+                candidate = plan_for(skills, side, spot)
+                if candidate and not footprint_wet(controller.steward, snapshot, candidate, busy=True):
+                    plan = candidate
+                    break
+            if plan:
+                break
         if plan is None:
             if not memory.get('wet'):
                 memory['wet'] = True
@@ -216,8 +252,16 @@ local function natural(x,y,z)
  return f and not f.hidden and f.flow_size>=1 and (f.liquid_type==false or f.liquid_type==0) and a.shape~=df.tiletype_shape.WALL
 end
 local bad=0
-for _,t in ipairs(p.tiles) do
+local OPENS={[df.tiletype_shape.FLOOR]=true,[df.tiletype_shape.EMPTY]=true,[df.tiletype_shape.RAMP]=true,[df.tiletype_shape.RAMP_TOP]=true,
+ [df.tiletype_shape.STAIR_UP]=true,[df.tiletype_shape.STAIR_DOWN]=true,[df.tiletype_shape.STAIR_UPDOWN]=true}
+for i,t in ipairs(p.tiles) do
  local hit=false
+ -- Ground already dug by something else (a quarry, a mine, a tunnel) is not the house's to take (0.100.108).
+ if p.busy and not t.own then
+  local tt=dfhack.maps.getTileType(t.x,t.y,t.z)
+  local f=dfhack.maps.getTileFlags(t.x,t.y,t.z)
+  if tt and f and not f.hidden and OPENS[df.tiletype.attrs[tt].shape] then hit=true end
+ end
  for dx=-2,2 do for dy=-2,2 do
   if natural(t.x+dx,t.y+dy,t.z+1) or natural(t.x+dx,t.y+dy,t.z+2) then hit=true end
   if math.abs(dx)<=1 and math.abs(dy)<=1 and natural(t.x+dx,t.y+dy,t.z) then hit=true end
@@ -243,11 +287,16 @@ def footprint_tiles(plan):
     return tiles
 
 
-def footprint_wet(steward, snapshot, plan):
+def footprint_wet(steward, snapshot, plan, busy=False):
     """How many of the well house's tiles lie beneath (two levels up, two tiles round) or beside natural surface
     water: brook, river or pool ground, or standing water. 0 when dry; 0 too when the check cannot run."""
     from fortress_autonomy import lua_string
-    payload = {'tiles': footprint_tiles(plan)}
+    tiles = footprint_tiles(plan)
+    if busy:  # The core's own stair column is the house's way in, dug already: not counted as taken.
+        core_xy = {(t['x'], t['y']) for t in plan.get('access') or [] if t.get('dig')}
+        for t in tiles:
+            t['own'] = (t['x'], t['y']) in core_xy
+    payload = {'tiles': tiles, 'busy': busy}
     try:
         out = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + WET_CHECK)
         return int(out.split('WET_RESULT:', 1)[1].split()[0])
