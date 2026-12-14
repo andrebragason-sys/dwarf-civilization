@@ -69,12 +69,22 @@ local avoid={}
 for _,a in ipairs(p.avoid or {}) do avoid[a.x..','..a.y..','..a.z]=true end
 local function avoided(q) return avoid[q.x..','..q.y..','..q.z] end
 
+-- A well stands over open space: a dwarf draws from a tile beside it (0.100.105; Brassvessels' working well over its
+-- channelled stair was counted unreachable because its own tile cannot be walked on).
+local function well_reachable(b)
+ local c={x=b.centerx,y=b.centery,z=b.z}
+ if dfhack.maps.canWalkBetween(anchor,c) then return true end
+ for dx=-1,1 do for dy=-1,1 do
+  if (dx~=0 or dy~=0) and dfhack.maps.canWalkBetween(anchor,{x=c.x+dx,y=c.y+dy,z=c.z}) then return true end
+ end end
+ return false
+end
 local function wells()
  local found={}
  for _,b in ipairs(df.global.world.buildings.all) do
   if b:getType()==df.building_type.Well then
    table.insert(found,{id=b.id,x=b.centerx,y=b.centery,z=b.z,complete=b:getBuildStage()==b:getMaxBuildStage(),
-    reachable=dfhack.maps.canWalkBetween(anchor,{x=b.centerx,y=b.centery,z=b.z})})
+    reachable=well_reachable(b)})
   end
  end
  return found

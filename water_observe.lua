@@ -12,8 +12,12 @@ local function observe_water(anchor)
  end
  for _,b in ipairs(df.global.world.buildings.all) do
   if b:getType()==df.building_type.Well then
-   table.insert(out.wells,{id=b.id,complete=b:getBuildStage()==b:getMaxBuildStage(),
-    reachable=dfhack.maps.canWalkBetween(anchor,{x=b.centerx,y=b.centery,z=b.z})})
+   -- A well stands over open space; a dwarf draws from beside it (0.100.105).
+   local reach=false
+   for dx=-1,1 do for dy=-1,1 do
+    if dfhack.maps.canWalkBetween(anchor,{x=b.centerx+dx,y=b.centery+dy,z=b.z}) then reach=true end
+   end end
+   table.insert(out.wells,{id=b.id,complete=b:getBuildStage()==b:getMaxBuildStage(),reachable=reach})
   end
  end
  for z=anchor.z-1,anchor.z+1 do for x=anchor.x-30,anchor.x+30 do for y=anchor.y-30,anchor.y+30 do
