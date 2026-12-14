@@ -2519,6 +2519,17 @@
       "learned": "Every digger must ask what the game can dig on the tile as it is now, not what the plan wanted when the tile was rock.",
       "change": "well.lua dig_for(): an up/down stair wanted on open floor (or on an up stair) is marked as a down stair, the way on down; an up stair wanted on open floor needs no digging. done() takes a down stair for an up/down one. The 'designated' count uses the same rule. Also fortress_skills.well_step: the two-season deadline now counts from the last progress (status, level, stage or tiles left changed), not from the start: the tunnel was dropped the moment its first stair was dug.",
       "during_run": true
+    },
+    {
+      "version": "0.100.104",
+      "date": "2026-12-14",
+      "time": "20:24",
+      "fort": "Brassvessels",
+      "title": "A well where the water already is: the fort looks at its map as a player would",
+      "what_went_wrong": "Brassvessels had seven feet of fresh aquifer water standing in its old quarry stair (96,93 on z149), right beside the core, while the well rule tunnelled a few tiles away and the miner failed 'Carve downward staircase: Inappropriate dig square' over and over. The over-water survey looked only at plain floor, so the stair over the water was never offered, and the survey ran only when no plan existed. Drink stood at 51 for 13 mouths.",
+      "learned": "The owner: the harness must be adaptive, doing what a player would do to succeed. A player looks at the map, sees water standing a step from the fort, and puts the well there, whatever was planned.",
+      "change": "well.lua: the over-water survey takes any tile a dwarf can stand on (floor or any stair) within 40 tiles and three levels down, with fresh water 3+ deep straight below and a walkable tile beside it, the nearest first. fortress_skills.well_step: while drink is under five a dwarf, every check looks again and switches any other plan to over_water at once (event well_approach_switched); while drink is under two a dwarf the well is checked every 100 ticks. On Brassvessels the channel at 96,93,150 was marked by hand at once, the same step the rule now takes. Test added.",
+      "during_run": true
     }
   ]
 }

@@ -385,6 +385,26 @@ class ControllerTests(unittest.TestCase):
         self.assertTrue(any('Well by tunnel failed' in l for l in self.c.lessons.recent()))
         self.assertEqual(calls[-1], ('advance', 'cistern'))
 
+    def test_standing_water_found_mid_plan_takes_the_well(self):  # 0.100.104 (Brassvessels' flooded quarry stair)
+        from fortress_skills import well_step
+        self.model.chat.return_value.message.content = json.dumps({'approach': 'tunnel', 'reason': 'try digging'})
+        over = {'kind': 'over_water', 'start': {'x': 96, 'y': 93, 'z': 150}, 'well': {'x': 96, 'y': 93, 'z': 150},
+                'stages': [[{'x': 96, 'y': 93, 'z': 150, 'dig': 'Channel'}]]}
+        calls = []
+        def fake(steward, snapshot, mode, plan=None, designate=False, avoid=()):
+            calls.append((mode, plan and plan['kind']))
+            if mode == 'survey':
+                return self.well_survey() if len(calls) == 1 else {**self.well_survey(), 'over_water': over}
+            return {'status': 'exploring_down'}
+        with patch('fortress_skills.well', side_effect=fake), \
+                patch('fortress_skills.miners', return_value={'miners': 2, 'added': []}):
+            well_step(self.c, self.calm())
+            thirsty = {**self.calm(tick=700), 'supplies': {'DRINK': 20}, 'citizens': 13}
+            message = well_step(self.c, thirsty)
+        self.assertEqual(self.c.a['skills']['well']['approach'], 'over_water')
+        self.assertIn('standing water', message)
+        self.assertEqual(calls[-1], ('advance', 'over_water'))
+
     def test_tunnel_that_finds_no_aquifer_hands_over_at_once(self):
         from fortress_skills import well_step
         self.model.chat.return_value.message.content = json.dumps({'approach': 'tunnel', 'reason': 'try digging'})

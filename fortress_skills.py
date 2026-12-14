@@ -283,7 +283,9 @@ def well_step(controller, snapshot):
     if memory.get('emergency') != emergency:
         memory['emergency'] = emergency
         controller.loop.event('thirst_emergency', active=emergency)
-    if memory.get('checked_at') is not None and 0 <= now - memory['checked_at'] < (200 if emergency else 600):
+    # 0.100.104: a dwarf growing thirsty (no drink in hand) makes every check count: no waiting a half day.
+    thirsty_now = emergency or ((snapshot.get('supplies') or {}).get('DRINK', 0) < 2 * max(1, snapshot.get('citizens', 0)))
+    if memory.get('checked_at') is not None and 0 <= now - memory['checked_at'] < (100 if thirsty_now else 600):
         return None  # Half a game day between checks; a sixth of a day in an emergency.
     memory['checked_at'] = now
     previous = memory['status']
@@ -354,6 +356,25 @@ def well_step(controller, snapshot):
                               status='chosen')
                 controller.loop.event('well_approach_chosen', approach=approach, reason=reason, options=options)
                 message = ((message + ' ') if message else '') + 'Well: chose a %s (%s).' % (approach, reason)
+    short = (snapshot.get('supplies') or {}).get('DRINK', 0) < 5 * max(1, snapshot.get('citizens', 0))
+    if memory.get('plan') and memory.get('approach') != 'over_water' and short:
+        # 0.100.104 (owner: "an adaptive harness ... that emulates what a player would do"): a player who sees standing
+        # water a step from the fort puts the well there, whatever was planned. Looked for at every check while drink is
+        # under five a dwarf.
+        core_plan = controller.a.get('skills', {}).get('core', {}).get('plan') or {}
+        avoid = [{k: t[k] for k in ('x', 'y', 'z')} for t in core_plan.get('dig', [])]
+        try:
+            look = well(controller.steward, snapshot, 'survey', avoid=avoid)
+        except Exception as exc:
+            look = {}
+            controller.loop.event('well_look_failed', error=str(exc)[:200])
+        if look.get('over_water'):
+            was = memory.get('approach')
+            memory.update(plan=look['over_water'], approach='over_water', started_at=now, status='chosen',
+                          reason='standing water found under %s' % (look['over_water'].get('well')))
+            controller.loop.event('well_approach_switched', was=was, to='over_water', well=look['over_water'].get('well'))
+            message = ((message + ' ') if message else '') + ('Well: standing water lies right under a stair by the fort; '
+                                                              'the well goes there now instead of the %s.' % was)
     if memory.get('plan'):
         state = well(controller.steward, snapshot, 'advance', memory['plan'], designate=True)
         if state.get('plan'):
