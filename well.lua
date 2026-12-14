@@ -160,14 +160,19 @@ if p.mode=='survey' then
  local over,over_reason
  -- 0.100.104: as a player would, any tile a dwarf can stand on counts, a stair too (Brassvessels' old quarry stair stood
  -- over seven feet of aquifer water beside the core, and was passed by because it was not plain floor).
- local STAND={FLOOR=true,STAIR_UP=true,STAIR_DOWN=true,STAIR_UPDOWN=true}
+ -- A brook's top counts too (the wiki's well guide: "channel out a brook's surface tile" and build over it); the
+ -- channel opens it and the well checks the water beneath before it is built. Underground places come first: a well
+ -- outside freezes in winter.
+ local STAND={FLOOR=true,STAIR_UP=true,STAIR_DOWN=true,STAIR_UPDOWN=true,BROOK_TOP=true}
  local best_over
  for z=anchor.z-3,anchor.z+1 do for x=anchor.x-40,anchor.x+40 do for y=anchor.y-40,anchor.y+40 do
   local s={x=x,y=y,z=z}
   if inside(s) and STAND[shape(s) or ''] then
    local b=at(s,0,0,-1);local fb=flags(b);local fs,os=flags(s)
-   if fb and not fb.hidden and fb.flow_size>=3 and (fb.liquid_type==false or fb.liquid_type==0) and not fb.water_salt
-    and shape(b)~='WALL' and fs and fs.flow_size==0 and os.building==0 then
+   local brook=shape(s)=='BROOK_TOP'
+   local below_ok=fb and not fb.hidden and (fb.liquid_type==false or fb.liquid_type==0) and not fb.water_salt and shape(b)~='WALL'
+    and (fb.flow_size>=3 or (brook and fb.flow_size>=1))
+   if below_ok and fs and fs.flow_size==0 and os.building==0 then
     -- A dwarf must reach a tile beside it to dig the channel and build.
     local reach=false
     for _,d in ipairs({{1,0},{-1,0},{0,1},{0,-1}}) do
@@ -175,7 +180,7 @@ if p.mode=='survey' then
      if inside(n) and OPEN[shape(n) or ''] and dfhack.maps.canWalkBetween(anchor,n) then reach=true end
     end
     if reach then
-     local dist=math.abs(x-anchor.x)+math.abs(y-anchor.y)+3*math.abs(z-anchor.z)
+     local dist=math.abs(x-anchor.x)+math.abs(y-anchor.y)+3*math.abs(z-anchor.z)+(fs.outside and 60 or 0)
      if not best_over or dist<best_over.dist then best_over={dist=dist,s=s} end
     end
    end

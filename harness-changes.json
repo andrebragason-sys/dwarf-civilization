@@ -2530,6 +2530,17 @@
       "learned": "The owner: the harness must be adaptive, doing what a player would do to succeed. A player looks at the map, sees water standing a step from the fort, and puts the well there, whatever was planned.",
       "change": "well.lua: the over-water survey takes any tile a dwarf can stand on (floor or any stair) within 40 tiles and three levels down, with fresh water 3+ deep straight below and a walkable tile beside it, the nearest first. fortress_skills.well_step: while drink is under five a dwarf, every check looks again and switches any other plan to over_water at once (event well_approach_switched); while drink is under two a dwarf the well is checked every 100 ticks. On Brassvessels the channel at 96,93,150 was marked by hand at once, the same step the rule now takes. Test added. well.lua 'advance' ends the goal as 'working' whenever any finished well the dwarves can reach exists, whoever built it. Result on Brassvessels: the channel at 96,93,150 was dug and the well (building 451) stood complete at 20:29 over 7/7 aquifer water.",
       "during_run": true
+    },
+    {
+      "version": "0.100.105",
+      "date": "2026-12-14",
+      "time": "20:36",
+      "fort": "Brassvessels",
+      "title": "Every way to a well a player knows, from the wiki's well guide",
+      "what_went_wrong": "The well rule knew three blueprints (tunnel, cistern, well house) and tried them one at a time; it never looked for the ways a player uses first: water already standing below a reachable tile, or a brook whose surface can be channelled. The local model choosing between them was told nothing of what the game requires of a well.",
+      "learned": "From the Dwarf Fortress wiki (Well, Well guide, Aquifer): a well needs 3/7 water or more straight below through open space, never through a stairwell; bucket, chain or rope, block, mechanism; an aquifer is tapped by channelling one tile into it from above and fills itself (light: about 4/7 a month per open side); a brook is used by channelling off its surface; an outside well freezes; murky pools are stagnant and can dry.",
+      "change": "well.lua over-water survey also takes brook tops (channel the surface, the well over it), with outside tiles placed after underground ones. The model's choice prompt now carries the game's rules for a well and the over_water option. With 0.100.104 (over-water at every check while drink is short; any working well ends the goal) the rule takes water wherever it already is before it digs for it.",
+      "during_run": true
     }
   ]
 }
