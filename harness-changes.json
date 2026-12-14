@@ -2552,6 +2552,17 @@
       "learned": "DFHack's dig plugin has warm/damp dig markers: tiles marked with plugins.dig.addTileDampDig(pos) are dug without the damp-stone cancellation; quickfort writes the same marker as 'md' (its aquifer_tap blueprint uses it). The game's own standing order (Labor > Standing orders > Other) turns the auto-cancel off for every dig.",
       "change": "wellhouse.lua, well.lua, quarry.lua and welldig.lua mark every tile they designate for damp dig. Room and core digging are unchanged: there the dampness is the warning to keep away. The model's well prompt says so.",
       "during_run": true
+    },
+    {
+      "version": "0.100.107",
+      "date": "2026-12-14",
+      "time": "20:58",
+      "fort": "Brassvessels",
+      "title": "Rooms and the core dig through aquifer and wall it at once; never into a body of water",
+      "what_went_wrong": "Ordinary rooms and the core treated an aquifer like standing water: a room that met one was left 'flooded' and the core gave up its site, so forts on aquifer ground (the owner's choice) lost rooms for no reason.",
+      "learned": "An aquifer is safe to dig through when every face it leaks from is replaced with a constructed wall straight away (constructed walls do not leak; aquifer water seeps sideways and downward, so a ceiling of aquifer cannot be walled from below). Damp stone that is not the aquifer's is the sign of hidden water and must keep the game's stop.",
+      "change": "New aquifer_seal.lua, prepended to rooms.lua and core.lua: AQ.mark puts the damp-dig marker only on tiles whose dampness is an aquifer's (the tile, a side, or above), so other damp stone still stops the dig; AQ.seal digs out every aquifer wall a dug room or core tile opens onto (outside every room asked for) and plans a constructed wall there. rooms.lua and core.lua: standing water stops a room as before; an aquifer stops it only straight above; a seep of up to 2/7 on dug ground is not a flood. fortress_rooms reports walls planned (event aquifer_walled).",
+      "during_run": true
     }
   ]
 }

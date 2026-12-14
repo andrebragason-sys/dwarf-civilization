@@ -31,7 +31,10 @@ local function dug(t)
  if t.dig then return STAIR[t.dig][shape(t)] or false end
  return OPEN[shape(t)] or false
 end
-local function wet(q) local f=flags(q); return f and not f.hidden and (f.water_table or f.flow_size>0) end
+-- Standing water stops a room; an aquifer does not (0.100.107: it is dug through and walled, aquifer_seal.lua), except
+-- straight above, where it would drip into the room.
+local function wet(q) local f=flags(q); return f and not f.hidden and f.flow_size>0 end
+local function aquifer(q) local f=flags(q); return f and not f.hidden and f.water_table end
 -- Brook, river and pool ground, dry or frozen too (a dry brook fills again).
 local SURFACE_WATER={BROOK=true,RIVER=true,POOL=true,FROZEN_LIQUID=true}
 local function surface_water(q)
@@ -48,7 +51,7 @@ local function wet_near(q)
   local u={x=q.x+dx,y=q.y+dy,z=q.z+1}
   if surface_water(u) or ((dx==0 and dy==0) and wet(u)) or (math.abs(dx)<=1 and math.abs(dy)<=1 and wet(u)) then return true end
  end end
- return false
+ return aquifer({x=q.x,y=q.y,z=q.z+1}) or false
 end
 local quickfort
 local function blueprint(mode,data,pos)
@@ -159,6 +162,12 @@ end
 local out={rooms={}}
 -- Building jobs the game suspended (a dwarf was in the way) are taken up again by DFHack.
 if p.designate then pcall(dfhack.run_command,'enable','suspendmanager') end
+-- Every tile of the rooms asked for: an aquifer face is never walled where another room goes (0.100.107).
+local OWN={}
+for _,room in ipairs(p.rooms or {}) do
+ for _,t in ipairs(room.tiles or {}) do OWN[t.x..','..t.y..','..t.z]=true end
+ for _,cell in ipairs(room.cells or {}) do for _,t in ipairs(cell.tiles or {}) do OWN[t.x..','..t.y..','..t.z]=true end end
+end
 for _,room in ipairs(p.rooms or {}) do
  local cells
  local walls=0
@@ -232,7 +241,7 @@ for _,room in ipairs(p.rooms or {}) do
   elseif not dug(t) then
    r.left=r.left+1
    if wet(t) or wet_near(t) then r.wet=r.wet+1 end
-  elseif f.flow_size>1 then r.wet=r.wet+1 end
+  elseif f.flow_size>2 then r.wet=r.wet+1 end  -- A little seep from an aquifer face being walled is not a flood (0.100.107).
  end
  if breach then
   r.status='breached';r.breach=breach
@@ -284,20 +293,21 @@ for _,room in ipairs(p.rooms or {}) do
      if not dug(t) then
       if first and sh=='WALL' and f.dig~=df.tile_dig_designation.No and f.dig~=df.tile_dig_designation[t.dig] then
        -- Rock marked for the wrong kind of digging (a plain dig where the stair goes, 0.100.94): marked again.
-       f.dig=df.tile_dig_designation[t.dig];dfhack.maps.getTileBlock(xyz(t)).flags.designated=true
+       f.dig=df.tile_dig_designation[t.dig];dfhack.maps.getTileBlock(xyz(t)).flags.designated=true;AQ.mark(t.x,t.y,t.z)
       elseif first and f.dig==df.tile_dig_designation.No and (sh=='WALL' or (t.dig=='DownStair' and sh=='FLOOR')) then
-       f.dig=df.tile_dig_designation[t.dig];dfhack.maps.getTileBlock(xyz(t)).flags.designated=true
+       f.dig=df.tile_dig_designation[t.dig];dfhack.maps.getTileBlock(xyz(t)).flags.designated=true;AQ.mark(t.x,t.y,t.z)
       elseif first and f.dig==df.tile_dig_designation.No and sh=='STAIR_UP' and (t.dig=='UpDownStair' or t.dig=='DownStair') then
        -- 0.100.94: a stair goes on down from an up stair by cutting a down stair into it, which the game
        -- makes an up/down stair (tried on Raptorpicks 2026-12-13); an up/down designation was never made,
        -- so level -7 waited for a way down that never came.
-       f.dig=df.tile_dig_designation.DownStair;dfhack.maps.getTileBlock(xyz(t)).flags.designated=true
+       f.dig=df.tile_dig_designation.DownStair;dfhack.maps.getTileBlock(xyz(t)).flags.designated=true;AQ.mark(t.x,t.y,t.z)
       end
       first=false
      end
     elseif stair_pending then  -- Wait for the stair.
     elseif not OPEN[shape(t)] and shape(t)=='WALL' and f.dig==df.tile_dig_designation.No and not busy(t) then
      f.dig=df.tile_dig_designation.Default;dfhack.maps.getTileBlock(xyz(t)).flags.designated=true
+     AQ.mark(t.x,t.y,t.z)
      urgent_priority(t)
     elseif f.dig~=df.tile_dig_designation.No then
      urgent_priority(t)
@@ -441,6 +451,11 @@ for _,room in ipairs(p.rooms or {}) do
   local zones_ok=r.zones==#(room.zones or {})
   local store_ok=piled==#piles
   r.status=(zones_ok and store_ok and r.built==r.slots-r.taken and (r.blocks_left or 0)==0) and 'done' or 'furnishing'
+ end
+ -- Aquifer faces the room opens onto: dug out and walled at once (0.100.107).
+ if r.status~='breached' and r.status~='flooded' and r.status~='skipped' then
+  local s=AQ.seal(room.tiles or {},OWN,p.designate)
+  if s.faces>0 or s.walled>0 then r.aquifer=s end
  end
  out.rooms[room.name]=r
 end

@@ -36,7 +36,8 @@ local function flags(q) return dfhack.maps.getTileFlags(xyz(q)) end
 local DIGGABLE={STONE=true,SOIL=true,MINERAL=true,LAVA_STONE=true}
 -- A sapling or shrub that sprouts on a dug soil floor is still dug ground (seen in 259).
 local OPEN={FLOOR=true,STAIR_UP=true,STAIR_DOWN=true,STAIR_UPDOWN=true,RAMP=true,SAPLING=true,SHRUB=true}
-local function wet(q) local f=flags(q); return f and not f.hidden and (f.water_table or f.flow_size>0) end
+-- Standing water stops the core; an aquifer does not, except straight above (0.100.107: dug through and walled).
+local function wet(q) local f=flags(q); return f and not f.hidden and f.flow_size>0 end
 local function known_bad(q)
  if not inside(q) then return true end
  local f,o=flags(q)
@@ -53,7 +54,7 @@ local function seen_wet_near(q)
  for dx=-1,1 do for dy=-1,1 do for dz=-1,1 do
   if not (dx==0 and dy==0 and dz==0) and wet({x=q.x+dx,y=q.y+dy,z=q.z+dz}) then return true end
  end end end
- return false
+ return AQ.aquifer(q.x,q.y,q.z+1)
 end
 -- Tile lists for a site: start s on the surface, forward (fx,fy).
 local SLOTS={-8,-5,-2,2,5,8}   -- six workshop centre columns
@@ -141,8 +142,15 @@ for _,t in ipairs(plan.dig) do
   -- Water the digging has uncovered, in or right beside a tile still to dig: stop.
   -- That includes a designation the game cancelled for damp stone; never redo it.
   if wet(t) or seen_wet_near(t) then out.flooded=out.flooded+1
-  elseif p.designate and f.dig~=DIG[t.dig] then f.dig=DIG[t.dig];dfhack.maps.getTileBlock(xyz(t)).flags.designated=true end
+  elseif p.designate and f.dig~=DIG[t.dig] then f.dig=DIG[t.dig];dfhack.maps.getTileBlock(xyz(t)).flags.designated=true;AQ.mark(t.x,t.y,t.z) end
  end
+end
+-- Aquifer faces the core opens onto: dug out and walled at once (0.100.107).
+do
+ local own={}
+ for _,t in ipairs(plan.dig) do own[t.x..','..t.y..','..t.z]=true end
+ local s=AQ.seal(plan.dig,own,p.designate)
+ if s.faces>0 or s.walled>0 then out.aquifer=s end
 end
 if out.flooded>0 then
  if p.designate then

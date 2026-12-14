@@ -18,7 +18,7 @@ import json
 from fortress_ai import ROOT
 from fortress_rules import due, game_now, idle
 
-SOURCE = (ROOT / 'rooms.lua').read_text(encoding='utf-8')
+SOURCE = (ROOT / 'aquifer_seal.lua').read_text(encoding='utf-8') + '\n' + (ROOT / 'rooms.lua').read_text(encoding='utf-8')  # 0.100.107
 ARRAY = ('array1', 'array2', 'array3', 'array4')  # Three carpenters, masons, jewellers; then forges and furnaces.
 FARMS = ('farm2', 'farm3', 'farm4', 'farm5', 'farm6', 'farm7', 'farm8', 'farm9')
 LEVELS = (1, 2, 3)  # Levels of homes under the stone quarter, dug as the dwarves need them.
@@ -1253,6 +1253,13 @@ def step(controller, snapshot):
             controller.loop.event('deep_shaft_moved', attempt=new)
             messages.append('the shaft beside the cavern met open ground; a new one is begun %d levels down, further off' % (
                 new.get('depth_before', 0)))
+    # Aquifer faces dug out and walled (0.100.107).
+    sealed = {n: (state['rooms'].get(n) or {}).get('aquifer') for n in active if (state['rooms'].get(n) or {}).get('aquifer')}
+    planned = sum((s or {}).get('walls_planned', 0) for s in sealed.values())
+    if planned:
+        controller.loop.event('aquifer_walled', rooms=sealed)
+        messages.append('%d aquifer faces beside the new rooms are walled with built walls, so no water seeps in (%s)' % (
+            planned, ', '.join(label(n, plan) for n in sorted(sealed))))
     walled = {n: (state['rooms'].get(n) or {}).get('walls', 0) for n in active}
     walled = {n: w for n, w in walled.items() if w}
     if walled:

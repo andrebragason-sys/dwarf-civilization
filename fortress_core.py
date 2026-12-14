@@ -12,7 +12,7 @@ import json
 from fortress_ai import ROOT
 from fortress_rules import due, game_now, idle
 
-SOURCE = (ROOT / 'core.lua').read_text(encoding='utf-8')
+SOURCE = (ROOT / 'aquifer_seal.lua').read_text(encoding='utf-8') + '\n' + (ROOT / 'core.lua').read_text(encoding='utf-8')  # 0.100.107
 # Placed as soon as the hall is dug. The still waits until the well works, or
 # until drink is low (the brewing fallback).
 FIRST_WORKSHOPS = ['carpenter', 'mason', 'mechanic']
