@@ -56,8 +56,9 @@ def aquifer_top(quarry_plan):
     return max(levels) if levels else None
 
 
-def plan_for(skills):
-    """The well house in map coordinates, or None (no core plan yet, or no aquifer found)."""
+def plan_for(skills, side=1):
+    """The well house in map coordinates, or None (no core plan yet, or no aquifer found). side=-1: the mirror
+    image across the core's axis (0.100.102), tried when the first place lies under or beside surface water."""
     core = (skills.get('core') or {}).get('plan') or {}
     quarry = (skills.get('quarry') or {}).get('plan') or {}
     if not core.get('start') or not core.get('dir'):
@@ -66,7 +67,7 @@ def plan_for(skills):
     if top is None:
         return None
     s, (fx, fy) = core['start'], core['dir']
-    sx, sy = fy, fx
+    sx, sy = fy * side, fx * side
     main = core.get('z') or s['z'] - 1
     W = top + 1  # One level above the aquifer (the owner's first rule for the well, 2026-12-13).
     if W > main:
@@ -107,7 +108,8 @@ def plan_for(skills):
     return {'v': PLAN_VERSION, 'W': W, 'main': main, 'surface': s['z'], 'aquifer_top': top, 'comb': comb, 'sump': sump,
             'access': way + hall + [door], 'door': door, 'room': room,
             'stair': {'x': stair['x'], 'y': stair['y']}, 'lines': [[{'x': t['x'], 'y': t['y']} for t in l] for l in lines],
-            'well': {'x': lines[0][1]['x'], 'y': lines[0][1]['y']}, 'ring': tiles(R - 2, R + 2, c0 + 5, c0 + 9, W)}
+            'well': {'x': lines[0][1]['x'], 'y': lines[0][1]['y']}, 'ring': tiles(R - 2, R + 2, c0 + 5, c0 + 9, W),
+            'side': side}
 
 
 def run(steward, snapshot, plan, phase, act, started=False):
@@ -121,9 +123,10 @@ def run(steward, snapshot, plan, phase, act, started=False):
 
 
 def active(skills):
-    """True while the well house is being built (the older well rule stands down)."""
+    """True while the well house is being built (the older well rule stands down). Not while it is wet: then the
+    older rule's short tunnel to the aquifer goes on (0.100.102)."""
     memory = skills.get('wellhouse') or {}
-    return bool(memory.get('plan')) and memory.get('phase') != 'done'
+    return bool(memory.get('plan')) and memory.get('phase') != 'done' and not memory.get('wet')
 
 
 def step(controller, snapshot):
@@ -145,10 +148,34 @@ def step(controller, snapshot):
                 memory.update(plan=plan, phase='well', started=False)
                 controller.loop.event('wellhouse_template', level=plan['W'], phase='well')
                 controller.loop.save()
+    if memory.get('plan') and memory.get('phase') in ('access', 'room') and not memory.get('site_checked'):
+        # 0.100.102: a plan from before the site check (Brassvessels' lay under a murky pool): checked once now.
+        wet = footprint_wet(controller.steward, snapshot, memory['plan'])
+        memory['site_checked'] = True
+        if wet:
+            controller.loop.event('wellhouse_site_wet', side=memory['plan'].get('side', 1), tiles=wet)
+            memory.pop('plan')
     if not memory.get('plan'):
-        plan = plan_for(skills)
+        plan, why = None, None
+        for side in (1, -1):
+            candidate = plan_for(skills, side)
+            if candidate is None:
+                return None
+            wet = footprint_wet(controller.steward, snapshot, candidate)
+            if not wet:
+                plan = candidate
+                break
+            why = wet
         if plan is None:
+            if not memory.get('wet'):
+                memory['wet'] = True
+                controller.loop.event('wellhouse_no_dry_site', tiles=why)
+                controller.loop.save()
+                return ('Well house: both places for it lie under or beside surface water, so it is not built; the '
+                        'short tunnel from the core down to the aquifer is dug instead.')
             return None
+        memory.pop('wet', None)
+        memory['site_checked'] = True
         memory.update(plan=plan, phase=PHASES[0], started=False)
         controller.loop.event('wellhouse_planned', level=plan['W'], aquifer_top=plan['aquifer_top'], main=plan['main'])
         controller.loop.save()
@@ -176,3 +203,53 @@ def step(controller, snapshot):
     if nxt == 'done':
         return 'Well house: finished, its well room engraved.'
     return 'Well house: %s done; next, %s.' % (words(phase, plan), words(nxt, plan))
+
+
+WET_CHECK = """
+local WATER={[df.tiletype_material.BROOK]=true,[df.tiletype_material.RIVER]=true,
+ [df.tiletype_material.POOL]=true,[df.tiletype_material.FROZEN_LIQUID]=true}
+local function natural(x,y,z)
+ local t=dfhack.maps.getTileType(x,y,z) if not t then return false end
+ local a=df.tiletype.attrs[t]
+ if WATER[a.material] then return true end
+ local f=dfhack.maps.getTileFlags(x,y,z)
+ return f and not f.hidden and f.flow_size>=1 and (f.liquid_type==false or f.liquid_type==0) and a.shape~=df.tiletype_shape.WALL
+end
+local bad=0
+for _,t in ipairs(p.tiles) do
+ local hit=false
+ for dx=-2,2 do for dy=-2,2 do
+  if natural(t.x+dx,t.y+dy,t.z+1) or natural(t.x+dx,t.y+dy,t.z+2) then hit=true end
+  if math.abs(dx)<=1 and math.abs(dy)<=1 and natural(t.x+dx,t.y+dy,t.z) then hit=true end
+ end end
+ if hit then bad=bad+1 end
+end
+print('WET_RESULT:'..bad)
+"""
+
+
+def footprint_tiles(plan):
+    """Every tile the well house digs: the way in, its stair column, the room and ring, the comb and the sump."""
+    out = [dict(t) for t in plan.get('access') or []] + [dict(t) for t in plan.get('room') or []]
+    out += [dict(t) for t in plan.get('ring') or []] + [dict(t) for t in plan.get('comb') or []] + [dict(t) for t in plan.get('sump') or []]
+    st = plan.get('stair') or {}
+    out += [{'x': st['x'], 'y': st['y'], 'z': z} for z in range(plan['W'] - 2, plan['W'] + 1)] if st else []
+    seen, tiles = set(), []
+    for t in out:
+        k = (t['x'], t['y'], t['z'])
+        if k not in seen:
+            seen.add(k)
+            tiles.append({'x': k[0], 'y': k[1], 'z': k[2]})
+    return tiles
+
+
+def footprint_wet(steward, snapshot, plan):
+    """How many of the well house's tiles lie beneath (two levels up, two tiles round) or beside natural surface
+    water: brook, river or pool ground, or standing water. 0 when dry; 0 too when the check cannot run."""
+    from fortress_autonomy import lua_string
+    payload = {'tiles': footprint_tiles(plan)}
+    try:
+        out = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + WET_CHECK)
+        return int(out.split('WET_RESULT:', 1)[1].split()[0])
+    except Exception:
+        return 0

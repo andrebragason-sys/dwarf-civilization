@@ -2497,6 +2497,17 @@
       "learned": "Clearing a designation is not enough: the job must be cancelled too. A flood is ended by walling the openings; the shallow water left inside then dries.",
       "change": "water_watch.lua now also cancels dig, channel, ramp and stair jobs beneath or beside natural surface water, and runs every 20 ticks. New seal_breaches.lua plans a wall (buildingplan) on every dug tile of the fort's levels that touches brook, river or pool ground on its level or one up. fortress_resilience.seal runs it while rooms stand flooded (event breaches_sealed). Run on Brassvessels: 50 openings found, 33 walls planned, 17 refused ('cannot place at this position').",
       "during_run": true
+    },
+    {
+      "version": "0.100.102",
+      "date": "2026-12-14",
+      "time": "19:53",
+      "fort": "Brassvessels",
+      "title": "A well for Brassvessels: the well house checks its ground for surface water, and the tunnel goes on when it cannot",
+      "what_went_wrong": "Brassvessels' well house was planned at its fixed place from the core: its well room (68,116 on z149) lay right beneath the southern murky pool, and its way in ran 596 tiles through the wing's corridors, now flooded and walled. The water watch rightly kept its digs back, but while the well house stood 'planned' the older well rule stood down, so its short tunnel from the core to the light aquifer (top at z148, three levels down) waited too. Nothing would ever have made a well.",
+      "learned": "A well site must be checked against the water on the map before it is taken, and one blocked plan must not block the other way to a well.",
+      "change": "fortress_wellhouse: footprint_wet checks every tile of the house (way in, stair column, room, ring, comb, sump) in the game for brook, river or pool ground or standing water two levels above and two tiles round, or beside it. plan_for takes side=-1, the mirror image. A plan is taken only where its footprint is dry; a plan from before the check (in 'access' or 'room') is checked once and dropped if wet. With both sides wet the house is marked wet (event wellhouse_no_dry_site) and active() is False, so the older well rule's tunnel to the aquifer goes on. On Brassvessels: side 1 wet 150 tiles, side -1 wet 89 (its way in through the flooded wing).",
+      "during_run": true
     }
   ]
 }
