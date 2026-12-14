@@ -193,6 +193,11 @@ end
 
 -- advance --------------------------------------------------------------------
 local plan=p.plan
+-- 0.100.104: any finished well the dwarves can reach ends the goal, whoever built it (Brassvessels' well over its
+-- flooded quarry stair stood working while this plan went on tunnelling).
+for _,w in ipairs(wells()) do
+ if w.complete and w.reachable then emit({status='working',kind=plan and plan.kind,well={x=w.x,y=w.y,z=w.z},other_well=true}) return end
+end
 local DIG={Default=df.tile_dig_designation.Default,DownStair=df.tile_dig_designation.DownStair,
  UpStair=df.tile_dig_designation.UpStair,UpDownStair=df.tile_dig_designation.UpDownStair,
  Channel=df.tile_dig_designation.Channel}
