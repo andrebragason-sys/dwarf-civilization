@@ -2475,6 +2475,17 @@
       "learned": "Water flows diagonally down into a dig: the level below surface water needs a margin. A water zone is not a drink. Deep standing water is useless to drink from without a well, but a well over it works at once.",
       "change": "New water_watch.lua, installed by the play monitor and re-checked by the resilience service (DFHack repeat every 100 ticks): takes back any dig within two tiles beneath brook, river or pool ground (dry or frozen too) or beside it on its own level (channels excepted, the shore ramps), whoever marked it; its takings are told. rooms.lua wet_near looks two tiles round on the level above and at surface-water ground. well.lua surveys an 'over_water' well (a floor with fresh water 3+ deep below: one channel, then the well) and fortress_skills takes it first without asking the model. fortress_resilience: thirst with no working well keeps the emergency on and makes the well rule survey again once a day; rooms that flood are told as a flood and the well rule is sent to put a well over the water. Tests added.",
       "during_run": true
+    },
+    {
+      "version": "0.100.100",
+      "date": "2026-12-14",
+      "time": "18:27",
+      "fort": "Latesmith (fell, year 253)",
+      "title": "Latesmith died of thirst: the still from the start, no endless tunnels, brooks found, migrants held",
+      "what_went_wrong": "Latesmith (site 2191, embarked late winter 252) lost all 17 dwarves to thirst in autumn 253. Its brook was never reachable: water_access looked only two levels up or down and forty tiles out, and counted only water 3/7 deep, which leaves out most brooks, so it reported 'no site' all year. The site has no aquifer, but the well rule tunnelled for one 19 times ('explored without finding an aquifer'). The fort never had a still: the core asked for one only once drink fell below two a dwarf, and by then nothing was placed. Its brewing orders (brew_plants, brew_growths) waited all year with 65 brewable growths in store. The 60 embark drinks ran out by mid-summer, and ten migrants arrived after drink hit zero.",
+      "learned": "Brewing is the one drink that needs no water and must exist from day one. A site with no aquifer must stop tunnelling after two dry tries. A brook is drinkable at any depth. A fort with no drink should not take in more mouths. Old water-watch state carried from fort to fort in the game session.",
+      "change": "fortress_core.wanted_workshops puts the still first, always. core.lua lets workshops go over stockpiles and zones, finds a spare 3x3 near the stair when the hall's slots are full, and reports workshops it could not place (event core_workshops_unplaced). fortress_skills.well_step drops the tunnel after two dry tunnels (event well_no_aquifer). water_access.lua searches the whole map, twelve levels down and four up, counts brook and river water at any depth, and reports water seen but out of reach. fortress_resilience.drink_guard: while thirsty with no still, the core rule runs at once and it is told. While drink is under one a mouth with no well, migrants are held at the gate (population cap = mouths now), and the owner's cap of 200 returns once drink reaches two a mouth or a well works (fortress_institutions). water_watch.lua resets for a new site. Tests updated and added.",
+      "during_run": true
     }
   ]
 }

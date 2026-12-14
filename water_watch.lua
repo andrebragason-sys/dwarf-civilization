@@ -10,7 +10,8 @@
 -- Brook and pool ground counts dry or frozen: a dry brook fills again.
 -- What it takes back is kept in _G.claude_water_watch for the overseer to read and tell.
 local w=rawget(_G,'claude_water_watch')
-if not w then w={cleared=0,log={}};rawset(_G,'claude_water_watch',w) end
+local site=df.global.plotinfo.site_id
+if not w or w.site~=site then w={cleared=0,log={},site=site};rawset(_G,'claude_water_watch',w) end  -- A new fort starts afresh.
 local WATER={[df.tiletype_material.BROOK]=true,[df.tiletype_material.RIVER]=true,
  [df.tiletype_material.POOL]=true,[df.tiletype_material.FROZEN_LIQUID]=true}
 local No,Channel=df.tile_dig_designation.No,df.tile_dig_designation.Channel

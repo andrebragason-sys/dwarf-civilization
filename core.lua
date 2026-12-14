@@ -154,12 +154,32 @@ if out.flooded>0 then
  out.status='flooded';emit(out) return
 end
 local function floor(q) return shape(q)=='FLOOR' and not wet(q) end
+-- Only a real building blocks a slot (0.100.100): a stockpile or a zone laid over the hall does not; the game
+-- builds a workshop over them. Latesmith never got its still because its free slots lay under zones.
+local function blocking(q)
+ local b=dfhack.buildings.findAtTile(q)
+ if not b then return false end
+ local t=b:getType()
+ return t~=df.building_type.Stockpile and t~=df.building_type.Civzone
+end
 local function free3(c)
  for x=c.x,c.x+2 do for y=c.y,c.y+2 do
   local q={x=x,y=y,z=c.z}
-  if not floor(q) or dfhack.buildings.findAtTile(q) then return false end
+  if not floor(q) or blocking(q) then return false end
  end end
  return true
+end
+-- Any free 3x3 of dug, dry floor on the core's level near its stair, when the hall's slots are all taken.
+local function spare_spot()
+ local s=plan.start
+ for r=2,16 do
+  for dx=-r,r do for dy=-r,r do
+   if math.max(math.abs(dx),math.abs(dy))==r then
+    local c={x=s.x+dx,y=s.y+dy,z=plan.z or (s.z-1)}
+    if free3(c) then return c end
+   end
+  end end
+ end
 end
 -- Workshops: each slot holds at most one; place those Python asks for once dug.
 local KIND={carpenter=df.workshop_type.Carpenters,still=df.workshop_type.Still,mason=df.workshop_type.Masons,
@@ -179,15 +199,15 @@ out.workshops=present
 for _,name in ipairs(p.workshops or {}) do
  -- Only an underground workshop counts: the starting fort works below ground.
  if not (present[name] and present[name].underground) and KIND[name] then
-  for _,c in ipairs(plan.slots) do
-   if free3(c) then
-    if p.designate then
-     local b,err=dfhack.buildings.constructBuilding{type=df.building_type.Workshop,subtype=KIND[name],pos=c}
-     if b then table.insert(out.placed,name);present[name]={id=b.id,complete=false,underground=true}
-     else out.place_error=tostring(err) end
-    end
-    break
-   end
+  local spot
+  for _,c in ipairs(plan.slots) do if free3(c) then spot=c;break end end
+  spot=spot or spare_spot()
+  if not spot then
+   out.unplaced=out.unplaced or {};table.insert(out.unplaced,name)
+  elseif p.designate then
+   local b,err=dfhack.buildings.constructBuilding{type=df.building_type.Workshop,subtype=KIND[name],pos=spot}
+   if b then table.insert(out.placed,name);present[name]={id=b.id,complete=false,underground=true}
+   else out.place_error=tostring(err);out.unplaced=out.unplaced or {};table.insert(out.unplaced,name) end
   end
  end
 end

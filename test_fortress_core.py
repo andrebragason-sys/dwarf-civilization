@@ -39,11 +39,11 @@ class CoreTests(unittest.TestCase):
             self.assertIn('digging the underground', fortress_core.step(self.c, snap))
             self.assertFalse(snap['surface_workshops'])
             self.assertIn('carpenter, mason, mechanic', fortress_core.step(self.c, {**self.s, 'tick': 500}))
-        self.assertEqual(calls[1], ('advance', ['carpenter', 'mason', 'mechanic']))  # No still before the well.
+        self.assertEqual(calls[1], ('advance', ['still', 'carpenter', 'mason', 'mechanic']))  # The still first (0.100.100).
         self.assertEqual(self.c.a['skills']['core']['needs'], ['door', 'table'])
 
-    def test_still_joins_once_the_well_works_or_drink_is_low(self):
-        self.assertNotIn('still', fortress_core.wanted_workshops(self.c, self.s))
+    def test_still_from_the_start(self):  # 0.100.100: Latesmith died of thirst waiting for its still.
+        self.assertEqual(fortress_core.wanted_workshops(self.c, self.s)[0], 'still')
         self.assertIn('still', fortress_core.wanted_workshops(self.c, {**self.s, 'supplies': {'DRINK': 5}}))
         self.c.a['skills'] = {'well': {'status': 'working'}}
         self.assertIn('still', fortress_core.wanted_workshops(self.c, self.s))

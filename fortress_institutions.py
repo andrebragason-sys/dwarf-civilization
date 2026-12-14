@@ -60,7 +60,11 @@ SCHEMA = {'type': 'object', 'additionalProperties': False, 'required': ['order',
 
 def read(steward, snapshot, act):
     from fortress_autonomy import lua_string
-    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act, 'cap': POPULATION_CAP}
+    # 0.100.100: while the hold has no drink and no water, migrants are held at the gate (the cap is the mouths
+    # already here); the owner's cap comes back once drink does. Latesmith took ten migrants with no drink at all.
+    hold = ((snapshot.get('_skills') or {}).get('resilience') or {}).get('migrant_hold')
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act,
+               'cap': min(POPULATION_CAP, max(int(hold), 7)) if hold else POPULATION_CAP}
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
     if 'INSTITUTIONS_RESULT:' not in output:
         raise RuntimeError('No institutions receipt')
@@ -155,6 +159,7 @@ def step(controller, snapshot):
     now = game_now(snapshot)
     if not due(memory, now, DAY):
         return None
+    snapshot = dict(snapshot, _skills=controller.a.get('skills') or {})
     try:
         state = read(controller.steward, snapshot, act=True)
     except Exception as exc:

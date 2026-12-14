@@ -163,3 +163,28 @@ class Floods(unittest.TestCase):
         self.assertIn('Channel', src)
         for m in ('BROOK', 'RIVER', 'POOL', 'FROZEN_LIQUID'):
             self.assertIn(m, src)
+
+
+class DrinkGuard(unittest.TestCase):
+    """0.100.100: Latesmith died of thirst with no still and ten migrants taken in."""
+
+    def test_no_still_forces_the_core_rule_and_holds_migrants(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            skills = {'supply': {'last': {'still': False}}, 'core': {'checked_at': 5}}
+            c = SimpleNamespace(a={'skills': skills}, loop=Loop(tmp))
+            memory = {}
+            words = fr.drink_guard(c, skills, memory, {'drink': 3, 'dwellers': 10, 'working_wells': 0}, True)
+            self.assertNotIn('checked_at', skills['core'])
+            self.assertEqual(memory['migrant_hold'], 10)
+            self.assertTrue(any('still' in w for w in words) and any('migrants' in w for w in words))
+            words = fr.drink_guard(c, skills, memory, {'drink': 30, 'dwellers': 10, 'working_wells': 0}, False)
+            self.assertNotIn('migrant_hold', memory)
+
+    def test_core_wants_a_still_from_the_start(self):
+        import fortress_core as fc
+        c = SimpleNamespace(a={'skills': {}})
+        self.assertEqual(fc.wanted_workshops(c, {'citizens': 7, 'supplies': {'DRINK': 60}})[0], 'still')
+
+    def test_tunnel_dropped_after_two_dry_tries(self):
+        src = (Path(__file__).parent / 'fortress_skills.py').read_text(encoding='utf-8')
+        self.assertIn('two tunnels found no aquifer', src)

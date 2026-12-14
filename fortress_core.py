@@ -43,9 +43,10 @@ def wanted_workshops(controller, snapshot):
     supply = skills.get('supply', {}).get('last') or {}
     if supply.get('chains') == 0 and skills.get('well', {}).get('status') != 'working':
         wanted.append('clothier')
-    drink = (snapshot.get('supplies') or {}).get('DRINK', 0)
-    if skills.get('well', {}).get('status') == 'working' or drink < 2 * max(1, snapshot.get('citizens', 0)):
-        wanted.append('still')
+    # 0.100.100: the still from the start. Latesmith waited for drink to fall below two a dwarf before asking for
+    # one, then never got it, and its 60 embark drinks were the only drink it ever had (its brook froze, it had no
+    # aquifer): nineteen died of thirst with 65 brewable growths in store. Brewing is the one drink that needs no water.
+    wanted.insert(0, 'still')
     # A craftsdwarf's workshop for trade goods, once the depot is placed.
     if skills.get('trade', {}).get('depot'):
         wanted.append('craftsdwarf')
@@ -114,6 +115,10 @@ def step(controller, snapshot):
             if state.get('placed'):
                 controller.loop.event('core_workshops_placed', placed=state['placed'])
                 message = 'Core: placed underground workshops: %s.' % ', '.join(state['placed'])
+            if state.get('unplaced') and memory.get('unplaced') != state['unplaced']:
+                controller.loop.event('core_workshops_unplaced', unplaced=state['unplaced'], error=state.get('place_error'))
+                message = 'Core: no room yet for %s (%s).' % (', '.join(state['unplaced']), state.get('place_error') or 'no free floor')
+            memory['unplaced'] = state.get('unplaced') or []
     snapshot['surface_workshops'] = memory['status'] in ('no_site', 'given_up')
     controller.loop.save()
     if memory['status'] != previous:

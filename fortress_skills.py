@@ -73,6 +73,9 @@ def water_step(controller, snapshot):
         controller.loop.event('water_access_observed', status=status, result=result)
         if status == 'reachable':
             return 'Fresh water: the dwarves can walk to a shore and drink.'
+        if result.get('water_seen'):  # 0.100.100: water on the map that nobody can walk to (a brook below a cliff).
+            return ('Fresh water runs on this map (%d tiles) but no dwarf can walk to its shore; the still and the well '
+                    'must give the drink.' % result['water_seen'])
         return 'No shore the dwarves can drink from; the underground well is the only safe water.'
     return None
 
@@ -320,6 +323,18 @@ def well_step(controller, snapshot):
                 survey['cistern'] = None
                 survey['cistern_reason'] = 'no shore the dwarves can reach to fill it from'
             tried = [a['approach'] for a in memory.get('attempts', [])]
+            # 0.100.100: two tunnels that found no aquifer mean there is none to find (Latesmith tunnelled 19 times on
+            # ground without one while its dwarves died of thirst). The tunnel is not offered again.
+            dry = sum(1 for a in memory.get('attempts', []) if a.get('approach') == 'tunnel'
+                      and 'without finding an aquifer' in (a.get('outcome') or ''))
+            if dry >= 2 and survey.get('tunnel'):
+                survey['tunnel'] = None
+                survey['tunnel_reason'] = 'two tunnels found no aquifer: this ground has none'
+                if not memory.get('no_aquifer'):
+                    memory['no_aquifer'] = True
+                    controller.loop.event('well_no_aquifer', tunnels=dry)
+                    message = ((message + ' ') if message else '') + ('Well: two tunnels found no aquifer here; drink must '
+                                                                      'come from the stills and from open water.')
             options = [a for a in APPROACHES if survey.get(a) and a not in tried[-1:]]
             if not options:
                 options = [a for a in APPROACHES if survey.get(a)]

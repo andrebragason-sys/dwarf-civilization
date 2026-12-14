@@ -108,6 +108,7 @@ def step(controller, snapshot):
     thirsty = not state.get('working_wells') and (state.get('drink') or 0) < DRINK_PER_HEAD * max(
         state.get('dwellers') or 0, state.get('citizens') or 0, 1)
     memory['emergency'] = bool(want) or thirsty
+    messages += drink_guard(controller, skills, memory, state, thirsty)
     well = skills.get('well') or {}
     if thirsty and well.get('status') not in ('working', 'planned', 'ready_to_build') and well.get('approach') != 'over_water' \
             and memory.get('thirst_survey') != now // DAY:
@@ -207,4 +208,34 @@ def flood_watch(controller, skills, memory, state):
             well.pop('checked_at', None)
             well['status'] = 'unplanned'
     memory['flooded'] = flooded
+    return messages
+
+
+def drink_guard(controller, skills, memory, state, thirsty):
+    """0.100.100 (Latesmith, year 253: nineteen dead of thirst; its brook froze, it had no aquifer, and it never had a
+    still). While thirsty: the still is asked for at once and told if missing; migrants wait at the gate until drink
+    is back (the owner's population cap returns then)."""
+    messages = []
+    supply = (skills.get('supply') or {}).get('last') or {}
+    heads = max(state.get('dwellers') or 0, state.get('citizens') or 0, 1)
+    if thirsty and not supply.get('still', True):
+        core = skills.get('core') or {}
+        core.pop('checked_at', None)            # The core rule runs at once and places the still.
+        if memory.get('told_still') != 'missing':
+            controller.loop.event('thirst_no_still', drink=state.get('drink'), dwellers=heads)
+            messages.append('Survival: no still stands and drink is short; one is placed now. With no well, brewing is '
+                            'the drink that needs no water.')
+        memory['told_still'] = 'missing'
+    elif supply.get('still'):
+        memory['told_still'] = 'built'
+    dry = thirsty and (state.get('drink') or 0) < heads
+    if dry and not memory.get('migrant_hold'):
+        memory['migrant_hold'] = heads
+        controller.loop.event('migrant_hold', dwellers=heads, drink=state.get('drink'))
+        messages.append('Survival: with %s drinks for %d mouths and no water, migrants are held at the gate until drink is '
+                        'back.' % (state.get('drink'), heads))
+    elif memory.get('migrant_hold') and (state.get('working_wells') or (state.get('drink') or 0) >= 2 * heads):
+        memory.pop('migrant_hold')
+        controller.loop.event('migrant_hold_lifted', dwellers=heads, drink=state.get('drink'))
+        messages.append('Survival: drink is back; migrants are welcome again.')
     return messages

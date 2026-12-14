@@ -12,11 +12,16 @@ local function shape(q)
  local t=dfhack.maps.getTileType(q)
  return t and df.tiletype_shape[df.tiletype.attrs[t].shape]
 end
+local NATURAL={BROOK=true,RIVER=true}
 local function fresh_water(q)
  local f=dfhack.maps.getTileFlags(q)
+ if not (f and not f.hidden and f.flow_size>0 and (f.liquid_type==false or f.liquid_type==0) and not f.water_salt) then return false end
  -- 0.100.17: at least 3/7 deep. Puddles (1/7 on a smoothed floor, left by spills and the flooded
  -- jail level) dry up within days and were taken for a shore, so fresh water came and went.
- return f and not f.hidden and f.flow_size>=3 and (f.liquid_type==false or f.liquid_type==0) and not f.water_salt
+ -- 0.100.100: a brook or river runs on whatever its depth (brooks are mostly 1-2/7 deep and were never counted).
+ if f.flow_size>=3 then return true end
+ local t=dfhack.maps.getTileType(q)
+ return t and NATURAL[df.tiletype_material[df.tiletype.attrs[t].material]] or false
 end
 local function reached_by_all(q)
  for _,u in ipairs(citizens) do if not dfhack.maps.canWalkBetween(u.pos,q) then return false end end
@@ -33,9 +38,15 @@ if p.known and p.known.water and p.known.shore then
   for _,u in ipairs(citizens) do if dfhack.maps.canWalkBetween(u.pos,n) then shore={water=w,shore=n} break end end
  end
 end
-for z=anchor.z-2,anchor.z+2 do for x=anchor.x-40,anchor.x+40 do for y=anchor.y-40,anchor.y+40 do
+-- 0.100.100: the whole map across, twelve levels down and four up (Latesmith's brook ran below a cliff and was never
+-- looked for: the search reached two levels and forty tiles).
+local MX,MY,MZ=dfhack.maps.getTileSize()
+local seen_water=0
+for z=math.max(0,anchor.z-12),math.min(MZ-1,anchor.z+4) do for x=1,MX-2 do for y=1,MY-2 do
  local w={x=x,y=y,z=z}
- if not shore and fresh_water(w) then
+ local fresh=fresh_water(w)
+ if fresh then seen_water=seen_water+1 end
+ if not shore and fresh then
   for _,d in ipairs(sides) do
    local n={x=x+d[1],y=y+d[2],z=z}
    local nf=dfhack.maps.getTileFlags(n)
@@ -58,7 +69,7 @@ end end end
 local out
 if shore then out={status='reachable',water=shore.water,shore=shore.shore}
 elseif pending then out={status='designated',above=pending.above,water=pending.water}
-elseif not best then out={status='no_site'}
+elseif not best then out={status='no_site',water_seen=seen_water}
 elseif p.mode~='designate' then out={status='candidate',above=best.above,water=best.water}
 else
  dfhack.maps.getTileFlags(best.above).dig=df.tile_dig_designation.Channel
