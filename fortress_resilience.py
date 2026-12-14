@@ -93,9 +93,9 @@ def step(controller, snapshot):
     if not due(memory, now, DAY // 2 if emergency else DAY):
         return None
     state = run(controller.steward, snapshot)
+    messages = flood_watch(controller, skills, memory, state)
     memory.update(threats=state.get('threats') or [], last={k: state.get(k) for k in
                   ('drink', 'food', 'dwellers', 'citizens', 'wells', 'working_wells', 'zones')})
-    messages = []
     fresh = reveal_open(controller.loop.directory, memory['threats'], snapshot.get('year'), snapshot.get('tick'))
     for key in fresh:
         who = next(t for t in memory['threats'] if str(t['id']) == key)
@@ -103,7 +103,19 @@ def step(controller, snapshot):
         messages.append('Danger: the game names %s a necromancer. No office is theirs, and the council\'s proclamation '
                         'sends them away.' % who['name'].split(',')[0])
     want = rungs(state)
-    memory['emergency'] = bool(want)
+    # 0.100.99: a water zone is not a drink. Safetytrumpets had one (on water seven deep, which the dwarves would not
+    # drink from), so the emergency was thought met while drink stood at nothing and all seven died of thirst.
+    thirsty = not state.get('working_wells') and (state.get('drink') or 0) < DRINK_PER_HEAD * max(
+        state.get('dwellers') or 0, state.get('citizens') or 0, 1)
+    memory['emergency'] = bool(want) or thirsty
+    well = skills.get('well') or {}
+    if thirsty and well.get('status') not in ('working', 'planned', 'ready_to_build') and well.get('approach') != 'over_water' \
+            and memory.get('thirst_survey') != now // DAY:
+        memory['thirst_survey'] = now // DAY   # Once a day: survey again, so water that stands below a floor is used.
+        well.pop('plan', None)
+        well.pop('checked_at', None)
+        well['status'] = 'unplanned'
+        controller.loop.event('thirst_well_resurvey', drink=state.get('drink'), dwellers=state.get('dwellers'))
     if want:
         result = run(controller.steward, snapshot, **want)
         for rung, label, words in (('water_zone', 'water_zone', 'a water source on open water, so the dwarves can drink'),
@@ -158,3 +170,41 @@ def escalate(controller, key, count, text):
     ledger[key] = count
     controller.loop.event('stall_escalated', stall=key, count=count, action='told')
     return 'Escalated: "%s" has come back %d times and needs another way.' % (text[:140], count)
+
+
+FLOOD_ROOMS = 2     # Rooms found flooded since the last check that make a flood worth telling.
+
+
+def flood_watch(controller, skills, memory, state):
+    """0.100.99 (Safetytrumpets drowned, year 252): the water watch kept running, its takings told; rooms that
+    flood are told as a flood, with where water stands now; and the well rule is sent to put a well over it."""
+    messages = []
+    if not state.get('water_watch'):
+        try:
+            from fortress_management import install_water_watch
+            install_water_watch(controller.steward)
+            controller.loop.event('water_watch_installed')
+        except Exception as exc:
+            controller.loop.event('water_watch_failed', error=str(exc)[:200])
+    ww = state.get('water_watch') or {}
+    cleared = ww.get('cleared') or 0
+    if cleared > (memory.get('watch_cleared') or 0):
+        recent = ww.get('recent') or []
+        controller.loop.event('water_watch_cleared', count=cleared - (memory.get('watch_cleared') or 0), recent=recent)
+        messages.append('Water: %d tiles marked for digging beneath or beside surface water were taken back, so no brook '
+                        'or river can drain into the fort.' % (cleared - (memory.get('watch_cleared') or 0)))
+    memory['watch_cleared'] = cleared
+    records = (skills.get('rooms') or {}).get('rooms') or {}
+    flooded = sorted(n for n, r in records.items() if (r or {}).get('status') == 'flooded')
+    new = [n for n in flooded if n not in (memory.get('flooded') or [])]
+    if len(new) >= FLOOD_ROOMS or (new and not memory.get('flooded')):
+        controller.loop.event('fort_flooded', rooms=new)
+        messages.append('Flood: water stands in %s. Nothing more is dug there; a well is put over the standing water so the '
+                        'dwarves can drink from it, since they will not drink from water that deep.' % ', '.join(new))
+        well = skills.get('well') or {}
+        if well.get('status') != 'working' and well.get('approach') != 'over_water':
+            well.pop('plan', None)          # Survey again: the flood is a cistern now.
+            well.pop('checked_at', None)
+            well['status'] = 'unplanned'
+    memory['flooded'] = flooded
+    return messages

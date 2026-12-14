@@ -227,6 +227,10 @@ class PlayMonitor:
     def start(self):
         if self.continuous:
             install_pause_watch(self.steward)
+        try:
+            install_water_watch(self.steward)  # 0.100.99: no dig opens the fort beneath surface water.
+        except Exception:
+            pass  # Told by the resilience service, which checks it is running.
         self.thread.start()
         return self
 
@@ -236,6 +240,7 @@ class PlayMonitor:
         if self.continuous:
             try:
                 self.steward._run('lua', "dfhack.run_command('repeat','--cancel','claude-pause')")
+                self.steward._run('lua', "dfhack.run_command('repeat','--cancel','claude-water')")
             except Exception:
                 pass  # The game may already be gone.
 
@@ -361,3 +366,20 @@ def install_pause_watch(steward):
     if 'PAUSE_WATCH_INSTALLED' not in steward._run('lua', code):
         raise RuntimeError('Pause watcher not installed')
 
+
+WATER_WATCH = Path(__file__).resolve().parent / 'water_watch.lua'
+
+
+def install_water_watch(steward):
+    """Install water_watch.lua as a DFHack script run every 100 ticks (0.100.99): any dig marked beneath or
+    beside natural surface water (brook, river, pool) is taken back, whoever marked it."""
+    from fortress_autonomy import lua_string
+    source = WATER_WATCH.read_text(encoding='utf-8')
+    code = ("local src=" + lua_string(source) + ";\n"
+            "local path='dfhack-config/scripts/claude-water-watch.lua';\n"
+            "local f=io.open(path,'r');local old=f and f:read('*a');if f then f:close() end;\n"
+            "if old~=src then f=assert(io.open(path,'w'));f:write(src);f:close() end;\n"
+            "dfhack.run_command('repeat','--name','claude-water','--time','100','--timeUnits','ticks','--command','[','claude-water-watch',']');\n"
+            "print('WATER_WATCH_INSTALLED')")
+    if 'WATER_WATCH_INSTALLED' not in steward._run('lua', code):
+        raise RuntimeError('Water watch not installed')

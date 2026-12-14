@@ -123,3 +123,43 @@ class AutosaveGuard(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class Floods(unittest.TestCase):
+    """0.100.99: Safetytrumpets drowned when a corridor ran beneath a brook."""
+
+    def controller(self, tmp, skills):
+        steward = SimpleNamespace(_run=lambda kind, code: 'WATER_WATCH_INSTALLED')
+        return SimpleNamespace(a={'skills': skills}, loop=Loop(tmp), steward=steward)
+
+    def test_a_flood_is_told_and_the_well_surveys_again(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            skills = {'rooms': {'rooms': {'office1': {'status': 'flooded'}, 'office2': {'status': 'flooded'},
+                                          'gate': {'status': 'done'}}},
+                      'well': {'status': 'exploring_down', 'approach': 'tunnel', 'plan': {'kind': 'tunnel'}, 'checked_at': 5}}
+            c = self.controller(tmp, skills)
+            memory = {}
+            words = fr.flood_watch(c, skills, memory, {'water_watch': {'cleared': 0}})
+            self.assertTrue(any('Flood' in w for w in words))
+            self.assertEqual(skills['well']['status'], 'unplanned')
+            self.assertNotIn('plan', skills['well'])
+            self.assertEqual(fr.flood_watch(c, skills, memory, {'water_watch': {'cleared': 0}}), [])  # Told once.
+
+    def test_watch_installed_when_missing_and_its_takings_told(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            c = self.controller(tmp, {})
+            memory = {}
+            fr.flood_watch(c, {}, memory, {'water_watch': False})
+            self.assertIn('water_watch_installed', [e[0] for e in c.loop.events])
+            words = fr.flood_watch(c, {}, memory, {'water_watch': {'cleared': 6, 'recent': []}})
+            self.assertTrue(any('6 tiles' in w for w in words))
+
+    def test_over_water_is_taken_without_asking(self):
+        self.assertEqual(fs.APPROACHES[0], 'over_water')
+
+    def test_watch_script_guards_beneath_and_beside(self):
+        src = (Path(__file__).parent / 'water_watch.lua').read_text(encoding='utf-8')
+        self.assertIn("'beneath surface water'", src)
+        self.assertIn('Channel', src)
+        for m in ('BROOK', 'RIVER', 'POOL', 'FROZEN_LIQUID'):
+            self.assertIn(m, src)

@@ -2464,6 +2464,17 @@
       "learned": "A site number is not a fort: a new fort can be founded on an old fort's site.",
       "change": "fortress_rules.fort_name() reads the launcher's current-fort.json; fortress_westwell.step and fortress_repairs (repair key 'fort') also require the name Phantomstandard. Tests patch the name.",
       "during_run": true
+    },
+    {
+      "version": "0.100.99",
+      "date": "2026-12-14",
+      "time": "15:30",
+      "fort": "Safetytrumpets (fell, year 252)",
+      "title": "Safetytrumpets drowned: a corridor beneath a brook; water watch, wells over standing water, a flood told",
+      "what_went_wrong": "Safetytrumpets (site 2190, year 251-252) fell with all eight dwarves dead of thirst. The shallow wing's long west corridor on level -1 (x 28-30, y 17-75, z118) was dug diagonally beneath a brook (brook top 27,65-66,119 over corridor tiles 28,64-65,118). The brook drained into the fort: offices 1-5, the pantry, kitchen, dining hall and dorm went 'flooded' within a game week, 596 tiles of level -1 stood seven deep, and the brook ran dry ('Drink: water source vanished'). The dwarves never drank from the flood water (seven deep; only 'Drink: Dangerous terrain' cancels), no well existed (the old well rule alternated tunnel and cistern 18 times, never finishing), and resilience thought the emergency met because it had made a water zone (under seven feet of water). rooms.lua's water check looked only at the tile straight above a dig, so the diagonal brook was missed.",
+      "learned": "Water flows diagonally down into a dig: the level below surface water needs a margin. A water zone is not a drink. Deep standing water is useless to drink from without a well, but a well over it works at once.",
+      "change": "New water_watch.lua, installed by the play monitor and re-checked by the resilience service (DFHack repeat every 100 ticks): takes back any dig within two tiles beneath brook, river or pool ground (dry or frozen too) or beside it on its own level (channels excepted, the shore ramps), whoever marked it; its takings are told. rooms.lua wet_near looks two tiles round on the level above and at surface-water ground. well.lua surveys an 'over_water' well (a floor with fresh water 3+ deep below: one channel, then the well) and fortress_skills takes it first without asking the model. fortress_resilience: thirst with no working well keeps the emergency on and makes the well rule survey again once a day; rooms that flood are told as a flood and the well rule is sent to put a well over the water. Tests added.",
+      "during_run": true
     }
   ]
 }

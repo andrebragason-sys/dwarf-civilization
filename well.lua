@@ -153,8 +153,22 @@ if p.mode=='survey' then
   if cistern then break end
  end
  if not cistern then cistern_reason='no ground one level below the fort that is not known to be wet or open' end
+ -- Over water (0.100.99): a reachable floor with fresh standing water three or more deep straight below it (a
+ -- flooded level, a filled pit, a river under an overhang). One channel opens the floor and the well stands over
+ -- it at once. Safetytrumpets' level -1 stood seven deep in brook water while its dwarves died of thirst: they
+ -- would not drink from water that deep, and no well was ever put over it.
+ local over,over_reason
+ for n=1,math.min(#starts,400) do
+  local s=starts[n];local b=at(s,0,0,-1);local fb=flags(b)
+  if fb and not fb.hidden and fb.flow_size>=3 and (fb.liquid_type==false or fb.liquid_type==0) and not fb.water_salt
+   and shape(b)~='WALL' then
+   over={kind='over_water',start=s,well={x=s.x,y=s.y,z=s.z},stages={{{x=s.x,y=s.y,z=s.z,dig='Channel'}}}}
+   break
+  end
+ end
+ if not over then over_reason='no reachable floor with standing fresh water just below it' end
  emit({status='surveyed',wells=existing,tunnel=tunnel,tunnel_reason=tunnel_reason,
-  cistern=cistern,cistern_reason=cistern_reason,starts=#starts})
+  cistern=cistern,cistern_reason=cistern_reason,over_water=over,over_water_reason=over_reason,starts=#starts})
  return
 end
 

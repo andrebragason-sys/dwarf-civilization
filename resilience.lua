@@ -79,4 +79,7 @@ end
 if p.act and p.fishing then
  if not FISH then out.fishing_zone={status='unsupported'} elseif count(FISH)==0 then make_zone(FISH,'fishing_zone') end
 end
+-- The water watch's tally (0.100.99): digs it took back beneath or beside surface water.
+local ww=rawget(_G,'claude_water_watch')
+out.water_watch=ww and {cleared=ww.cleared,recent={table.unpack(ww.log,math.max(1,#ww.log-4),#ww.log)}} or false
 print('RESILIENCE_RESULT:'..json.encode(out))

@@ -32,11 +32,23 @@ local function dug(t)
  return OPEN[shape(t)] or false
 end
 local function wet(q) local f=flags(q); return f and not f.hidden and (f.water_table or f.flow_size>0) end
+-- Brook, river and pool ground, dry or frozen too (a dry brook fills again).
+local SURFACE_WATER={BROOK=true,RIVER=true,POOL=true,FROZEN_LIQUID=true}
+local function surface_water(q)
+ local a=attrs(q);local f=flags(q)
+ return a and f and not f.hidden and SURFACE_WATER[df.tiletype_material[a.material]]
+end
 local function wet_near(q)
  for dx=-1,1 do for dy=-1,1 do
-  if wet({x=q.x+dx,y=q.y+dy,z=q.z}) then return true end
+  if wet({x=q.x+dx,y=q.y+dy,z=q.z}) or surface_water({x=q.x+dx,y=q.y+dy,z=q.z}) then return true end
  end end
- return wet({x=q.x,y=q.y,z=q.z+1})
+ -- 0.100.99: the level above, two tiles round (Safetytrumpets' corridor of level -1 ran diagonally beneath
+ -- a brook, which drained into the fort and drowned it; only the tile straight above was looked at).
+ for dx=-2,2 do for dy=-2,2 do
+  local u={x=q.x+dx,y=q.y+dy,z=q.z+1}
+  if surface_water(u) or ((dx==0 and dy==0) and wet(u)) or (math.abs(dx)<=1 and math.abs(dy)<=1 and wet(u)) then return true end
+ end end
+ return false
 end
 local quickfort
 local function blueprint(mode,data,pos)

@@ -132,7 +132,7 @@ def harvest_step(controller, snapshot):
 
 
 WELL_SOURCE = (ROOT / 'well.lua').read_text(encoding='utf-8')
-APPROACHES = ('tunnel', 'cistern')
+APPROACHES = ('over_water', 'tunnel', 'cistern')  # over_water: 0.100.99.
 APPROACH_DEADLINE = 2 * SEASON  # Two seasons to make water flow, then try the other way.
 WELL_MESSAGES = {
     'needs_designation': None,
@@ -327,6 +327,9 @@ def well_step(controller, snapshot):
             memory['survey'].update({a + '_reason': survey.get(a + '_reason') for a in APPROACHES})
             if not options:
                 memory['status'] = 'no_site'
+            elif 'over_water' in options:
+                # 0.100.99: water already stands below a floor; a well over it works the day it is built.
+                approach, reason = 'over_water', 'fresh water already stands just below a floor here; a well over it draws at once'
             else:
                 facts = approach_facts(survey, snapshot, memory, controller)
                 approach, reason = choose_approach(controller, options, facts)
