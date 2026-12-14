@@ -371,7 +371,7 @@ WATER_WATCH = Path(__file__).resolve().parent / 'water_watch.lua'
 
 
 def install_water_watch(steward):
-    """Install water_watch.lua as a DFHack script run every 100 ticks (0.100.99): any dig marked beneath or
+    """Install water_watch.lua as a DFHack script run every 20 ticks (0.100.99; 100 until 0.100.101): any dig marked beneath or
     beside natural surface water (brook, river, pool) is taken back, whoever marked it."""
     from fortress_autonomy import lua_string
     source = WATER_WATCH.read_text(encoding='utf-8')
@@ -379,7 +379,7 @@ def install_water_watch(steward):
             "local path='dfhack-config/scripts/claude-water-watch.lua';\n"
             "local f=io.open(path,'r');local old=f and f:read('*a');if f then f:close() end;\n"
             "if old~=src then f=assert(io.open(path,'w'));f:write(src);f:close() end;\n"
-            "dfhack.run_command('repeat','--name','claude-water','--time','100','--timeUnits','ticks','--command','[','claude-water-watch',']');\n"
+            "dfhack.run_command('repeat','--name','claude-water','--time','20','--timeUnits','ticks','--command','[','claude-water-watch',']');\n"
             "print('WATER_WATCH_INSTALLED')")
     if 'WATER_WATCH_INSTALLED' not in steward._run('lua', code):
         raise RuntimeError('Water watch not installed')

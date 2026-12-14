@@ -93,6 +93,7 @@ def step(controller, snapshot):
     if not due(memory, now, DAY // 2 if emergency else DAY):
         return None
     state = run(controller.steward, snapshot)
+    skills['_site'] = snapshot.get('site')  # For the sealing script's guard (0.100.101).
     messages = flood_watch(controller, skills, memory, state)
     memory.update(threats=state.get('threats') or [], last={k: state.get(k) for k in
                   ('drink', 'food', 'dwellers', 'citizens', 'wells', 'working_wells', 'zones')})
@@ -208,7 +209,42 @@ def flood_watch(controller, skills, memory, state):
             well.pop('checked_at', None)
             well['status'] = 'unplanned'
     memory['flooded'] = flooded
+    if flooded:
+        messages += seal(controller, skills, memory)
     return messages
+
+
+SEAL_SOURCE = None
+
+
+def seal(controller, skills, memory):
+    """0.100.101 (Brassvessels: its corridors of level -1 broke into two murky pools): while rooms stand flooded,
+    every opening of the fort onto brook, river or pool ground gets a wall planned on it, so no more water comes in
+    and what is inside can dry. Run at most once a game day."""
+    global SEAL_SOURCE
+    import json
+    from fortress_ai import ROOT
+    from fortress_autonomy import lua_string
+    start = ((skills.get('core') or {}).get('plan') or {}).get('start')
+    snapshot = getattr(controller, 'snapshot', None) or {}
+    site = memory.get('site_for_seal')
+    if not start:
+        return []
+    try:
+        SEAL_SOURCE = SEAL_SOURCE or (ROOT / 'seal_breaches.lua').read_text(encoding='utf-8')
+        payload = {'site': skills.get('_site') or site, 'x': start['x'], 'y': start['y'], 'z': start['z'], 'act': True}
+        if payload['site'] is None:
+            return []
+        out = controller.steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SEAL_SOURCE)
+        result = json.JSONDecoder().raw_decode(out.split('SEAL_RESULT:', 1)[1].lstrip())[0]
+    except Exception as exc:
+        controller.loop.event('seal_failed', error=str(exc)[:200])
+        return []
+    if result.get('planned'):
+        controller.loop.event('breaches_sealed', planned=result['planned'], failed=result.get('failed'), tiles=result.get('tiles'))
+        return ['Flood: %d openings onto natural water are walled up%s; the water inside can dry now.' % (
+            result['planned'], ' (%d could not be walled yet)' % result['failed'] if result.get('failed') else '')]
+    return []
 
 
 def drink_guard(controller, skills, memory, state, thirsty):

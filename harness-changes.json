@@ -2486,6 +2486,17 @@
       "learned": "Brewing is the one drink that needs no water and must exist from day one. A site with no aquifer must stop tunnelling after two dry tries. A brook is drinkable at any depth. A fort with no drink should not take in more mouths. Old water-watch state carried from fort to fort in the game session.",
       "change": "fortress_core.wanted_workshops puts the still first, always. core.lua lets workshops go over stockpiles and zones, finds a spare 3x3 near the stair when the hall's slots are full, and reports workshops it could not place (event core_workshops_unplaced). fortress_skills.well_step drops the tunnel after two dry tunnels (event well_no_aquifer). water_access.lua searches the whole map, twelve levels down and four up, counts brook and river water at any depth, and reports water seen but out of reach. fortress_resilience.drink_guard: while thirsty with no still, the core rule runs at once and it is told. While drink is under one a mouth with no well, migrants are held at the gate (population cap = mouths now), and the owner's cap of 200 returns once drink reaches two a mouth or a well works (fortress_institutions). water_watch.lua resets for a new site. Tests updated and added.",
       "during_run": true
+    },
+    {
+      "version": "0.100.101",
+      "date": "2026-12-14",
+      "time": "19:32",
+      "fort": "Brassvessels",
+      "title": "Brassvessels' pools: dig jobs near water cancelled, openings onto water walled up",
+      "what_went_wrong": "Brassvessels (site 2192) embarked beside two murky pools whose water lies on level -1 (z150). The shallow wing's corridors of that level ran into both pool basins (x67-70 y90-93, x59-70 y109-116). The water watch took back 67 dig marks beside the pools, but a mark taken back does not stop a miner who already holds the dig job, and the watch looked only every 100 ticks. The pools drained into the corridors; the pantry and office1 went 'flooded' (292 wet tiles).",
+      "learned": "Clearing a designation is not enough: the job must be cancelled too. A flood is ended by walling the openings; the shallow water left inside then dries.",
+      "change": "water_watch.lua now also cancels dig, channel, ramp and stair jobs beneath or beside natural surface water, and runs every 20 ticks. New seal_breaches.lua plans a wall (buildingplan) on every dug tile of the fort's levels that touches brook, river or pool ground on its level or one up. fortress_resilience.seal runs it while rooms stand flooded (event breaches_sealed). Run on Brassvessels: 50 openings found, 33 walls planned, 17 refused ('cannot place at this position').",
+      "during_run": true
     }
   ]
 }

@@ -49,3 +49,25 @@ for _,b in ipairs(df.global.world.map.map_blocks) do
   end end
  end
 end
+-- Dig jobs already taken (0.100.101): taking back the mark does not stop a miner who has the job. Brassvessels'
+-- corridors broke into two murky pools that way while the watch cleared 67 marks. Such jobs are cancelled.
+local DIGJOB={[df.job_type.Dig]=true,[df.job_type.DigChannel]=true,[df.job_type.CarveRamp]=true,
+ [df.job_type.CarveUpwardStaircase]=true,[df.job_type.CarveDownwardStaircase]=true,[df.job_type.CarveUpDownStaircase]=true}
+local doomed={}
+local link=df.global.world.jobs.list.next
+while link do
+ local job=link.item
+ if job and DIGJOB[job.job_type] then
+  local why=near_water(job.pos.x,job.pos.y,job.pos.z,job.job_type==df.job_type.DigChannel and Channel or No)
+  if why then table.insert(doomed,{job=job,why=why}) end
+ end
+ link=link.next
+end
+for _,d in ipairs(doomed) do
+ local x,y,z=d.job.pos.x,d.job.pos.y,d.job.pos.z
+ if pcall(dfhack.job.removeJob,d.job) then
+  w.cancelled=(w.cancelled or 0)+1
+  w.cleared=w.cleared+1
+  if #w.log<200 then table.insert(w.log,{x=x,y=y,z=z,why=d.why..' (job cancelled)',tick=df.global.cur_year_tick,year=df.global.cur_year}) end
+ end
+end
