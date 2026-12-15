@@ -247,9 +247,10 @@ local WATER={[df.tiletype_material.BROOK]=true,[df.tiletype_material.RIVER]=true
 local function natural(x,y,z)
  local t=dfhack.maps.getTileType(x,y,z) if not t then return false end
  local a=df.tiletype.attrs[t]
- if WATER[a.material] then return true end
  local f=dfhack.maps.getTileFlags(x,y,z)
- return f and not f.hidden and f.flow_size>=1 and (f.liquid_type==false or f.liquid_type==0) and a.shape~=df.tiletype_shape.WALL
+ if not f or f.hidden then return false end  -- Only what the dwarves have seen (fair play).
+ if WATER[a.material] then return true end
+ return f.flow_size>=1 and (f.liquid_type==false or f.liquid_type==0) and a.shape~=df.tiletype_shape.WALL
 end
 local bad=0
 local OPENS={[df.tiletype_shape.FLOOR]=true,[df.tiletype_shape.EMPTY]=true,[df.tiletype_shape.RAMP]=true,[df.tiletype_shape.RAMP_TOP]=true,
@@ -285,6 +286,23 @@ def footprint_tiles(plan):
             seen.add(k)
             tiles.append({'x': k[0], 'y': k[1], 'z': k[2]})
     return tiles
+
+
+def tiles_wet(steward, tiles, busy=False):
+    """How many of `tiles` ({x, y, z}) lie beneath or beside natural surface water or standing water (0.100.112; the
+    same check the well house uses, for any layout). 0 too when the check cannot run."""
+    from fortress_autonomy import lua_string
+    seen, clean = set(), []
+    for t in tiles:
+        k = (t['x'], t['y'], t['z'])
+        if k not in seen:
+            seen.add(k)
+            clean.append({'x': k[0], 'y': k[1], 'z': k[2], **({'own': True} if t.get('own') else {})})
+    try:
+        out = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps({'tiles': clean, 'busy': busy})) + ');\n' + WET_CHECK)
+        return int(out.split('WET_RESULT:', 1)[1].split()[0])
+    except Exception:
+        return 0
 
 
 def footprint_wet(steward, snapshot, plan, busy=False):

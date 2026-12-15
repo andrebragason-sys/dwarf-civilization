@@ -2607,6 +2607,17 @@
       "learned": "The owner: play like a player. A player whose room is lost builds what it was for somewhere else, at once.",
       "change": "fortress_rooms.STAND_INS: each room of the shallow wing has a stand-in in the main fortress (dormitories: homes1, homes2; dining hall: great hall and tavern; kitchen: kitchens; pantry: a new larder; burial hall: catacomb; officers' offices: the offices), asked for as soon as the main fortress's first hall stands, without its population gate (event room_stand_in). fortress_quarter: new room 'larder', a storeroom with one food stockpile, placed in the build order after the first homes. test_fortress_stand_ins.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.112",
+      "date": "2026-12-15",
+      "time": "00:24",
+      "fort": "Brassvessels",
+      "title": "The ground under the whole first layout is looked at before a core site is taken",
+      "what_went_wrong": "Brassvessels' core site was chosen on its own tiles alone; the farm plots, wing and offices laid out from it ran into two murky pools, and the fort lost its whole shallow wing to water.",
+      "learned": "A player looks at the ground before choosing where to dig, not after the water comes in.",
+      "change": "fortress_core: after the survey finds a site, layout_wet counts the tiles of the first layout from it (the core's digs, the shallow wing and the officers' offices) that lie beneath or beside natural surface water or standing water; a wet site is left (event core_site_wet) and the next is surveyed, up to six. fortress_wellhouse.tiles_wet is the shared check; it counts only ground the dwarves have seen (fair play).",
+      "during_run": true
     }
   ]
 }

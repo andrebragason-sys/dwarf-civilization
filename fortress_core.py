@@ -53,6 +53,24 @@ def wanted_workshops(controller, snapshot):
     return wanted
 
 
+def layout_wet(controller, plan):
+    """Tiles of the first layout from this core plan (core, shallow wing, officers' offices) that lie beneath or beside
+    natural surface water or standing water."""
+    from fortress_rooms import layout_v2, office_layout_v2
+    from fortress_wellhouse import tiles_wet
+    tiles = [dict(t) for t in plan.get('dig') or []]
+    try:
+        records = dict(layout_v2(plan))
+        records.update(office_layout_v2(plan, {}))
+    except Exception:
+        records = {}
+    for rec in records.values():
+        tiles += [t for t in rec.get('tiles') or [] if isinstance(t, dict)]
+        for cell in rec.get('cells') or []:
+            tiles += [t for t in cell.get('tiles') or [] if isinstance(t, dict)]
+    return tiles_wet(controller.steward, [t for t in tiles if all(k in t for k in 'xyz')])
+
+
 def manager_id(controller):
     holder = controller.a.get('skills', {}).get('nobles', {}).get('holders', {}).get('MANAGER')
     return holder.get('id') if holder else None
@@ -78,6 +96,18 @@ def step(controller, snapshot):
             return None  # Look again every few days: digging elsewhere may reveal ground.
         memory['surveyed_at'] = now
         found = core(controller.steward, snapshot, 'survey', avoid=[s['start'] for s in memory['sites']])
+        # 0.100.112 (owner: play like a player): the ground under the whole first layout is looked at before the site
+        # is taken: the core, the shallow wing and the officers' offices laid from it. Brassvessels' wing ran into two
+        # murky pools because only the core's own tiles were looked at. Up to six sites are tried; a wet one is left.
+        tries = 0
+        while found.get('status') == 'site' and tries < 6:
+            wet = layout_wet(controller, found['plan'])
+            if not wet:
+                break
+            memory['sites'].append({'start': found['plan']['start'], 'outcome': 'wet', 'tiles': wet})
+            controller.loop.event('core_site_wet', start=found['plan']['start'], tiles=wet)
+            tries += 1
+            found = core(controller.steward, snapshot, 'survey', avoid=[s['start'] for s in memory['sites']])
         if found['status'] == 'site':
             memory.update(plan=found['plan'], status='planned')
             memory['sites'].append({'start': found['plan']['start'], 'outcome': 'chosen'})
