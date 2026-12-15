@@ -2882,6 +2882,17 @@
       "learned": "A way round has worked only if the trouble stays gone; one that comes straight back has failed, however tidy it looked.",
       "change": "fortress_workaround: a trouble that disappears is 'settling' for two game days; credited only if it stays away; if it comes back within that time its way is noted failed and the next way is taken at once. The false wins were taken out of workarounds-learned.json (set aside 4 to 1, hurry the mine 7 to 3, leave the gallery 3 to 0).",
       "during_run": true
+    },
+    {
+      "version": "0.100.137",
+      "date": "2026-12-15",
+      "time": "16:32",
+      "fort": "Brassvessels",
+      "title": "No side shafts from an aquifer level; begun rooms are finished; troubles only in wanted rooms",
+      "what_went_wrong": "The deep rules started side shafts (deepB1-3) beside the breached mine from z132, an aquifer level whose gallery is dropped: nothing led to their first stair, and the playbook cycled through ways for rooms nobody could reach. The overflow crypt dropped out of the plan once the catacomb was done, its record frozen saying twenty coffins were missing though all twenty stood built.",
+      "learned": "Ground with no way to it is not a job; a room begun is finished before it is forgotten.",
+      "change": "fortress_rooms: no side shafts beside a breach when the level they start from is an aquifer level; the overflow crypt stays planned once begun. fortress_workaround: troubles are looked for only in rooms the build order still asks for.",
+      "during_run": true
     }
   ]
 }

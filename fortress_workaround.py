@@ -374,7 +374,10 @@ def troubles(c, snapshot):
     now = game_now(snapshot)
     found = {}
     from fortress_rooms import stalled, MINES
+    wanted_now = set(rooms.get('wanted') or records)   # 0.100.137: only rooms the build order still asks for.
     for name, rec in records.items():
+        if name not in wanted_now:
+            continue
         if rec.get('status') == 'digging' and stalled(rooms, name, now):
             found[('room_stalled', name)] = {'tiles_left': rec.get('left')}
         if rec.get('status') == 'skipped' and rec.get('why') == 'unreachable':

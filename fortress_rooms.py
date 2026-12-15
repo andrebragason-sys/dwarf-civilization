@@ -1439,9 +1439,12 @@ def step(controller, snapshot):
         from fortress_deep import entrance_open, layout as deep_rooms
         if entrance_open(skills):
             plan['mine_seal'].update(lock=False, unlock=True)
-        plan.update(deep_rooms(skills, records, (skills.get('quarry') or {}).get('plan') or {}, met))
-        from fortress_delve import way
-        plan.update(way(skills, records))  # The way down to the cavern's floor (0.99.0).
+        # 0.100.137: no side shafts from an aquifer level: its gallery is dropped, so nothing leads to them (Brassvessels'
+        # deepB1-3 waited, unreachable, at z132).
+        if not (records.get(MINES[met - 2]) or {}).get('aquifer_level') if met >= 2 else True:
+            plan.update(deep_rooms(skills, records, (skills.get('quarry') or {}).get('plan') or {}, met))
+            from fortress_delve import way
+            plan.update(way(skills, records))  # The way down to the cavern's floor (0.99.0).
     if not memory.get('fix_130') and memory.get('mine_bypass'):
         memory['fix_130'] = True   # 0.100.130: Brassvessels' mine8 met a lake; its levels are judged again.
         for n in MINES[memory['mine_bypass']['level']:]:
@@ -1504,9 +1507,10 @@ def step(controller, snapshot):
     # 0.100.132: the dead must lie somewhere: while the tombs are lost and neither catacomb nor hall of the dead stands, an
     # overflow crypt on the second mine level.
     if quarry_plan.get('start') and memory.get('quarter_top') and \
-            (records.get('tombs') or {}).get('status') in ('flooded', 'skipped', 'breached') and \
-            not any((records.get(n) or {}).get('status') == 'done' for n in ('catacomb', 'burial_hall', 'burial_catacomb')) \
-            and (records.get('mine2') or {}).get('status') in ('furnishing', 'done'):
+            (((records.get('tombs') or {}).get('status') in ('flooded', 'skipped', 'breached') and
+              not any((records.get(n) or {}).get('status') == 'done' for n in ('catacomb', 'burial_hall', 'burial_catacomb'))
+              and (records.get('mine2') or {}).get('status') in ('furnishing', 'done'))
+             or (records.get('ocrypt2') or {}).get('status') in BEGUN):   # Begun, it is finished (0.100.137).
         plan['ocrypt2'] = overflow_crypt(quarry_plan, 2, memory['quarter_top'])
         if 'ocrypt2' not in want:
             want.append('ocrypt2')
