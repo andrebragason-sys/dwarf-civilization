@@ -344,10 +344,18 @@ def troubles(c, snapshot):
     metal = (skills.get('supply') or {}).get('metal') or {}
     kit = metal.get('kit') if isinstance(metal.get('kit'), dict) else {}
     squad = ((skills.get('defence') or {}).get('squad') or {}).get('members') or 0
+    # 0.100.124: a trouble only while the forges are not making progress. Brassvessels' forges made 27 axes and 15 shields in
+    # ten minutes, yet with no plate yet the playbook counted it stuck and was about to tell the owner.
+    wmem = c.a.setdefault('skills', {}).setdefault('workaround', {})
+    made = sum(v for v in kit.values() if isinstance(v, (int, float))) if kit else 0
+    seen = wmem.get('kit_seen') or [made, now]
+    if made > seen[0]:
+        seen = [made, now]
+    wmem['kit_seen'] = seen
     if squad and kit and sum(v for k, v in kit.items() if k not in ('iron_battle_axe', 'iron_shield')) < squad // 2 \
-            and (metal.get('fuel') or 0) < 10:
+            and now - seen[1] >= 2 * DAY:
         found[('kit_short', 'squads')] = {'soldiers': squad, 'armour_pieces': kit, 'fuel': metal.get('fuel'),
-                                         'iron_bars': metal.get('iron_bars')}
+                                         'iron_bars': metal.get('iron_bars'), 'days_without_a_new_piece': (now - seen[1]) // DAY}
     drink = ((skills.get('resilience') or {}).get('last') or {}).get('drink')
     if drink is not None and drink < 3 * heads:
         found[('drink_short', 'fort')] = {'drink': drink, 'dwarves': heads}

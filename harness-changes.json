@@ -2739,6 +2739,17 @@
       "learned": "When one workshop is the bottleneck of a chain, a player builds a second and a third beside it.",
       "change": "core.lua places wood furnaces on the core level until the fort has as many as skills.metal.wood_furnaces asks; fortress_workaround's kit_short trouble gains the way 'two more wood furnaces' (after more charcoal, before more charcoal again).",
       "during_run": true
+    },
+    {
+      "version": "0.100.124",
+      "date": "2026-12-15",
+      "time": "13:16",
+      "fort": "Brassvessels",
+      "title": "A trouble is progress that has stopped, not work unfinished",
+      "what_went_wrong": "The playbook called Brassvessels' forging stuck while it was going well: it made 27 axes and 15 shields in ten minutes, but with no plate yet the 'soldiers without armour' trouble stood, three ways had been used up and the owner was about to be told.",
+      "learned": "A trouble is work that has stopped moving, not work that is unfinished.",
+      "change": "fortress_workaround: kit_short is a trouble only when no new piece of kit has been made for two game days; while pieces keep coming it is resolved, and the way being tried is credited.",
+      "during_run": true
     }
   ]
 }

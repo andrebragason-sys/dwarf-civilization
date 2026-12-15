@@ -100,7 +100,10 @@ class KitTests(unittest.TestCase):
         skills = {'supply': {'metal': {'fuel': 6, 'iron_bars': 105, 'kit': {'iron_battle_axe': 12, 'iron_helm': 0}}},
                   'defence': {'squad': {'members': 40}}}
         c = controller(skills)
-        self.assertIn(('kit_short', 'squads'), wa.troubles(c, {'year': 0, 'tick': 0, 'citizens': 140}))
+        self.assertNotIn(('kit_short', 'squads'), wa.troubles(c, {'year': 0, 'tick': 0, 'citizens': 140}))
+        skills['supply']['metal']['kit']['iron_battle_axe'] = 20     # Still being made: no trouble.
+        self.assertNotIn(('kit_short', 'squads'), wa.troubles(c, {'year': 0, 'tick': 2000, 'citizens': 140}))
+        self.assertIn(('kit_short', 'squads'), wa.troubles(c, {'year': 0, 'tick': 2000 + 2400, 'citizens': 140}))
 
     def test_forging_comes_before_smelting(self):
         import fortress_metal as fm
