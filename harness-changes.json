@@ -3014,6 +3014,17 @@
       "learned": "A strange mood is a race: a player reads the demands on the dwarf's sheet at once and makes sure the fort has them. The harness only followed berserk and insane dwarves for the stories.",
       "change": "New strangemood.lua and fortress_strangemood.py (service 'strangemood', every half day): each fey, secretive, possessed, macabre or fell mood is found; every demand of its job is counted against the fort's items with the game's own test (dfhack.job.isSuitableItem/isSuitableMaterial); forbidden items that would do are allowed again; the chronicle is told who is taken, the workshop claimed and what the fort lacks (events strange_mood, strange_mood_short, strange_mood_over).",
       "during_run": true
+    },
+    {
+      "version": "0.100.149",
+      "date": "2026-12-15",
+      "time": "22:00",
+      "fort": "Brassvessels",
+      "title": "Eight hospital beds, not four",
+      "what_went_wrong": "After the raid 16 dwarves lay wounded, and only 3 were in the hospital. It had four beds, and the game carries a patient in only when a bed is free: there were no rescue jobs at all, though 107 dwarves had the labor. Zuglar Bûnemzuglar died of thirst at 20:32, the seventh death of the day; Geshud Zegolon, a tanner, lay on the floor dangerously thirsty.",
+      "learned": "A hospital is as large as its beds. Four beds for a fort of 135 only works in peacetime.",
+      "change": "fortress_quarter: the hospital puts a bed on every second inner tile (8 in its 5x7 room), with its table and chest.",
+      "during_run": true
     }
   ]
 }

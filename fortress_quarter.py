@@ -319,7 +319,10 @@ class Quarter:
             furniture += [dict(inside[0], type='Box'), dict(inside[-1], type='Box')]
         elif name == 'hospital':
             zones.append(dict(area, code='m{location=hospital}', type='MeetingHall'))  # 0.100.143: 'M' is no quickfort zone; the hospital was never zoned.
-            furniture += [dict(t, type='Bed') for t in inner[::2][:4]] + [dict(inside[0], type='Table'), dict(inside[-1], type='Box')]
+            # 0.100.149: every second inner tile a bed (8 in a 5x7 room), not four. After a raid at Brassvessels 16 lay
+            # wounded and the game only carries a patient in when a hospital bed is free: 13 lay where they fell and
+            # two more died of thirst.
+            furniture += [dict(t, type='Bed') for t in inner[::2]] + [dict(inside[0], type='Table'), dict(inside[-1], type='Box')]
         elif name == 'larder':
             # Food and drink kept together: one food stockpile over the whole room.
             return {'name': name, 'tiles': tiles, 'stockpiles': [dict(area, code='f')], 'furniture': furniture, 'finish': True}
