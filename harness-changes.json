@@ -2761,6 +2761,17 @@
       "learned": "A lost barracks is replaced the way a player replaces it: a barracks zone laid over a great hall that already stands.",
       "change": "fortress_rooms: when the barracks is lost and a great hall (hall2, else the dining hall, else the tavern) is done, a barracks zone is laid over that hall's zone (room barracks_hall, nothing to dig) and the squads are pointed to train there (event room_stand_in).",
       "during_run": true
+    },
+    {
+      "version": "0.100.126",
+      "date": "2026-12-15",
+      "time": "13:47",
+      "fort": "Brassvessels",
+      "title": "A blocked mine is judged by depth over days; a wet gallery is left, not the shaft",
+      "what_went_wrong": "The playbook gave up Brassvessels' dry shaft, seven sound levels deep, for two wet tiles at the edge of mine8's gallery: 'mine blocked' fired at the first wet look, and 'a new shaft' was a way even when the stair itself was dry. The new shaft redug three levels through the aquifer, a detour of twelve minutes, and was wrongly counted as a way that worked.",
+      "learned": "Judge a blocked mine by the mine no longer going deeper, and fit the way round to the damage: a wet gallery is left, only a drowned stair needs a new shaft.",
+      "change": "fortress_workaround: mine_blocked only when the deepest sound level has not changed for three game days; new way 'pass_level' (leave the wet gallery, the stair goes on down) before 'new_shaft'; 'new_shaft' refuses a stair that is dry (unusable: the next way is taken). The false win was taken out of workarounds-learned.json.",
+      "during_run": true
     }
   ]
 }

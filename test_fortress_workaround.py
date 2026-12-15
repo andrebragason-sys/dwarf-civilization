@@ -77,13 +77,22 @@ class WorkaroundTests(unittest.TestCase):
                   'food': {'food': 10}, 'resilience': {'last': {'drink': 500}}}
         c = controller(skills)
         found = wa.troubles(c, {'year': 0, 'tick': 5000, 'citizens': 20})
-        self.assertIn(('mine_blocked', 'mine5'), found)
+        self.assertNotIn(('mine_blocked', 'mine5'), found)            # Only once it has stood three days.
+        self.assertIn(('mine_blocked', 'mine5'), wa.troubles(c, {'year': 0, 'tick': 5000 + 3600, 'citizens': 20}))
         self.assertIn(('room_stalled', 'hall2'), found)
         self.assertIn(('food_short', 'fort'), found)
         self.assertNotIn(('drink_short', 'fort'), found)
 
+    def test_a_wet_gallery_keeps_its_shaft(self):
+        c = controller({'rooms': {'rooms': {'mine4': {'status': 'done'}, 'mine8': {'status': 'flooded', 'left': 12}},
+                                  'mine_bypass': {'level': 4, 'x': 1, 'y': 2}}})
+        with self.assertRaises(RuntimeError):
+            wa.new_shaft(c, 'mine8')
+        self.assertIn('stair goes on', wa.pass_level(c, 'mine8'))
+        self.assertEqual(c.a['skills']['rooms']['rooms']['mine8']['status'], 'skipped')
+
     def test_a_new_shaft_from_the_last_dry_level(self):
-        c = controller({'rooms': {'rooms': {'mine4': {'status': 'done'}, 'mine5': {'status': 'flooded'}},
+        c = controller({'rooms': {'rooms': {'mine4': {'status': 'done'}, 'mine5': {'status': 'flooded', 'aquifer_level': True, 'left': 0}},
                                   'mine_bypass': {'level': 4, 'x': 1, 'y': 2}}})
         said = wa.new_shaft(c, 'mine5')
         self.assertIn('mine4', said)

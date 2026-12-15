@@ -12,8 +12,8 @@ Troubles and their ways (each way is a lever the harness already has):
   room_stalled     a room that has not moved for two days: dig it first (urgent), more miners, mark it afresh,
                    set it aside for a day
   room_unreachable ground nobody can reach: try again soon, dig it first, set it aside
-  mine_blocked     the mine cannot go deeper (water, an aquifer): wait for the stair to dry and be walled, a new shaft
-                   from the last dry level, hurry the mine's pace
+  mine_blocked     the mine has gone no deeper for three days (water, an aquifer): wait for the stair to dry and be
+                   walled, leave a wet gallery and take the stair on, a new shaft (only for a drowned stair), hurry the mine
   build_idle       nothing new to dig: hurry the mine (the grand city waits for its site), one more crew, more miners
   food_short       under six meals a dwarf: gather more, cull the kennel, a fishing zone
   drink_short      under three drinks a dwarf: a water zone, survey the well again, brew from every plant
@@ -82,8 +82,19 @@ def wait_dry(c, subject):
     return 'the stair is left to dry and be walled before it goes deeper'
 
 
+def pass_level(c, subject):
+    m = _rooms(c)
+    m.setdefault('rooms', {})[subject] = {'status': 'skipped', 'why': 'wet gallery'}
+    return 'the gallery of %s is left where it met water; the stair goes on down' % subject
+
+
 def new_shaft(c, subject):
     m = _rooms(c)
+    rec = (m.get('rooms') or {}).get(subject) or {}
+    # 0.100.126: only for a stair that has drowned (dug to its foot, still flooded); a wet gallery keeps its shaft.
+    # Brassvessels gave up a dry shaft of seven sound levels for two wet gallery tiles on mine8.
+    if not (rec.get('aquifer_level') and not rec.get('left')) and rec.get('why') != 'bypass drowned':
+        raise RuntimeError('the stair at %s is dry: only its gallery is wet' % subject)
     bp = m.pop('mine_bypass', None)
     if bp:
         m.setdefault('bypass_abandoned', []).append(dict(bp, given_up='workaround'))
@@ -172,7 +183,8 @@ PLAYBOOK = {
                          ('urgent', urgent, 2 * DAY, 'dig it first, its way in too'),
                          ('set_aside', set_aside, 3 * DAY, 'set it aside and dig the next room')),
     'mine_blocked': (('wait_dry', wait_dry, 3 * DAY, 'let the stair dry and be walled'),
-                     ('new_shaft', new_shaft, 7 * DAY, 'a new shaft from the last dry level, away from the water'),
+                     ('pass_level', pass_level, 3 * DAY, 'leave this level\'s wet gallery and take the stair on down'),
+                     ('new_shaft', new_shaft, 7 * DAY, 'a new shaft from the last dry level, only if this stair has drowned'),
                      ('hurry_mine', hurry_mine, 7 * DAY, 'hurry the mine')),
     'build_idle': (('hurry_mine', hurry_mine, 7 * DAY, 'hurry the mine: the grand city waits for its site'),
                    ('more_crews', more_crews, 3 * DAY, 'one more room dug at once'),
@@ -331,7 +343,13 @@ def troubles(c, snapshot):
     sound = [i for i, n in enumerate(MINES, 1) if (records.get(n) or {}).get('status') in ('furnishing', 'done')]
     deepest = max(sound or [0])
     nxt = MINES[deepest] if deepest < len(MINES) else None
-    if nxt and (records.get(nxt) or {}).get('status') in ('flooded', 'breached'):
+    # Blocked only when the mine has stopped going deeper for three game days (0.100.126: it fired at the first wet look).
+    wmem = c.a.setdefault('skills', {}).setdefault('workaround', {})
+    seen = wmem.get('mine_seen') or [deepest, now]
+    if deepest != seen[0]:
+        seen = [deepest, now]
+    wmem['mine_seen'] = seen
+    if nxt and (records.get(nxt) or {}).get('status') in ('flooded', 'breached') and now - seen[1] >= 3 * DAY:
         found[('mine_blocked', nxt)] = {'deepest_sound_level': deepest, 'bypass': rooms.get('mine_bypass'),
                                         'shafts_given_up': len(rooms.get('bypass_abandoned') or [])}
     digging = [n for n, r in records.items() if r.get('status') == 'digging']
