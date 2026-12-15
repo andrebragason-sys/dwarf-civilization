@@ -530,7 +530,7 @@ for _,room in ipairs(p.rooms or {}) do
  end
  -- Aquifer faces the room opens onto: dug out and walled at once (0.100.107).
  if r.status~='breached' and r.status~='flooded' and r.status~='skipped' then
-  local s=AQ.seal(room.tiles or {},OWN,p.designate)
+  local s=AQ.seal(room.tiles or {},OWN,p.designate,room.mine)
   if s.faces>0 or s.walled>0 then r.aquifer=s end
  end
  out.rooms[room.name]=r

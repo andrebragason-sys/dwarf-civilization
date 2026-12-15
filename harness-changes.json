@@ -2684,6 +2684,17 @@
       "learned": "Ground dropped from a plan is no longer the plan's; and a search that cannot succeed should not be repeated every pass.",
       "change": "rooms.lua: tiles a mine drops (aquifer level or short of water) leave the plan's own tiles, so their aquifer faces are dug out and walled. fortress_rooms.mine_bypass: never under a level that is itself the stair through an aquifer, and at most once a week per level.",
       "during_run": true
+    },
+    {
+      "version": "0.100.119",
+      "date": "2026-12-15",
+      "time": "08:54",
+      "fort": "Brassvessels",
+      "title": "The aquifer seal walls the faces it dug beside a mine's stair",
+      "what_went_wrong": "The aquifer seal dug out the four faces of the mine's stair through the deep aquifer and then never walled them: it knows a face by the tile's aquifer flag, which the game clears once the tile is dug. The faces stood open, seeping, and the foot of the stair filled to 7/7.",
+      "learned": "A step that changes what the next step looks for must leave its own mark; here, beside a mine's stair, a dug tile touching the aquifer can only be the seal's own face.",
+      "change": "aquifer_seal.lua AQ.seal takes `mine`: beside a mine's stair any dug tile outside the plan that touches the aquifer is walled (constructed wall, planned for buildingplan). rooms.lua passes room.mine.",
+      "during_run": true
     }
   ]
 }

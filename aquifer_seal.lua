@@ -19,7 +19,10 @@ end
 -- Mark a designated tile for damp dig when its dampness is the aquifer's.
 function AQ.mark(x,y,z) if AQ.aquifer_damp(x,y,z) then AQ.damp(x,y,z) return true end return false end
 -- The aquifer faces of the dug tiles in `tiles` (own: set 'x,y,z' of tiles that belong to the plan): dig them out and wall them.
-function AQ.seal(tiles, own, act)
+-- mine (0.100.118): the tiles are a mine's stair. Digging a face out clears its aquifer flag, so the face the seal dug was
+-- never known again and never walled (the deep aquifer stair at Brassvessels stood open on four sides). Beside a mine's
+-- stair nothing else is dug, so any dug tile there that touches the aquifer is the seal's own face and gets its wall.
+function AQ.seal(tiles, own, act, mine)
  local WALL=df.tiletype_shape.WALL
  local out={faces=0,dug=0,walls_planned=0,walled=0}
  local seen={}
@@ -31,7 +34,8 @@ function AQ.seal(tiles, own, act)
     local k=x..','..y..','..z
     local f=AQ.flags(x,y,z)
     local nt=dfhack.maps.getTileType(x,y,z)
-    if not own[k] and not seen[k] and f and nt and f.water_table and not f.hidden then
+    local face=f and nt and not f.hidden and (f.water_table or (mine and df.tiletype.attrs[nt].shape~=WALL and AQ.aquifer_damp(x,y,z)))
+    if not own[k] and not seen[k] and face then
      seen[k]=true
      local sh=df.tiletype.attrs[nt].shape
      local pos=xyz2pos(x,y,z)
