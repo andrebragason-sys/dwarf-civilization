@@ -40,7 +40,7 @@ ORDER = ['gate'] + list(OFFICES) + ['dorm2', 'pantry', 'kitchen0'] + list(FARMS)
         ['catacomb'] + list(ARRAY) + [name % n for n in LEVELS for name in ('lower%d', 'lower%da', 'lower%db')] + list(MINES)
 TERRACES = {'homes3': (20, 1), 'homes4': (20, -1), 'homes5': (26, 1), 'homes6': (26, -1),
             'homes7': (32, 1), 'homes8': (32, -1)}
-LABELS = {'farm2': 'another farm plot beside the dormitory', 'farm3': 'a farm plot beside the third dormitory',
+LABELS = {'barracks_hall': 'the barracks in the great hall', 'farm2': 'another farm plot beside the dormitory', 'farm3': 'a farm plot beside the third dormitory',
           'farm4': 'a farm plot beyond the dining hall', 'farm5': 'a farm plot beyond the burial hall',
           'farm6': 'a farm plot further along the dormitory corridor', 'farm7': 'a farm plot further along the far corridor',
           'farm8': 'a farm plot further beyond the dining hall', 'farm9': 'a farm plot further beyond the burial hall',
@@ -1404,6 +1404,20 @@ def step(controller, snapshot):
     # An urgent room (the hall of the dead, the refuse floor) takes a crew first
     # (0.95.1): marked urgent, the guild floor's streets still waited behind four
     # other rooms, and their new ground was never marked to dig.
+    # 0.100.125: the barracks lost with the shallow wing: as a player does, the squads train in a great hall, the barracks
+    # zoned over it. Brassvessels' forty soldiers had no barracks at all; the drill hall waits for the grand city.
+    if (records.get('barracks') or {}).get('status') in ('flooded', 'skipped', 'breached'):
+        host = next((n for n in ('hall2', 'dining', 'tavern') if (records.get(n) or {}).get('status') == 'done'
+                     and (plan.get(n) or {}).get('zones')), None)
+        if host:
+            z = {k: v for k, v in plan[host]['zones'][0].items() if k in ('x', 'y', 'z', 'w', 'h')}
+            plan['barracks_hall'] = {'name': 'barracks_hall', 'tiles': [], 'zones': [dict(z, code='B', type='Barracks')],
+                                     'finish': False}
+            if 'barracks_hall' not in want:
+                want.append('barracks_hall')
+            if memory.get('barracks_host') != host:
+                memory['barracks_host'] = host
+                controller.loop.event('room_stand_in', lost='barracks', stand_in='barracks_hall', host=host)
     for n in memory.get('urgent_rooms') or []:  # Dug first by a way round (fortress_workaround, 0.100.121).
         if n in plan:
             plan[n] = dict(plan[n], urgent=True)
@@ -1580,7 +1594,7 @@ def step(controller, snapshot):
         controller.loop.event('repair_failed', error=str(exc)[:300])
     memory['wanted'] = want
     memory['gate'] = plan['gate']['furniture'][0]
-    barracks = plan['barracks']['zones'][0]
+    barracks = (plan.get('barracks_hall') or plan['barracks'])['zones'][0]
     from fortress_drill import barracks as training_room  # The drill hall once it stands (0.99.0).
     memory['barracks'] = training_room(skills, records, {k: barracks[k] for k in ('x', 'y', 'z')})
     controller.loop.save()

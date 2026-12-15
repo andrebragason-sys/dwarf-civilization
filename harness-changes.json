@@ -2750,6 +2750,17 @@
       "learned": "A trouble is work that has stopped moving, not work that is unfinished.",
       "change": "fortress_workaround: kit_short is a trouble only when no new piece of kit has been made for two game days; while pieces keep coming it is resolved, and the way being tried is credited.",
       "during_run": true
+    },
+    {
+      "version": "0.100.125",
+      "date": "2026-12-15",
+      "time": "13:30",
+      "fort": "Brassvessels",
+      "title": "A barracks in the great hall when the barracks is lost",
+      "what_went_wrong": "Brassvessels' forty soldiers had no barracks at all: theirs was in the shallow wing, lost to the pools; the main fortress had no stand-in for it and the drill hall waits for the grand city, so the squads were never assigned anywhere to train.",
+      "learned": "A lost barracks is replaced the way a player replaces it: a barracks zone laid over a great hall that already stands.",
+      "change": "fortress_rooms: when the barracks is lost and a great hall (hall2, else the dining hall, else the tavern) is done, a barracks zone is laid over that hall's zone (room barracks_hall, nothing to dig) and the squads are pointed to train there (event room_stand_in).",
+      "during_run": true
     }
   ]
 }
