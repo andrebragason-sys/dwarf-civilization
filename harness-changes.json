@@ -2673,6 +2673,17 @@
       "learned": "Judge a stall by several looks, not by the clock alone; a shaft through an aquifer is damp-dug from the top and walled on the way, and a little seep is expected.",
       "change": "fortress_rooms: a room is stalled only after two game days and three looks in a row without progress; a flooded mine level is looked at again after three game days (other rooms monthly). rooms.lua: a mine's stair tiles are always marked for damp digging; for a mine, seep of 2/7 or less is no flood and the aquifer above is no flood (its faces are walled by the aquifer seal, as the quarry's shaft was).",
       "during_run": true
+    },
+    {
+      "version": "0.100.118",
+      "date": "2026-12-15",
+      "time": "08:46",
+      "fort": "Brassvessels",
+      "title": "The deep aquifer stair is walled",
+      "what_went_wrong": "No walls were planned round the mine's new stair through the deep aquifer: the aquifer seal never walls a tile that belongs to a planned room, and the gallery tiles dropped on an aquifer level still counted as the plan's. The bypass search also ran again every few minutes for a level below the aquifer stair, where it can find nothing.",
+      "learned": "Ground dropped from a plan is no longer the plan's; and a search that cannot succeed should not be repeated every pass.",
+      "change": "rooms.lua: tiles a mine drops (aquifer level or short of water) leave the plan's own tiles, so their aquifer faces are dug out and walled. fortress_rooms.mine_bypass: never under a level that is itself the stair through an aquifer, and at most once a week per level.",
+      "during_run": true
     }
   ]
 }

@@ -233,7 +233,7 @@ for _,room in ipairs(p.rooms or {}) do
    local kept,dropped={},0
    for _,t in ipairs(room.tiles) do
     if t.dig then table.insert(kept,t) else
-     dropped=dropped+1
+     dropped=dropped+1;OWN[t.x..','..t.y..','..t.z]=nil  -- No longer the plan's: its aquifer face is walled (0.100.117).
      local f=flags(t)
      if p.designate and f and f.dig~=df.tile_dig_designation.No then f.dig=df.tile_dig_designation.No end
     end
@@ -274,7 +274,7 @@ for _,room in ipairs(p.rooms or {}) do
    for _,t in ipairs(room.tiles) do
     if seen[k(t)] then table.insert(kept,t)
     else
-     dropped=dropped+1
+     dropped=dropped+1;OWN[t.x..','..t.y..','..t.z]=nil  -- No longer the plan's: its aquifer face is walled (0.100.117).
      local f=flags(t)
      if p.designate and f and f.dig~=df.tile_dig_designation.No then f.dig=df.tile_dig_designation.No end
     end

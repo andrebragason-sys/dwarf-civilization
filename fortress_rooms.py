@@ -1169,6 +1169,11 @@ def mine_bypass(controller, snapshot, memory, records, plan):
         done_bypass = memory.get('mine_bypass') or {}
         if done_bypass.get('level', 0) >= n - 1:
             return None   # Already going round it, and still wet there: the recheck and the trim take it from here.
+        if (records.get(above) or {}).get('aquifer_level') or done_bypass.get('level', 0) >= n - 2 and done_bypass:
+            return None   # The level above is the stair through an aquifer: its own seep, walled and rechecked, not a new way.
+        tried = memory.setdefault('bypass_tried', {})
+        if tried.get(name) == [snapshot.get('year'), (snapshot.get('tick') or 0) // (7 * 1200)]:
+            return None   # Looked once this week.
         gallery = [t for t in plan[above]['tiles'] if t.get('z') == plan[above]['tiles'][-1]['z'] and 'dig' not in t]
         if not gallery:
             return None
@@ -1182,6 +1187,7 @@ def mine_bypass(controller, snapshot, memory, records, plan):
         except Exception as exc:
             controller.loop.event('mine_bypass_failed', error=str(exc)[:300])
             return None
+        tried[name] = [snapshot.get('year'), (snapshot.get('tick') or 0) // (7 * 1200)]
         best = got.get('best')
         if not best or (got.get('distance') or 0) < 6:
             controller.loop.event('mine_bypass_none', level=n, distance=got.get('distance'))
