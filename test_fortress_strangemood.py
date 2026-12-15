@@ -1,0 +1,39 @@
+import unittest
+from types import SimpleNamespace
+from unittest import mock
+
+import fortress_strangemood as fs
+
+SNAP = {'save': 'x', 'site': 1, 'year': 262, 'tick': 1000}
+
+
+def controller():
+    events = []
+    loop = SimpleNamespace(event=lambda name, **k: events.append(name), save=lambda: None)
+    return SimpleNamespace(a={'skills': {}}, loop=loop, steward=None), events
+
+
+class StrangeMoodTests(unittest.TestCase):
+    def test_lacking(self):
+        mood = {'demands': [{'what': 'bar (metal)', 'need': 2, 'held': 0, 'free': 1, 'freed': 0},
+                            {'what': 'rough gem', 'need': 1, 'held': 1, 'free': 0, 'freed': 0},
+                            {'what': 'bone', 'need': 3, 'held': 0, 'free': 0, 'freed': 3}]}
+        self.assertEqual(fs.lacking(mood), ['bar (metal)'])
+
+    def test_told_once_then_over(self):
+        c, events = controller()
+        mood = {'id': 7, 'name': 'Ducim Delethavuz "Polishmine", Armorer', 'mood': 'Fey', 'skill': 'FORGE_ARMOR',
+                'workshop': 'Workshop', 'demands': [{'what': 'bar (metal)', 'need': 2, 'held': 0, 'free': 0, 'freed': 0}]}
+        with mock.patch.object(fs, 'idle', return_value=False), mock.patch.object(fs, 'due', return_value=True):
+            with mock.patch.object(fs, 'run', return_value={'moods': [mood]}):
+                text = fs.step(c, SNAP)
+                self.assertIn('Ducim Delethavuz is taken by a fey mood', text)
+                self.assertIn('lacks', text)
+                self.assertIsNone(fs.step(c, SNAP))
+            with mock.patch.object(fs, 'run', return_value={'moods': []}):
+                fs.step(c, SNAP)
+        self.assertEqual(events, ['strange_mood', 'strange_mood_short', 'strange_mood_over'])
+
+
+if __name__ == '__main__':
+    unittest.main()

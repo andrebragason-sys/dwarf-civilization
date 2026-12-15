@@ -3003,6 +3003,17 @@
       "learned": "A plan's choice is judged once, when the work begins; after that the work itself is the evidence. Rough aquifer rock over a dug tile drips into it, so a cistern under an aquifer must have room to spare; the level below is no aquifer and takes the overflow.",
       "change": "pump.lua: the side chosen is kept (fortress_pump remembers it; a channelled intake beside the stair also marks it). The cistern's floor is channelled and a chamber three tiles wide dug under it on the foot's level (about 63 sevenths), so seep and pumped water never fill it and stop the pump. A read-only pass now goes on to place the pump.",
       "during_run": true
+    },
+    {
+      "version": "0.100.148",
+      "date": "2026-12-15",
+      "time": "20:52",
+      "fort": "Brassvessels",
+      "title": "Strange moods watched",
+      "what_went_wrong": "Ducim Delethavuz, armorer, was taken by a strange mood at the forge. The harness never looked at what the mood demanded; it failed, he went stark raving mad and died of thirst (19:28), the sixth death of the day.",
+      "learned": "A strange mood is a race: a player reads the demands on the dwarf's sheet at once and makes sure the fort has them. The harness only followed berserk and insane dwarves for the stories.",
+      "change": "New strangemood.lua and fortress_strangemood.py (service 'strangemood', every half day): each fey, secretive, possessed, macabre or fell mood is found; every demand of its job is counted against the fort's items with the game's own test (dfhack.job.isSuitableItem/isSuitableMaterial); forbidden items that would do are allowed again; the chronicle is told who is taken, the workshop claimed and what the fort lacks (events strange_mood, strange_mood_short, strange_mood_over).",
+      "during_run": true
     }
   ]
 }
