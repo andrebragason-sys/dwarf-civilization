@@ -210,6 +210,76 @@ for _,room in ipairs(p.rooms or {}) do
  -- A mine digs blind into the deep. What the miners can see decides: open
  -- ground that nobody dug (a cavern), growth, pools, magma or hot rock beside
  -- the gallery stops it for good.
+-- 0.100.116: a mine level in an aquifer is only passed through. Brassvessels' fifth mine level lay in a second, deeper
+-- aquifer; its gallery was dug open and filled to 7/7. When the aquifer can be seen on the level (around the stair's foot
+-- or any of the gallery's dug tiles), only the stair is cut, damp-dug, and its faces walled by AQ.seal; the gallery is
+-- dropped and its marks taken back.
+ if room.mine and room.tiles and #room.tiles>0 then
+  local deepest=room.tiles[1].z;for _,t in ipairs(room.tiles) do if t.z<deepest then deepest=t.z end end
+  local damp=false
+  for _,t in ipairs(room.tiles) do
+   if t.z==deepest and (t.dig or dug(t)) then
+    for _,d in ipairs({{1,0},{-1,0},{0,1},{0,-1}}) do if aquifer({x=t.x+d[1],y=t.y+d[2],z=t.z}) then damp=true end end
+    if aquifer(t) then damp=true end
+   end
+  end
+  if damp then
+   local kept,dropped={},0
+   for _,t in ipairs(room.tiles) do
+    if t.dig then table.insert(kept,t) else
+     dropped=dropped+1
+     local f=flags(t)
+     if p.designate and f and f.dig~=df.tile_dig_designation.No then f.dig=df.tile_dig_designation.No end
+    end
+   end
+   room.tiles=kept;room.aquifer_level=true;r.aquifer_level=true;r.gallery_dropped=dropped
+  end
+ end
+-- 0.100.116: a mine's gallery stops short of water instead of the whole level being given up. Brassvessels' mine5 saw
+-- four wet tiles at the ends of its 78-tile gallery and was left as 'flooded'; the mine never went deeper, so the grand
+-- city never found its site and nothing more was built. Like a player, the gallery is dug from the stair as far as it
+-- stays three tiles clear of water the dwarves can see; the rest of it is dropped (marks taken back).
+ if room.mine and room.tiles and #room.tiles>0 then
+  local function k(q) return q.x..','..q.y..','..q.z end
+  local bad={}
+  for _,t in ipairs(room.tiles) do
+   local f=flags(t)
+   if f and not dug(t) and (wet(t) or wet_near(t)) then bad[k(t)]=t end
+  end
+  if next(bad) then
+   local near={}
+   for _,b in pairs(bad) do for dx=-2,2 do for dy=-2,2 do near[b.x+dx..','..(b.y+dy)..','..b.z]=true end end end
+   local own={};for _,t in ipairs(room.tiles) do own[k(t)]=t end
+   local first=room.tiles[1]
+   local seen,queue={},{}
+   if not near[k(first)] or dug(first) then seen[k(first)]=true;queue[1]=first end
+   local at=1
+   while at<=#queue do
+    local q=queue[at];at=at+1
+    for _,d in ipairs({{1,0,0},{-1,0,0},{0,1,0},{0,-1,0},{0,0,1},{0,0,-1}}) do
+     local n={x=q.x+d[1],y=q.y+d[2],z=q.z+d[3]};local nk=k(n)
+     local vertical=d[3]~=0
+     if own[nk] and not seen[nk] and (not near[nk] or dug(own[nk])) and (not vertical or (n.x==first.x and n.y==first.y)) then
+      seen[nk]=true;queue[#queue+1]=own[nk]
+     end
+    end
+   end
+   local kept,dropped={},0
+   for _,t in ipairs(room.tiles) do
+    if seen[k(t)] then table.insert(kept,t)
+    else
+     dropped=dropped+1
+     local f=flags(t)
+     if p.designate and f and f.dig~=df.tile_dig_designation.No then f.dig=df.tile_dig_designation.No end
+    end
+   end
+   -- Only when the level's own floor is still reached: a stair cut off above it is no mine level at all.
+   local deepest=first.z;for _,t in ipairs(room.tiles) do if t.z<deepest then deepest=t.z end end
+   local floor=false;for _,t in ipairs(kept) do if t.z==deepest then floor=true end end
+   if #kept>1 and floor then room.tiles=kept;room.trimmed=dropped end
+  end
+ end
+ r.trimmed=room.trimmed
  local breach
  if room.mine then
   local BAD_SHAPE={EMPTY=true,RAMP=true,RAMP_TOP=true,BROOK_BED=true,BROOK_TOP=true,SAPLING=true,SHRUB=true,

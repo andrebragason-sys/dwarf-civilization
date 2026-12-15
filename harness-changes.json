@@ -2651,6 +2651,17 @@
       "learned": "A level is only reachable if a stair reaches it; when a plan moves a level down, its stair has to follow from where the old one ends.",
       "change": "fortress_rooms.quarter_stair_top: the quarter's stair is cut from where the shaft's stair ends (stair_from) when that is above the quarter's top, so the first level gets a down stair on the shaft's bottom and an up stair below. forage.lua leaves tree seeds out of the surface crops.",
       "during_run": true
+    },
+    {
+      "version": "0.100.116",
+      "date": "2026-12-15",
+      "time": "08:32",
+      "fort": "Brassvessels",
+      "title": "An adaptive build order: stalls give way, lost rooms are gone round, the mine finds a way past water",
+      "what_went_wrong": "Brassvessels, 99 dwarves, stood for hours with nothing to dig. Its mine's fifth level lay in a second, deeper aquifer; its gallery was dug open, filled to 7/7 and the level was given up as 'flooded', so the mine never went deeper, the grand city never found its site, and the civic, burial and great-work floors that wait for the city never came. The quarter's six levels were full, so homes8 and the third workshop array were dropped without a word. The lower bedroom levels waited for homes8, which was never needed. A room stuck 'digging' kept its crew for ever, and a chain of rooms waited on one room's last door.",
+      "learned": "A player never lets one stuck job stop the fort: he works on the next thing, goes round what is lost, and comes back to it later.",
+      "change": "fortress_rooms: every room's progress is kept; a room still for two game days is stalled, keeps its marks but gives its crew to the next room, and rooms waiting on it go ahead; a lost room (flooded, skipped, breached) never holds back the rooms after it; rooms the fort is short of come first (bedrooms while beds are short, farms and food rooms while food is), the hatch and urgent rooms before them; flooded mine levels and rooms without a stand-in are looked at again monthly; rooms with no place on the quarter's levels are said once (room_unplaceable) and wait for the city; a month with nothing to dig is reported (build_idle). Mines: a level whose shaft met water is gone round by a new stair from the last dry level, on its gallery's dug tile farthest from seen water (mine_bypass.lua); a mine level in a seen aquifer is only passed through (stair damp-dug and walled, gallery dropped); a gallery stops three tiles short of seen water instead of the level being given up.",
+      "during_run": true
     }
   ]
 }

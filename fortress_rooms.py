@@ -441,8 +441,12 @@ def wanted(controller, snapshot, memory):
     records = memory.get('rooms', {})
     stone = (skills.get('quarry') or {}).get('status') in ('quarried', 'done') and \
         bool(((skills.get('quarry') or {}).get('plan') or {}).get('quarry_z'))
-    started = lambda name: (records.get(name) or {}).get('status') in ('furnishing', 'done')
-    done = lambda name: (records.get(name) or {}).get('status') == 'done'
+    # 0.100.116: a room that will never be built (lost) or has stalled for two game days holds nothing back.
+    now_tick = game_now(snapshot) if 'year' in snapshot and 'tick' in snapshot else None
+    gone = lambda name: (records.get(name) or {}).get('status') in ('flooded', 'skipped', 'breached')
+    moving_on = lambda name: gone(name) or stalled(memory, name, now_tick)
+    started = lambda name: (records.get(name) or {}).get('status') in ('furnishing', 'done') or moving_on(name)
+    done = lambda name: (records.get(name) or {}).get('status') == 'done' or moving_on(name)
     settled = lambda name: (records.get(name) or {}).get('status') in ('furnishing', 'done', 'flooded', 'skipped', 'breached')
     status_of = lambda name: (records.get(name) or {}).get('status')
     deaths = bool((controller.a.get('saga_deaths') or 0)) or citizens >= 15
@@ -514,7 +518,7 @@ def wanted(controller, snapshot, memory):
     for n in LEVELS:
         hall, first, second = 'lower%d' % n, 'lower%da' % n, 'lower%db' % n
         short = room_for < citizens + 4
-        need[hall] = stone and settled(before) and (status_of(hall) is not None or short)
+        need[hall] = stone and (settled(before) or not need.get(before)) and (status_of(hall) is not None or short)
         need[first] = stone and done(hall) and (started(first) or short)
         need[second] = stone and done(hall) and settled(first) and (started(second) or short)
         before = second
@@ -1051,7 +1055,7 @@ def mine_z(quarry_plan):
     return quarry_plan.get('mine_z') or quarry_plan.get('quarry_z')
 
 
-def quarter_mines(quarry_plan, top=None):
+def quarter_mines(quarry_plan, top=None, bypass=None):
     """The mine on the quarter's stair (rule 5): the stair goes on down below the quarter's levels and
     on each mine level a gallery runs out in a cross; a hatch closes it at the quarter's deepest level."""
     from fortress_quarter import LEVELS
@@ -1064,8 +1068,15 @@ def quarter_mines(quarry_plan, top=None):
         stairs = [dict(x=s['x'], y=s['y'], z=top, dig='DownStair')] + \
             [dict(x=s['x'], y=s['y'], z=z, dig='UpDownStair') for z in range(top - 1, base - n, -1)] + \
             [dict(x=s['x'], y=s['y'], z=base - n, dig='UpStair')]
-        gallery = [{'x': s['x'], 'y': s['y'] + c, 'z': zz} for c in range(-30, 31) if c] + \
-                  [{'x': s['x'] + r, 'y': s['y'], 'z': zz} for r in range(-8, 9) if r]
+        c0 = s
+        if bypass and n > bypass['level']:
+            # 0.100.116: below water in the shaft, the stair goes down from the bypass on the last dry level.
+            c0, zb = bypass, base - bypass['level']
+            stairs = [dict(x=c0['x'], y=c0['y'], z=zb, dig='DownStair')] + \
+                [dict(x=c0['x'], y=c0['y'], z=z, dig='UpDownStair') for z in range(zb - 1, zz, -1)] + \
+                [dict(x=c0['x'], y=c0['y'], z=zz, dig='UpStair')]
+        gallery = [{'x': c0['x'], 'y': c0['y'] + c, 'z': zz} for c in range(-30, 31) if c] + \
+                  [{'x': c0['x'] + r, 'y': c0['y'], 'z': zz} for r in range(-8, 9) if r]
         rooms[name] = {'name': name, 'tiles': stairs + gallery, 'mine': True, 'finish': False,
                        'furniture': [dict(x=s['x'], y=s['y'], z=top - LEVELS + 1, type='Hatch')]}
     return rooms
@@ -1081,6 +1092,118 @@ def quarter_stair_top(quarry_plan, top):
 
 
 MAX_DROPS = 4  # Levels the stone quarter may move down past wet ground.
+
+# The adaptive build order (0.100.116; owner 2026-12-15: "Make the build order adaptive and flexible so progress is always
+# being made"). Brassvessels, 99 dwarves, stood with nothing to dig for hours: its mine's fifth level saw water and was
+# given up, so the mine stopped and the grand city never found its site; the quarter's six levels were full, so homes8
+# and the third workshop array were dropped without a word; and the lower levels waited on homes8, which was never
+# needed. A player never lets one stuck job stop the fort. So:
+#   * every room's progress is kept (tiles left to dig, furniture missing); a room that has not moved for two game days
+#     is stalled: it keeps its marks but gives up its crew to the next room, and rooms waiting on it go ahead;
+#   * a room lost to water, a cavern or dug-open ground never holds back the rooms after it;
+#   * rooms the fort is short of come first (bedrooms while beds are short, farms and food rooms while food is);
+#   * a flooded mine level or room is looked at again once a month (water dries, and a gallery can now stop short);
+#   * rooms the main fortress has no level for are said, once, and wait for the grand city.
+STALL = 2 * 1200
+RECHECK = 28 * 1200
+BED_ROOMS = ('dorm', 'homes', 'lower', 'city_homes')
+FOOD_ROOMS = set(FARMS) | {'larder', 'pantry', 'kitchen0', 'kitchens', 'farmwork'}
+
+
+def _missing_total(rec):
+    m = rec.get('missing')
+    if isinstance(m, dict):
+        return sum(v for v in m.values() if isinstance(v, (int, float)))
+    return len(m) if isinstance(m, list) else 0
+
+
+def progress_score(rec):
+    """Lower is further along: tiles left to dig and furniture missing, less what is built."""
+    return (rec.get('left') or 0) + _missing_total(rec) - (rec.get('built') or 0) - (rec.get('placed') or 0)
+
+
+def note_progress(memory, name, rec, now):
+    """Keep the room's best progress and when it was last made."""
+    ledger = memory.setdefault('progress', {})
+    entry, score, status = ledger.get(name), progress_score(rec), rec.get('status')
+    if entry is None or entry.get('status') != status or score < entry.get('best', score + 1):
+        ledger[name] = {'status': status, 'best': score, 'at': now}
+
+
+def stalled(memory, name, now):
+    """True when a room being dug or fitted out has made no progress for two game days."""
+    entry = (memory.get('progress') or {}).get(name)
+    return bool(entry) and entry.get('status') in ('digging', 'furnishing') and now is not None and \
+        now - entry.get('at', now) >= STALL
+
+
+def priority(name, plan, records, beds_short, food_short):
+    """0 begun, 1 urgent, 2 what the fort is short of, 3 the rest (the build order keeps its order within each)."""
+    if (records.get(name) or {}).get('status') in ('digging', 'furnishing', 'done'):
+        return 0
+    if (plan.get(name) or {}).get('urgent') or name == 'gate':  # The hatch over the way in keeps everyone safe.
+        return 1
+    if (beds_short and name.startswith(BED_ROOMS)) or (food_short and name in FOOD_ROOMS):
+        return 2
+    return 3
+
+
+BYPASS = (ROOT / 'mine_bypass.lua').read_text(encoding='utf-8')
+
+
+def mine_bypass(controller, snapshot, memory, records, plan):
+    """When a mine level is lost to water with the level above it sound, the mine goes on from a new stair on that level,
+    as far from the water as its gallery allows (0.100.116). Returns a message or None."""
+    quarter_sound = ('furnishing', 'done')
+    for n, name in enumerate(MINES, 1):
+        if n < 2 or (records.get(name) or {}).get('status') != 'flooded':
+            continue
+        above = MINES[n - 2]
+        if (records.get(above) or {}).get('status') not in quarter_sound or above not in plan:
+            return None
+        done_bypass = memory.get('mine_bypass') or {}
+        if done_bypass.get('level', 0) >= n - 1:
+            return None   # Already going round it, and still wet there: the recheck and the trim take it from here.
+        gallery = [t for t in plan[above]['tiles'] if t.get('z') == plan[above]['tiles'][-1]['z'] and 'dig' not in t]
+        if not gallery:
+            return None
+        z = gallery[0]['z']
+        centre = {k: plan[above]['tiles'][0][k] for k in ('x', 'y')}
+        from fortress_autonomy import lua_string
+        payload = {'save': snapshot['save'], 'site': snapshot['site'], 'z': z, 'tiles': gallery, 'centre': centre}
+        try:
+            output = controller.steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + BYPASS)
+            got = json.JSONDecoder().raw_decode(output.split('MINE_BYPASS_RESULT:', 1)[1].lstrip())[0]
+        except Exception as exc:
+            controller.loop.event('mine_bypass_failed', error=str(exc)[:300])
+            return None
+        best = got.get('best')
+        if not best or (got.get('distance') or 0) < 6:
+            controller.loop.event('mine_bypass_none', level=n, distance=got.get('distance'))
+            return None
+        memory['mine_bypass'] = {'level': n - 1, 'x': best['x'], 'y': best['y'], 'distance': got.get('distance')}
+        for later in MINES[n - 1:]:
+            records.pop(later, None)
+        controller.loop.event('mine_bypass', level=n, at=best, distance=got.get('distance'))
+        return ('the shaft met water at %s; the mine goes on down a new stair from %s, %d tiles from the nearest water' % (
+            label(name), label(above), got.get('distance')))
+    return None
+
+
+def recheck_lost(controller, memory, records, now):
+    """Rooms lost to water are looked at again once a month; a stand-in already doing a lost room's job keeps it."""
+    stood = set((memory.get('stand_ins') or {}).values())
+    checked = memory.setdefault('rechecked', {})
+    for name, rec in list(records.items()):
+        if rec.get('status') != 'flooded' or name in stood or name in STAND_INS or name in OFFICES:
+            continue
+        if now - checked.get(name, rec.get('lost_at', now)) >= RECHECK:
+            checked[name] = now
+            records.pop(name)
+            controller.loop.event('room_rechecked', room=name)
+        elif 'lost_at' not in rec:
+            rec['lost_at'] = now
+
 
 
 def drop_stone_quarter(controller, quarry_plan, records):
@@ -1170,7 +1293,7 @@ def step(controller, snapshot):
                     records_now.pop(n)
             memory['quarter_fix_91'] = True
         if not held:
-            plan.update(quarter_mines(quarry_plan, top))
+            plan.update(quarter_mines(quarry_plan, top, memory.get('mine_bypass')))
             plan.update(Quarter(memory, shift=1 if quartered == 'below' else 0).records(quarry_plan['start'], top, quarter_stair_top(quarry_plan, top)))
             # 0.100.97: the deep floors below the quarter (the grand city, great works, civic, burial, guild, drill
             # and jail floors) were left out of a quartered fort's plan, so they were never dug. Only floors
@@ -1211,7 +1334,13 @@ def step(controller, snapshot):
         plan.update(deep_rooms(skills, records, (skills.get('quarry') or {}).get('plan') or {}, met))
         from fortress_delve import way
         plan.update(way(skills, records))  # The way down to the cavern's floor (0.99.0).
-    new_levels = []
+    new_levels, messages_pre = [], []
+    if (memory.get('rooms') or {}) and any(n in plan for n in MINES[:2]):
+        said = mine_bypass(controller, snapshot, memory, records, plan)
+        if said:
+            messages_pre.append(said)
+            plan.update(quarter_mines(quarry_plan, memory.get('quarter_top'), memory.get('mine_bypass'))
+                        if memory.get('quarter_mode') and quarry_plan.get('start') else {})
     want = [n for n in wanted(controller, snapshot, memory)
             if (records.get(n) or {}).get('status') not in ('flooded', 'skipped', 'breached')]
     if quartered and held:
@@ -1221,9 +1350,17 @@ def step(controller, snapshot):
         quarter = Quarter(memory, shift=1 if quartered == 'below' else 0)
         levels_before = len((memory.get('quarter') or {}).get('levels') or [])
         chooser = leader_chooser(controller, snapshot)
+        unplaced = []
         for n in want:
-            if handles(n) and n not in plan:
-                quarter.give(n, chooser)
+            if handles(n) and n not in plan and not quarter.give(n, chooser):
+                unplaced.append(n)
+        # 0.100.116: the quarter's levels are full; say so once, and the room waits for the grand city.
+        told = set(memory.get('unplaced') or [])
+        for n in unplaced:
+            if n not in told:
+                controller.loop.event('room_unplaceable', room=n, levels=len(quarter.m['levels']))
+                messages_pre.append('%s has no room on the main fortress\'s levels; it waits for the grand city' % label(n))
+        memory['unplaced'] = sorted(unplaced)
         plan.update(quarter.records(quarry_plan['start'], top, quarter_stair_top(quarry_plan, top)))
         for level in quarter.m['levels'][levels_before:]:
             level['where'] = __import__('fortress_rules').level_name(
@@ -1237,7 +1374,10 @@ def step(controller, snapshot):
     # An urgent room (the hall of the dead, the refuse floor) takes a crew first
     # (0.95.1): marked urgent, the guild floor's streets still waited behind four
     # other rooms, and their new ground was never marked to dig.
-    want = sorted(want, key=lambda n: not (plan.get(n) or {}).get('urgent'))
+    citizens_now = max(snapshot.get('citizens') or 0, snapshot.get('dwellers') or 0)
+    beds_short = beds_coming(skills) < citizens_now
+    food_short = ((skills.get('food') or {}).get('food') or 0) < 6 * max(citizens_now, 1)
+    want = sorted(want, key=lambda n: priority(n, plan, records, beds_short, food_short))
     # Ground nobody can reach (0.100.96): a room the watchdog has had to clear twice is left, so the fort goes on
     # with the next (Raptorpicks reported the same three unreachable tiles 131 times).
     cleared = ((controller.a.get('watchdog') or {}).get('cleared_tiles') or {})
@@ -1245,6 +1385,7 @@ def step(controller, snapshot):
     # 0.100.113: a room left as unreachable is tried again after a game day, three times at most (the ground may have
     # been only waiting behind other digging, as Brassvessels' main hall was); its tiles' clear counts start afresh.
     now_tick = game_now(snapshot)
+    recheck_lost(controller, memory, records, now_tick)
     for name, rec in list(records.items()):
         if rec.get('status') == 'skipped' and rec.get('why') == 'unreachable' and rec.get('retries', 0) < 3 \
                 and now_tick - rec.get('skipped_at', now_tick - 1200) >= 1200:
@@ -1266,19 +1407,39 @@ def step(controller, snapshot):
                 want.remove(name)
                 left_rooms.append(name)
                 controller.loop.event('room_left_unreachable', room=name, tiles=hits)
-    active, digging = [], 0
+    active, digging, stalled_now = [], 0, []
     limit = crews(snapshot.get('citizens', 0))
     from fortress_seasoncouncil import choice  # The season's council may hold the crews back (0.75.0).
     if choice(skills, 'focus') != 'building':
         limit = max(1, min(limit, int(choice(skills, 'crews', limit) or limit)))
+    held_back = 0
     for name in want:
         status = (records.get(name) or {}).get('status')
         if status in ('furnishing', 'done'):
             active.append(name)
+        elif status == 'digging' and stalled(memory, name, now_tick):
+            # Stalled: its marks stay, but its crew goes to the next room (0.100.116).
+            if held_back < limit + 2:
+                active.append(name)
+                held_back += 1
+            entry = memory['progress'][name]
+            if not entry.get('told'):
+                entry['told'] = True
+                controller.loop.event('room_stalled', room=name, since=entry.get('at'), left=(records.get(name) or {}).get('left'))
+                stalled_now.append(name)
         elif digging < limit:
             active.append(name)
             digging += 1
+    if digging == 0 and held_back == 0:
+        # Nothing new to dig: say once a month what the fort waits for (0.100.116).
+        month = (now_tick or 0) // RECHECK
+        if memory.get('idle_told') != month:
+            memory['idle_told'] = month
+            waiting = sorted(memory.get('unplaced') or [])
+            lost_now = sorted(n for n, r in records.items() if (r or {}).get('status') in ('flooded', 'breached'))
+            controller.loop.event('build_idle', unplaced=waiting, lost=lost_now[:20])
     if not active:
+        controller.loop.save()
         return None
     if 'burial_hall' in active:  # Its shape is kept once begun.
         from fortress_burial import remember
@@ -1287,9 +1448,11 @@ def step(controller, snapshot):
     from fortress_variety import dress
     specs = dress(skills, [plan[n] for n in active], records, memory, game_now(snapshot))
     state = rooms(controller.steward, snapshot, specs, designate=True)
-    messages = []
+    messages = list(messages_pre)
     for name in left_rooms:
         messages.append('%s is left: nobody can reach its ground' % label(name, plan))
+    for name in stalled_now:
+        messages.append('%s has not moved for two days; its marks stay, and the crew goes on to the next room' % label(name, plan))
     from fortress_levelplan import NAMES as PLAN_NAMES
     for level in new_levels:  # Rule 6: each new level after the leader of the day.
         messages.append('a new level of the main fortress (%s) is laid out as %s: %s' % (
@@ -1317,12 +1480,17 @@ def step(controller, snapshot):
         controller.loop.event('bedroom_walls', rooms=walled)
         messages.append('%d open sides of bedrooms are walled again (%s)' % (
             sum(walled.values()), ', '.join(label(n, plan) for n in sorted(walled))))
+    records_before = {n: dict(records.get(n) or {}) for n in active}
     for name in active:
         new = state['rooms'].get(name)
         if not new:
             continue
         old = (records.get(name) or {}).get('status')
         records[name] = new
+        note_progress(memory, name, new, game_now(snapshot))
+        if new.get('trimmed') and new.get('trimmed') != (records_before.get(name) or {}).get('trimmed'):
+            controller.loop.event('mine_trimmed', room=name, dropped=new['trimmed'])
+            messages.append('the gallery of %s stops short of water: %d of its tiles are left undug' % (label(name, plan), new['trimmed']))
         if (name in MINES or __import__('fortress_deep').is_shaft(name)) and name not in memory.setdefault('mine_at', {}):
             memory['mine_at'][name] = game_now(snapshot)
         if new['status'] != old:
