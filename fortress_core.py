@@ -25,11 +25,12 @@ MESSAGES = {
 }
 
 
-def core(steward, snapshot, mode, plan=None, designate=False, workshops=(), manager=None, avoid=(), dorm=False, farm=False):
+def core(steward, snapshot, mode, plan=None, designate=False, workshops=(), manager=None, avoid=(), dorm=False, farm=False,
+         wood_furnaces=0):
     from fortress_autonomy import lua_string
     payload = {'save': snapshot['save'], 'site': snapshot['site'], 'mode': mode, 'plan': plan,
                'designate': designate, 'workshops': list(workshops), 'manager': manager, 'avoid': list(avoid),
-               'dorm': dorm, 'farm': farm}
+               'dorm': dorm, 'farm': farm, 'wood_furnaces': wood_furnaces}
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
     if 'CORE_RESULT:' not in output:
         raise RuntimeError('No core receipt')
@@ -124,6 +125,7 @@ def step(controller, snapshot):
         # The dormitory follows as soon as the hall and office are dug.
         state = core(controller.steward, snapshot, 'advance', memory['plan'], designate=True,
                      workshops=wanted_workshops(controller, snapshot), manager=manager_id(controller),
+                     wood_furnaces=((controller.a.get('skills') or {}).get('metal') or {}).get('wood_furnaces', 0),
                      dorm=memory['status'] in ('dug', 'ready'), farm=memory['status'] in ('dug', 'ready'))
         if state['status'] == 'flooded':
             memory['sites'][-1]['outcome'] = 'flooded'

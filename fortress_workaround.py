@@ -17,7 +17,7 @@ Troubles and their ways (each way is a lever the harness already has):
   build_idle       nothing new to dig: hurry the mine (the grand city waits for its site), one more crew, more miners
   food_short       under six meals a dwarf: gather more, cull the kennel, a fishing zone
   drink_short      under three drinks a dwarf: a water zone, survey the well again, brew from every plant
-  kit_short        soldiers without armour while the forges lack fuel: burn more charcoal (twice), tell the owner
+  kit_short        soldiers without armour while the forges lack fuel: burn more charcoal, two more wood furnaces, more charcoal again, tell the owner
   stall            any stall the watchdog sees again: more miners, tell the owner
 """
 import json
@@ -153,6 +153,12 @@ def more_charcoal(c, subject):
     return '%d more charcoal is burned each round, for the forges' % m['charcoal_boost']
 
 
+def wood_furnaces(c, subject):
+    m = c.a.setdefault('skills', {}).setdefault('metal', {})
+    m['wood_furnaces'] = min(4, max(m.get('wood_furnaces', 1), 1) + 2)
+    return 'wood furnaces are built until there are %d, to burn charcoal side by side' % m['wood_furnaces']
+
+
 def tell_owner(c, subject):
     return 'the owner is told: this needs another way'
 
@@ -178,6 +184,7 @@ PLAYBOOK = {
                     ('well_resurvey', well_resurvey, 2 * DAY, 'survey the well again'),
                     ('brew_all', brew_all, 2 * DAY, 'brew from every plant, food or not')),
     'kit_short': (('more_charcoal', more_charcoal, 7 * DAY, 'burn more charcoal: every forging needs fuel'),
+                  ('wood_furnaces', wood_furnaces, 7 * DAY, 'build two more wood furnaces: charcoal is burned one at a time'),
                   ('more_charcoal2', more_charcoal, 7 * DAY, 'burn more charcoal again'),
                   ('tell_owner', tell_owner, 28 * DAY, 'tell the owner')),
     'stall': (('more_miners', more_miners, 2 * DAY, 'two more miners'),

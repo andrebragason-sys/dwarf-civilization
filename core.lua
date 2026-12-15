@@ -220,6 +220,24 @@ for _,name in ipairs(p.workshops or {}) do
   end
  end
 end
+-- More wood furnaces when charcoal holds the forges back (0.100.123): p.wood_furnaces is how many the fort wants in all.
+do
+ local want=tonumber(p.wood_furnaces) or 0
+ local have=0
+ for _,b in ipairs(df.global.world.buildings.all) do
+  if b:getType()==df.building_type.Furnace and b:getSubtype()==df.furnace_type.WoodFurnace then have=have+1 end
+ end
+ out.wood_furnaces=have
+ while p.designate and have<want do
+  local spot
+  for _,c in ipairs(plan.slots) do if free3(c) then spot=c;break end end
+  spot=spot or spare_spot()
+  if not spot then out.unplaced=out.unplaced or {};table.insert(out.unplaced,'wood_furnace');break end
+  local b,err=dfhack.buildings.constructBuilding{type=df.building_type.Furnace,subtype=df.furnace_type.WoodFurnace,pos=spot}
+  if not b then out.place_error=tostring(err);break end
+  table.insert(out.placed,'wood_furnace');have=have+1
+ end
+end
 -- Office: zone as soon as it is dug, then wooden door, table and chair.
 local o=plan.office
 local office_dug=true

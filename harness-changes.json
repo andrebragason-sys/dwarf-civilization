@@ -2728,6 +2728,17 @@
       "learned": "Give a way round time to work in looks as well as in game days; forge with the bars you have before smelting more.",
       "change": "fortress_workaround: a way is judged only after its game time and three looks; new trouble kit_short (soldiers without armour while the forges lack fuel) with ways: burn more charcoal, again, tell the owner. fortress_metal: forgings take the fuel first, smelting the rest; the charcoal wanted grows with a way round's boost.",
       "during_run": true
+    },
+    {
+      "version": "0.100.123",
+      "date": "2026-12-15",
+      "time": "13:03",
+      "fort": "Brassvessels",
+      "title": "More wood furnaces when charcoal is the bottleneck",
+      "what_went_wrong": "Charcoal held Brassvessels' forges back: one wood furnace burned it one batch at a time, fuel stood at five, and the forty soldiers still had no armour; the harness could not build another wood furnace.",
+      "learned": "When one workshop is the bottleneck of a chain, a player builds a second and a third beside it.",
+      "change": "core.lua places wood furnaces on the core level until the fort has as many as skills.metal.wood_furnaces asks; fortress_workaround's kit_short trouble gains the way 'two more wood furnaces' (after more charcoal, before more charcoal again).",
+      "during_run": true
     }
   ]
 }
