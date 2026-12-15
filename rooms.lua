@@ -33,7 +33,9 @@ local function dug(t)
 end
 -- Standing water stops a room; an aquifer does not (0.100.107: it is dug through and walled, aquifer_seal.lua), except
 -- straight above, where it would drip into the room.
-local function wet(q) local f=flags(q); return f and not f.hidden and f.flow_size>0 end
+local pass_aquifer=false
+-- A mine's stair through an aquifer seeps a little until its faces are walled: up to 2/7 is no flood for it (0.100.117).
+local function wet(q) local f=flags(q); return f and not f.hidden and f.flow_size>(pass_aquifer and 2 or 0) end
 local function aquifer(q) local f=flags(q); return f and not f.hidden and f.water_table end
 -- Brook, river and pool ground, dry or frozen too (a dry brook fills again).
 local SURFACE_WATER={BROOK=true,RIVER=true,POOL=true,FROZEN_LIQUID=true}
@@ -41,6 +43,8 @@ local function surface_water(q)
  local a=attrs(q);local f=flags(q)
  return a and f and not f.hidden and SURFACE_WATER[df.tiletype_material[a.material]]
 end
+-- 0.100.117: a mine's stair goes down through an aquifer, walled on the way (AQ.seal), as the quarry's shaft did; the
+-- aquifer straight above is no flood for it. Set for each room below.
 local function wet_near(q)
  for dx=-1,1 do for dy=-1,1 do
   if wet({x=q.x+dx,y=q.y+dy,z=q.z}) or surface_water({x=q.x+dx,y=q.y+dy,z=q.z}) then return true end
@@ -51,6 +55,7 @@ local function wet_near(q)
   local u={x=q.x+dx,y=q.y+dy,z=q.z+1}
   if surface_water(u) or ((dx==0 and dy==0) and wet(u)) or (math.abs(dx)<=1 and math.abs(dy)<=1 and wet(u)) then return true end
  end end
+  if pass_aquifer then return false end
  return aquifer({x=q.x,y=q.y,z=q.z+1}) or false
 end
 local quickfort
@@ -169,6 +174,7 @@ for _,room in ipairs(p.rooms or {}) do
  for _,cell in ipairs(room.cells or {}) do for _,t in ipairs(cell.tiles or {}) do OWN[t.x..','..t.y..','..t.z]=true end end
 end
 for _,room in ipairs(p.rooms or {}) do
+ pass_aquifer=room.mine and true or false
  local cells
  local walls=0
  local room_note={}
@@ -363,21 +369,21 @@ for _,room in ipairs(p.rooms or {}) do
      if not dug(t) then
       if first and sh=='WALL' and f.dig~=df.tile_dig_designation.No and f.dig~=df.tile_dig_designation[t.dig] then
        -- Rock marked for the wrong kind of digging (a plain dig where the stair goes, 0.100.94): marked again.
-       f.dig=df.tile_dig_designation[t.dig];dfhack.maps.getTileBlock(xyz(t)).flags.designated=true;AQ.mark(t.x,t.y,t.z)
+       f.dig=df.tile_dig_designation[t.dig];dfhack.maps.getTileBlock(xyz(t)).flags.designated=true;AQ.mark(t.x,t.y,t.z);if pass_aquifer and t.dig then AQ.damp(t.x,t.y,t.z) end
       elseif first and f.dig==df.tile_dig_designation.No and (sh=='WALL' or (t.dig=='DownStair' and sh=='FLOOR')) then
-       f.dig=df.tile_dig_designation[t.dig];dfhack.maps.getTileBlock(xyz(t)).flags.designated=true;AQ.mark(t.x,t.y,t.z)
+       f.dig=df.tile_dig_designation[t.dig];dfhack.maps.getTileBlock(xyz(t)).flags.designated=true;AQ.mark(t.x,t.y,t.z);if pass_aquifer and t.dig then AQ.damp(t.x,t.y,t.z) end
       elseif first and f.dig==df.tile_dig_designation.No and sh=='STAIR_UP' and (t.dig=='UpDownStair' or t.dig=='DownStair') then
        -- 0.100.94: a stair goes on down from an up stair by cutting a down stair into it, which the game
        -- makes an up/down stair (tried on Raptorpicks 2026-12-13); an up/down designation was never made,
        -- so level -7 waited for a way down that never came.
-       f.dig=df.tile_dig_designation.DownStair;dfhack.maps.getTileBlock(xyz(t)).flags.designated=true;AQ.mark(t.x,t.y,t.z)
+       f.dig=df.tile_dig_designation.DownStair;dfhack.maps.getTileBlock(xyz(t)).flags.designated=true;AQ.mark(t.x,t.y,t.z);if pass_aquifer and t.dig then AQ.damp(t.x,t.y,t.z) end
       end
       first=false
      end
     elseif stair_pending then  -- Wait for the stair.
     elseif not OPEN[shape(t)] and shape(t)=='WALL' and f.dig==df.tile_dig_designation.No and not busy(t) then
      f.dig=df.tile_dig_designation.Default;dfhack.maps.getTileBlock(xyz(t)).flags.designated=true
-     AQ.mark(t.x,t.y,t.z)
+     AQ.mark(t.x,t.y,t.z);if pass_aquifer and t.dig then AQ.damp(t.x,t.y,t.z) end
      urgent_priority(t)
     elseif f.dig~=df.tile_dig_designation.No then
      urgent_priority(t)

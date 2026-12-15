@@ -2662,6 +2662,17 @@
       "learned": "A player never lets one stuck job stop the fort: he works on the next thing, goes round what is lost, and comes back to it later.",
       "change": "fortress_rooms: every room's progress is kept; a room still for two game days is stalled, keeps its marks but gives its crew to the next room, and rooms waiting on it go ahead; a lost room (flooded, skipped, breached) never holds back the rooms after it; rooms the fort is short of come first (bedrooms while beds are short, farms and food rooms while food is), the hatch and urgent rooms before them; flooded mine levels and rooms without a stand-in are looked at again monthly; rooms with no place on the quarter's levels are said once (room_unplaceable) and wait for the city; a month with nothing to dig is reported (build_idle). Mines: a level whose shaft met water is gone round by a new stair from the last dry level, on its gallery's dug tile farthest from seen water (mine_bypass.lua); a mine level in a seen aquifer is only passed through (stair damp-dug and walled, gallery dropped); a gallery stops three tiles short of seen water instead of the level being given up.",
       "during_run": true
+    },
+    {
+      "version": "0.100.117",
+      "date": "2026-12-15",
+      "time": "08:41",
+      "fort": "Brassvessels",
+      "title": "Stalls judged over several looks; the mine's stair goes down through the deep aquifer",
+      "what_went_wrong": "Within minutes of 0.100.116 the rooms that were moving fast were called stalled: in a quick game two looks at the rooms can be two game days apart. And the mine's new stair met the second aquifer at z134: its tile was hidden when marked, so it was not damp-dug and the dig was cancelled; once cut, the 1/7 seep through its faces, and the aquifer above, made the next mine level 'flooded' at once.",
+      "learned": "Judge a stall by several looks, not by the clock alone; a shaft through an aquifer is damp-dug from the top and walled on the way, and a little seep is expected.",
+      "change": "fortress_rooms: a room is stalled only after two game days and three looks in a row without progress; a flooded mine level is looked at again after three game days (other rooms monthly). rooms.lua: a mine's stair tiles are always marked for damp digging; for a mine, seep of 2/7 or less is no flood and the aquifer above is no flood (its faces are walled by the aquifer seal, as the quarry's shaft was).",
+      "during_run": true
     }
   ]
 }

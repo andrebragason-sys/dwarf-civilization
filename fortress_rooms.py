@@ -1105,7 +1105,9 @@ MAX_DROPS = 4  # Levels the stone quarter may move down past wet ground.
 #   * a flooded mine level or room is looked at again once a month (water dries, and a gallery can now stop short);
 #   * rooms the main fortress has no level for are said, once, and wait for the grand city.
 STALL = 2 * 1200
+STILL_LOOKS = 3
 RECHECK = 28 * 1200
+RECHECK_MINE = 3 * 1200
 BED_ROOMS = ('dorm', 'homes', 'lower', 'city_homes')
 FOOD_ROOMS = set(FARMS) | {'larder', 'pantry', 'kitchen0', 'kitchens', 'farmwork'}
 
@@ -1127,14 +1129,17 @@ def note_progress(memory, name, rec, now):
     ledger = memory.setdefault('progress', {})
     entry, score, status = ledger.get(name), progress_score(rec), rec.get('status')
     if entry is None or entry.get('status') != status or score < entry.get('best', score + 1):
-        ledger[name] = {'status': status, 'best': score, 'at': now}
+        ledger[name] = {'status': status, 'best': score, 'at': now, 'still': 0}
+    else:
+        entry['still'] = entry.get('still', 0) + 1   # Another look without progress.
 
 
 def stalled(memory, name, now):
-    """True when a room being dug or fitted out has made no progress for two game days."""
+    """True when a room being dug or fitted out has made no progress for two game days and three looks in a row (a fast
+    game can pass two days between two looks; 0.100.117)."""
     entry = (memory.get('progress') or {}).get(name)
     return bool(entry) and entry.get('status') in ('digging', 'furnishing') and now is not None and \
-        now - entry.get('at', now) >= STALL
+        now - entry.get('at', now) >= STALL and entry.get('still', 0) >= STILL_LOOKS
 
 
 def priority(name, plan, records, beds_short, food_short):
@@ -1197,7 +1202,8 @@ def recheck_lost(controller, memory, records, now):
     for name, rec in list(records.items()):
         if rec.get('status') != 'flooded' or name in stood or name in STAND_INS or name in OFFICES:
             continue
-        if now - checked.get(name, rec.get('lost_at', now)) >= RECHECK:
+        wait = RECHECK_MINE if name in MINES else RECHECK   # Seep in a mine's stair dries in days once walled.
+        if now - checked.get(name, rec.get('lost_at', now)) >= wait:
             checked[name] = now
             records.pop(name)
             controller.loop.event('room_rechecked', room=name)

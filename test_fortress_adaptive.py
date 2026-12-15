@@ -19,7 +19,10 @@ class AdaptiveTests(unittest.TestCase):
         fr.note_progress(m, 'hall', {'status': 'digging', 'left': 30}, 1000)
         self.assertFalse(fr.stalled(m, 'hall', 1000 + 2399))
         fr.note_progress(m, 'hall', {'status': 'digging', 'left': 30}, 3000)   # No progress: the clock is not reset.
-        self.assertTrue(fr.stalled(m, 'hall', 1000 + 2400))
+        self.assertFalse(fr.stalled(m, 'hall', 1000 + 2400))                 # But one look is not enough.
+        fr.note_progress(m, 'hall', {'status': 'digging', 'left': 30}, 3400)
+        fr.note_progress(m, 'hall', {'status': 'digging', 'left': 30}, 3800)
+        self.assertTrue(fr.stalled(m, 'hall', 3800))
         fr.note_progress(m, 'hall', {'status': 'digging', 'left': 29}, 3500)   # Progress again.
         self.assertFalse(fr.stalled(m, 'hall', 3600))
 
@@ -43,7 +46,7 @@ class AdaptiveTests(unittest.TestCase):
     def test_a_stalled_room_gives_its_crew_to_the_next(self):
         c = controller({'core': {'status': 'ready', 'plan': PLAN, 'dorm': {'placed': 8}},
                         'rooms': {'rooms': {'gate': {'status': 'done'}, 'dorm2': {'status': 'digging', 'left': 20}},
-                                  'progress': {'dorm2': {'status': 'digging', 'best': 20, 'at': 0}}}})
+                                  'progress': {'dorm2': {'status': 'digging', 'best': 20, 'at': 0, 'still': 3}}}})
         calls = []
 
         def fake(steward, snapshot, specs, designate):
