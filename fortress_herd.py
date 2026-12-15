@@ -15,9 +15,10 @@ DAY = 1200
 KEEP, MOST = 6, 2
 
 
-def run(steward, snapshot, act):
+def run(steward, snapshot, act, famine=False):
     from fortress_autonomy import lua_string
-    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'keep': KEEP, 'most': MOST, 'act': act}
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'keep': KEEP, 'most': MOST, 'act': act,
+               'famine': famine}
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
     if 'HERD_RESULT:' not in output:
         raise RuntimeError('No herd receipt')
@@ -43,7 +44,9 @@ def step(controller, snapshot):
     if not due(memory, now, DAY):
         return None
     try:
-        result = run(controller.steward, snapshot, True)
+        from fortress_forage import famine
+        hungry = famine(controller.a.get('skills', {}), max(snapshot.get('citizens') or 0, snapshot.get('dwellers') or 0))
+        result = run(controller.steward, snapshot, True, hungry)
     except Exception as exc:
         controller.loop.event('herd_failed', error=str(exc)[:300])
         return None

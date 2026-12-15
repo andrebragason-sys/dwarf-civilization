@@ -2629,6 +2629,17 @@
       "learned": "A player does not give up on a room because a dig order went wrong once; he looks again later, and a long corridor is still one corridor.",
       "change": "dig_watch.lua follows up to 20000 marked tiles before calling any unreachable. fortress_rooms: a room skipped as unreachable is retried after 1200 ticks (a game day), up to three times: its cleared-tile counts are reset and it is planned again (event room_retried, memory unreachable_retries).",
       "during_run": true
+    },
+    {
+      "version": "0.100.114",
+      "date": "2026-12-15",
+      "time": "00:36",
+      "fort": "Brassvessels",
+      "title": "Food that can be eaten: gathering, surface farms and the kennel in a famine",
+      "what_went_wrong": "Brassvessels had 22 dwarves and four meals while the food rule counted 142: it counted 139 fallen hazel and willow leaves as food, so farming looked fine and brewing went on. Both farm plots were underground but every seed the fort held was a surface crop, so nothing was ever planted; nobody gathered the thousands of berry bushes, onions and beans in sight above; and the herd could not feed anyone, since dogs were never culled and the only butcher's shop belonged to the kitchens room that flooded.",
+      "learned": "A player counts what can be eaten, looks at what seeds he actually has before choosing where to farm, sends everyone to gather when the store runs low, and eats the kennel before the dwarves starve.",
+      "change": "food.lua counts plants and growths only when they can be eaten raw or cooked. New fortress_forage/forage.lua, once a game day: under six meals a dwarf the nearest edible shrubs in sight (the plant itself or the fruit or leaves it bears) are marked for gathering, four a dwarf, at most 150; when the seeds are surface crops and usable plots are under a tile and a half a dwarf, 5x4 plots are laid out on open dry soil near the way in and autofarm keeps those crops. Under three meals a dwarf (famine) fortress_herd may take untrained dogs, keeping four, and fortress_core asks for a butcher's shop (also whenever animals are marked).",
+      "during_run": true
     }
   ]
 }

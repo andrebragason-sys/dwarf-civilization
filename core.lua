@@ -191,7 +191,8 @@ local function spare_spot()
 end
 -- Workshops: each slot holds at most one; place those Python asks for once dug.
 local KIND={carpenter=df.workshop_type.Carpenters,still=df.workshop_type.Still,mason=df.workshop_type.Masons,
- mechanic=df.workshop_type.Mechanics,craftsdwarf=df.workshop_type.Craftsdwarfs,clothier=df.workshop_type.Clothiers}
+ mechanic=df.workshop_type.Mechanics,craftsdwarf=df.workshop_type.Craftsdwarfs,clothier=df.workshop_type.Clothiers,
+ butcher=df.workshop_type.Butchers}
 local present={}
 for _,b in ipairs(df.global.world.buildings.other.WORKSHOP_ANY) do
  for name,k in pairs(KIND) do

@@ -11,9 +11,16 @@ local function free(i)
  local f=i.flags
  return not (f.forbid or f.dump or f.removed or f.garbage_collect or f.trader or f.rotten or f.hostile)
 end
+-- 0.100.114: plants and growths count only when they can be eaten, raw or cooked. Brassvessels counted 139 fallen
+-- hazel and willow leaves as food and thought 22 dwarves had 142 meals while they had four.
+local function edible(i,t)
+ if t~='PLANT' and t~='PLANT_GROWTH' then return true end
+ local mi=dfhack.matinfo.decode(i)
+ return mi and mi.material and (mi.material.flags.EDIBLE_RAW or mi.material.flags.EDIBLE_COOKED)
+end
 for _,t in ipairs({'PLANT','PLANT_GROWTH','MEAT','FISH','CHEESE','EGG','FOOD'}) do
  local n=0
- for _,i in ipairs(df.global.world.items.other[t]) do if free(i) then n=n+i:getStackSize() end end
+ for _,i in ipairs(df.global.world.items.other[t]) do if free(i) and edible(i,t) then n=n+i:getStackSize() end end
  out.kinds[t]=n;out.food=out.food+n
 end
 for _,b in ipairs(df.global.world.buildings.other.FARM_PLOT) do

@@ -11,6 +11,10 @@ if df.global.world.cur_savegame.save_dir~=p.save or df.global.plotinfo.site_id~=
 local json=require('json')
 local SPARE={DOG=true,CAT=true}
 local keep,most=p.keep or 6,p.most or 2
+-- 0.100.114: in a famine (p.famine) untrained dogs may go too, keeping four; a player eats the kennel before the
+-- dwarves starve. Pets, trained war and hunting dogs and the young are still never marked.
+if p.famine then SPARE={CAT=true};most=math.max(most,4) end
+local KEEP={DOG=4}
 local kinds={}
 local function pet(u)
  local ok,v=pcall(function() return u.relationship_ids.PetOwner end)
@@ -39,7 +43,7 @@ local out={kinds={},marked={}}
 local left=most
 for id,k in pairs(kinds) do
  out.kinds[id]={adults=k.adults,marked=k.marked}
- local surplus=k.adults-keep
+ local surplus=k.adults-(p.famine and KEEP[id] or keep)
  while surplus>0 and left>0 do
   local u
   if #k.males>1 then u=table.remove(k.males) elseif #k.females>2 then u=table.remove(k.females) end

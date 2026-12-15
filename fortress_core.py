@@ -47,6 +47,12 @@ def wanted_workshops(controller, snapshot):
     # one, then never got it, and its 60 embark drinks were the only drink it ever had (its brook froze, it had no
     # aquifer): nineteen died of thirst with 65 brewable growths in store. Brewing is the one drink that needs no water.
     wanted.insert(0, 'still')
+    # 0.100.114: a butcher's shop in a famine, or when the herd has animals marked for slaughter: Brassvessels' only
+    # butcher's shop was in the kitchens quarter, which never came, so marked animals could never be eaten.
+    from fortress_forage import famine
+    herd = (skills.get('herd') or {}).get('kinds') or {}
+    if famine(skills, snapshot.get('citizens')) or any((k or {}).get('marked') for k in herd.values()):
+        wanted.append('butcher')
     # A craftsdwarf's workshop for trade goods, once the depot is placed.
     if skills.get('trade', {}).get('depot'):
         wanted.append('craftsdwarf')

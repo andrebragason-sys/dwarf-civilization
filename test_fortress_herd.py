@@ -21,7 +21,7 @@ class HerdTests(unittest.TestCase):
     def test_surplus_marked_once_a_day_and_told(self):
         calls = []
         real = herd.run
-        herd.run = lambda steward, snapshot, act: calls.append(act) or {
+        herd.run = lambda steward, snapshot, act, famine=False: calls.append(act) or {
             'kinds': {'PIG': {'adults': 7, 'marked': 0}}, 'marked': [{'id': 1, 'kind': 'PIG', 'male': True}]}
         try:
             with tempfile.TemporaryDirectory() as d:

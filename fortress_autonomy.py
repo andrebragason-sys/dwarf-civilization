@@ -721,6 +721,8 @@ class AutonomousController:
         service('wellhouse', lambda: wellhouse_step(self, s))  # Any fort's well house, from inside (0.100.87).
         from fortress_resilience import step as resilience_step
         service('resilience', lambda: resilience_step(self, s))  # Survival ladders and open threats (0.100.96).
+        from fortress_forage import step as forage_step
+        service('forage', lambda: forage_step(self, s))  # Gathering and surface farms when food is short (0.100.114).
         from fortress_hunt import step as hunt_step
         service('hunt', lambda: hunt_step(self, s))  # Hunters with crossbow and bolts (0.100.65).
         from fortress_tribunal import step as tribunal_step
