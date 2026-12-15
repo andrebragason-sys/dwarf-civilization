@@ -2816,6 +2816,17 @@
       "learned": "The level straight under an aquifer is not dry ground: a player passes it with the stair alone, walled off, as the main fortress already keeps a level of rock under the aquifer.",
       "change": "rooms.lua: a mine level with aquifer seen within two tiles above its stair is passed through like an aquifer level (gallery dropped) and its stair walled off from the galleries already dug on it; a mine level beside thirty or more tiles of deep water (5/7 or more) is breached, like a cavern. fortress_rooms: the mine's hatch goes over the stair in use (the bypass's); levels below the bypass are judged again once. fortress_workaround: 'leave the gallery' is refused at a breach; a breach is no longer a 'mine blocked' trouble. fortress_city: never a city floor on an aquifer level.",
       "during_run": true
+    },
+    {
+      "version": "0.100.131",
+      "date": "2026-12-15",
+      "time": "15:15",
+      "fort": "Brassvessels",
+      "title": "Memorials set up in the temple until the hall of the dead stands",
+      "what_went_wrong": "Brassvessels had nine memorial slabs carved for its dead and none set up: memorials were placed only in the burial floor's hall of the dead, which waits for the grand city; eight ghosts kept haunting, and death and ghosts were among the dwarves' commonest bad thoughts.",
+      "learned": "A memorial can stand anywhere; a player sets it up where there is room now rather than wait for the hall it was meant for.",
+      "change": "fortress_memorial.places: while there is no hall of the dead, memorials go along the edges of a finished temple, great hall, library or tavern of the main fortress (corners first, every other tile, never a door or furniture).",
+      "during_run": true
     }
   ]
 }

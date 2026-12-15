@@ -27,13 +27,46 @@ def places(skills):
     from fortress_burial import layout
     hall = layout(skills).get('burial_hall')
     if not hall:
-        return []
+        return elsewhere(skills)
     stair = hall['tiles'][0]
     used = {(f['x'], f['y']) for f in hall.get('furniture') or []}
     near = {(stair['x'] + dx, stair['y'] + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)}  # Keep the landing clear.
     out = [t for t in hall['tiles'][1:] if (t['x'], t['y']) not in used and (t['x'], t['y']) not in near]
     out.sort(key=lambda t: (abs(t['x'] - stair['x']) + abs(t['y'] - stair['y']), t['y'], t['x']))
     return [{'x': t['x'], 'y': t['y'], 'z': t['z']} for t in out[:60]]
+
+
+def elsewhere(skills):
+    """Until the hall of the dead stands (0.100.131): the edges of a finished temple, else great hall, library or tavern of
+    the main fortress, corners first, never a door or a piece of furniture. Brassvessels had nine memorial slabs carved and
+    eight ghosts haunting, for the hall of the dead waits for the grand city."""
+    rooms = skills.get('rooms') or {}
+    records = rooms.get('rooms') or {}
+    quarry = (skills.get('quarry') or {}).get('plan') or {}
+    if not (rooms.get('quarter') and quarry.get('start') and rooms.get('quarter_top')):
+        return []
+    try:
+        from fortress_quarter import Quarter
+        from fortress_rooms import quarter_stair_top
+        plans = Quarter(rooms).records(quarry['start'], rooms['quarter_top'], quarter_stair_top(quarry, rooms['quarter_top']))
+    except Exception:
+        return []
+    out = []
+    for name in ('temple', 'hall2', 'library', 'tavern'):
+        if (records.get(name) or {}).get('status') != 'done' or name not in plans:
+            continue
+        room = plans[name]
+        zones = room.get('zones') or []
+        if not zones:
+            continue
+        z0 = zones[0]
+        x1, y1, x2, y2 = z0['x'], z0['y'], z0['x'] + z0.get('w', 1) - 1, z0['y'] + z0.get('h', 1) - 1
+        used = {(f['x'], f['y']) for f in room.get('furniture') or []}
+        edge = [(x, y) for x in range(x1, x2 + 1) for y in range(y1, y2 + 1)
+                if (x in (x1, x2) or y in (y1, y2)) and (x, y) not in used]
+        edge.sort(key=lambda t: -((t[0] in (x1, x2)) + (t[1] in (y1, y2))))   # Corners first.
+        out += [{'x': x, 'y': y, 'z': z0['z']} for x, y in edge[::2]]          # Every other tile: room to pass.
+    return out[:30]
 
 
 def run(steward, snapshot, act, where):
