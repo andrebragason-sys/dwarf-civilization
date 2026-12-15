@@ -99,11 +99,15 @@ def step(controller, snapshot):
     if not due(m, game_now(snapshot), PACE):
         return None
     try:
+        if m.get('side'):   # 0.100.147: the side chosen when the work began is kept.
+            spot = dict(spot, side=m['side'])
         result = run(controller.steward, snapshot, spot, True)
     except Exception as exc:
         controller.loop.event('pump_failed', error=str(exc)[:300])
         return None
     m['last'] = {k: result.get(k) for k in ('foot', 'water', 'pipes', 'corkscrews', 'todo', 'side', 'built')}
+    if result.get('side') and result.get('status') not in ('dry', 'no_dry_side'):
+        m['side'] = result['side']
     before, now = m.get('status'), result.get('status')
     m['status'] = now
     message = None

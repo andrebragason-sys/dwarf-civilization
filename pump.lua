@@ -82,8 +82,19 @@ end
 local side
 if pump then
  for _,d in ipairs(DIRS) do if d[4]==pump.direction then side=d end end
+elseif p.side then
+ -- 0.100.147: the side chosen when the work began is kept. Brassvessels' new cistern seeped from the aquifer above it
+ -- and the wet tiles made the next pass give up the side just as the corkscrew and pipe were ready.
+ for _,d in ipairs(DIRS) do if d[1]==p.side.dx and d[2]==p.side.dy then side=d end end
 else
  for _,d in ipairs(DIRS) do if side_ok(d) then side=d;break end end
+ -- 0.100.147: work already begun shows itself: the intake channelled beside the stair.
+ if not side then
+  for _,d in ipairs(DIRS) do
+   local s=shape(p.x+d[1],p.y+d[2],U)
+   if (s=='RAMP_TOP' or s=='EMPTY') and not built(p.x+d[1],p.y+d[2],U) then side=d;break end
+  end
+ end
 end
 if not side then out.status='no_dry_side';print('PUMP_RESULT:'..json.encode(out));return end
 local dx,dy=side[1],side[2]
@@ -128,10 +139,20 @@ if s_out=='WALL' then
  else designate(ox_,oy_,U,'Default') end
  todo[#todo+1]='output'
 end
--- 3. The cistern beyond it.
+-- 3. The cistern beyond it; then (0.100.147) its floor channelled and a chamber dug under it on the foot's level, three
+-- tiles wide, which is no aquifer level: room for the water pumped and for what seeps in from the aquifer over the
+-- cistern (a light aquifer's rough rock above a dug tile drips into it), so the pump never stops on a full cistern.
 for k=3,2+CISTERN do
  local x,y=p.x+dx*k,p.y+dy*k
- if shape(x,y,U)=='WALL' and not built(x,y,U) then designate(x,y,U,'Default');todo[#todo+1]='cistern' end
+ local s=shape(x,y,U)
+ if s=='WALL' and not built(x,y,U) then designate(x,y,U,'Default');todo[#todo+1]='cistern'
+ elseif s=='FLOOR' then designate(x,y,U,'Channel');todo[#todo+1]='cistern_channel'
+ else
+  for w=-1,1 do
+   local cx,cy=x+(dx==0 and w or 0),y+(dy==0 and w or 0)
+   if shape(cx,cy,foot)=='WALL' and not built(cx,cy,foot) then designate(cx,cy,foot,'Default');todo[#todo+1]='chamber' end
+  end
+ end
 end
 out.todo=todo
 -- 4. The pump, once its two tiles are ready: placed by quickfort, the parts brought by buildingplan.

@@ -57,6 +57,18 @@ class PumpTests(unittest.TestCase):
         self.assertEqual(events, ['pump_preparing', 'pump_dry'])
         self.assertFalse(fp.active(c.a['skills']))
 
+    def test_the_side_chosen_is_kept(self):
+        c, _ = controller({k: v for k, v in BRASS.items()})
+        seen = []
+        def fake(steward, snap, spot, act):
+            seen.append(spot.get('side'))
+            return {'status': 'preparing', 'foot': 130, 'water': 7, 'side': {'dx': 0, 'dy': -1}}
+        with mock.patch.object(fp, 'idle', return_value=False), mock.patch.object(fp, 'due', return_value=True), \
+                mock.patch.object(fp, 'run', side_effect=fake):
+            fp.step(c, SNAP)
+            fp.step(c, SNAP)
+        self.assertEqual(seen, [None, {'dx': 0, 'dy': -1}])
+
 
 if __name__ == '__main__':
     unittest.main()

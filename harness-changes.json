@@ -2992,6 +2992,17 @@
       "learned": "A pass that runs again must look for its own job before posting another. Marks placed behind a locked hatch are dropped; they come back once the way is open.",
       "change": "pump.lua: a wall is taken down, or a tile marked, only when no job already stands at that tile. The cistern is marked again each pass now that the hatch over the bypass is open (0.100.145).",
       "during_run": true
+    },
+    {
+      "version": "0.100.147",
+      "date": "2026-12-15",
+      "time": "20:47",
+      "fort": "Brassvessels",
+      "title": "The pump keeps its side, and a deeper cistern",
+      "what_went_wrong": "The pump work at Brassvessels' drowned stair went well (wall down, intake channelled, cistern dug, two corkscrews and two pipes made) until the new cistern, dug under the aquifer, began to seep: about a seventh every few thousand ticks ran along the new passage. The next pass saw wet tiles beside the stair, judged there was no dry side and gave up, just as the pump could be placed.",
+      "learned": "A plan's choice is judged once, when the work begins; after that the work itself is the evidence. Rough aquifer rock over a dug tile drips into it, so a cistern under an aquifer must have room to spare; the level below is no aquifer and takes the overflow.",
+      "change": "pump.lua: the side chosen is kept (fortress_pump remembers it; a channelled intake beside the stair also marks it). The cistern's floor is channelled and a chamber three tiles wide dug under it on the foot's level (about 63 sevenths), so seep and pumped water never fill it and stop the pump. A read-only pass now goes on to place the pump.",
+      "during_run": true
     }
   ]
 }
