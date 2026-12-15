@@ -32,6 +32,7 @@ LEARNED = ROOT / 'autonomy-runtime' / 'workarounds-learned.json'
 _REAL = LEARNED
 DAY = 1200
 ASK_SECONDS = 20
+SETTLE = 2 * 1200   # A trouble gone this long counts as solved.
 LOOKS = 3
 ASKS_PER_HOUR = 30
 AGAIN = 403200 // 4   # A trouble every way failed for is tried round again a season later.
@@ -296,13 +297,28 @@ def encounter(c, kind, subject, facts=None, now=None):
     key = '%s:%s' % (kind, subject)
     now = now if now is not None else (game_now(c.snapshot) if getattr(c, 'snapshot', None) else 0)
     t = open_.get(key)
+    # 0.100.136: back within two game days of looking solved: the way did not work (setting a stalled side shaft aside
+    # 'solved' it every day, and each time counted a win). It is noted failed and the next way is taken.
+    back = (memory.get('settling') or {}).pop(key, None)
+    if t is None and back is not None and now - back.get('resolved_at', now) < SETTLE:
+        t = open_[key] = back
+        if t.get('way'):
+            c.loop.event('workaround_came_back', trouble=kind, subject=subject, way=t['way'])
+            note(kind, t['way'], False)
+            t['at'] = now - 10 ** 9
+            t['looks'] = LOOKS
+            t['came_back'] = True
+    elif back is not None and back.get('way'):
+        note(kind, back['way'], True)   # Stayed away long enough: it worked.
     if t is None:
         t = open_[key] = {'kind': kind, 'subject': subject, 'since': now, 'tried': [], 'way': None, 'at': now}
     if t.get('exhausted_at') is not None:
         if now - t['exhausted_at'] < AGAIN:
             return None
         t.update(tried=[], way=None, exhausted_at=None)
-    if t['way']:
+    if t['way'] and t.pop('came_back', False):
+        pass   # Already noted failed; straight to the next way.
+    elif t['way']:
         patience = next((w[2] for w in PLAYBOOK[kind] if w[0] == t['way']), DAY)
         t['looks'] = t.get('looks', 0) + 1
         # Game time and three looks at least (0.100.122): in a fast game two days pass in ninety seconds.
@@ -332,12 +348,15 @@ def encounter(c, kind, subject, facts=None, now=None):
     return 'Way round %s (%s): %s.' % (kind.replace('_', ' '), subject, did)
 
 
-def resolve(c, kind, subject):
-    """The trouble is gone: the way being tried worked."""
+def resolve(c, kind, subject, now=None):
+    """The trouble is gone. The way is credited once it has stayed away for two game days (0.100.136): before that it
+    is 'settling', and a trouble that comes back takes the next way."""
     memory = c.a.setdefault('skills', {}).setdefault('workaround', {})
-    t = (memory.get('open') or {}).pop('%s:%s' % (kind, subject), None)
+    key = '%s:%s' % (kind, subject)
+    t = (memory.get('open') or {}).pop(key, None)
     if t and t.get('way'):
-        note(kind, t['way'], True)
+        now = now if now is not None else (game_now(c.snapshot) if getattr(c, 'snapshot', None) else 0)
+        memory.setdefault('settling', {})[key] = dict(t, resolved_at=now)
         c.loop.event('workaround_worked', trouble=kind, subject=subject, way=t['way'], tried=t['tried'])
         if kind == 'room_stalled' or kind == 'room_unreachable':
             m = _rooms(c)
@@ -422,7 +441,12 @@ def step(controller, snapshot):
     messages = []
     for key, t in list((memory.get('open') or {}).items()):
         if (t['kind'], t['subject']) not in now_found and t['kind'] != 'stall':
-            resolve(controller, t['kind'], t['subject'])
+            resolve(controller, t['kind'], t['subject'], now)
+    for key, t in list((memory.get('settling') or {}).items()):   # Stayed away: the way worked.
+        if now - t.get('resolved_at', now) >= SETTLE and (t['kind'], t['subject']) not in now_found:
+            memory['settling'].pop(key)
+            if t.get('way'):
+                note(t['kind'], t['way'], True)
     for (kind, subject), facts in sorted(now_found.items()):
         said = encounter(controller, kind, subject, facts, now)
         if said:

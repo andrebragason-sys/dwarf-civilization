@@ -55,8 +55,21 @@ class WorkaroundTests(unittest.TestCase):
         self.assertEqual(wa.ranked('food_short')[0][0], 'cull')
         c = controller({'food': {}})
         wa.encounter(c, 'food_short', 'fort', now=0)
-        wa.resolve(c, 'food_short', 'fort')
-        self.assertEqual(wa.learned()['food_short']['cull']['worked'], 2)
+        wa.resolve(c, 'food_short', 'fort', now=100)
+        self.assertEqual(wa.learned()['food_short']['cull']['worked'], 1)   # Settling: not yet credited.
+        with patch.object(wa, 'troubles', return_value={}), patch.object(wa, 'idle', return_value=False):
+            c.a['skills']['workaround']['checked_at'] = -10 ** 9
+            wa.step(c, {'year': 0, 'tick': 100 + wa.SETTLE, 'citizens': 10})
+        self.assertEqual(wa.learned()['food_short']['cull']['worked'], 2)   # Stayed away two days: it worked.
+
+    def test_a_trouble_back_within_two_days_fails_its_way_and_takes_the_next(self):
+        c = controller({'rooms': {'rooms': {}}})
+        wa.encounter(c, 'room_stalled', 'deepB1', now=0)               # First way: dig it first.
+        wa.resolve(c, 'room_stalled', 'deepB1', now=500)
+        said = wa.encounter(c, 'room_stalled', 'deepB1', now=900)       # Back: the next way at once.
+        self.assertIn('more miners', said)
+        self.assertEqual(wa.learned()['room_stalled']['urgent']['failed'], 1)
+        self.assertNotIn('worked', [k for k, v in wa.learned()['room_stalled']['urgent'].items() if v])
 
     def test_every_way_tried_tells_once_and_waits_a_season(self):
         c = controller({})

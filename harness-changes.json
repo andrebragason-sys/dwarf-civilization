@@ -2871,6 +2871,17 @@
       "learned": "Workshops can stand in any dug ground; a player puts them beside a gallery rather than leave the craftsmen idle.",
       "change": "fortress_rooms: a workshop room the quarter cannot place goes to an overflow room (o_<name>, 9x10, up to four workshops) in a free quarter beside a dug mine level's gallery (overflow_slot keeps the dormitories' and crypt's sides); the next array may follow the overflow room.",
       "during_run": true
+    },
+    {
+      "version": "0.100.136",
+      "date": "2026-12-15",
+      "time": "16:16",
+      "fort": "Brassvessels",
+      "title": "A way round counts only if the trouble stays gone",
+      "what_went_wrong": "The playbook counted false wins: setting the stalled side shaft deepB1 aside made the trouble vanish for a day, it came back just as stuck, was set aside again, and each time 'set aside' scored a win (four by 16:14); 'hurry the mine' and 'leave the gallery' gathered wins the same way. What the fort learned was ranking the wrong ways first.",
+      "learned": "A way round has worked only if the trouble stays gone; one that comes straight back has failed, however tidy it looked.",
+      "change": "fortress_workaround: a trouble that disappears is 'settling' for two game days; credited only if it stays away; if it comes back within that time its way is noted failed and the next way is taken at once. The false wins were taken out of workarounds-learned.json (set aside 4 to 1, hurry the mine 7 to 3, leave the gallery 3 to 0).",
+      "during_run": true
     }
   ]
 }
