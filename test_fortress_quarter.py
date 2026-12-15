@@ -66,7 +66,7 @@ class Quarter(unittest.TestCase):
             dug = {(t['x'], t['y']) for t in cell['tiles']}
             self.assertFalse(dug & {(t['x'], t['y']) for t in cell['sides']})   # Rock left round each bedroom.
         hosp = recs['hospital']
-        self.assertEqual(hosp['zones'][0]['type'], 'Hospital')
+        self.assertEqual((hosp['zones'][0]['type'], hosp['zones'][0]['code']), ('MeetingHall', 'm{location=hospital}'))  # 0.100.143
         self.assertEqual(hosp['furniture'][0]['type'], 'Door')
         # A room on the second level is reached by the stair on the quarry shaft (rule 5).
         level1 = recs['hall3']['tiles']

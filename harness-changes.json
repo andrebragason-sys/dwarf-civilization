@@ -2948,6 +2948,17 @@
       "learned": "A room's zone is what the game values and what a dwarf owns; it must cover the room's whole inside, not the furniture alone.",
       "change": "rooms.lua: a bedroom's zone is the box of its inside tiles (all but the door); a one-tile zone left from before is taken away and the whole room zoned again with the same owner (r.rezoned). fortress_rooms: the stone-quarter homes zone bed, cabinet and chest. Tombs stay one per coffin.",
       "during_run": true
+    },
+    {
+      "version": "0.100.143",
+      "date": "2026-12-15",
+      "time": "19:16",
+      "fort": "Brassvessels",
+      "title": "The hospital that was never zoned",
+      "what_went_wrong": "A human maceman struck Brassvessels: one dwarf was killed and about thirty wounded. Three wounded dwarves then died of thirst where they lay, with 3,000 drinks in the larder. The hospital room had stood furnished (7 of 7 pieces) for a year with no zone: its zone code 'M' is no quickfort zone, so the room sat in 'furnishing' for 362 looks and nobody carried the wounded to a bed or brought them water.",
+      "learned": "In this game a hospital is a location on a meeting zone (m{location=hospital}); a room that never finishes the same way for hundreds of looks is a bug, not patience. The harness also had no alarm for wounded dwarves without a hospital.",
+      "change": "fortress_quarter: the hospital is zoned m{location=hospital} (MeetingHall), as the city plan already did. fortress_medical: wounded citizens and no hospital raise a no_hospital event, tell the chronicle and put the hospital room first (urgent_rooms) until one stands. Tests updated and added.",
+      "during_run": true
     }
   ]
 }

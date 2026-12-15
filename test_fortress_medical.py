@@ -23,6 +23,25 @@ class MedicalTests(unittest.TestCase):
         last = {'hospitals': [{}], 'needs': {}, 'crutches': 5, 'splints': 5}
         self.assertEqual(fm.wants(Controller(last)), {})
 
+    def test_wounded_without_a_hospital_put_it_first(self):
+        # 0.100.143: Brassvessels' wounded died of thirst with no hospital zone.
+        from types import SimpleNamespace
+        from unittest import mock
+        events = []
+        loop = SimpleNamespace(event=lambda name, **k: events.append(name), save=lambda: None)
+        c = SimpleNamespace(a={'skills': {}}, loop=loop, steward=None)
+        snap = {'citizens': 136, 'save': 'x', 'site': 1, 'year': 262, 'tick': 1000}
+        result = {'needs': {}, 'hospitals': [], 'wounded': 30}
+        with mock.patch.object(fm, 'idle', return_value=False), mock.patch.object(fm, 'due', return_value=True), \
+                mock.patch.object(fm, 'run', return_value=result):
+            message = fm.step(c, snap)
+            self.assertIn('no hospital', message)
+            self.assertEqual(c.a['skills']['rooms']['urgent_rooms'], ['hospital'])
+            self.assertIn('no_hospital', events)
+            result['hospitals'] = [{}]
+            fm.step(c, snap)
+            self.assertEqual(c.a['skills']['rooms']['urgent_rooms'], [])
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -318,7 +318,7 @@ class Quarter:
             furniture += [dict(t, type=k) for t, k in zip(inner[:4], ('Table', 'Chair', 'Table', 'Chair'))]
             furniture += [dict(inside[0], type='Box'), dict(inside[-1], type='Box')]
         elif name == 'hospital':
-            zones.append(dict(area, code='M', type='Hospital'))
+            zones.append(dict(area, code='m{location=hospital}', type='MeetingHall'))  # 0.100.143: 'M' is no quickfort zone; the hospital was never zoned.
             furniture += [dict(t, type='Bed') for t in inner[::2][:4]] + [dict(inside[0], type='Table'), dict(inside[-1], type='Box')]
         elif name == 'larder':
             # Food and drink kept together: one food stockpile over the whole room.

@@ -104,6 +104,17 @@ def step(controller, snapshot):
             messages.append('Hospital: the doctors lie wounded themselves, so the waiting patients are seen by any hale dwarf '
                             'who can: %s.' % ', '.join('%s to %s' % (g['doctor'].split(',')[0].split(' "')[0],
                                                                        g['patient'].split(',')[0].split(' "')[0]) for g in given[:4]))
+    # 0.100.143: wounded and no hospital. Brassvessels' hospital room stood furnished for a year with no
+    # zone ('M' is no quickfort code); after a human raider struck, three wounded dwarves died of thirst
+    # where they lay, nobody carrying them to a bed or bringing them water. The hospital room goes first.
+    rooms = controller.a.setdefault('skills', {}).setdefault('rooms', {})
+    if result.get('wounded') and not result.get('hospitals'):
+        if 'hospital' not in (rooms.get('urgent_rooms') or []):
+            rooms['urgent_rooms'] = sorted(set(rooms.get('urgent_rooms') or []) | {'hospital'})
+            controller.loop.event('no_hospital', wounded=result.get('wounded'))
+            messages.append('Hospital: %d dwarves are wounded and the fort has no hospital; it is built first.' % result['wounded'])
+    elif result.get('hospitals') and 'hospital' in (rooms.get('urgent_rooms') or []):
+        rooms['urgent_rooms'] = [n for n in rooms['urgent_rooms'] if n != 'hospital']
     needs = result.get('needs') or {}
     waiting = needs.get('rq_diagnosis', 0)
     before = memory.get('waiting')
