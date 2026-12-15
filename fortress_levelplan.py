@@ -251,14 +251,119 @@ def plan_nature():
     return g
 
 
+# Wings (0.100.140; owner 2026-12-15: "in our current fort layout design we never seem to extend the hallways and build
+# another layout connected to the previous, lets make that happen, also we need more layouts with compact 2x2 rooms").
+# A level's main street is carried out past its edge (a connector three tiles long) into a wing laid against it; the
+# wing's own main street continues the level's. The compact layouts hold 2x2 bedrooms (bed, cabinet and chest in three
+# corners, the fourth tile free), each with its own door, one tile of rock between rooms, on 3-wide side corridors.
+CONNECTOR = 3
+
+
+def compact_wing(h, y0, y1, w=41):
+    """A wing of 2x2 bedrooms, h tall, its main street on rows y0..y1 running edge to edge; side corridors three wide
+    every ten tiles, rooms on both sides of each, above and below the main street."""
+    g = grid(w, h)
+    fill(g, 0, y0, w - 1, y1, '=')
+    for r in range(4, w - 6, 10):
+        fill(g, r, 1, r + 2, h - 2, '=')
+        tops = list(range(1, y0 - 2, 3)) + list(range(y1 + 2, h - 2, 3))
+        for y in tops:
+            if y + 1 >= y0 - 1 and y <= y1 + 1:
+                continue
+            if r - 3 >= 1:
+                fill(g, r - 3, y, r - 2, y + 1, 'B')
+                g[y][r - 1] = '+'
+            if r + 5 <= w - 2:
+                fill(g, r + 4, y, r + 5, y + 1, 'B')
+                g[y][r + 3] = '+'
+    return g
+
+
+def plan_compact():
+    """A whole level of 2x2 bedrooms: the compact wing with its stair hall on the main street."""
+    g = compact_wing(41, 19, 21)
+    g[20][20] = 'X'
+    return g
+
+
+def plan_compact_rows():
+    """2x2 bedrooms in rows along two long streets, the stair between them (a second compact layout)."""
+    g = grid(41, 41)
+    fill(g, 0, 19, 40, 21, '=')                 # The main street.
+    for c in (8, 30):
+        fill(g, c, 1, c + 2, 39, '=')           # Two long streets crossing it.
+        for y in list(range(1, 17, 3)) + list(range(23, 39, 3)):
+            fill(g, c - 3, y, c - 2, y + 1, 'B'); g[y][c - 1] = '+'
+            fill(g, c + 4, y, c + 5, y + 1, 'B'); g[y][c + 3] = '+'
+    fill(g, 19, 1, 21, 39, '=')                 # The middle street, and a row each side of it.
+    for y in list(range(1, 17, 3)) + list(range(23, 39, 3)):
+        fill(g, 16, y, 17, y + 1, 'B'); g[y][18] = '+'
+        fill(g, 23, y, 24, y + 1, 'B'); g[y][22] = '+'
+    g[20][20] = 'X'
+    return g
+
+
+WINGS = {'compact': compact_wing}
+
+
+def exit_band(g, side):
+    """The rows (y0, y1) where the level's streets reach its east ('E') or west ('W') edge: three of them, the middle
+    of the band nearest the stair's row. None when no street reaches that edge."""
+    x = len(g[0]) - 1 if side == 'E' else 0
+    rows = [y for y in range(len(g)) if g[y][x] == '=']
+    bands, cur = [], []
+    for y in rows:
+        if cur and y != cur[-1] + 1:
+            bands.append(cur)
+            cur = []
+        cur.append(y)
+    if cur:
+        bands.append(cur)
+    bands = [b for b in bands if len(b) >= 3]
+    if not bands:
+        return None
+    sy = stair_of(g)[1]
+    b = min(bands, key=lambda b: abs((b[0] + b[-1]) / 2 - sy))
+    mid = (b[0] + b[-1]) // 2
+    mid = min(max(mid, b[0] + 1), b[-1] - 1)
+    return mid - 1, mid + 1
+
+
+def compose(base, wings):
+    """The level with its wings: [{'plan': 'compact', 'side': 'E'|'W'}, ...], at most one a side. Returns the grid
+    and, for each wing in order, its first column in the grid."""
+    g = [row[:] for row in base]
+    starts = []
+    for wing in wings:
+        band = exit_band(g, wing['side'])
+        if band is None:
+            starts.append(None)
+            continue
+        y0, y1 = band
+        h = len(g)
+        part = WINGS[wing['plan']](h, y0, y1)
+        conn = grid(CONNECTOR, h)
+        fill(conn, 0, y0, CONNECTOR - 1, y1, '=')
+        if wing['side'] == 'E':
+            starts.append(len(g[0]) + CONNECTOR)
+            g = [g[y] + conn[y] + part[y] for y in range(h)]
+        else:
+            shift = len(part[0]) + CONNECTOR
+            starts = [s + shift if s is not None else None for s in starts]
+            starts.append(0)
+            g = [part[y] + conn[y] + g[y] for y in range(h)]
+    return g, starts
+
+
 PLANS = {'A': plan_a, 'B': plan_b, 'C': plan_c, 'orderly': plan_orderly, 'sociable': plan_sociable,
          'private': plan_private, 'proud': plan_proud, 'martial': plan_martial, 'craftsman': plan_craftsman,
-         'nature': plan_nature}
+         'nature': plan_nature, 'compact': plan_compact, 'compact_rows': plan_compact_rows}
 NAMES = {'A': 'city blocks (plan A)', 'B': 'spine and ribs (plan B)', 'C': 'hub floors (plan C)',
          'orderly': 'a mirrored grid (the orderly plan)', 'sociable': 'a ring round the great hall (the sociable plan)',
          'private': 'quiet branches (the private plan)', 'proud': 'a grand avenue (the proud plan)',
          'martial': 'barracks first (the martial plan)', 'craftsman': 'a workshop quarter (the craftsman plan)',
-         'nature': 'garden courts (the nature plan)'}
+         'nature': 'garden courts (the nature plan)', 'compact': 'compact homes (2x2 bedrooms on side corridors)',
+         'compact_rows': 'compact rows (2x2 bedrooms along long streets)'}
 
 
 def is_room(c):

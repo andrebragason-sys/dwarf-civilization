@@ -79,8 +79,10 @@ class Quarter(unittest.TestCase):
         memory = {}
         q = fq.Quarter(memory)
         pick = lambda k: ('C', 'test', None)   # No bedrooms at all.
-        self.assertFalse(q.give('homes1', pick))
+        # 0.100.140: the levels are full, then a wing of compact bedrooms is joined to one of them.
+        self.assertTrue(q.give('homes1', pick))
         self.assertEqual(len(memory['quarter']['levels']), fq.LEVELS)
+        self.assertEqual(memory['quarter']['wings_added'][0]['side'] in ('E', 'W'), True)
 
     def test_the_mine_starts_below_the_quarter_on_its_stair(self):
         plan = {'start': START, 'quarry_z': 123, 'mine_z': 123 - fq.LEVELS}

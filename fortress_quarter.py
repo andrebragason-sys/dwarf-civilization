@@ -74,14 +74,72 @@ class Quarter:
         self._grids = {}
 
     def grid(self, k):
-        from fortress_levelplan import PLANS
+        """The level's grid with its wings (0.100.140)."""
+        from fortress_levelplan import PLANS, compose
         if k not in self._grids:
-            self._grids[k] = PLANS[self.m['levels'][k]['plan']]()
-        return self._grids[k]
+            base = PLANS[self.m['levels'][k]['plan']]()
+            wings = self.m['levels'][k].get('wings') or []
+            self._grids[k] = compose(base, wings) if wings else (base, [])
+        return self._grids[k][0]
 
     def slots(self, k):
-        from fortress_levelplan import slots
-        return slots(self.grid(k))
+        """The level's rooms. Ids stay as they were before any wing was added: a base room keeps its plan id, a wing's
+        rooms are numbered 1000 a wing apart, so rooms given before a wing came are not moved (0.100.140)."""
+        from fortress_levelplan import PLANS, slots
+        g = self.grid(k)
+        out = slots(g)
+        wings = self.m['levels'][k].get('wings') or []
+        if not wings:
+            return out
+        base = PLANS[self.m['levels'][k]['plan']]()
+        starts = self._grids[k][1]
+        # Where the base lies in the composed grid: after every west wing and its connector.
+        from fortress_levelplan import CONNECTOR
+        west = [(w, st) for w, st in zip(wings, starts) if st is not None and w['side'] == 'W']
+        bx = sum(41 + CONNECTOR for _ in west)
+        base_ids = {frozenset((x + bx, y) for x, y in r['tiles']): r['id'] for r in slots(base)}
+        spans = [(i, st, st + 41) for i, (w, st) in enumerate(zip(wings, starts)) if st is not None]
+        fixed, extra = [], {}
+        for r in out:
+            key = frozenset(r['tiles'])
+            if key in base_ids:
+                fixed.append(dict(r, id=base_ids[key]))
+                continue
+            x0 = min(t[0] for t in r['tiles'])
+            wi = next((i for i, a, b in spans if a <= x0 < b), None)
+            if wi is None:
+                continue
+            extra.setdefault(wi, []).append(r)
+        for wi, rs in extra.items():
+            rs.sort(key=lambda r: (min(t[0] for t in r['tiles']), min(t[1] for t in r['tiles'])))
+            fixed += [dict(r, id=1000 * (wi + 1) + n) for n, r in enumerate(rs)]
+        return fixed
+
+    def add_wing(self, want):
+        """The quarter is full (LEVELS): carry a level's main street out into a new wing (0.100.140). Bedrooms only
+        for now (the compact layout). Returns the level, or None."""
+        from fortress_levelplan import PLANS, exit_band
+        if want != 'B':
+            return None
+        best = None
+        for k, level in enumerate(self.m['levels']):
+            wings = level.get('wings') or []
+            if len(wings) >= 2:
+                continue
+            base = PLANS[level['plan']]()
+            sides = [d for d in ('E', 'W') if d not in {w['side'] for w in wings} and exit_band(base, d)]
+            if not sides:
+                continue
+            score = (len(wings), 0 if k else 1, k)   # Fewest wings first, the first level last (its prospects run out).
+            if best is None or score < best[0]:
+                best = (score, k, sides[0])
+        if best is None:
+            return None
+        _, k, side = best
+        self.m['levels'][k].setdefault('wings', []).append({'plan': 'compact', 'side': side})
+        self._grids.pop(k, None)
+        self.m.setdefault('wings_added', []).append({'level': k, 'side': side})
+        return k
 
     def taken(self, k):
         return {sid for name, given in self.m['given'].items() for lvl, sid in given.get('rooms', []) if lvl == k}
@@ -111,12 +169,12 @@ class Quarter:
         else:
             want, count = WANTS[name]
             shops = None
-        for _ in range(LEVELS + 1):
+        for _ in range(LEVELS + 3):
             got = self._find(want, count, shops)
             if got is not None:
                 self.m['given'][name] = {'level': got[0][0], 'rooms': got}
                 return True
-            if self.plan_level(choose_plan) is None:
+            if self.plan_level(choose_plan) is None and self.add_wing(want) is None:
                 return False
         return False
 

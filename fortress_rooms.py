@@ -576,16 +576,19 @@ def wanted(controller, snapshot, memory):
     # More bedrooms whenever the dwarves outnumber the beds built and coming; each
     # terrace needs its street, and the one before it dug.
     room_for = beds_coming(skills)
+    # 0.100.140: bedrooms ahead of the next migrant wave, a tenth of the fort (four at least), as a player builds them;
+    # with the quarter full they go into a wing of compact bedrooms joined to a level.
+    ahead = max(4, citizens // 10)
     before = 'homes2'
     for name in ('homes3', 'homes4', 'homes5', 'homes6', 'homes7', 'homes8'):
         street = {20: 'prospect_a', 26: 'prospect_b', 32: 'prospect_c'}[TERRACES[name][0]]
         need[name] = stone and done('cross') and (done(street) or memory.get('quarter_mode')) and settled(before) and \
-            (started(name) or room_for < citizens + 4)
+            (started(name) or room_for < citizens + ahead)
         before = name
     # Then new levels below: a stair and a hall, and bedrooms off it, eighteen and twenty at a time.
     for n in LEVELS:
         hall, first, second = 'lower%d' % n, 'lower%da' % n, 'lower%db' % n
-        short = room_for < citizens + 4
+        short = room_for < citizens + ahead
         need[hall] = stone and (settled(before) or not need.get(before)) and (status_of(hall) is not None or short)
         need[first] = stone and done(hall) and (started(first) or short)
         need[second] = stone and done(hall) and settled(first) and (started(second) or short)
