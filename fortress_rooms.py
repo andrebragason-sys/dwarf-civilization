@@ -585,6 +585,9 @@ def wanted(controller, snapshot, memory):
                 pace = min(pace, EXPLORE_PACE)
             paced = now is None or now - began.get(before, now) >= pace
             need[name] = stone and started(before) and (status_of(name) is not None or paced)
+        met_at = breached_level(records)   # 0.100.133: nothing below a breach on this stair (the deep rules go round it).
+        if met_at and MINES.index(name) + 1 > met_at:
+            need[name] = False
         before = name
     # More farm plots under the shallow fort while the plots are too few for the dwarves.
     from fortress_food import farms_short

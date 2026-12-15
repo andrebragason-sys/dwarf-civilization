@@ -2849,6 +2849,17 @@
       "learned": "A block that runs only in a rare case can hide a bug until that case comes; a name that already means something must not be reused for something else.",
       "change": "fortress_rooms: the mine hatch's tile has its own name (seal_at); the quarter's top level is untouched.",
       "during_run": true
+    },
+    {
+      "version": "0.100.134",
+      "date": "2026-12-15",
+      "time": "15:37",
+      "fort": "Brassvessels",
+      "title": "No mine levels below a breach",
+      "what_went_wrong": "After mine8 was found breached, mine levels 10 to 17 were still asked for one after another, each found flooded at once and looked at again: a lost level passes the build order on, and nothing stopped the mine below a breach.",
+      "learned": "A breach ends the mine on that stair; deeper ground is reached another way.",
+      "change": "fortress_rooms.wanted: no mine level below a breached one is asked for (the deep rules' side shafts go round it).",
+      "during_run": true
     }
   ]
 }
