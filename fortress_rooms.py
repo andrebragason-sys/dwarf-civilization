@@ -26,7 +26,10 @@ MINES = tuple('mine%d' % n for n in range(1, 31))  # Deeper and deeper for ore a
 MINE_PACE = 28 * 1200  # Game ticks between one mine level's start and the next.
 EXPLORE_PACE = 7 * 1200  # Faster while the mine is still looking for the grand city's site.
 OFFICES = tuple('office%d' % n for n in range(1, 10))  # Officers' offices beyond the wing (0.100.85).
-ORDER = ['gate'] + list(OFFICES) + ['dorm2', 'pantry', 'kitchen0'] + list(FARMS) + ['dining', 'barracks', 'tombs', 'dorm3', 'deep_hall', 'homes1',
+# A stand-in in the main fortress for each room of the shallow wing, when that room is lost (0.100.111).
+STAND_INS = {'dorm2': ('homes1', 'homes2'), 'dorm3': ('homes2',), 'dining': ('hall2', 'tavern'), 'kitchen0': ('kitchens',),
+             'pantry': ('larder',), 'tombs': ('catacomb',), 'offices*': ('offices',)}
+ORDER = ['gate'] + list(OFFICES) + ['dorm2', 'pantry', 'kitchen0'] + list(FARMS) + ['dining', 'barracks', 'tombs', 'dorm3', 'deep_hall', 'homes1', 'larder',
          # Soon after survival: metal and gems, and tunnels to look for them.
          'hall2', 'hall3', 'foundry', 'smithy', 'prospect_a',
          'homes2', 'hospital', 'tavern', 'temple', 'works', 'prospect_b', 'library', 'offices',
@@ -41,7 +44,7 @@ LABELS = {'farm2': 'another farm plot beside the dormitory', 'farm3': 'a farm pl
           'farm4': 'a farm plot beyond the dining hall', 'farm5': 'a farm plot beyond the burial hall',
           'farm6': 'a farm plot further along the dormitory corridor', 'farm7': 'a farm plot further along the far corridor',
           'farm8': 'a farm plot further beyond the dining hall', 'farm9': 'a farm plot further beyond the burial hall',
-          'gate': 'a hatch over the entrance stair', 'dorm2': 'a second dormitory', 'pantry': 'a food store',
+          'gate': 'a hatch over the entrance stair', 'dorm2': 'a second dormitory', 'pantry': 'a food store', 'larder': 'a food store in the stone',
           'dining': 'a dining hall', 'barracks': 'a barracks', 'tombs': 'a burial hall', 'dorm3': 'a third dormitory',
           'deep_hall': 'a broad hall in the stone below the aquifer', 'homes1': 'eight private bedrooms in the stone',
           'homes2': 'eight more private bedrooms', 'hall2': 'the great hall of the stone quarter',
@@ -482,15 +485,22 @@ def wanted(controller, snapshot, memory):
         'crafts': stone and started('kilns'),
         'prospect_d': stone and started('crafts'),
         'brewery': stone and done('cross') and citizens >= 40,
+        'larder': False,  # Only as the stand-in for a lost pantry (0.100.111).
     }
     # The wing lost to water (0.100.109): its dining hall, kitchen and offices are taken up by the main fortress at once.
+    # 0.100.111: as a player does, a room lost to water, magma or a cavern has its job done elsewhere at once: each room
+    # of the shallow wing has a stand-in in the main fortress, asked for (without its usual population gate) as soon as
+    # the main fortress's first hall stands. The stand-ins follow the build order's own chain.
     lost = lambda name: status_of(name) in ('flooded', 'skipped', 'breached')
-    if lost('dorm2') or lost('dining') or lost('kitchen0'):
-        need['tavern'] = need['tavern'] or (stone and done('deep_hall'))
-        need['kitchens'] = need['kitchens'] or (stone and done('deep_hall'))
-        need['hall2'] = need['hall2'] or (stone and done('deep_hall'))
-    if any(lost(n) for n in OFFICES):
-        need['offices'] = need['offices'] or (stone and done('deep_hall'))
+    stand_in_ready = stone and done('deep_hall')
+    for name, stand_ins in STAND_INS.items():
+        if (any(lost(n) for n in OFFICES) if name == 'offices*' else lost(name)) and stand_in_ready:
+            for n in stand_ins:
+                if n in need:
+                    need[n] = True
+                    if n not in memory.setdefault('stand_ins', {}):
+                        memory['stand_ins'][n] = name
+                        controller.loop.event('room_stand_in', lost=name, stand_in=n)
     # More bedrooms whenever the dwarves outnumber the beds built and coming; each
     # terrace needs its street, and the one before it dug.
     room_for = beds_coming(skills)

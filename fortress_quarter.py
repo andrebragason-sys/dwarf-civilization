@@ -21,6 +21,7 @@ WANTS = {
     'lower1a': ('B', 9), 'lower1b': ('B', 10), 'lower2a': ('B', 9), 'lower2b': ('B', 10), 'lower3a': ('B', 9), 'lower3b': ('B', 10),
     'hall2': ('H', 1), 'temple': ('H', 1), 'library': ('H', 1), 'tavern': ('D', 1), 'hospital': ('M', 1),
     'offices': ('O', 2), 'catacomb': ('S', 1),
+    'larder': ('S', 1),  # 0.100.111: a food store in the stone, the stand-in for a lost pantry.
 }
 SHOPS = {
     'works': [('Workshop', 'Masons'), ('Workshop', 'Mechanics')],
@@ -261,6 +262,9 @@ class Quarter:
         elif name == 'hospital':
             zones.append(dict(area, code='M', type='Hospital'))
             furniture += [dict(t, type='Bed') for t in inner[::2][:4]] + [dict(inside[0], type='Table'), dict(inside[-1], type='Box')]
+        elif name == 'larder':
+            # Food and drink kept together: one food stockpile over the whole room.
+            return {'name': name, 'tiles': tiles, 'stockpiles': [dict(area, code='f')], 'furniture': furniture, 'finish': True}
         elif name == 'catacomb':
             graves = [t for t in inside if (t['x'] - x1) % 2 == 0 and (t['y'] - y1) % 2 == 0][:18]
             zones += [dict(g, w=1, h=1, code='T', type='Tomb') for g in graves]

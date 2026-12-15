@@ -2596,6 +2596,17 @@
       "learned": "The level directly under an aquifer leaks (the wiki's light-aquifer cistern works exactly that way); a fort level needs a level of rock between.",
       "change": "fortress_rooms: in the quarter layout, when the level above the stone level is aquifer (sealed by the quarry), the quarter's levels start one lower and the mine with them; the quarry's shaft stays. When the quarter's top level changes, its rooms marked flooded or skipped are looked at afresh.",
       "during_run": true
+    },
+    {
+      "version": "0.100.111",
+      "date": "2026-12-15",
+      "time": "00:20",
+      "fort": "Brassvessels",
+      "title": "A lost room's job is done elsewhere: stand-ins in the main fortress",
+      "what_went_wrong": "The fix for Brassvessels' flooded wing (0.100.109) moved only its dining hall, kitchen and offices, by hand; a lost pantry, dormitory or burial hall still had no replacement, and the main fortress had no plain food store at all.",
+      "learned": "The owner: play like a player. A player whose room is lost builds what it was for somewhere else, at once.",
+      "change": "fortress_rooms.STAND_INS: each room of the shallow wing has a stand-in in the main fortress (dormitories: homes1, homes2; dining hall: great hall and tavern; kitchen: kitchens; pantry: a new larder; burial hall: catacomb; officers' offices: the offices), asked for as soon as the main fortress's first hall stands, without its population gate (event room_stand_in). fortress_quarter: new room 'larder', a storeroom with one food stockpile, placed in the build order after the first homes. test_fortress_stand_ins.py.",
+      "during_run": true
     }
   ]
 }
