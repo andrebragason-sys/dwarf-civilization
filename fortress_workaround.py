@@ -18,6 +18,8 @@ Troubles and their ways (each way is a lever the harness already has):
   food_short       under six meals a dwarf: gather more, cull the kennel, a fishing zone
   drink_short      under three drinks a dwarf: a water zone, survey the well again, brew from every plant
   kit_short        soldiers without armour while the forges lack fuel: burn more charcoal, two more wood furnaces, more charcoal again, tell the owner
+  beds_short       beds have not grown for three days while dwarves outnumber them: an overflow dormitory on a dug
+                   mine level (twice), hurry the mine, tell the owner
   stall            any stall the watchdog sees again: more miners, tell the owner
 """
 import json
@@ -170,6 +172,18 @@ def wood_furnaces(c, subject):
     return 'wood furnaces are built until there are %d, to burn charcoal side by side' % m['wood_furnaces']
 
 
+def overflow_dorm(c, subject):
+    m = _rooms(c)
+    have = m.get('overflow_dorms') or []
+    records = m.get('rooms') or {}
+    from fortress_rooms import MINES
+    for k in range(1, 5):   # The first dug mine level without one.
+        if k not in have and (records.get(MINES[k - 1]) or {}).get('status') in ('furnishing', 'done'):
+            m['overflow_dorms'] = sorted(have + [k])
+            return 'an overflow dormitory of 20 beds is dug beside the gallery of %s' % MINES[k - 1]
+    raise RuntimeError('every dug mine level already has an overflow dormitory')
+
+
 def tell_owner(c, subject):
     return 'the owner is told: this needs another way'
 
@@ -199,6 +213,10 @@ PLAYBOOK = {
                   ('wood_furnaces', wood_furnaces, 7 * DAY, 'build two more wood furnaces: charcoal is burned one at a time'),
                   ('more_charcoal2', more_charcoal, 7 * DAY, 'burn more charcoal again'),
                   ('tell_owner', tell_owner, 28 * DAY, 'tell the owner')),
+    'beds_short': (('overflow_dorm', overflow_dorm, 3 * DAY, 'an overflow dormitory of 20 beds on a dug mine level'),
+                   ('overflow_dorm2', overflow_dorm, 3 * DAY, 'another overflow dormitory'),
+                   ('hurry_mine', hurry_mine, 7 * DAY, 'hurry the mine: the grand city brings homes'),
+                   ('tell_owner', tell_owner, 28 * DAY, 'tell the owner')),
     'stall': (('more_miners', more_miners, 2 * DAY, 'two more miners'),
               ('tell_owner', tell_owner, 7 * DAY, 'tell the owner')),
 }
@@ -374,6 +392,15 @@ def troubles(c, snapshot):
             and now - seen[1] >= 2 * DAY:
         found[('kit_short', 'squads')] = {'soldiers': squad, 'armour_pieces': kit, 'fuel': metal.get('fuel'),
                                          'iron_bars': metal.get('iron_bars'), 'days_without_a_new_piece': (now - seen[1]) // DAY}
+    from fortress_rooms import beds_coming
+    beds = beds_coming(skills)
+    bseen = wmem.get('beds_seen') or [beds, now]
+    if beds > bseen[0]:
+        bseen = [beds, now]
+    wmem['beds_seen'] = bseen
+    if beds < heads and now - bseen[1] >= 3 * DAY:
+        found[('beds_short', 'fort')] = {'beds_built_and_coming': beds, 'dwarves': heads,
+                                         'waiting_for_city': rooms.get('unplaced') or []}
     drink = ((skills.get('resilience') or {}).get('last') or {}).get('drink')
     if drink is not None and drink < 3 * heads:
         found[('drink_short', 'fort')] = {'drink': drink, 'dwarves': heads}

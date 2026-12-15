@@ -2783,6 +2783,17 @@
       "learned": "Work that cannot lead to anything should not be done at all, least of all every five minutes.",
       "change": "fortress_autonomy: the starter service returns at once, with no survey, while the fort has twenty logs or more and its workshops are underground.",
       "during_run": true
+    },
+    {
+      "version": "0.100.128",
+      "date": "2026-12-15",
+      "time": "14:16",
+      "fort": "Brassvessels",
+      "title": "Overflow dormitories when the beds run short and the homes must wait",
+      "what_went_wrong": "Brassvessels' dwarves outnumbered its beds (139 for about 90 built and coming), 'lacks a bedroom' was among the commonest bad thoughts and six were miserable; the main fortress's levels were full and new homes waited for the grand city, which waits for the mine. Nothing in the playbook answered a shortage of beds.",
+      "learned": "When the homes cannot be built where they were meant to go, a player puts up a dormitory in ground already dug, until the homes come.",
+      "change": "New trouble beds_short (beds built and coming under the dwarves' number and not grown for three game days) with ways: an overflow dormitory, another, hurry the mine, tell the owner. fortress_rooms.overflow_dorm: a 9x10 room beside a dug mine level's gallery, 20 beds, zoned a dormitory, never on the stair or the gallery; its beds count in beds_built and beds_coming.",
+      "during_run": true
     }
   ]
 }

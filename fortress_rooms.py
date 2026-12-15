@@ -40,7 +40,7 @@ ORDER = ['gate'] + list(OFFICES) + ['dorm2', 'pantry', 'kitchen0'] + list(FARMS)
         ['catacomb'] + list(ARRAY) + [name % n for n in LEVELS for name in ('lower%d', 'lower%da', 'lower%db')] + list(MINES)
 TERRACES = {'homes3': (20, 1), 'homes4': (20, -1), 'homes5': (26, 1), 'homes6': (26, -1),
             'homes7': (32, 1), 'homes8': (32, -1)}
-LABELS = {'barracks_hall': 'the barracks in the great hall', 'farm2': 'another farm plot beside the dormitory', 'farm3': 'a farm plot beside the third dormitory',
+LABELS = {'odorm1': 'an overflow dormitory on the first mine level', 'odorm2': 'an overflow dormitory on the second mine level', 'odorm3': 'an overflow dormitory on the third mine level', 'odorm4': 'an overflow dormitory on the fourth mine level', 'barracks_hall': 'the barracks in the great hall', 'farm2': 'another farm plot beside the dormitory', 'farm3': 'a farm plot beside the third dormitory',
           'farm4': 'a farm plot beyond the dining hall', 'farm5': 'a farm plot beyond the burial hall',
           'farm6': 'a farm plot further along the dormitory corridor', 'farm7': 'a farm plot further along the far corridor',
           'farm8': 'a farm plot further beyond the dining hall', 'farm9': 'a farm plot further beyond the burial hall',
@@ -418,16 +418,36 @@ def _bedrooms(skills):
             yield 2, (missing.get('Bed', 0) if isinstance(missing, dict) else 0)
 
 
+def overflow_dorm(quarry_plan, n, top):
+    """An overflow dormitory (0.100.128) on mine level n: a 9x10 room beside the gallery, 20 beds, zoned a dormitory.
+    For when the main fortress's levels are full and the grand city has no site yet (Brassvessels: 139 dwarves, beds for
+    about 90, 'lacks a bedroom' among the commonest bad thoughts). The stair and the gallery itself are never built on."""
+    s = quarry_plan['start']
+    z = mine_z(dict(quarry_plan, mine_z=quarry_plan.get('mine_z') or top - 6)) - n
+    side = 1 if n % 2 else -1
+    xs = [s['x'] + side * dx for dx in range(1, 10)]
+    ys = [s['y'] + dy for dy in range(3, 13)]
+    tiles = [{'x': x, 'y': y, 'z': z} for x in xs for y in ys]
+    beds = [{'x': x, 'y': y, 'z': z, 'type': 'Bed'} for x in xs[1::2] for y in ys[::2]]
+    zone = {'x': min(xs), 'y': min(ys), 'z': z, 'w': 9, 'h': 10, 'code': 'D', 'type': 'Dormitory'}
+    # The way in: the gallery tiles at the room's side, already dug.
+    return {'name': 'odorm%d' % n, 'tiles': tiles, 'zones': [zone], 'furniture': beds}
+
+
 def beds_built(skills):
     records = (skills.get('rooms') or {}).get('rooms') or {}
-    dorms = sum((records.get(n) or {}).get('built', 0) for n in ('dorm2', 'dorm3'))
+    dorms = sum((records.get(n) or {}).get('built', 0) for n in ('dorm2', 'dorm3')) + \
+        sum((r or {}).get('built', 0) for n, r in records.items() if n.startswith('odorm'))
     homes = sum(planned - missing for planned, missing in _bedrooms(skills))
     return ((skills.get('core') or {}).get('dorm') or {}).get('placed', 0) + dorms + homes
 
 
 def beds_coming(skills):
     """Beds built plus those planned in bedrooms already dug."""
-    return beds_built(skills) + sum(missing for _, missing in _bedrooms(skills))
+    records = (skills.get('rooms') or {}).get('rooms') or {}
+    odorm = sum(((r or {}).get('missing') or {}).get('Bed', 0) for n, r in records.items()
+                if n.startswith('odorm') and isinstance((r or {}).get('missing'), dict))
+    return beds_built(skills) + sum(missing for _, missing in _bedrooms(skills)) + odorm
 
 
 def wanted(controller, snapshot, memory):
@@ -1418,6 +1438,11 @@ def step(controller, snapshot):
             if memory.get('barracks_host') != host:
                 memory['barracks_host'] = host
                 controller.loop.event('room_stand_in', lost='barracks', stand_in='barracks_hall', host=host)
+    if quarry_plan.get('start') and memory.get('quarter_top'):
+        for k in memory.get('overflow_dorms') or []:  # Asked for by a way round (0.100.128).
+            plan['odorm%d' % k] = overflow_dorm(quarry_plan, k, memory['quarter_top'])
+            if 'odorm%d' % k not in want:
+                want.append('odorm%d' % k)
     for n in memory.get('urgent_rooms') or []:  # Dug first by a way round (fortress_workaround, 0.100.121).
         if n in plan:
             plan[n] = dict(plan[n], urgent=True)

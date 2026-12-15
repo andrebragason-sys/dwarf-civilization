@@ -124,3 +124,34 @@ class KitTests(unittest.TestCase):
             want = fm.wants(c, {'citizens': 60, 'logs': 300})
         self.assertFalse(any(k.startswith('smelt_') for k in want))       # Three fuel, three forgings.
         self.assertEqual(sum(v for k, v in want.items() if k.startswith('iron_')), 3)
+
+
+class BedTests(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.p = patch.object(wa, 'LEARNED', Path(self.dir.name) / 'learned.json')
+        self.p.start()
+
+    def tearDown(self):
+        self.p.stop()
+        self.dir.cleanup()
+
+    def test_beds_short_after_three_days_brings_an_overflow_dormitory(self):
+        skills = {'rooms': {'rooms': {'mine1': {'status': 'done'}, 'homes1': {'status': 'done', 'slots': 32}}}}
+        c = controller(skills)
+        snap = {'year': 0, 'tick': 0, 'citizens': 100}
+        self.assertNotIn(('beds_short', 'fort'), wa.troubles(c, snap))
+        found = wa.troubles(c, dict(snap, tick=3600))
+        self.assertIn(('beds_short', 'fort'), found)
+        said = wa.encounter(c, 'beds_short', 'fort', now=3600)
+        self.assertIn('overflow dormitory', said)
+        self.assertEqual(skills['rooms']['overflow_dorms'], [1])
+
+    def test_the_overflow_dormitory_keeps_off_the_stair_and_gallery(self):
+        import fortress_rooms as fr
+        qp = {'start': {'x': 95, 'y': 86, 'z': 150}, 'quarry_z': 145, 'mine_z': 139}
+        room = fr.overflow_dorm(qp, 1, 145)
+        self.assertTrue(all(t['z'] == 138 for t in room['tiles']))
+        self.assertTrue(all(t['x'] != 95 and t['y'] != 86 for t in room['tiles']))
+        self.assertEqual(len(room['furniture']), 20)
+        self.assertEqual(room['zones'][0]['code'], 'D')
