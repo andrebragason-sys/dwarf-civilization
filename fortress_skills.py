@@ -624,6 +624,10 @@ def brew_step(controller, snapshot):
     glass = memory.get('glass') or {}
     for name, count in glass_wants(glass, state['citizens'], memory.get('windows')).items():
         want[name] = max(want.get(name, 0), count)
+    # A screw pump's parts (0.100.145): a corkscrew and a pipe for the drowned stair foot.
+    from fortress_pump import wants as pump_wants
+    for name, count in pump_wants(controller).items():
+        want[name] = max(want.get(name, 0), count)
     # Blank slabs for the ghosts' memorials (0.86.0).
     from fortress_memorial import wants as memorial_wants
     for name, count in memorial_wants(controller).items():

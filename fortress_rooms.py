@@ -625,6 +625,8 @@ def wanted(controller, snapshot, memory):
             paced = now is None or now - began.get(before, now) >= pace
             need[name] = stone and started(before) and (status_of(name) is not None or paced)
         met_at = breached_level(records)   # 0.100.133: nothing below a breach on this stair (the deep rules go round it).
+        if memory.get('pumped_dry'):       # 0.100.145: a screw pump emptied the stair's foot; the mine goes on below.
+            met_at = None
         if met_at and MINES.index(name) + 1 > met_at:
             need[name] = False
         before = name
@@ -1446,7 +1448,9 @@ def step(controller, snapshot):
         plan['mine_seal']['furniture'][0].pop('dig', None)
         # The seal is the one way into the cavern: opened while monster slayers live here (0.74.0).
         from fortress_deep import entrance_open, layout as deep_rooms
-        if entrance_open(skills):
+        from fortress_pump import active as pump_active
+        if entrance_open(skills) or pump_active(skills) or memory.get('pumped_dry'):
+            # 0.100.145: open while a screw pump is made ready below and after it emptied the stair (a lake, sealed off).
             plan['mine_seal'].update(lock=False, unlock=True)
         # 0.100.137: no side shafts from an aquifer level: its gallery is dropped, so nothing leads to them (Brassvessels'
         # deepB1-3 waited, unreachable, at z132).

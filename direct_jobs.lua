@@ -73,6 +73,8 @@ local RECIPES={
  crossbow={ws=W.Bowyers,job='MakeWeapon',item='WOOD',category='wood',def='weapons',defid='ITEM_WEAPON_CROSSBOW'},
  bolts={ws=W.Bowyers,job='MakeAmmo',item='WOOD',category='wood',def='ammo',defid='ITEM_AMMO_BOLTS'},
  soap={ws=W.Custom,custom='SOAP_MAKER',reaction='MAKE_SOAP_FROM_TALLOW'},
+ -- A screw pump's corkscrew (0.100.145): an enormous wooden corkscrew at the carpenter's.
+ corkscrew={ws=W.Carpenters,job='MakeTrapComponent',item='WOOD',category='wood',def='trapcomps',defid='ITEM_TRAPCOMP_ENORMOUSCORKSCREW'},
 }
 -- Metal and gems. Iron: charcoal from logs, ore smelted to bars (one fuel
 -- each), then the forge (one fuel each): a battle axe, shield, helm, mail
@@ -102,6 +104,9 @@ RECIPES.iron_chain={ws=W.MetalsmithsForge,job='MakeChain',mat=IRON,fuel=true,
  items={{item='BAR',mat_type=0,mat_index=IRON,quantity=150,min_dimension=150}}}
 -- An iron anvil for each forge that waits for one (0.100.138).
 RECIPES.iron_anvil={ws=W.MetalsmithsForge,job='ForgeAnvil',mat=IRON,fuel=true,
+ items={{item='BAR',mat_type=0,mat_index=IRON,quantity=150,min_dimension=150}}}
+-- A screw pump's pipe section (0.100.145): of iron, at the forge.
+RECIPES.iron_pipe={ws=W.MetalsmithsForge,job='MakePipeSection',mat=IRON,fuel=true,
  items={{item='BAR',mat_type=0,mat_index=IRON,quantity=150,min_dimension=150}}}
 -- An iron pick for each new miner: digging has to keep pace with the dwarves.
 local PICK=subtype(defs.weapons,'ITEM_WEAPON_PICK')

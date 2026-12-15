@@ -757,6 +757,8 @@ class AutonomousController:
         service('medical', lambda: medical_step(self, s))  # Doctors who may diagnose; crutches and splints.
         from fortress_delve import step as delve_step
         service('delve', lambda: delve_step(self, s))  # Deeper every second season; the cavern's floor (0.99.0).
+        from fortress_pump import step as pump_step
+        service('pump', lambda: pump_step(self, s))  # A screw pump empties a drowned stair foot (0.100.145).
         from fortress_sealed import step as sealed_step
         service('sealed_shaft', lambda: sealed_step(self, s))  # Through the deep aquifer once the shafts are spent (0.100.36).
         from fortress_reports import step as feed_step
