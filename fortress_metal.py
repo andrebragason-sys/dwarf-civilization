@@ -91,14 +91,13 @@ def wants(controller, state):
     iron_ore = sum(ores.get(o, 0) for o in IRON_ORES)
     work_ahead = (1 if ores else 0) + (1 if missing else 0)
     # Fuel first: nothing else in the chain moves without it.
-    if work_ahead and fuel < 10 + 2 * len(missing) and (state.get('logs') or 0) > MIN_LOGS:
-        want['charcoal'] = 10 if (state.get('logs') or 0) > 50 else 5  # Spread over the wood furnaces.
+    boost = (skills.get('metal') or {}).get('charcoal_boost', 0)  # A way round asked for more (0.100.122).
+    if work_ahead and fuel < 10 + 2 * len(missing) + boost and (state.get('logs') or 0) > MIN_LOGS:
+        want['charcoal'] = (10 if (state.get('logs') or 0) > 50 else 5) + boost  # Spread over the wood furnaces.
     # Every smelting and forging burns one charcoal: never queue more than there is fuel for.
     budget = fuel
-    for ore in IRON_ORES:  # Iron while the kit needs bars; other ores one at a time, for trade.
-        if ores.get(ore) and bars < bars_needed and budget >= 1:
-            want['smelt_' + ore] = min(2, budget)
-            budget -= want['smelt_' + ore]
+    # 0.100.122: forge first with the bars on hand, smelt with the fuel left. Brassvessels held 105 iron bars and 40
+    # soldiers without armour while every charcoal went to smelting more ore.
     spend = bars
     for name, cost, count in missing:  # In order: axe and shield before the heavy plate.
         afford = min(count, 3, spend // cost, budget)  # Up to three a cycle: there are three forges.
@@ -106,6 +105,10 @@ def wants(controller, state):
             want[name] = afford
             spend -= cost * afford
             budget -= afford
+    for ore in IRON_ORES:  # Iron while the kit needs bars; other ores one at a time, for trade.
+        if ores.get(ore) and spend < bars_needed and budget >= 1:
+            want['smelt_' + ore] = min(2, budget)
+            budget -= want['smelt_' + ore]
     if not missing or not iron_ore:
         for ore in sorted(ores):
             if ore not in IRON_ORES and budget >= 4:

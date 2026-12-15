@@ -2717,6 +2717,17 @@
       "learned": "A player meeting trouble runs through the ways round it he knows, best first, drops the ones that do not work and remembers the ones that do.",
       "change": "New fortress_workaround: a playbook of ways round each trouble (room stalled, ground unreachable, mine blocked, nothing to dig, food short, drink short, any stall seen again), each a lever the harness already has: dig it first, more miners, mark afresh, set aside a day, a new shaft, hurry the mine, another crew, gather more, cull the kennel, fishing and water zones, survey the well, brew everything, tell the owner. Troubles are read from the game state every quarter day; Ollama picks among the untried ways in at most twenty seconds (thirty asks an hour at most), else the best-ranked way is taken at once; a way past its patience gives way to the next; when all have failed the owner is told once and the round begins again next season. What worked or failed is kept in autonomy-runtime/workarounds-learned.json and ranks the ways for every later fort. Levers wired: fortress_rooms (urgent_rooms, crew_bonus, mine_hurry, set-aside rooms come back after a day), fortress_resilience (forced fishing/water zones; repeated stalls go to the playbook), fortress_forage (boost), fortress_herd (famine_forced), fortress_food (brew_anyway).",
       "during_run": true
+    },
+    {
+      "version": "0.100.122",
+      "date": "2026-12-15",
+      "time": "12:55",
+      "fort": "Brassvessels",
+      "title": "Ways round get three looks; forging before smelting, and more charcoal for the soldiers' armour",
+      "what_went_wrong": "The first live way round (dig farm2 first) was judged failed after ninety seconds of real time: two game days pass that fast in a quick game. And Brassvessels' forty new soldiers had no armour while 105 iron bars sat in store: every forging and smelting burns one charcoal, the fort had six, and smelting more ore was queued before forging.",
+      "learned": "Give a way round time to work in looks as well as in game days; forge with the bars you have before smelting more.",
+      "change": "fortress_workaround: a way is judged only after its game time and three looks; new trouble kit_short (soldiers without armour while the forges lack fuel) with ways: burn more charcoal, again, tell the owner. fortress_metal: forgings take the fuel first, smelting the rest; the charcoal wanted grows with a way round's boost.",
+      "during_run": true
     }
   ]
 }

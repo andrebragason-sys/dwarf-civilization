@@ -17,6 +17,7 @@ Troubles and their ways (each way is a lever the harness already has):
   build_idle       nothing new to dig: hurry the mine (the grand city waits for its site), one more crew, more miners
   food_short       under six meals a dwarf: gather more, cull the kennel, a fishing zone
   drink_short      under three drinks a dwarf: a water zone, survey the well again, brew from every plant
+  kit_short        soldiers without armour while the forges lack fuel: burn more charcoal (twice), tell the owner
   stall            any stall the watchdog sees again: more miners, tell the owner
 """
 import json
@@ -29,6 +30,7 @@ LEARNED = ROOT / 'autonomy-runtime' / 'workarounds-learned.json'
 _REAL = LEARNED
 DAY = 1200
 ASK_SECONDS = 20
+LOOKS = 3
 ASKS_PER_HOUR = 30
 AGAIN = 403200 // 4   # A trouble every way failed for is tried round again a season later.
 
@@ -145,6 +147,12 @@ def brew_all(c, subject):
     return 'every brewable plant goes to the still'
 
 
+def more_charcoal(c, subject):
+    m = c.a.setdefault('skills', {}).setdefault('metal', {})
+    m['charcoal_boost'] = min(20, m.get('charcoal_boost', 0) + 5)
+    return '%d more charcoal is burned each round, for the forges' % m['charcoal_boost']
+
+
 def tell_owner(c, subject):
     return 'the owner is told: this needs another way'
 
@@ -169,6 +177,9 @@ PLAYBOOK = {
     'drink_short': (('water_zone', water_zone, DAY, 'a water source zone on open water'),
                     ('well_resurvey', well_resurvey, 2 * DAY, 'survey the well again'),
                     ('brew_all', brew_all, 2 * DAY, 'brew from every plant, food or not')),
+    'kit_short': (('more_charcoal', more_charcoal, 7 * DAY, 'burn more charcoal: every forging needs fuel'),
+                  ('more_charcoal2', more_charcoal, 7 * DAY, 'burn more charcoal again'),
+                  ('tell_owner', tell_owner, 28 * DAY, 'tell the owner')),
     'stall': (('more_miners', more_miners, 2 * DAY, 'two more miners'),
               ('tell_owner', tell_owner, 7 * DAY, 'tell the owner')),
 }
@@ -254,7 +265,9 @@ def encounter(c, kind, subject, facts=None, now=None):
         t.update(tried=[], way=None, exhausted_at=None)
     if t['way']:
         patience = next((w[2] for w in PLAYBOOK[kind] if w[0] == t['way']), DAY)
-        if now - t['at'] < patience:
+        t['looks'] = t.get('looks', 0) + 1
+        # Game time and three looks at least (0.100.122): in a fast game two days pass in ninety seconds.
+        if now - t['at'] < patience or t['looks'] < LOOKS:
             return None
         note(kind, t['way'], False)
         c.loop.event('workaround_failed', trouble=kind, subject=subject, way=t['way'])
@@ -268,12 +281,13 @@ def encounter(c, kind, subject, facts=None, now=None):
     way, why = choose(c, kind, subject, ways, facts or {})
     fn = next(w[1] for w in PLAYBOOK[kind] if w[0] == way)
     t['tried'].append(way)
-    t.update(way=way, at=now)
+    t.update(way=way, at=now, looks=0)
     try:
         did = fn(c, subject)
     except Exception as exc:
         c.loop.event('workaround_unusable', trouble=kind, subject=subject, way=way, error=str(exc)[:200])
         t['at'] = now - 10 ** 9   # Unusable here: the next way at the next look.
+        t['looks'] = LOOKS
         return None
     c.loop.event('workaround_chosen', trouble=kind, subject=subject, way=way, why=why, did=did)
     return 'Way round %s (%s): %s.' % (kind.replace('_', ' '), subject, did)
@@ -320,6 +334,13 @@ def troubles(c, snapshot):
     food = (skills.get('food') or {}).get('food')
     if food is not None and food < 6 * heads:
         found[('food_short', 'fort')] = {'food': food, 'dwarves': heads}
+    metal = (skills.get('supply') or {}).get('metal') or {}
+    kit = metal.get('kit') if isinstance(metal.get('kit'), dict) else {}
+    squad = ((skills.get('defence') or {}).get('squad') or {}).get('members') or 0
+    if squad and kit and sum(v for k, v in kit.items() if k not in ('iron_battle_axe', 'iron_shield')) < squad // 2 \
+            and (metal.get('fuel') or 0) < 10:
+        found[('kit_short', 'squads')] = {'soldiers': squad, 'armour_pieces': kit, 'fuel': metal.get('fuel'),
+                                         'iron_bars': metal.get('iron_bars')}
     drink = ((skills.get('resilience') or {}).get('last') or {}).get('drink')
     if drink is not None and drink < 3 * heads:
         found[('drink_short', 'fort')] = {'drink': drink, 'dwarves': heads}

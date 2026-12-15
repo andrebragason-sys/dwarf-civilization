@@ -45,7 +45,8 @@ class WorkaroundTests(unittest.TestCase):
         c = controller({'rooms': {}})
         wa.encounter(c, 'room_stalled', 'hall2', now=0)
         self.assertIsNone(wa.encounter(c, 'room_stalled', 'hall2', now=100))   # Its patience is not out.
-        said = wa.encounter(c, 'room_stalled', 'hall2', now=2 * 1200)
+        self.assertIsNone(wa.encounter(c, 'room_stalled', 'hall2', now=2 * 1200))   # Nor three looks.
+        said = wa.encounter(c, 'room_stalled', 'hall2', now=2 * 1200 + 1)
         self.assertIn('more miners', said)
         self.assertEqual(wa.learned()['room_stalled']['urgent']['failed'], 1)
 
@@ -60,11 +61,14 @@ class WorkaroundTests(unittest.TestCase):
     def test_every_way_tried_tells_once_and_waits_a_season(self):
         c = controller({})
         wa.encounter(c, 'stall', 'service:x', now=0)
-        wa.encounter(c, 'stall', 'service:x', now=3000)
-        said = wa.encounter(c, 'stall', 'service:x', now=3000 + 7 * 1200)
+        for k in range(3):
+            wa.encounter(c, 'stall', 'service:x', now=3000 + k)
+        for k in range(2):
+            wa.encounter(c, 'stall', 'service:x', now=3000 + 7 * 1200 + k)
+        said = wa.encounter(c, 'stall', 'service:x', now=3000 + 7 * 1200 + 2)
         self.assertIn('every way round', said)
         self.assertIsNone(wa.encounter(c, 'stall', 'service:x', now=3000 + 8 * 1200))
-        self.assertIsNotNone(wa.encounter(c, 'stall', 'service:x', now=3000 + 7 * 1200 + wa.AGAIN))
+        self.assertIsNotNone(wa.encounter(c, 'stall', 'service:x', now=3000 + 7 * 1200 + 2 + wa.AGAIN))
 
     def test_troubles_are_read_from_the_game_state(self):
         skills = {'rooms': {'rooms': {'mine4': {'status': 'done'}, 'mine5': {'status': 'flooded'},
@@ -89,3 +93,22 @@ class WorkaroundTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class KitTests(unittest.TestCase):
+    def test_soldiers_without_armour_and_no_fuel_is_a_trouble(self):
+        skills = {'supply': {'metal': {'fuel': 6, 'iron_bars': 105, 'kit': {'iron_battle_axe': 12, 'iron_helm': 0}}},
+                  'defence': {'squad': {'members': 40}}}
+        c = controller(skills)
+        self.assertIn(('kit_short', 'squads'), wa.troubles(c, {'year': 0, 'tick': 0, 'citizens': 140}))
+
+    def test_forging_comes_before_smelting(self):
+        import fortress_metal as fm
+        c = SimpleNamespace(a={'skills': {'rooms': {'rooms': {'deep_hall': {'status': 'done'}}},
+                                          'supply': {'metal': {'fuel': 3, 'iron_bars': 105, 'ores': {'MAGNETITE': 50},
+                                                               'kit': {}, 'picks': 30, 'miners': 10}, 'jobs': {}},
+                                          'defence': {'squad': {'members': 10}}}})
+        with patch.object(fm, 'members', return_value=10):
+            want = fm.wants(c, {'citizens': 60, 'logs': 300})
+        self.assertFalse(any(k.startswith('smelt_') for k in want))       # Three fuel, three forgings.
+        self.assertEqual(sum(v for k, v in want.items() if k.startswith('iron_')), 3)
