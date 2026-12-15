@@ -545,6 +545,8 @@ def wanted(controller, snapshot, memory):
             quarry_z = mine_z((skills.get('quarry') or {}).get('plan') or {})
             from fortress_variety import mine_pace  # A delver's fort digs faster, a builder's slower.
             pace = EXPLORE_PACE if surface and quarry_z and exploring(records, surface, quarry_z) else mine_pace(skills, MINE_PACE)
+            if memory.get('mine_hurry'):  # A way round (0.100.121): a level a week.
+                pace = min(pace, EXPLORE_PACE)
             paced = now is None or now - began.get(before, now) >= pace
             need[name] = stone and started(before) and (status_of(name) is not None or paced)
         before = name
@@ -1402,6 +1404,9 @@ def step(controller, snapshot):
     # An urgent room (the hall of the dead, the refuse floor) takes a crew first
     # (0.95.1): marked urgent, the guild floor's streets still waited behind four
     # other rooms, and their new ground was never marked to dig.
+    for n in memory.get('urgent_rooms') or []:  # Dug first by a way round (fortress_workaround, 0.100.121).
+        if n in plan:
+            plan[n] = dict(plan[n], urgent=True)
     citizens_now = max(snapshot.get('citizens') or 0, snapshot.get('dwellers') or 0)
     beds_short = beds_coming(skills) < citizens_now
     food_short = ((skills.get('food') or {}).get('food') or 0) < 6 * max(citizens_now, 1)
@@ -1415,7 +1420,7 @@ def step(controller, snapshot):
     now_tick = game_now(snapshot)
     recheck_lost(controller, memory, records, now_tick)
     for name, rec in list(records.items()):
-        if rec.get('status') == 'skipped' and rec.get('why') == 'unreachable' and rec.get('retries', 0) < 3 \
+        if rec.get('status') == 'skipped' and (rec.get('why') == 'set_aside' or (rec.get('why') == 'unreachable' and rec.get('retries', 0) < 3)) \
                 and now_tick - rec.get('skipped_at', now_tick - 1200) >= 1200:
             for t in (plan.get(name) or {}).get('tiles') or []:
                 cleared.pop('%d,%d,%d' % (t['x'], t['y'], t['z']), None)
@@ -1440,6 +1445,7 @@ def step(controller, snapshot):
     from fortress_seasoncouncil import choice  # The season's council may hold the crews back (0.75.0).
     if choice(skills, 'focus') != 'building':
         limit = max(1, min(limit, int(choice(skills, 'crews', limit) or limit)))
+    limit += memory.get('crew_bonus', 0)  # More rooms at once, by a way round (0.100.121).
     held_back = 0
     for name in want:
         status = (records.get(name) or {}).get('status')

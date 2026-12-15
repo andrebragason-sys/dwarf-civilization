@@ -45,7 +45,8 @@ def step(controller, snapshot):
         return None
     try:
         from fortress_forage import famine
-        hungry = famine(controller.a.get('skills', {}), max(snapshot.get('citizens') or 0, snapshot.get('dwellers') or 0))
+        hungry = famine(controller.a.get('skills', {}), max(snapshot.get('citizens') or 0, snapshot.get('dwellers') or 0)) \
+            or bool(memory.get('famine_forced'))  # A way round asked for the kennel (0.100.121).
         result = run(controller.steward, snapshot, True, hungry)
     except Exception as exc:
         controller.loop.event('herd_failed', error=str(exc)[:300])

@@ -1,0 +1,91 @@
+"""0.100.121: ways round whatever is stuck."""
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
+
+import fortress_workaround as wa
+
+
+def controller(skills=None, answer=None):
+    steward = MagicMock()
+    if answer is None:
+        steward.client.return_value.chat.side_effect = TimeoutError('slow')
+    else:
+        steward.client.return_value.chat.return_value = SimpleNamespace(message=SimpleNamespace(content=json.dumps(answer)))
+    return SimpleNamespace(a={'skills': skills or {}}, dry_run=False, steward=steward, loop=MagicMock())
+
+
+class WorkaroundTests(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.p = patch.object(wa, 'LEARNED', Path(self.dir.name) / 'learned.json')
+        self.p.start()
+
+    def tearDown(self):
+        self.p.stop()
+        self.dir.cleanup()
+
+    def test_slow_model_takes_the_best_ranked_way_at_once(self):
+        c = controller({'rooms': {'rooms': {}}})
+        said = wa.encounter(c, 'room_stalled', 'hall2', now=0)
+        self.assertIn('dug first', said)
+        self.assertEqual(c.a['skills']['rooms']['urgent_rooms'], ['hall2'])
+
+    def test_the_model_chooses_among_the_untried_ways(self):
+        c = controller({'rooms': {}}, {'way': 'more_miners', 'reason': 'no miners free'})
+        said = wa.encounter(c, 'room_stalled', 'hall2', now=0)
+        self.assertIn('more miners', said)
+        offered = c.steward.client.return_value.chat.call_args.kwargs['format']['properties']['way']['enum']
+        self.assertEqual(offered, ['urgent', 'more_miners', 'remark', 'set_aside'])
+
+    def test_a_way_that_fails_gives_way_to_the_next_and_is_remembered(self):
+        c = controller({'rooms': {}})
+        wa.encounter(c, 'room_stalled', 'hall2', now=0)
+        self.assertIsNone(wa.encounter(c, 'room_stalled', 'hall2', now=100))   # Its patience is not out.
+        said = wa.encounter(c, 'room_stalled', 'hall2', now=2 * 1200)
+        self.assertIn('more miners', said)
+        self.assertEqual(wa.learned()['room_stalled']['urgent']['failed'], 1)
+
+    def test_what_worked_before_is_tried_first_next_time(self):
+        wa.note('food_short', 'cull', True)
+        self.assertEqual(wa.ranked('food_short')[0][0], 'cull')
+        c = controller({'food': {}})
+        wa.encounter(c, 'food_short', 'fort', now=0)
+        wa.resolve(c, 'food_short', 'fort')
+        self.assertEqual(wa.learned()['food_short']['cull']['worked'], 2)
+
+    def test_every_way_tried_tells_once_and_waits_a_season(self):
+        c = controller({})
+        wa.encounter(c, 'stall', 'service:x', now=0)
+        wa.encounter(c, 'stall', 'service:x', now=3000)
+        said = wa.encounter(c, 'stall', 'service:x', now=3000 + 7 * 1200)
+        self.assertIn('every way round', said)
+        self.assertIsNone(wa.encounter(c, 'stall', 'service:x', now=3000 + 8 * 1200))
+        self.assertIsNotNone(wa.encounter(c, 'stall', 'service:x', now=3000 + 7 * 1200 + wa.AGAIN))
+
+    def test_troubles_are_read_from_the_game_state(self):
+        skills = {'rooms': {'rooms': {'mine4': {'status': 'done'}, 'mine5': {'status': 'flooded'},
+                                      'hall2': {'status': 'digging', 'left': 9}},
+                            'progress': {'hall2': {'status': 'digging', 'at': 0, 'still': 5}}},
+                  'food': {'food': 10}, 'resilience': {'last': {'drink': 500}}}
+        c = controller(skills)
+        found = wa.troubles(c, {'year': 0, 'tick': 5000, 'citizens': 20})
+        self.assertIn(('mine_blocked', 'mine5'), found)
+        self.assertIn(('room_stalled', 'hall2'), found)
+        self.assertIn(('food_short', 'fort'), found)
+        self.assertNotIn(('drink_short', 'fort'), found)
+
+    def test_a_new_shaft_from_the_last_dry_level(self):
+        c = controller({'rooms': {'rooms': {'mine4': {'status': 'done'}, 'mine5': {'status': 'flooded'}},
+                                  'mine_bypass': {'level': 4, 'x': 1, 'y': 2}}})
+        said = wa.new_shaft(c, 'mine5')
+        self.assertIn('mine4', said)
+        self.assertEqual(c.a['skills']['rooms']['bypass_abandoned'][0]['x'], 1)
+        self.assertNotIn('mine_bypass', c.a['skills']['rooms'])
+
+
+if __name__ == '__main__':
+    unittest.main()

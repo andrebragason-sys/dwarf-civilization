@@ -1,0 +1,347 @@
+"""Ways round (0.100.121; owner 2026-12-15: "Don't just fix what is stuck, ensure ollama has a quick way around the
+problems it encounters").
+
+Every kind of trouble the harness meets has a short playbook: the ways a player gets round it, best first. When a
+trouble is met, the local model is asked once, briefly (a list of the ways not yet tried, what each did in earlier
+forts, twenty seconds at most), which to try; if it does not answer in time, the best-ranked way is taken at once, so
+nothing waits on the model. A way is given its patience (in game ticks); if the trouble is still there after it, the
+next way is taken, and when every way has been tried the owner is told once and the round begins again a season later.
+What worked and what did not is kept in autonomy-runtime/workarounds-learned.json, for every fort after this one.
+
+Troubles and their ways (each way is a lever the harness already has):
+  room_stalled     a room that has not moved for two days: dig it first (urgent), more miners, mark it afresh,
+                   set it aside for a day
+  room_unreachable ground nobody can reach: try again soon, dig it first, set it aside
+  mine_blocked     the mine cannot go deeper (water, an aquifer): wait for the stair to dry and be walled, a new shaft
+                   from the last dry level, hurry the mine's pace
+  build_idle       nothing new to dig: hurry the mine (the grand city waits for its site), one more crew, more miners
+  food_short       under six meals a dwarf: gather more, cull the kennel, a fishing zone
+  drink_short      under three drinks a dwarf: a water zone, survey the well again, brew from every plant
+  stall            any stall the watchdog sees again: more miners, tell the owner
+"""
+import json
+import time
+
+from fortress_ai import ROOT
+from fortress_rules import due, game_now, idle
+
+LEARNED = ROOT / 'autonomy-runtime' / 'workarounds-learned.json'
+_REAL = LEARNED
+DAY = 1200
+ASK_SECONDS = 20
+ASKS_PER_HOUR = 30
+AGAIN = 403200 // 4   # A trouble every way failed for is tried round again a season later.
+
+
+def _rooms(c):
+    return c.a.setdefault('skills', {}).setdefault('rooms', {})
+
+
+def _res(c):
+    return c.a.setdefault('skills', {}).setdefault('resilience', {})
+
+
+# --- the levers -----------------------------------------------------------------------------------------------------
+def urgent(c, subject):
+    m = _rooms(c)
+    m['urgent_rooms'] = sorted(set(m.get('urgent_rooms') or []) | {subject})
+    return '%s is dug first, at the highest priority' % subject
+
+
+def more_miners(c, subject):
+    m = _res(c)
+    m['extra_miners'] = min(12, m.get('extra_miners', 0) + 2)
+    return '%d more miners are wanted' % m['extra_miners']
+
+
+def remark(c, subject):
+    m = _rooms(c)
+    (m.get('rooms') or {}).pop(subject, None)
+    (m.get('progress') or {}).pop(subject, None)
+    return '%s is planned and marked afresh' % subject
+
+
+def set_aside(c, subject):
+    m = _rooms(c)
+    now = game_now(c.snapshot) if getattr(c, 'snapshot', None) else 0
+    m.setdefault('rooms', {})[subject] = {'status': 'skipped', 'why': 'set_aside', 'skipped_at': now}
+    return '%s is set aside for a day; the crews go on with the next room' % subject
+
+
+def retry_soon(c, subject):
+    m = _rooms(c)
+    rec = (m.get('rooms') or {}).get(subject) or {}
+    if rec.get('status') == 'skipped':
+        m['rooms'].pop(subject)
+    return '%s is tried again now' % subject
+
+
+def wait_dry(c, subject):
+    return 'the stair is left to dry and be walled before it goes deeper'
+
+
+def new_shaft(c, subject):
+    m = _rooms(c)
+    bp = m.pop('mine_bypass', None)
+    if bp:
+        m.setdefault('bypass_abandoned', []).append(dict(bp, given_up='workaround'))
+    from fortress_rooms import MINES
+    records = m.get('rooms') or {}
+    level = (bp or {}).get('level')
+    if level is None:   # The first sound level above the trouble.
+        level = max([i for i, n in enumerate(MINES, 1) if (records.get(n) or {}).get('status') in ('furnishing', 'done')
+                     and not (records.get(n) or {}).get('aquifer_level')] or [0])
+    if not level:
+        raise RuntimeError('no dry mine level to start a new shaft from')
+    for n in MINES[level:]:
+        records.pop(n, None)
+    records[MINES[level]] = {'status': 'flooded', 'why': 'new shaft wanted'}   # The bypass rule chooses the new stair.
+    return 'a new shaft is begun from %s, away from the water' % MINES[level - 1]
+
+
+def hurry_mine(c, subject):
+    _rooms(c)['mine_hurry'] = True
+    return 'the mine goes down as fast as it can (a level a week)'
+
+
+def more_crews(c, subject):
+    m = _rooms(c)
+    m['crew_bonus'] = min(3, m.get('crew_bonus', 0) + 1)
+    return '%d more rooms may be dug at once' % m['crew_bonus']
+
+
+def gather_more(c, subject):
+    m = c.a.setdefault('skills', {}).setdefault('forage', {})
+    m['boost'] = min(4, m.get('boost', 1) + 1)
+    m.pop('checked_at', None)
+    return 'the gatherers keep %d times as many bushes marked' % m['boost']
+
+
+def cull(c, subject):
+    c.a.setdefault('skills', {}).setdefault('herd', {})['famine_forced'] = True
+    return 'the kennel and surplus herds go to the butcher'
+
+
+def fishing(c, subject):
+    _res(c)['force'] = sorted(set(_res(c).get('force') or []) | {'fishing'})
+    return 'a fishing zone is laid on open water'
+
+
+def water_zone(c, subject):
+    _res(c)['force'] = sorted(set(_res(c).get('force') or []) | {'water_zone'})
+    return 'a water source zone is laid on open water'
+
+
+def well_resurvey(c, subject):
+    well = c.a.setdefault('skills', {}).setdefault('well', {})
+    if well.get('status') != 'working':
+        well.pop('plan', None)
+        well['status'] = 'unplanned'
+    return 'the well is surveyed again'
+
+
+def brew_all(c, subject):
+    c.a.setdefault('skills', {}).setdefault('food', {})['brew_anyway'] = True
+    return 'every brewable plant goes to the still'
+
+
+def tell_owner(c, subject):
+    return 'the owner is told: this needs another way'
+
+
+PLAYBOOK = {
+    'room_stalled': (('urgent', urgent, 2 * DAY, 'dig it first, at the highest priority'),
+                     ('more_miners', more_miners, 2 * DAY, 'two more miners'),
+                     ('remark', remark, DAY, 'plan and mark it afresh'),
+                     ('set_aside', set_aside, DAY, 'set it aside a day and dig the next room')),
+    'room_unreachable': (('retry_soon', retry_soon, DAY, 'try again now'),
+                         ('urgent', urgent, 2 * DAY, 'dig it first, its way in too'),
+                         ('set_aside', set_aside, 3 * DAY, 'set it aside and dig the next room')),
+    'mine_blocked': (('wait_dry', wait_dry, 3 * DAY, 'let the stair dry and be walled'),
+                     ('new_shaft', new_shaft, 7 * DAY, 'a new shaft from the last dry level, away from the water'),
+                     ('hurry_mine', hurry_mine, 7 * DAY, 'hurry the mine')),
+    'build_idle': (('hurry_mine', hurry_mine, 7 * DAY, 'hurry the mine: the grand city waits for its site'),
+                   ('more_crews', more_crews, 3 * DAY, 'one more room dug at once'),
+                   ('more_miners', more_miners, 3 * DAY, 'two more miners')),
+    'food_short': (('gather_more', gather_more, 2 * DAY, 'mark more bushes for gathering'),
+                   ('cull', cull, 3 * DAY, 'send the kennel and surplus herds to the butcher'),
+                   ('fishing', fishing, 3 * DAY, 'a fishing zone on open water')),
+    'drink_short': (('water_zone', water_zone, DAY, 'a water source zone on open water'),
+                    ('well_resurvey', well_resurvey, 2 * DAY, 'survey the well again'),
+                    ('brew_all', brew_all, 2 * DAY, 'brew from every plant, food or not')),
+    'stall': (('more_miners', more_miners, 2 * DAY, 'two more miners'),
+              ('tell_owner', tell_owner, 7 * DAY, 'tell the owner')),
+}
+
+
+# --- what was learned -------------------------------------------------------------------------------------------------
+def learned():
+    try:
+        return json.loads(LEARNED.read_text(encoding='utf-8'))
+    except Exception:
+        return {}
+
+
+def note(kind, way, worked):
+    import sys
+    if LEARNED == _REAL and 'unittest' in sys.modules:
+        return   # Test runs never write what the forts learned.
+    data = learned()
+    rec = data.setdefault(kind, {}).setdefault(way, {'worked': 0, 'failed': 0})
+    rec['worked' if worked else 'failed'] += 1
+    try:
+        LEARNED.write_text(json.dumps(data, indent=1), encoding='utf-8')
+    except Exception:
+        pass
+
+
+def ranked(kind, tried=()):
+    """The ways not yet tried, best first: what worked before, then the playbook's order."""
+    data = learned().get(kind) or {}
+    ways = [w for w in PLAYBOOK[kind] if w[0] not in tried]
+    score = lambda w: (data.get(w[0]) or {}).get('worked', 0) - 0.5 * (data.get(w[0]) or {}).get('failed', 0)
+    return sorted(ways, key=lambda w: -score(w))   # sorted() is stable: ties keep the playbook's order.
+
+
+# --- choosing ---------------------------------------------------------------------------------------------------------
+PROMPT = ('You keep a Dwarf Fortress fortress going. Something is stuck. Choose the way round it most likely to work '
+          'quickly, like an experienced player. Answer with the id of one way.')
+
+
+def choose(c, kind, subject, ways, facts):
+    """The model's choice among `ways`, in twenty seconds at most; the first (best-ranked) when it cannot answer."""
+    memory = c.a.setdefault('skills', {}).setdefault('workaround', {})
+    asks = [t for t in memory.get('asks') or [] if time.time() - t < 3600]
+    memory['asks'] = asks
+    if len(ways) == 1 or len(asks) >= ASKS_PER_HOUR or getattr(c, 'dry_run', False):
+        return ways[0][0], 'first in the playbook'
+    data = learned().get(kind) or {}
+    offer = [{'id': w[0], 'way': w[3], 'worked_before': (data.get(w[0]) or {}).get('worked', 0),
+              'failed_before': (data.get(w[0]) or {}).get('failed', 0)} for w in ways]
+    schema = {'type': 'object', 'additionalProperties': False, 'required': ['way', 'reason'],
+              'properties': {'way': {'type': 'string', 'enum': [w[0] for w in ways]}, 'reason': {'type': 'string'}}}
+    try:
+        asks.append(time.time())
+        response = c.steward.client(timeout=ASK_SECONDS).chat(
+            model=c.steward.model, think=False, format=schema,
+            options={'temperature': 0, 'num_predict': 80, 'num_ctx': 2048},
+            messages=[{'role': 'system', 'content': PROMPT},
+                      {'role': 'user', 'content': json.dumps({'trouble': kind, 'where': subject, 'facts': facts,
+                                                              'ways': offer})}])
+        got = json.loads(response.message.content)
+        if got.get('way') in [w[0] for w in ways]:
+            return got['way'], str(got.get('reason') or '')[:200]
+    except Exception as exc:
+        c.loop.event('workaround_model_slow', trouble=kind, error=str(exc)[:160])
+    return ways[0][0], 'the model did not answer in time: the best-ranked way'
+
+
+# --- the troubles -----------------------------------------------------------------------------------------------------
+def encounter(c, kind, subject, facts=None, now=None):
+    """A trouble is met (again). Returns what was done, or None while the way being tried still has time."""
+    if kind not in PLAYBOOK:
+        return None
+    memory = c.a.setdefault('skills', {}).setdefault('workaround', {})
+    open_ = memory.setdefault('open', {})
+    key = '%s:%s' % (kind, subject)
+    now = now if now is not None else (game_now(c.snapshot) if getattr(c, 'snapshot', None) else 0)
+    t = open_.get(key)
+    if t is None:
+        t = open_[key] = {'kind': kind, 'subject': subject, 'since': now, 'tried': [], 'way': None, 'at': now}
+    if t.get('exhausted_at') is not None:
+        if now - t['exhausted_at'] < AGAIN:
+            return None
+        t.update(tried=[], way=None, exhausted_at=None)
+    if t['way']:
+        patience = next((w[2] for w in PLAYBOOK[kind] if w[0] == t['way']), DAY)
+        if now - t['at'] < patience:
+            return None
+        note(kind, t['way'], False)
+        c.loop.event('workaround_failed', trouble=kind, subject=subject, way=t['way'])
+    ways = ranked(kind, t['tried'])
+    if not ways:
+        t['exhausted_at'] = now
+        t['way'] = None
+        c.loop.event('workaround_exhausted', trouble=kind, subject=subject, tried=t['tried'])
+        return 'every way round %s (%s) has been tried; it needs another way, and is tried again next season' % (
+            kind.replace('_', ' '), subject)
+    way, why = choose(c, kind, subject, ways, facts or {})
+    fn = next(w[1] for w in PLAYBOOK[kind] if w[0] == way)
+    t['tried'].append(way)
+    t.update(way=way, at=now)
+    try:
+        did = fn(c, subject)
+    except Exception as exc:
+        c.loop.event('workaround_unusable', trouble=kind, subject=subject, way=way, error=str(exc)[:200])
+        t['at'] = now - 10 ** 9   # Unusable here: the next way at the next look.
+        return None
+    c.loop.event('workaround_chosen', trouble=kind, subject=subject, way=way, why=why, did=did)
+    return 'Way round %s (%s): %s.' % (kind.replace('_', ' '), subject, did)
+
+
+def resolve(c, kind, subject):
+    """The trouble is gone: the way being tried worked."""
+    memory = c.a.setdefault('skills', {}).setdefault('workaround', {})
+    t = (memory.get('open') or {}).pop('%s:%s' % (kind, subject), None)
+    if t and t.get('way'):
+        note(kind, t['way'], True)
+        c.loop.event('workaround_worked', trouble=kind, subject=subject, way=t['way'], tried=t['tried'])
+        if kind == 'room_stalled' or kind == 'room_unreachable':
+            m = _rooms(c)
+            if subject in (m.get('urgent_rooms') or []):
+                m['urgent_rooms'] = [n for n in m['urgent_rooms'] if n != subject]
+    return t
+
+
+# --- the look, once a game day ----------------------------------------------------------------------------------------
+def troubles(c, snapshot):
+    """{(kind, subject): facts} for every trouble the game shows now."""
+    skills = c.a.get('skills') or {}
+    rooms = skills.get('rooms') or {}
+    records = rooms.get('rooms') or {}
+    now = game_now(snapshot)
+    found = {}
+    from fortress_rooms import stalled, MINES
+    for name, rec in records.items():
+        if rec.get('status') == 'digging' and stalled(rooms, name, now):
+            found[('room_stalled', name)] = {'tiles_left': rec.get('left')}
+        if rec.get('status') == 'skipped' and rec.get('why') == 'unreachable':
+            found[('room_unreachable', name)] = {'retries': rec.get('retries', 0)}
+    sound = [i for i, n in enumerate(MINES, 1) if (records.get(n) or {}).get('status') in ('furnishing', 'done')]
+    deepest = max(sound or [0])
+    nxt = MINES[deepest] if deepest < len(MINES) else None
+    if nxt and (records.get(nxt) or {}).get('status') in ('flooded', 'breached'):
+        found[('mine_blocked', nxt)] = {'deepest_sound_level': deepest, 'bypass': rooms.get('mine_bypass'),
+                                        'shafts_given_up': len(rooms.get('bypass_abandoned') or [])}
+    digging = [n for n, r in records.items() if r.get('status') == 'digging']
+    if not digging:
+        found[('build_idle', 'fort')] = {'waiting_for_city': rooms.get('unplaced') or []}
+    heads = max(snapshot.get('citizens') or 0, snapshot.get('dwellers') or 0, 1)
+    food = (skills.get('food') or {}).get('food')
+    if food is not None and food < 6 * heads:
+        found[('food_short', 'fort')] = {'food': food, 'dwarves': heads}
+    drink = ((skills.get('resilience') or {}).get('last') or {}).get('drink')
+    if drink is not None and drink < 3 * heads:
+        found[('drink_short', 'fort')] = {'drink': drink, 'dwarves': heads}
+    return found
+
+
+def step(controller, snapshot):
+    memory = controller.a.setdefault('skills', {}).setdefault('workaround', {})
+    if idle(controller):
+        return None
+    now = game_now(snapshot)
+    if not due(memory, now, DAY // 4):
+        return None
+    controller.snapshot = snapshot
+    now_found = troubles(controller, snapshot)
+    messages = []
+    for key, t in list((memory.get('open') or {}).items()):
+        if (t['kind'], t['subject']) not in now_found and t['kind'] != 'stall':
+            resolve(controller, t['kind'], t['subject'])
+    for (kind, subject), facts in sorted(now_found.items()):
+        said = encounter(controller, kind, subject, facts, now)
+        if said:
+            messages.append(said)
+    controller.loop.save()
+    return ' '.join(messages) or None

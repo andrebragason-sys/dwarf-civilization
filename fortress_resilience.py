@@ -104,6 +104,9 @@ def step(controller, snapshot):
         messages.append('Danger: the game names %s a necromancer. No office is theirs, and the council\'s proclamation '
                         'sends them away.' % who['name'].split(',')[0])
     want = rungs(state)
+    for rung in memory.get('force') or []:  # Asked for by a way round (fortress_workaround, 0.100.121).
+        if (state.get('zones') or {}).get('fishing' if rung == 'fishing' else 'water') == 0:
+            want[rung] = True
     # 0.100.99: a water zone is not a drink. Safetytrumpets had one (on water seven deep, which the dwarves would not
     # drink from), so the emergency was thought met while drink stood at nothing and all seven died of thirst.
     thirsty = not state.get('working_wells') and (state.get('drink') or 0) < DRINK_PER_HEAD * max(
@@ -167,6 +170,15 @@ def escalate(controller, key, count, text):
         return 'Escalated: digging stood idle again; %d more miners are wanted.' % memory['extra_miners']
     if key.startswith('unreachable:'):
         return None  # fortress_rooms leaves the rooms whose ground nobody reaches.
+    try:  # 0.100.121: the playbook's ways round any stall seen again.
+        from fortress_workaround import encounter
+        said = encounter(controller, 'stall', key, {'text': text[:200], 'times': count})
+        if said:
+            return said
+        if 'stall:' + key in ((skills.get('workaround') or {}).get('open') or {}):
+            return None   # A way round it is being tried.
+    except Exception as exc:
+        controller.loop.event('workaround_failed_to_run', stall=key, error=str(exc)[:200])
     if ledger.get(key):
         return None
     ledger[key] = count

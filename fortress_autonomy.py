@@ -723,6 +723,8 @@ class AutonomousController:
         service('resilience', lambda: resilience_step(self, s))  # Survival ladders and open threats (0.100.96).
         from fortress_forage import step as forage_step
         service('forage', lambda: forage_step(self, s))  # Gathering and surface farms when food is short (0.100.114).
+        from fortress_workaround import step as workaround_step
+        service('workaround', lambda: workaround_step(self, s))  # Ways round whatever is stuck (0.100.121).
         from fortress_hunt import step as hunt_step
         service('hunt', lambda: hunt_step(self, s))  # Hunters with crossbow and bolts (0.100.65).
         from fortress_tribunal import step as tribunal_step

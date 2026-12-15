@@ -52,9 +52,9 @@ def run(steward, snapshot, anchor, gather, farm_tiles, act):
     return result
 
 
-def wants(food, citizens, surface_seeds, under_seeds, surface_tiles, under_tiles):
-    """(shrubs to keep marked, surface farm tiles to lay out) for this store."""
-    gather = min(GATHER_MOST, GATHER_PER_HEAD * citizens) if food < SHORT_PER_HEAD * citizens else 0
+def wants(food, citizens, surface_seeds, under_seeds, surface_tiles, under_tiles, boost=1):
+    """(shrubs to keep marked, surface farm tiles to lay out) for this store. boost: a way round asked for more."""
+    gather = min(GATHER_MOST * boost, GATHER_PER_HEAD * citizens * boost) if food < SHORT_PER_HEAD * citizens else 0
     farm = 0
     need = int(TILES_PER_HEAD * citizens + 0.999)
     # Underground plots only count while there are underground seeds to plant in them.
@@ -82,7 +82,7 @@ def step(controller, snapshot):
     try:
         look = run(controller.steward, snapshot, start, 0, 0, False)
         gather, farm = wants(food, citizens, look.get('surface_seeds'), look.get('under_seeds'),
-                             look.get('surface_tiles') or 0, look.get('under_tiles') or 0)
+                             look.get('surface_tiles') or 0, look.get('under_tiles') or 0, memory.get('boost', 1))
         result = look if not (gather or farm) else run(controller.steward, snapshot, start, gather, farm, True)
     except Exception as exc:
         controller.loop.event('forage_failed', error=str(exc)[:300])

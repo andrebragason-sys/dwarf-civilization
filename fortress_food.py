@@ -139,7 +139,7 @@ def brewing_waits(controller, drink, citizens):
     """True while food is too short to turn plants into drink."""
     memory = (controller.a.get('skills') or {}).get('food') or {}
     stock = memory.get('food')
-    if stock is None or memory.get('mode') == 'enough':
+    if stock is None or memory.get('mode') == 'enough' or memory.get('brew_anyway'):
         return False
     people = max(citizens, 1)
     return stock < MEALS_BEFORE_BREWING * people and drink >= DRINK_FLOOR * people

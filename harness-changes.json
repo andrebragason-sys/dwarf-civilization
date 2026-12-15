@@ -2706,6 +2706,17 @@
       "learned": "A rule meant to spare a few specialists must not spare everyone; and a shaft through an aquifer is cut a level at a time, each level dry and walled before the next is opened.",
       "change": "defence.lua: brewers are kept out of the squads only while a third of the adults or fewer have the labor. rooms.lua: through an aquifer a mine's stair is marked a level deeper only when the level above holds 2/7 or less and has no open aquifer face; a flooded aquifer level of a mine is still sealed. fortress_rooms: a bypass stair whose foot drowned is given up and a new one chosen from the same dry level, at least eight tiles from any abandoned stair and as far as possible from seen water; flooded mine levels are looked at again weekly.",
       "during_run": true
+    },
+    {
+      "version": "0.100.121",
+      "date": "2026-12-15",
+      "time": "12:49",
+      "fort": "Brassvessels",
+      "title": "Ways round: a playbook for every kind of trouble, chosen quickly by Ollama, learned across forts",
+      "what_went_wrong": "Each stuck thing was fixed one at a time by hand: the harness had no general way round trouble. The watchdog reported stalls and a few were escalated in fixed ways, the local model was asked only for the season's focus, and nothing kept what worked.",
+      "learned": "A player meeting trouble runs through the ways round it he knows, best first, drops the ones that do not work and remembers the ones that do.",
+      "change": "New fortress_workaround: a playbook of ways round each trouble (room stalled, ground unreachable, mine blocked, nothing to dig, food short, drink short, any stall seen again), each a lever the harness already has: dig it first, more miners, mark afresh, set aside a day, a new shaft, hurry the mine, another crew, gather more, cull the kennel, fishing and water zones, survey the well, brew everything, tell the owner. Troubles are read from the game state every quarter day; Ollama picks among the untried ways in at most twenty seconds (thirty asks an hour at most), else the best-ranked way is taken at once; a way past its patience gives way to the next; when all have failed the owner is told once and the round begins again next season. What worked or failed is kept in autonomy-runtime/workarounds-learned.json and ranks the ways for every later fort. Levers wired: fortress_rooms (urgent_rooms, crew_bonus, mine_hurry, set-aside rooms come back after a day), fortress_resilience (forced fishing/water zones; repeated stalls go to the playbook), fortress_forage (boost), fortress_herd (famine_forced), fortress_food (brew_anyway).",
+      "during_run": true
     }
   ]
 }

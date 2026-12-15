@@ -80,7 +80,8 @@ class Ledger(unittest.TestCase):
 
     def test_a_stall_reported_once_changes_nothing_again_it_escalates_once(self):
         self.assertIsNone(fr.escalate(self.c, 'service:trade', 1, 'trade has not moved'))
-        self.assertIn('needs another way', fr.escalate(self.c, 'service:trade', 2, 'trade has not moved'))
+        # 0.100.121: seen again, the playbook's first way round is taken; meanwhile nothing more is said.
+        self.assertIn('Way round stall', fr.escalate(self.c, 'service:trade', 2, 'trade has not moved'))
         self.assertIsNone(fr.escalate(self.c, 'service:trade', 3, 'trade has not moved'))
 
     def test_a_stuck_well_rule_gives_up_when_no_well_house_can_be_dug(self):
