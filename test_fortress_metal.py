@@ -17,12 +17,15 @@ class MetalTests(unittest.TestCase):
         worn = {'kit_lacking': dict({n: 0 for n in names}, iron_helm=3, iron_gauntlets=2, iron_shield=1),
                 'kit_free': dict({n: 0 for n in names}, iron_helm=1, iron_gauntlets=2, iron_shield=1)}
         worn['kit_free'] = {n: worn['kit_free'][n] + 10 for n in names}   # Ten spare of each already in store.
-        missing = {name: count for name, _, count in kit_missing({'kit': {n: 99 for n in names}}, 10, worn)}
+        missing = {name: count for name, _, count in kit_missing({'kit': {}}, 10, worn)}
         self.assertEqual(missing, {'iron_helm': 2, 'iron_gauntlets': 1})   # A free pair covers one dwarf's hands.
+        # 0.100.129: pieces forged since the season's count come off: 99 helms in store for ten soldiers, none forged.
+        missing = {name: count for name, _, count in kit_missing({'kit': {n: 99 for n in names}}, 10, worn)}
+        self.assertEqual(missing, {})
         worn['kit_free'] = dict(worn['kit_free'], iron_shield=1, iron_high_boots=4)   # The reserve runs low.
         missing = {name: count for name, _, count in kit_missing({'kit': {}}, 10, worn)}
         self.assertEqual((missing['iron_shield'], missing['iron_high_boots']), (10, 3))   # Back to ten spare (pairs: 6 items).
-        c = controller({'ores': {'MAGNETITE': 15}, 'fuel': 8, 'iron_bars': 6, 'kit': {n: 99 for n in names}, 'picks': 9})
+        c = controller({'ores': {'MAGNETITE': 15}, 'fuel': 8, 'iron_bars': 6, 'kit': {}, 'picks': 9})
         c.a['skills']['defence']['kit'] = dict(worn, kit_free={n: 10 for n in names} | {'iron_helm': 11, 'iron_gauntlets': 12})
         want = wants(c, {'logs': 200, 'citizens': 30})
         self.assertEqual((want.get('iron_helm'), want.get('iron_gauntlets')), (2, 1))
@@ -68,7 +71,11 @@ class MetalTests(unittest.TestCase):
         want = wants(controller(metal), {'logs': 200})
         burning = sum(v for k, v in want.items() if k != 'charcoal')
         self.assertEqual(burning, 3)
-        self.assertFalse(kit_complete(controller({'kit': {n: 3 for n, _ in __import__('fortress_metal').KIT}})))  # Three gauntlets are not three pairs.
+        # 0.100.129: the uniform is ordered once every member has a weapon; the rest is worn as it is made.
+        c = controller({'kit': {'iron_battle_axe': 0}})
+        self.assertFalse(kit_complete(c))
+        squad = c.a['skills']['defence'].get('squad', {}).get('members', 0)
+        self.assertEqual(kit_complete(controller({'kit': {'iron_battle_axe': max(squad, 1)}})), squad > 0)
 
     def test_nothing_before_the_stone_quarter(self):
         self.assertEqual(wants(SimpleNamespace(a={'skills': {}}), {'logs': 200}), {})

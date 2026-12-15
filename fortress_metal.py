@@ -30,10 +30,15 @@ def kit_missing(metal, squad, worn=None, reserve=RESERVE):
     is forged; otherwise every iron piece in the fort counts."""
     if isinstance(worn, dict) and isinstance(worn.get('kit_lacking'), dict):
         lacking, free = worn['kit_lacking'], worn.get('kit_free') if isinstance(worn.get('kit_free'), dict) else {}
+        # 0.100.129: the members' count is taken once a season; pieces forged since then are counted from the fort's stock,
+        # which is fresh every round. Brassvessels forged 82 shields and 70 helms for forty soldiers on a count hours old.
+        stock = metal.get('kit') if isinstance(metal.get('kit'), dict) else {}
         missing = []
         for name, bars in KIT:
             each = 2 if name in PAIRS else 1
             short_items = lacking.get(name, 0) * each + max(RESERVE, reserve) - free.get(name, 0)
+            if name in stock:
+                short_items = min(short_items, squad * each + max(RESERVE, reserve) - stock.get(name, 0))
             forgings = -(-short_items // each)
             if forgings > 0:
                 missing.append((name, bars, forgings))
@@ -49,9 +54,13 @@ def kit_missing(metal, squad, worn=None, reserve=RESERVE):
 
 
 def kit_complete(controller):
+    """Enough made to order the iron uniform: a weapon for every member (0.100.129). Pieces still to come are worn as
+    they are made, as in the game; waiting for every piece kept Brassvessels' forty soldiers in their clothes while
+    seventy helms and eighty shields lay in store."""
     metal = (controller.a.get('skills', {}).get('supply') or {}).get('metal') or {}
     squad = members(controller)
-    return squad > 0 and bool(metal.get('kit')) and not kit_missing(metal, squad)  # Enough made to order the uniform.
+    kit = metal.get('kit') if isinstance(metal.get('kit'), dict) else {}
+    return squad > 0 and kit.get('iron_battle_axe', 0) >= squad
 
 
 def miners_wanted(citizens):

@@ -2794,6 +2794,17 @@
       "learned": "When the homes cannot be built where they were meant to go, a player puts up a dormitory in ground already dug, until the homes come.",
       "change": "New trouble beds_short (beds built and coming under the dwarves' number and not grown for three game days) with ways: an overflow dormitory, another, hurry the mine, tell the owner. fortress_rooms.overflow_dorm: a 9x10 room beside a dug mine level's gallery, 20 beds, zoned a dormitory, never on the stair or the gallery; its beds count in beds_built and beds_coming.",
       "during_run": true
+    },
+    {
+      "version": "0.100.129",
+      "date": "2026-12-15",
+      "time": "14:31",
+      "fort": "Brassvessels",
+      "title": "Forge against fresh counts; issue the iron uniform once the weapons are made",
+      "what_went_wrong": "Brassvessels forged 82 shields, 70 helms and 65 axes for forty soldiers while breastplates stood at 33 and greaves and boots at six: what to forge was worked out from the members' kit count, taken once a season, and every round forged again against a count hours old. And none of it was worn: the iron uniform was ordered only once every piece was made for every member.",
+      "learned": "Count what is made as it is made; hand out what is ready, as the game does, and forge what is still missing.",
+      "change": "fortress_metal.kit_missing: forgings are capped by the fort's stock of each piece (fresh every round) against the members and the reserve. kit_complete: the iron uniform is ordered once every member has a weapon; pieces still to come are worn as they are made.",
+      "during_run": true
     }
   ]
 }
