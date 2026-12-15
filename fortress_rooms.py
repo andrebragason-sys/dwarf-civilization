@@ -1233,6 +1233,18 @@ def step(controller, snapshot):
     # with the next (Raptorpicks reported the same three unreachable tiles 131 times).
     cleared = ((controller.a.get('watchdog') or {}).get('cleared_tiles') or {})
     left_rooms = []
+    # 0.100.113: a room left as unreachable is tried again after a game day, three times at most (the ground may have
+    # been only waiting behind other digging, as Brassvessels' main hall was); its tiles' clear counts start afresh.
+    now_tick = game_now(snapshot)
+    for name, rec in list(records.items()):
+        if rec.get('status') == 'skipped' and rec.get('why') == 'unreachable' and rec.get('retries', 0) < 3 \
+                and now_tick - rec.get('skipped_at', now_tick - 1200) >= 1200:
+            for t in (plan.get(name) or {}).get('tiles') or []:
+                cleared.pop('%d,%d,%d' % (t['x'], t['y'], t['z']), None)
+            records[name] = {'status': None, 'retries': rec.get('retries', 0) + 1}
+            records.pop(name)
+            memory.setdefault('unreachable_retries', {})[name] = rec.get('retries', 0) + 1
+            controller.loop.event('room_retried', room=name, tries=rec.get('retries', 0) + 1)
     if cleared:
         for name in list(want):
             if (records.get(name) or {}).get('status') != 'digging':
@@ -1240,7 +1252,8 @@ def step(controller, snapshot):
             hits = sum(1 for t in (plan.get(name) or {}).get('tiles') or []
                        if cleared.get('%d,%d,%d' % (t['x'], t['y'], t['z']), 0) >= 2)
             if hits >= 3:
-                records[name] = dict(records.get(name) or {}, status='skipped', why='unreachable')
+                records[name] = dict(records.get(name) or {}, status='skipped', why='unreachable', skipped_at=game_now(snapshot),
+                                     retries=(memory.get('unreachable_retries') or {}).get(name, 0))
                 want.remove(name)
                 left_rooms.append(name)
                 controller.loop.event('room_left_unreachable', room=name, tiles=hits)

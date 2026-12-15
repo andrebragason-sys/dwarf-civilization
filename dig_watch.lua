@@ -61,7 +61,10 @@ for _,b in ipairs(df.global.world.map.map_blocks) do
   for x=0,15 do for y=0,15 do
    if b.designation[x][y].dig~=df.tile_dig_designation.No then
     out.designated=out.designated+1
-    if #order<600 then
+    -- Every marked tile (0.100.113): with only the first 600, a fort with more marks (Brassvessels' main hall, 464 tiles,
+    -- on top of the rest) lost the chain partway, the far end of its corridors was cleared as unreachable twice and
+    -- the hall left. A corridor is dug from its near end: what lies behind marked rock is waiting, not unreachable.
+    if #order<20000 then
      local q={x=b.map_pos.x+x,y=b.map_pos.y+y,z=b.map_pos.z,block=b,bx=x,by=y}
      marked[key(q)]=q;order[#order+1]=q
     end

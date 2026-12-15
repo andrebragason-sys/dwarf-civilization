@@ -2618,6 +2618,17 @@
       "learned": "A player looks at the ground before choosing where to dig, not after the water comes in.",
       "change": "fortress_core: after the survey finds a site, layout_wet counts the tiles of the first layout from it (the core's digs, the shallow wing and the officers' offices) that lie beneath or beside natural surface water or standing water; a wet site is left (event core_site_wet) and the next is surveyed, up to six. fortress_wellhouse.tiles_wet is the shared check; it counts only ground the dwarves have seen (fair play).",
       "during_run": true
+    },
+    {
+      "version": "0.100.113",
+      "date": "2026-12-15",
+      "time": "00:25",
+      "fort": "Brassvessels",
+      "title": "A room dropped as unreachable gets another try, and long corridors are followed to the end",
+      "what_went_wrong": "Brassvessels' first main-fortress room, the deep hall on z145, was dropped as 'unreachable' while it was still being dug: dig_watch stopped following the chain of marked tiles after 600, so the far end of the long access corridor looked cut off and was cleared twice, and a skipped room was never looked at again.",
+      "learned": "A player does not give up on a room because a dig order went wrong once; he looks again later, and a long corridor is still one corridor.",
+      "change": "dig_watch.lua follows up to 20000 marked tiles before calling any unreachable. fortress_rooms: a room skipped as unreachable is retried after 1200 ticks (a game day), up to three times: its cleared-tile counts are reset and it is planned again (event room_retried, memory unreachable_retries).",
+      "during_run": true
     }
   ]
 }
