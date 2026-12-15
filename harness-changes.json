@@ -2827,6 +2827,17 @@
       "learned": "A memorial can stand anywhere; a player sets it up where there is room now rather than wait for the hall it was meant for.",
       "change": "fortress_memorial.places: while there is no hall of the dead, memorials go along the edges of a finished temple, great hall, library or tavern of the main fortress (corners first, every other tile, never a door or furniture).",
       "during_run": true
+    },
+    {
+      "version": "0.100.132",
+      "date": "2026-12-15",
+      "time": "15:20",
+      "fort": "Brassvessels",
+      "title": "An overflow crypt for the unburied dead",
+      "what_went_wrong": "Eighteen of Brassvessels' dead lay unburied in its halls (miasma, grief and ghosts among the commonest bad thoughts): the fort had no coffin and no tomb. Its tombs were lost with the shallow wing; the catacomb asked for as their stand-in was undone by a later line of the build order (it waited for lower level 1, never needed), and the main fortress's levels are full anyway.",
+      "learned": "The dead come before everything but food and drink; when their tombs are lost, a player sets coffins in ground already dug.",
+      "change": "fortress_rooms: while the tombs are lost and no catacomb or hall of the dead is done, an overflow crypt (ocrypt2) is dug on the second mine level, north of the gallery: twenty coffins, each its own tomb zone. The catacomb stand-in for lost tombs is no longer undone by its usual condition.",
+      "during_run": true
     }
   ]
 }

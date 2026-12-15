@@ -40,7 +40,7 @@ ORDER = ['gate'] + list(OFFICES) + ['dorm2', 'pantry', 'kitchen0'] + list(FARMS)
         ['catacomb'] + list(ARRAY) + [name % n for n in LEVELS for name in ('lower%d', 'lower%da', 'lower%db')] + list(MINES)
 TERRACES = {'homes3': (20, 1), 'homes4': (20, -1), 'homes5': (26, 1), 'homes6': (26, -1),
             'homes7': (32, 1), 'homes8': (32, -1)}
-LABELS = {'odorm1': 'an overflow dormitory on the first mine level', 'odorm2': 'an overflow dormitory on the second mine level', 'odorm3': 'an overflow dormitory on the third mine level', 'odorm4': 'an overflow dormitory on the fourth mine level', 'barracks_hall': 'the barracks in the great hall', 'farm2': 'another farm plot beside the dormitory', 'farm3': 'a farm plot beside the third dormitory',
+LABELS = {'ocrypt2': 'an overflow crypt on the second mine level', 'odorm1': 'an overflow dormitory on the first mine level', 'odorm2': 'an overflow dormitory on the second mine level', 'odorm3': 'an overflow dormitory on the third mine level', 'odorm4': 'an overflow dormitory on the fourth mine level', 'barracks_hall': 'the barracks in the great hall', 'farm2': 'another farm plot beside the dormitory', 'farm3': 'a farm plot beside the third dormitory',
           'farm4': 'a farm plot beyond the dining hall', 'farm5': 'a farm plot beyond the burial hall',
           'farm6': 'a farm plot further along the dormitory corridor', 'farm7': 'a farm plot further along the far corridor',
           'farm8': 'a farm plot further beyond the dining hall', 'farm9': 'a farm plot further beyond the burial hall',
@@ -434,6 +434,20 @@ def overflow_dorm(quarry_plan, n, top):
     return {'name': 'odorm%d' % n, 'tiles': tiles, 'zones': [zone], 'furniture': beds}
 
 
+def overflow_crypt(quarry_plan, n, top):
+    """An overflow crypt (0.100.132) on mine level n, north of the gallery (the dormitories lie south): a 9x10 room with
+    twenty coffins, each its own tomb. Brassvessels' tombs were lost with the shallow wing and eighteen of its dead lay
+    unburied in the halls: miasma, grief and ghosts."""
+    s = quarry_plan['start']
+    z = mine_z(dict(quarry_plan, mine_z=quarry_plan.get('mine_z') or top - 6)) - n
+    xs = [s['x'] + dx for dx in range(1, 10)]
+    ys = [s['y'] - dy for dy in range(3, 13)]
+    tiles = [{'x': x, 'y': y, 'z': z} for x in xs for y in ys]
+    graves = [{'x': x, 'y': y, 'z': z} for x in xs[1::2] for y in ys[::2]]
+    return {'name': 'ocrypt%d' % n, 'tiles': tiles, 'furniture': [dict(g, type='Coffin') for g in graves],
+            'zones': [dict(g, w=1, h=1, code='T', type='Tomb') for g in graves]}
+
+
 def beds_built(skills):
     records = (skills.get('rooms') or {}).get('rooms') or {}
     dorms = sum((records.get(n) or {}).get('built', 0) for n in ('dorm2', 'dorm3')) + \
@@ -544,6 +558,8 @@ def wanted(controller, snapshot, memory):
         before = second
     # The dead need more than the first eight tombs once the fort is large.
     need['catacomb'] = stone and done('lower1') and done('tombs') and citizens >= 40
+    if lost('tombs') and stand_in_ready:   # 0.100.132: the stand-in for lost tombs is not undone by the line above.
+        need['catacomb'] = True
     # The workshop array, once the fort is as large as the overseer's optimism asks.
     from fortress_city import array_threshold
     traits = (skills.get('city') or {}).get('traits') or {}
@@ -1446,6 +1462,15 @@ def step(controller, snapshot):
             if memory.get('barracks_host') != host:
                 memory['barracks_host'] = host
                 controller.loop.event('room_stand_in', lost='barracks', stand_in='barracks_hall', host=host)
+    # 0.100.132: the dead must lie somewhere: while the tombs are lost and neither catacomb nor hall of the dead stands, an
+    # overflow crypt on the second mine level.
+    if quarry_plan.get('start') and memory.get('quarter_top') and \
+            (records.get('tombs') or {}).get('status') in ('flooded', 'skipped', 'breached') and \
+            not any((records.get(n) or {}).get('status') == 'done' for n in ('catacomb', 'burial_hall', 'burial_catacomb')) \
+            and (records.get('mine2') or {}).get('status') in ('furnishing', 'done'):
+        plan['ocrypt2'] = overflow_crypt(quarry_plan, 2, memory['quarter_top'])
+        if 'ocrypt2' not in want:
+            want.append('ocrypt2')
     if quarry_plan.get('start') and memory.get('quarter_top'):
         for k in memory.get('overflow_dorms') or []:  # Asked for by a way round (0.100.128).
             plan['odorm%d' % k] = overflow_dorm(quarry_plan, k, memory['quarter_top'])
