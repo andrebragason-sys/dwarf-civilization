@@ -91,7 +91,11 @@ def waiting():
                 continue
             if not (queue / 'done' / (record['id'] + '.md')).exists():
                 rows.append((queue, record))
-    return sorted(rows, key=lambda row: (RANK.get(row[1].get('kind'), 0), row[1].get('requested_at', 0)))
+    try:  # The fort being played first; grave and last things first (fortress_chronicler, owner 2026-12-15).
+        from fortress_chronicler import order_key
+        return sorted(rows, key=lambda row: order_key(*row))
+    except Exception:
+        return sorted(rows, key=lambda row: (RANK.get(row[1].get('kind'), 0), row[1].get('requested_at', 0)))
 
 
 def find(job_id):
@@ -108,6 +112,13 @@ def count(text):
 def main(argv):
     command = argv[1] if len(argv) > 1 else 'list'
     if command == 'list':
+        try:  # Forts no longer played: commit what was written, ask for their last page, set aside routine stories.
+            import fortress_chronicler as chronicler
+            chronicler.commit_offline()
+            chronicler.queue_last_pages()
+            chronicler.trim()
+        except Exception as exc:
+            print('(chronicler housekeeping failed: %s)' % str(exc)[:200])
         rows = waiting()
         if not rows:
             print('NOTHING WAITING')
@@ -163,6 +174,13 @@ def main(argv):
         (queue / 'done').mkdir(exist_ok=True)
         (queue / 'done' / (record['id'] + '.md')).write_text(text + '\n', encoding='utf-8')
         print('Saved %s (%d words).' % (record['id'], count(text)))
+        try:  # A fort no longer played has no harness to commit it: commit it now (fortress_chronicler).
+            from fortress_chronicler import commit_offline, current_fort
+            if queue.parent.name != current_fort():
+                for name in commit_offline():
+                    print('Committed %s to its fort\'s diary.' % name)
+        except Exception as exc:
+            print('(could not commit for a fort no longer played: %s)' % str(exc)[:200])
     elif command == 'recent':
         keep = int(argv[2]) if len(argv) > 2 else 6
         rows = []

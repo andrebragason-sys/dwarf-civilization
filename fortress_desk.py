@@ -347,6 +347,11 @@ def enrich(record, fort):
         facts = council_keeper(fort, facts, record.get('kind'))
     except Exception as exc:
         facts['council_keeper_error'] = str(exc)[:200]
+    try:  # Loose ends with news, the holds before us, the last days, the worn phrases (fortress_chronicler).
+        import fortress_chronicler
+        facts = fortress_chronicler.enrich(facts, fort, record.get('kind'), record.get('id') or '')
+    except Exception as exc:
+        facts['chronicler_error'] = str(exc)[:200]
     try:  # The Moot's register: open sentences and sentences done (owner, 2026-12-11: notes kept).
         import fortress_register
         register = fortress_register.facts(fort)

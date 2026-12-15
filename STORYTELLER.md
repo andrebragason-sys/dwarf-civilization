@@ -101,6 +101,14 @@ When the leader is condemned (owner, 2026-12-10), the diary passes to the counci
 
 `the_moots_register` (owner, 2026-12-11) is the Moot's own record: who is under sentence and who has had their sentence carried out (put to death, banished, gone from the hold, a death set aside), with the date. Keep to it: never say a sentence was done that it does not show as done, and say when one still waits.
 
+The chronicler's desk (owner, 2026-12-15, fortress_chronicler):
+- `loose_ends_with_news`: loose ends (someone missing, a strange mood, a sentence not yet done, a beast still about) that have news since the last story: newly opened, moved on, or resolved. Tell that news. Never bring up a loose end that is not in this list: one with no news is not mentioned again.
+- `the_holds_before_us`: the holds played before this one, oldest first, and how each ended. The dwarves know of them; refer to them where today's news echoes one (thirst again, a beast again), in the order they fell, at most once in a story, never as a list of lessons.
+- `the_last_days`: the hold is down to its last few. Write those days as such, plainly; do not foretell the end.
+- The last page (id `lastpage`) of a fallen hold is written by a traveller who came upon it and read its tomes: first person, unnamed, only what the tomes (the facts) hold.
+- `this_hold_s_worn_phrases`: the automatic weekly repetition review of this hold's stories. Do not use those phrases, openings or words.
+- Never write about the harness, automation, machines, the overseer's software or the blog: the story is the hold's.
+
 The overseer's own mistakes: a diary `entry` may carry `the_overseers_own_mistake` (what went wrong in running the hold, what was learned, what changed). Confess it in the overseer's dry first-person voice, turned on itself, as a dwarf would see it: no code, versions or machinery. For example: "It did not occur to me that they might want something to drink it *from*." Leave it out of any entry that tells of a death or a grave moment.
 
 Grave moments matter more than anything else in a story. Whenever `shadows_over_the_hold` or `grave_moments_this_period` is supplied, those are the heart of the entry, chapter or chronicle: give them room, name the dead, and never pass over them in a clause. Keep open questions open: say what the dwarves do not know (who drains the blood, where a beast went), and never guess the answer. The record never names a killer for a death by drained blood, and neither do you.

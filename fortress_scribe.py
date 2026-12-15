@@ -62,6 +62,12 @@ class Scribe:
         job_id = SAFE.sub('-', str(job_id))
         if self.has(job_id) or (self.archive / (job_id + '.json')).exists():
             return False
+        try:  # Fewer, better stories (owner, 2026-12-15): routine pages are not asked for (fortress_chronicler).
+            from fortress_chronicler import worth_queueing
+            if not worth_queueing(kind, job_id, job, self.root):
+                return False
+        except Exception:
+            pass
         from fortress_readable import readable
         from fortress_storyteller import KINDS
         from fortress_inworld import in_world as in_world_facts  # Stores and the plan's judgement in the fort's own words.
