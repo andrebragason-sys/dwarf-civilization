@@ -1387,14 +1387,16 @@ def step(controller, snapshot):
     # A mine level that met a cavern: the stair is shut with a locked hatch one level above it.
     met = breached_level(records)
     if met and met >= 2 and 'mine1' in plan:
-        top = plan['mine1']['tiles'][0]
+        # 0.100.133: its own name; 'top' is the quarter's top level, used again below (the first breach, Brassvessels'
+        # mine8, stopped every room with "'>' not supported between 'int' and 'dict'").
+        seal_at = plan['mine1']['tiles'][0]
         if quartered:  # The mine's levels are counted from mine_z (0.100.94), not from its stair's top.
-            top = dict(top, z=mine_z(quarry_plan))
+            seal_at = dict(seal_at, z=mine_z(quarry_plan))
         bp = memory.get('mine_bypass')
         if bp and met - 1 > bp['level']:  # 0.100.130: the hatch goes over the stair in use, the bypass's.
-            top = dict(top, x=bp['x'], y=bp['y'])
+            seal_at = dict(seal_at, x=bp['x'], y=bp['y'])
         plan['mine_seal'] = {'name': 'mine_seal', 'tiles': [], 'lock': True,
-                             'furniture': [dict(top, z=top['z'] - (met - 1), type='Hatch')]}
+                             'furniture': [dict(seal_at, z=seal_at['z'] - (met - 1), type='Hatch')]}
         plan['mine_seal']['furniture'][0].pop('dig', None)
         # The seal is the one way into the cavern: opened while monster slayers live here (0.74.0).
         from fortress_deep import entrance_open, layout as deep_rooms

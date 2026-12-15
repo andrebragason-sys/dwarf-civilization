@@ -2838,6 +2838,17 @@
       "learned": "The dead come before everything but food and drink; when their tombs are lost, a player sets coffins in ground already dug.",
       "change": "fortress_rooms: while the tombs are lost and no catacomb or hall of the dead is done, an overflow crypt (ocrypt2) is dug on the second mine level, north of the gallery: twenty coffins, each its own tomb zone. The catacomb stand-in for lost tombs is no longer undone by its usual condition.",
       "during_run": true
+    },
+    {
+      "version": "0.100.133",
+      "date": "2026-12-15",
+      "time": "15:33",
+      "fort": "Brassvessels",
+      "title": "The rooms rule runs again after the mine's first breach",
+      "what_went_wrong": "From 15:28 every pass of the rooms rule failed (\"'>' not supported between instances of 'int' and 'dict'\") and nothing was built: the mine's hatch block, reached for the first time when mine8 was found breached by an underground lake, reused the name 'top' (the quarter's top level) for the hatch's tile, and the quarter's stair then compared a level with a tile.",
+      "learned": "A block that runs only in a rare case can hide a bug until that case comes; a name that already means something must not be reused for something else.",
+      "change": "fortress_rooms: the mine hatch's tile has its own name (seal_at); the quarter's top level is untouched.",
+      "during_run": true
     }
   ]
 }
