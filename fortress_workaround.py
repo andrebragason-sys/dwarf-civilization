@@ -86,6 +86,8 @@ def wait_dry(c, subject):
 
 def pass_level(c, subject):
     m = _rooms(c)
+    if ((m.get('rooms') or {}).get(subject) or {}).get('status') == 'breached':
+        raise RuntimeError('%s met open water or a cavern: the stair goes no deeper here' % subject)
     m.setdefault('rooms', {})[subject] = {'status': 'skipped', 'why': 'wet gallery'}
     return 'the gallery of %s is left where it met water; the stair goes on down' % subject
 
@@ -367,7 +369,8 @@ def troubles(c, snapshot):
     if deepest != seen[0]:
         seen = [deepest, now]
     wmem['mine_seen'] = seen
-    if nxt and (records.get(nxt) or {}).get('status') in ('flooded', 'breached') and now - seen[1] >= 3 * DAY:
+    # A breach (a cavern, an underground lake) is the mine's end on that stair: the hatch and the deep rules take it.
+    if nxt and (records.get(nxt) or {}).get('status') == 'flooded' and now - seen[1] >= 3 * DAY:
         found[('mine_blocked', nxt)] = {'deepest_sound_level': deepest, 'bypass': rooms.get('mine_bypass'),
                                         'shafts_given_up': len(rooms.get('bypass_abandoned') or [])}
     digging = [n for n, r in records.items() if r.get('status') == 'digging']

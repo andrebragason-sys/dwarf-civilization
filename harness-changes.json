@@ -2805,6 +2805,17 @@
       "learned": "Count what is made as it is made; hand out what is ready, as the game does, and forge what is still missing.",
       "change": "fortress_metal.kit_missing: forgings are capped by the fort's stock of each piece (fresh every round) against the members and the reserve. kit_complete: the iron uniform is ordered once every member has a weapon; pieces still to come are worn as they are made.",
       "during_run": true
+    },
+    {
+      "version": "0.100.130",
+      "date": "2026-12-15",
+      "time": "15:03",
+      "fort": "Brassvessels",
+      "title": "The level under an aquifer is passed with a walled stair; lakes are breaches; no city in an aquifer",
+      "what_went_wrong": "Brassvessels' mine8 lay straight under the bottom aquifer level: its galleries, dug open, seeped through their ceilings, 667 tiles of thin water drained into the stair, and its foot one level down filled to 7/7. The playbook called it a wet gallery and took the stair on down, into the water.",
+      "learned": "The level straight under an aquifer is not dry ground: a player passes it with the stair alone, walled off, as the main fortress already keeps a level of rock under the aquifer.",
+      "change": "rooms.lua: a mine level with aquifer seen within two tiles above its stair is passed through like an aquifer level (gallery dropped) and its stair walled off from the galleries already dug on it; a mine level beside thirty or more tiles of deep water (5/7 or more) is breached, like a cavern. fortress_rooms: the mine's hatch goes over the stair in use (the bypass's); levels below the bypass are judged again once. fortress_workaround: 'leave the gallery' is refused at a breach; a breach is no longer a 'mine blocked' trouble. fortress_city: never a city floor on an aquifer level.",
+      "during_run": true
     }
   ]
 }

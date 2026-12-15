@@ -1374,6 +1374,9 @@ def step(controller, snapshot):
         top = plan['mine1']['tiles'][0]
         if quartered:  # The mine's levels are counted from mine_z (0.100.94), not from its stair's top.
             top = dict(top, z=mine_z(quarry_plan))
+        bp = memory.get('mine_bypass')
+        if bp and met - 1 > bp['level']:  # 0.100.130: the hatch goes over the stair in use, the bypass's.
+            top = dict(top, x=bp['x'], y=bp['y'])
         plan['mine_seal'] = {'name': 'mine_seal', 'tiles': [], 'lock': True,
                              'furniture': [dict(top, z=top['z'] - (met - 1), type='Hatch')]}
         plan['mine_seal']['furniture'][0].pop('dig', None)
@@ -1384,6 +1387,11 @@ def step(controller, snapshot):
         plan.update(deep_rooms(skills, records, (skills.get('quarry') or {}).get('plan') or {}, met))
         from fortress_delve import way
         plan.update(way(skills, records))  # The way down to the cavern's floor (0.99.0).
+    if not memory.get('fix_130') and memory.get('mine_bypass'):
+        memory['fix_130'] = True   # 0.100.130: Brassvessels' mine8 met a lake; its levels are judged again.
+        for n in MINES[memory['mine_bypass']['level']:]:
+            if (records.get(n) or {}).get('status') in ('skipped', 'flooded', 'done'):
+                records.pop(n, None)
     new_levels, messages_pre = [], []
     if (memory.get('rooms') or {}) and any(n in plan for n in MINES[:2]):
         said = mine_bypass(controller, snapshot, memory, records, plan)

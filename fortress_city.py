@@ -49,7 +49,8 @@ def site(records, surface_z, quarry_z):
     from fortress_rooms import MINES
     run = []
     for level, name in enumerate(MINES, 1):
-        sound = (records.get(name) or {}).get('status') in SOUND and depth_of(level, surface_z, quarry_z) >= MIN_DEPTH
+        sound = (records.get(name) or {}).get('status') in SOUND and depth_of(level, surface_z, quarry_z) >= MIN_DEPTH \
+            and not (records.get(name) or {}).get('aquifer_level')   # 0.100.130: never a city floor in an aquifer.
         run = run + [level] if sound else []
         if len(run) == FLOORS:
             return {'levels': run, 'top_z': quarry_z - run[0], 'bottom_z': quarry_z - run[-1],
@@ -60,7 +61,8 @@ def site(records, surface_z, quarry_z):
     met = breached_level(records)
     if met and met - 1 - FLOORS >= 1:
         levels = list(range(met - 1 - FLOORS, met - 1))
-        if all((records.get(MINES[n - 1]) or {}).get('status') in SOUND for n in levels):
+        if all((records.get(MINES[n - 1]) or {}).get('status') in SOUND and not (records.get(MINES[n - 1]) or {}).get('aquifer_level')
+               for n in levels):
             return {'levels': levels, 'top_z': quarry_z - levels[0], 'bottom_z': quarry_z - levels[-1],
                     'depth': depth_of(levels[0], surface_z, quarry_z), 'above_cavern': depth_of(met, surface_z, quarry_z)}
     return None

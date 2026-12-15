@@ -216,6 +216,7 @@ for _,room in ipairs(p.rooms or {}) do
  -- A mine digs blind into the deep. What the miners can see decides: open
  -- ground that nobody dug (a cavern), growth, pools, magma or hot rock beside
  -- the gallery stops it for good.
+local mine_all=room.mine and room.tiles or nil  -- The gallery as planned, before any trimming (0.100.130).
 -- 0.100.116: a mine level in an aquifer is only passed through. Brassvessels' fifth mine level lay in a second, deeper
 -- aquifer; its gallery was dug open and filled to 7/7. When the aquifer can be seen on the level (around the stair's foot
 -- or any of the gallery's dug tiles), only the stair is cut, damp-dug, and its faces walled by AQ.seal; the gallery is
@@ -223,12 +224,17 @@ for _,room in ipairs(p.rooms or {}) do
  if room.mine and room.tiles and #room.tiles>0 then
   local deepest=room.tiles[1].z;for _,t in ipairs(room.tiles) do if t.z<deepest then deepest=t.z end end
   local damp=false
+  local under=false   -- 0.100.130: the level straight under an aquifer seeps through its ceiling: passed through too.
   for _,t in ipairs(room.tiles) do
    if t.z==deepest and (t.dig or dug(t)) then
     for _,d in ipairs({{1,0},{-1,0},{0,1},{0,-1}}) do if aquifer({x=t.x+d[1],y=t.y+d[2],z=t.z}) then damp=true end end
     if aquifer(t) then damp=true end
    end
+   if t.z==deepest and t.dig then
+    for dx=-2,2 do for dy=-2,2 do if aquifer({x=t.x+dx,y=t.y+dy,z=t.z+1}) then damp=true;under=true end end end
+   end
   end
+  room.under_aquifer=under
   if damp then
    local kept,dropped={},0
    for _,t in ipairs(room.tiles) do
@@ -310,6 +316,18 @@ for _,room in ipairs(p.rooms or {}) do
     end
    end end
   end
+ end
+-- 0.100.130: an underground lake is a breach, as a cavern is. Brassvessels' mine8 gallery opened into one (647 tiles of
+-- water seen on its level); called a wet gallery, the stair was taken on down and the lake began to drain into the mine.
+ if room.mine and not breach and mine_all and #mine_all>0 then
+  local x1,x2,y1,y2,zl=1e9,-1e9,1e9,-1e9,mine_all[#mine_all].z
+  for _,t in ipairs(mine_all) do if t.z==zl then x1=math.min(x1,t.x);x2=math.max(x2,t.x);y1=math.min(y1,t.y);y2=math.max(y2,t.y) end end
+  local deep=0
+  for x=x1-3,x2+3 do for y=y1-3,y2+3 do
+   local f=flags({x=x,y=y,z=zl})
+   if f and not f.hidden and f.flow_size>=5 then deep=deep+1 end  -- Lake water stands deep; aquifer seep is 1-2/7.
+  end end
+  if deep>=30 then breach='an underground lake' end
  end
  for _,t in ipairs(room.tiles or {}) do
   local f=flags(t)
@@ -546,6 +564,23 @@ for _,room in ipairs(p.rooms or {}) do
   r.status=(zones_ok and store_ok and r.built==r.slots-r.taken and (r.blocks_left or 0)==0) and 'done' or 'furnishing'
  end
  -- Aquifer faces the room opens onto: dug out and walled at once (0.100.107).
+ -- Under an aquifer (0.100.130): the stair is walled off from the galleries dug on its level, whose ceilings seep.
+ if room.mine and room.under_aquifer and p.designate then
+  local foot
+  for _,t in ipairs(room.tiles) do if t.dig and (not foot or t.z<foot.z) then foot=t end end
+  if foot then
+   r.walled_off=0
+   for dx=-1,1 do for dy=-1,1 do if not (dx==0 and dy==0) then
+    local x,y=foot.x+dx,foot.y+dy
+    local tt=dfhack.maps.getTileType(x,y,foot.z)
+    if tt and df.tiletype.attrs[tt].shape~=df.tiletype_shape.WALL and not OWN[x..','..y..','..foot.z]
+      and not dfhack.constructions.findAtTile(xyz2pos(x,y,foot.z)) and not dfhack.buildings.findAtTile(xyz2pos(x,y,foot.z)) then
+     local b=dfhack.buildings.constructBuilding{type=df.building_type.Construction,subtype=df.construction_type.Wall,pos=xyz2pos(x,y,foot.z)}
+     if b then pcall(function() require('plugins.buildingplan').addPlannedBuilding(b) end);r.walled_off=r.walled_off+1 end
+    end
+   end end end
+  end
+ end
  -- A flooded aquifer level of a mine is still sealed: its open faces are what floods it (0.100.120).
  if r.status~='breached' and (r.status~='flooded' or room.aquifer_level) and r.status~='skipped' then
   local s=AQ.seal(room.tiles or {},OWN,p.designate,room.mine)
