@@ -15,7 +15,7 @@ for _,i in ipairs(df.global.world.items.other.SEEDS) do
  local f=i.flags
  if not (f.forbid or f.dump or f.removed or f.rotten or f.trader or f.in_building) then
   local raw=df.plant_raw.find(i.mat_index)
-  if raw then
+  if raw and not raw.flags.TREE then  -- Tree seeds (almonds, hazelnuts, plum stones) are not farm crops.
    local list=raw.flags.BIOME_SUBTERRANEAN_WATER and out.under_seeds or out.surface_seeds
    list[raw.id]=(list[raw.id] or 0)+i:getStackSize()
   end

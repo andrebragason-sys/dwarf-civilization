@@ -1071,6 +1071,15 @@ def quarter_mines(quarry_plan, top=None):
     return rooms
 
 
+def quarter_stair_top(quarry_plan, top):
+    """The level the quarter's stair is cut down from (0.100.115): where the shaft's stair ends. Brassvessels' quarry
+    reached stone on z146 and the quarter was laid a level lower, on z145, under the sealed aquifer; the stair was cut
+    from quarry_z (145) itself, so the first level had no stair at all, every one of the deep hall's 444 marked tiles
+    lay beyond reach, and the hall was dropped as unreachable again and again."""
+    shaft = quarry_plan.get('stair_from')
+    return max(quarry_plan['quarry_z'], shaft) if shaft and shaft > top else quarry_plan['quarry_z']
+
+
 MAX_DROPS = 4  # Levels the stone quarter may move down past wet ground.
 
 
@@ -1162,7 +1171,7 @@ def step(controller, snapshot):
             memory['quarter_fix_91'] = True
         if not held:
             plan.update(quarter_mines(quarry_plan, top))
-            plan.update(Quarter(memory, shift=1 if quartered == 'below' else 0).records(quarry_plan['start'], top, quarry_plan['quarry_z']))
+            plan.update(Quarter(memory, shift=1 if quartered == 'below' else 0).records(quarry_plan['start'], top, quarter_stair_top(quarry_plan, top)))
             # 0.100.97: the deep floors below the quarter (the grand city, great works, civic, burial, guild, drill
             # and jail floors) were left out of a quartered fort's plan, so they were never dug. Only floors
             # wholly beneath the quarter's levels are taken.
@@ -1215,7 +1224,7 @@ def step(controller, snapshot):
         for n in want:
             if handles(n) and n not in plan:
                 quarter.give(n, chooser)
-        plan.update(quarter.records(quarry_plan['start'], top, quarry_plan['quarry_z']))
+        plan.update(quarter.records(quarry_plan['start'], top, quarter_stair_top(quarry_plan, top)))
         for level in quarter.m['levels'][levels_before:]:
             level['where'] = __import__('fortress_rules').level_name(
                 top - quarter.m['levels'].index(level), (quarry_plan.get('start') or {}).get('z'))

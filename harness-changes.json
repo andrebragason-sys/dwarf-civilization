@@ -2640,6 +2640,17 @@
       "learned": "A player counts what can be eaten, looks at what seeds he actually has before choosing where to farm, sends everyone to gather when the store runs low, and eats the kennel before the dwarves starve.",
       "change": "food.lua counts plants and growths only when they can be eaten raw or cooked. New fortress_forage/forage.lua, once a game day: under six meals a dwarf the nearest edible shrubs in sight (the plant itself or the fruit or leaves it bears) are marked for gathering, four a dwarf, at most 150; when the seeds are surface crops and usable plots are under a tile and a half a dwarf, 5x4 plots are laid out on open dry soil near the way in and autofarm keeps those crops. Under three meals a dwarf (famine) fortress_herd may take untrained dogs, keeping four, and fortress_core asks for a butcher's shop (also whenever animals are marked).",
       "during_run": true
+    },
+    {
+      "version": "0.100.115",
+      "date": "2026-12-15",
+      "time": "00:41",
+      "fort": "Brassvessels",
+      "title": "The quarter's stair follows the shaft down",
+      "what_went_wrong": "Brassvessels' deep hall was dropped as unreachable again after its retry: every one of its 444 marked tiles on z145 lay beyond reach, because the quarter's stair was cut from quarry_z (145) itself while the shaft's stair ended on z146; laid a level lower under the sealed aquifer, the first level got no stair at all. The forage rule also asked autofarm to keep almonds, hazelnuts and plums, which are tree seeds.",
+      "learned": "A level is only reachable if a stair reaches it; when a plan moves a level down, its stair has to follow from where the old one ends.",
+      "change": "fortress_rooms.quarter_stair_top: the quarter's stair is cut from where the shaft's stair ends (stair_from) when that is above the quarter's top, so the first level gets a down stair on the shaft's bottom and an up stair below. forage.lua leaves tree seeds out of the surface crops.",
+      "during_run": true
     }
   ]
 }
