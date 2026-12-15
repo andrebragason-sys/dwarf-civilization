@@ -2904,6 +2904,17 @@
       "learned": "Every workshop needs its own tool before it can be built; what a planned building waits for has to be made.",
       "change": "direct_jobs.lua reports free anvils and forges waiting, and has an iron anvil recipe (ForgeAnvil); fortress_metal forges one anvil for each forge that waits for one, before the rest of the forging.",
       "during_run": true
+    },
+    {
+      "version": "0.100.139",
+      "date": "2026-12-15",
+      "time": "16:59",
+      "fort": "Brassvessels",
+      "title": "The mine's hatch where a builder can reach it",
+      "what_went_wrong": "The hatch over Brassvessels' breached mine waited eighty minutes unbuilt at z132 with its cover ready: the stair there runs through the aquifer and the aquifer seal had walled all eight tiles round it, so no builder could stand beside it.",
+      "learned": "Something to be built must have a place for the builder to stand.",
+      "change": "fortress_rooms: on a bypass shaft the mine's hatch goes on the bypass's top stair, on the dry level where its gallery is open (everything below is stair through the aquifer down to the breach); the unbuildable planned hatch at z132 was cancelled.",
+      "during_run": true
     }
   ]
 }

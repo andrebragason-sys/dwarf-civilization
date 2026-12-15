@@ -1430,10 +1430,14 @@ def step(controller, snapshot):
         if quartered:  # The mine's levels are counted from mine_z (0.100.94), not from its stair's top.
             seal_at = dict(seal_at, z=mine_z(quarry_plan))
         bp = memory.get('mine_bypass')
+        hatch_z = seal_at['z'] - (met - 1)
         if bp and met - 1 > bp['level']:  # 0.100.130: the hatch goes over the stair in use, the bypass's.
             seal_at = dict(seal_at, x=bp['x'], y=bp['y'])
+            # 0.100.138: at the bypass's top, where its gallery leaves room to build; deeper, every stair through the
+            # aquifer is walled all round and no builder can stand beside it (Brassvessels' hatch waited at z132).
+            hatch_z = seal_at['z'] - bp['level']
         plan['mine_seal'] = {'name': 'mine_seal', 'tiles': [], 'lock': True,
-                             'furniture': [dict(seal_at, z=seal_at['z'] - (met - 1), type='Hatch')]}
+                             'furniture': [dict(seal_at, z=hatch_z, type='Hatch')]}
         plan['mine_seal']['furniture'][0].pop('dig', None)
         # The seal is the one way into the cavern: opened while monster slayers live here (0.74.0).
         from fortress_deep import entrance_open, layout as deep_rooms
