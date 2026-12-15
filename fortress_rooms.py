@@ -1107,7 +1107,7 @@ MAX_DROPS = 4  # Levels the stone quarter may move down past wet ground.
 STALL = 2 * 1200
 STILL_LOOKS = 3
 RECHECK = 28 * 1200
-RECHECK_MINE = 3 * 1200
+RECHECK_MINE = 7 * 1200
 BED_ROOMS = ('dorm', 'homes', 'lower', 'city_homes')
 FOOD_ROOMS = set(FARMS) | {'larder', 'pantry', 'kitchen0', 'kitchens', 'farmwork'}
 
@@ -1160,6 +1160,20 @@ def mine_bypass(controller, snapshot, memory, records, plan):
     """When a mine level is lost to water with the level above it sound, the mine goes on from a new stair on that level,
     as far from the water as its gallery allows (0.100.116). Returns a message or None."""
     quarter_sound = ('furnishing', 'done')
+    # 0.100.120: a bypass stair whose foot has drowned (its stair dug to the bottom, the level still flooded) is given up
+    # and a new one chosen from the same dry level, away from all water seen, the old stair's included.
+    bp = memory.get('mine_bypass')
+    if bp:
+        for name in MINES[bp['level']:]:
+            rec = records.get(name) or {}
+            if rec.get('status') == 'flooded' and rec.get('aquifer_level') and not rec.get('left'):
+                memory.setdefault('bypass_abandoned', []).append(dict(bp, drowned_at=name))
+                memory.pop('mine_bypass')
+                for later in MINES[bp['level']:]:
+                    records.pop(later, None)
+                controller.loop.event('mine_bypass_drowned', at={'x': bp['x'], 'y': bp['y']}, level=name)
+                records[MINES[bp['level']]] = {'status': 'flooded', 'why': 'bypass drowned'}  # Chosen again below.
+                break
     for n, name in enumerate(MINES, 1):
         if n < 2 or (records.get(name) or {}).get('status') != 'flooded':
             continue
@@ -1169,7 +1183,7 @@ def mine_bypass(controller, snapshot, memory, records, plan):
         done_bypass = memory.get('mine_bypass') or {}
         if done_bypass.get('level', 0) >= n - 1:
             return None   # Already going round it, and still wet there: the recheck and the trim take it from here.
-        if (records.get(above) or {}).get('aquifer_level') or done_bypass.get('level', 0) >= n - 2 and done_bypass:
+        if (records.get(above) or {}).get('aquifer_level') or (done_bypass and done_bypass.get('level', 0) >= n - 2):
             return None   # The level above is the stair through an aquifer: its own seep, walled and rechecked, not a new way.
         tried = memory.setdefault('bypass_tried', {})
         if tried.get(name) == [snapshot.get('year'), (snapshot.get('tick') or 0) // (7 * 1200)]:
@@ -1180,6 +1194,8 @@ def mine_bypass(controller, snapshot, memory, records, plan):
         z = gallery[0]['z']
         centre = {k: plan[above]['tiles'][0][k] for k in ('x', 'y')}
         from fortress_autonomy import lua_string
+        gone = [(a['x'], a['y']) for a in memory.get('bypass_abandoned') or []]
+        gallery = [t for t in gallery if all(max(abs(t['x'] - x), abs(t['y'] - y)) >= 8 for x, y in gone)]
         payload = {'save': snapshot['save'], 'site': snapshot['site'], 'z': z, 'tiles': gallery, 'centre': centre}
         try:
             output = controller.steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + BYPASS)

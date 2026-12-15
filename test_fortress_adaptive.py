@@ -95,3 +95,26 @@ class BypassTests(unittest.TestCase):
         self.assertIn('new stair', said)
         self.assertIsNone(fr.mine_bypass(c, {'save': 's', 'site': 1}, memory, {'mine4': {'status': 'done'},
                                                                                   'mine5': {'status': 'flooded'}}, plan))
+
+
+class DrownedBypassTests(unittest.TestCase):
+    def test_a_drowned_bypass_is_given_up_and_another_chosen_away_from_it(self):
+        qp = {'start': {'x': 95, 'y': 86, 'z': 150}, 'quarry_z': 145, 'mine_z': 139}
+        plan = fr.quarter_mines(qp, 145, {'level': 4, 'x': 95, 'y': 56})
+        records = {'mine4': {'status': 'done'}, 'mine5': {'status': 'done', 'aquifer_level': True},
+                   'mine6': {'status': 'flooded', 'aquifer_level': True, 'left': 0}, 'mine8': {'status': 'flooded'}}
+        c = controller({})
+        c.steward._run.return_value = 'MINE_BYPASS_RESULT:{"best":{"x":95,"y":112,"z":135},"distance":20,"water":20}'
+        memory = {'mine_bypass': {'level': 4, 'x': 95, 'y': 56}, 'quarter_top': 145, 'quarter_mode': True}
+        said = fr.mine_bypass(c, {'save': 's', 'site': 1, 'year': 1, 'tick': 0}, memory, records, plan)
+        self.assertEqual(memory['mine_bypass']['y'], 112)
+        self.assertEqual(memory['bypass_abandoned'][0]['y'], 56)
+        self.assertNotIn('mine8', records)
+        self.assertIn('new stair', said)
+        import json
+        sent = c.steward._run.call_args[0][1]
+        import re
+        quoted = sent.split('decode(', 1)[1].split(');', 1)[0].strip('"')
+        payload = json.loads(bytes(int(d) for d in re.findall(r'\\(\d{3})', quoted)).decode('utf-8'))
+        self.assertTrue(payload['tiles'])
+        self.assertTrue(all(max(abs(t['x'] - 95), abs(t['y'] - 56)) >= 8 for t in payload['tiles']))

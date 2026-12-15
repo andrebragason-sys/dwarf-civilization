@@ -366,13 +366,30 @@ for _,room in ipairs(p.rooms or {}) do
     if t.dig then
      -- A stair down is cut into the floor that is there; the others into rock.
      local sh=shape(t)
+     -- 0.100.120: dry before deeper. Through an aquifer a mine's stair is cut one level lower only once the level above
+     -- holds no more than 2/7 and every aquifer face beside it is walled: Brassvessels' first stair through the deep
+     -- aquifer opened z133 while z134 still poured in, and the stair's foot drowned at 7/7.
+     local hold=false
+     if first and pass_aquifer and not dug(t) then
+      local up={x=t.x,y=t.y,z=t.z+1};local uf=flags(up)
+      if uf and dug(up) then
+       if uf.flow_size>2 then hold=true end
+       for _,d in ipairs(AQ_SIDES) do
+        local nx,ny=up.x+d[1],up.y+d[2]
+        local nt=dfhack.maps.getTileType(nx,ny,up.z)
+        if nt and df.tiletype.attrs[nt].shape~=df.tiletype_shape.WALL and not OWN[nx..','..ny..','..up.z]
+          and not dfhack.constructions.findAtTile(xyz2pos(nx,ny,up.z)) and AQ.aquifer_damp(nx,ny,up.z) then hold=true end
+       end
+      end
+      if hold then r.waiting_dry=true end
+     end
      if not dug(t) then
-      if first and sh=='WALL' and f.dig~=df.tile_dig_designation.No and f.dig~=df.tile_dig_designation[t.dig] then
+      if first and not hold and sh=='WALL' and f.dig~=df.tile_dig_designation.No and f.dig~=df.tile_dig_designation[t.dig] then
        -- Rock marked for the wrong kind of digging (a plain dig where the stair goes, 0.100.94): marked again.
        f.dig=df.tile_dig_designation[t.dig];dfhack.maps.getTileBlock(xyz(t)).flags.designated=true;AQ.mark(t.x,t.y,t.z);if pass_aquifer and t.dig then AQ.damp(t.x,t.y,t.z) end
-      elseif first and f.dig==df.tile_dig_designation.No and (sh=='WALL' or (t.dig=='DownStair' and sh=='FLOOR')) then
+      elseif first and not hold and f.dig==df.tile_dig_designation.No and (sh=='WALL' or (t.dig=='DownStair' and sh=='FLOOR')) then
        f.dig=df.tile_dig_designation[t.dig];dfhack.maps.getTileBlock(xyz(t)).flags.designated=true;AQ.mark(t.x,t.y,t.z);if pass_aquifer and t.dig then AQ.damp(t.x,t.y,t.z) end
-      elseif first and f.dig==df.tile_dig_designation.No and sh=='STAIR_UP' and (t.dig=='UpDownStair' or t.dig=='DownStair') then
+      elseif first and not hold and f.dig==df.tile_dig_designation.No and sh=='STAIR_UP' and (t.dig=='UpDownStair' or t.dig=='DownStair') then
        -- 0.100.94: a stair goes on down from an up stair by cutting a down stair into it, which the game
        -- makes an up/down stair (tried on Raptorpicks 2026-12-13); an up/down designation was never made,
        -- so level -7 waited for a way down that never came.
@@ -529,7 +546,8 @@ for _,room in ipairs(p.rooms or {}) do
   r.status=(zones_ok and store_ok and r.built==r.slots-r.taken and (r.blocks_left or 0)==0) and 'done' or 'furnishing'
  end
  -- Aquifer faces the room opens onto: dug out and walled at once (0.100.107).
- if r.status~='breached' and r.status~='flooded' and r.status~='skipped' then
+ -- A flooded aquifer level of a mine is still sealed: its open faces are what floods it (0.100.120).
+ if r.status~='breached' and (r.status~='flooded' or room.aquifer_level) and r.status~='skipped' then
   local s=AQ.seal(room.tiles or {},OWN,p.designate,room.mine)
   if s.faces>0 or s.walled>0 then r.aquifer=s end
  end

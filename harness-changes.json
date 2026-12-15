@@ -2695,6 +2695,17 @@
       "learned": "A step that changes what the next step looks for must leave its own mark; here, beside a mine's stair, a dug tile touching the aquifer can only be the seal's own face.",
       "change": "aquifer_seal.lua AQ.seal takes `mine`: beside a mine's stair any dug tile outside the plan that touches the aquifer is walled (constructed wall, planned for buildingplan). rooms.lua passes room.mine.",
       "during_run": true
+    },
+    {
+      "version": "0.100.120",
+      "date": "2026-12-15",
+      "time": "12:37",
+      "fort": "Brassvessels",
+      "title": "A squad at last; the mine's stair is cut dry, level by level, through the deep aquifer",
+      "what_went_wrong": "Brassvessels, 142 dwarves, had no squad at all though its council chose a military season: every adult had the brewer labor (119 of 119) and brewers are never recruited, so nobody could be named militia commander and no squad was ever made. And the mine's stair through the deep aquifer drowned: z133 was opened while z134 still poured in, its foot filled to 7/7 where no miner can stand, and the seal never walled a level marked flooded; mines 6 to 12 went round 'flooded' and 'rechecked' 507 times in four hours.",
+      "learned": "A rule meant to spare a few specialists must not spare everyone; and a shaft through an aquifer is cut a level at a time, each level dry and walled before the next is opened.",
+      "change": "defence.lua: brewers are kept out of the squads only while a third of the adults or fewer have the labor. rooms.lua: through an aquifer a mine's stair is marked a level deeper only when the level above holds 2/7 or less and has no open aquifer face; a flooded aquifer level of a mine is still sealed. fortress_rooms: a bypass stair whose foot drowned is given up and a new one chosen from the same dry level, at least eight tiles from any abandoned stair and as far as possible from seen water; flooded mine levels are looked at again weekly.",
+      "during_run": true
     }
   ]
 }

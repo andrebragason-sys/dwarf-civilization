@@ -75,9 +75,14 @@ do
  table.sort(ms,function(a,b) return dfhack.units.getEffectiveSkill(a,df.job_skill.MINING)>dfhack.units.getEffectiveSkill(b,df.job_skill.MINING) end)
  for k=1,math.min(#ms,tonumber(p.keep_miners) or #ms) do keep_miner[ms[k].id]=true end
 end
+-- 0.100.120: brewers stay out only while brewing is a few dwarves' job. At Brassvessels every adult had the brewer labor
+-- (119 of 119), so no one could be recruited, no commander was named and the fort of 142 had no squad at all.
+local brewers,adults=0,0
+for _,u in ipairs(citizens) do if dfhack.units.isAdult(u) then adults=adults+1;if u.status.labors.BREWER then brewers=brewers+1 end end end
+local spare_brewers=brewers*3<=adults
 for _,u in ipairs(citizens) do
  if dfhack.units.isAdult(u) and u.hist_figure_id>=0 and not officers[u.hist_figure_id]
-   and not keep_miner[u.id] and not u.status.labors.BREWER and u.military.squad_id<0
+   and not keep_miner[u.id] and not (spare_brewers and u.status.labors.BREWER) and u.military.squad_id<0
    -- Not a miserable dwarf (stress 90000 and over); the unhappy (50000) only after the calm.
    and not (u.status.current_soul and u.status.current_soul.personality.stress>=90000) then
   local f=fighting(u)
