@@ -451,8 +451,9 @@ def wanted(controller, snapshot, memory):
         'barracks': bool((skills.get('defence') or {}).get('squad')),
         'tombs': deaths,
         'dorm3': citizens > 22 and beds < citizens,
-        # The stone quarter: once stone is reached and the wing's dormitory is dug.
-        'deep_hall': stone and started('dorm2'),
+        # The stone quarter: once stone is reached and the wing's dormitory is dug, or lost (0.100.109: Brassvessels'
+        # wing stood under seven feet of pool water, its dormitory 'flooded', and the main fortress waited for it for ever).
+        'deep_hall': stone and settled('dorm2'),
         'homes1': stone and done('deep_hall'),
         'homes2': stone and done('homes1') and beds < citizens + 4,
         # The city's public rooms, each once the one before it is dug.
@@ -482,6 +483,14 @@ def wanted(controller, snapshot, memory):
         'prospect_d': stone and started('crafts'),
         'brewery': stone and done('cross') and citizens >= 40,
     }
+    # The wing lost to water (0.100.109): its dining hall, kitchen and offices are taken up by the main fortress at once.
+    lost = lambda name: status_of(name) in ('flooded', 'skipped', 'breached')
+    if lost('dorm2') or lost('dining') or lost('kitchen0'):
+        need['tavern'] = need['tavern'] or (stone and done('deep_hall'))
+        need['kitchens'] = need['kitchens'] or (stone and done('deep_hall'))
+        need['hall2'] = need['hall2'] or (stone and done('deep_hall'))
+    if any(lost(n) for n in OFFICES):
+        need['offices'] = need['offices'] or (stone and done('deep_hall'))
     # More bedrooms whenever the dwarves outnumber the beds built and coming; each
     # terrace needs its street, and the one before it dug.
     room_for = beds_coming(skills)

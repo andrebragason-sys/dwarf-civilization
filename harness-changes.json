@@ -2574,6 +2574,17 @@
       "learned": "The owner: \"future wells must be dug with larger rooms underneath that fill with water\". A light aquifer gives about 4/7 a month to each open side, so the yield grows with the number of wet faces: the comb, not a single tap.",
       "change": "fortress_wellhouse: SPOTS, twelve places round the core, nearest first; plan_for(skills, side, spot) lays the house at a spot with its way in down the core's own stair, carried to the well level, and along a hallway on that level, which nothing else uses. A place is taken only when its whole footprint is dry and not already dug by something else (footprint_wet busy=True). With no dry place the house looks again once a game day, instead of never. A quick well (over water, tunnel) is a stopgap: the house goes on being built. On Brassvessels the first dry place is spot (12,4) mirrored: the well at 82,104 on z149, 23 tiles of way in, the comb on z148, the sump on z147.",
       "during_run": true
+    },
+    {
+      "version": "0.100.109",
+      "date": "2026-12-15",
+      "time": "00:01",
+      "fort": "Brassvessels",
+      "title": "The main fortress no longer waits on a shallow wing lost to water",
+      "what_went_wrong": "Brassvessels reached stone at z146 at 19:33, yet the main fortress never began: its first room (deep_hall) waited for the wing's dormitory (dorm2) to be started, and every room of the shallow wing (dorm2, dining, kitchen0, pantry, offices, tombs) was 'flooded' when the murky pools drained in. 413 tiles of level -1 still stand 7/7 deep behind the walls, so the wing will not dry for a long time, and the fort had no dining hall, kitchen or offices either.",
+      "learned": "No part of the build order may wait on a room that can be lost for good; when a room is lost, its purpose must move elsewhere.",
+      "change": "fortress_rooms.wanted: deep_hall needs the dormitory settled (dug, flooded, skipped or breached), not started. With the wing's dormitory, dining hall or kitchen lost, the main fortress takes up its tavern (dining hall), kitchens and great hall as soon as deep_hall is done, and its offices as soon as any officer's office is lost, without the usual population gates.",
+      "during_run": true
     }
   ]
 }
