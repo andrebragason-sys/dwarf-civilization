@@ -88,6 +88,10 @@ def wants(controller, state):
     missing = [(name, cost, count - queued.get(name, 0)) for name, cost, count in kit_missing(metal, members(controller), worn,
                                                                                            reserve(controller.a.get('skills', {})))
                if count - queued.get(name, 0) > 0]
+    # An anvil for each forge waiting for one, first of all: a forge without its anvil is never built (0.100.138).
+    anvils = (metal.get('forges_waiting') or 0) - (metal.get('anvils_free') or 0) - queued.get('iron_anvil', 0)
+    if anvils > 0:
+        missing.insert(0, ('iron_anvil', 1, anvils))
     # A pick for each miner the fort should have, before the heavy armour.
     if metal.get('picks') is not None:
         # Or for every dwarf who holds the mining labour (0.95.1: seventeen did and

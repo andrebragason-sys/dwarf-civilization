@@ -100,6 +100,9 @@ end
 -- Iron chains for the jail's restraints (0.70.0).
 RECIPES.iron_chain={ws=W.MetalsmithsForge,job='MakeChain',mat=IRON,fuel=true,
  items={{item='BAR',mat_type=0,mat_index=IRON,quantity=150,min_dimension=150}}}
+-- An iron anvil for each forge that waits for one (0.100.138).
+RECIPES.iron_anvil={ws=W.MetalsmithsForge,job='ForgeAnvil',mat=IRON,fuel=true,
+ items={{item='BAR',mat_type=0,mat_index=IRON,quantity=150,min_dimension=150}}}
 -- An iron pick for each new miner: digging has to keep pace with the dwarves.
 local PICK=subtype(defs.weapons,'ITEM_WEAPON_PICK')
 RECIPES.iron_pick={ws=W.MetalsmithsForge,job='MakeWeapon',sub=PICK,mat=IRON,fuel=true,
@@ -142,6 +145,16 @@ for _,i in ipairs(df.global.world.items.other.BAR) do
 end
 for _,i in ipairs(df.global.world.items.other.ROUGH) do if free(i) and not i.flags.in_building then metal.rough_gems=metal.rough_gems+1 end end
 for _,i in ipairs(df.global.world.items.other.ANVIL) do if not i.flags.trader then metal.anvils=metal.anvils+1 end end
+-- 0.100.138: anvils not yet in a forge, and forges planned that still wait for one (Brassvessels' overflow forge
+-- waited for an anvil nobody was making).
+metal.anvils_free=0;metal.forges_waiting=0
+for _,i in ipairs(df.global.world.items.other.ANVIL) do
+ local f=i.flags
+ if not (f.trader or f.in_building or f.forbid or f.removed or f.in_job) then metal.anvils_free=metal.anvils_free+1 end
+end
+for _,b in ipairs(df.global.world.buildings.other.WORKSHOP_ANY) do
+ if b:getSubtype()==df.workshop_type.MetalsmithsForge and b:getBuildStage()<b:getMaxBuildStage() then metal.forges_waiting=metal.forges_waiting+1 end
+end
 metal.picks=0
 -- Dwarves who hold the mining labour (0.95.1): each needs a pick of their own.
 metal.miners=0

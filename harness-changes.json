@@ -2893,6 +2893,17 @@
       "learned": "Ground with no way to it is not a job; a room begun is finished before it is forgotten.",
       "change": "fortress_rooms: no side shafts beside a breach when the level they start from is an aquifer level; the overflow crypt stays planned once begun. fortress_workaround: troubles are looked for only in rooms the build order still asks for.",
       "during_run": true
+    },
+    {
+      "version": "0.100.138",
+      "date": "2026-12-15",
+      "time": "16:45",
+      "fort": "Brassvessels",
+      "title": "Anvils forged for the forges that wait for them",
+      "what_went_wrong": "The overflow forge for Brassvessels' fourth workshop array stood planned, waiting for an anvil (buildingplan: 'Waiting for 1 Anvil'), and nobody made one: the fort's two anvils were built into its two forges and no rule forged anvils.",
+      "learned": "Every workshop needs its own tool before it can be built; what a planned building waits for has to be made.",
+      "change": "direct_jobs.lua reports free anvils and forges waiting, and has an iron anvil recipe (ForgeAnvil); fortress_metal forges one anvil for each forge that waits for one, before the rest of the forging.",
+      "during_run": true
     }
   ]
 }
