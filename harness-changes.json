@@ -2772,6 +2772,17 @@
       "learned": "Judge a blocked mine by the mine no longer going deeper, and fit the way round to the damage: a wet gallery is left, only a drowned stair needs a new shaft.",
       "change": "fortress_workaround: mine_blocked only when the deepest sound level has not changed for three game days; new way 'pass_level' (leave the wet gallery, the stair goes on down) before 'new_shaft'; 'new_shaft' refuses a stair that is dry (unusable: the next way is taken). The false win was taken out of workarounds-learned.json.",
       "during_run": true
+    },
+    {
+      "version": "0.100.127",
+      "date": "2026-12-15",
+      "time": "14:02",
+      "fort": "Brassvessels",
+      "title": "No idle map survey once the starter has nothing to do",
+      "what_went_wrong": "The starter ran a whole-map survey every five minutes in a fort where it had nothing left to do (382 logs, every workshop underground); now and then the survey's output failed to parse, and 'starter' was reported as failing three times today.",
+      "learned": "Work that cannot lead to anything should not be done at all, least of all every five minutes.",
+      "change": "fortress_autonomy: the starter service returns at once, with no survey, while the fort has twenty logs or more and its workshops are underground.",
+      "during_run": true
     }
   ]
 }

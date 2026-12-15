@@ -185,6 +185,7 @@ class AutonomyTests(unittest.TestCase):
         controller.a['survey_at'] = time.time()
         controller.production_cycle = Mock(return_value='unrelated production')
         snapshot = dict(self.s)
+        snapshot['inventory'] = dict(snapshot.get('inventory') or {}, WOOD=0)  # The starter has work.
         snapshot.update(versions={'df': 'test'}, labor_automation=None)
 
         with patch('fortress_autonomy.observe', return_value=snapshot), \

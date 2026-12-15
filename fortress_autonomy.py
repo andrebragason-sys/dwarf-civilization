@@ -542,6 +542,10 @@ class AutonomousController:
                 raise RuntimeError('Labor engine did not switch off')
 
         def starter_service():
+            # 0.100.127: nothing for the starter to do (wood enough, workshops underground): no whole-map survey every five
+            # minutes. Brassvessels' survey failed to parse now and then and was never used.
+            if (s.get('inventory') or {}).get('WOOD', 0) >= 20 and not s.get('surface_workshops'):
+                return None
             if not self.a.get('survey') or time.time() - self.a.get('survey_at', 0) >= 300:
                 from fortress_survey import survey
                 self.a['survey'] = survey(self.steward, s)
