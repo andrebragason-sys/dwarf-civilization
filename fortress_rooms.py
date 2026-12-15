@@ -154,7 +154,9 @@ def deep_layout(quarry_plan):
                 door, bed = at(row, 2 * side), at(row, 3 * side)
                 cabinet, chest = at(row, 4 * side), at(row, 5 * side)
                 tiles += [door, bed, cabinet, chest]
-                zones.append(dict(bed, w=1, h=1, code='b', type='Bedroom'))
+                # 0.100.142: the zone covers the room's inside (bed, cabinet and chest), not the bed alone.
+                inside = min((bed, chest), key=lambda t: t['y'])
+                zones.append(dict(inside, w=1, h=3, code='b', type='Bedroom', old={'x': bed['x'], 'y': bed['y']}))
                 furniture += [dict(door, type='Door'), dict(bed, type='Bed'),
                               dict(cabinet, type='Cabinet'), dict(chest, type='Box')]
         return {'tiles': tiles, 'zones': zones, 'furniture': furniture}

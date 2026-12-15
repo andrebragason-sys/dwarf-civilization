@@ -202,7 +202,23 @@ for _,room in ipairs(p.rooms or {}) do
    if ok then
     cells=cells+1
     for _,t in ipairs(cell.tiles) do table.insert(room.tiles,t) end
-    table.insert(room.zones,cell.zone)
+    -- 0.100.142 (owner 2026-12-15: "for any rooms, make sure the zone for it encompasses the whole inside of the room";
+    -- bedrooms were zoned on one tile, the bed): the zone covers the room's whole inside, every tile but its door.
+    local zone=cell.zone
+    if zone and zone.type=='Bedroom' then
+     local doors={}
+     for _,f in ipairs(cell.furniture or {}) do if f.type=='Door' then doors[f.x..','..f.y..','..f.z]=true end end
+     local x1,y1,x2,y2=1e9,1e9,-1e9,-1e9
+     for _,t in ipairs(cell.tiles) do
+      if not doors[t.x..','..t.y..','..t.z] and t.z==zone.z then
+       x1=math.min(x1,t.x);y1=math.min(y1,t.y);x2=math.max(x2,t.x);y2=math.max(y2,t.y)
+      end
+     end
+     if x2>=x1 then
+      zone={code=zone.code,type=zone.type,x=x1,y=y1,z=zone.z,w=x2-x1+1,h=y2-y1+1,owner=zone.owner,old={x=cell.zone.x,y=cell.zone.y}}
+     end
+    end
+    table.insert(room.zones,zone)
     for _,f in ipairs(cell.furniture) do table.insert(room.furniture,f) end
    end
   end
@@ -430,8 +446,24 @@ local mine_all=room.mine and room.tiles or nil  -- The gallery as planned, befor
   r.zones=0
   for _,z in ipairs(room.zones or {}) do
    local zone=zone_at(z)
+   -- A bedroom zoned on one tile before 0.100.142: that zone is taken away and the whole room zoned, its owner kept.
+   local keep_owner
+   -- A zone smaller than the room (the old one-tile zone, even one at the room's corner) is replaced.
+   if z.old and p.designate and (z.w>1 or z.h>1) and not (zone and zone.x2==z.x+z.w-1 and zone.y2==z.y+z.h-1) then
+    for _,b in ipairs(df.global.world.buildings.other.ACTIVITY_ZONE) do
+     if b.z==z.z and b:getSubtype()==df.civzone_type.Bedroom and b.x1>=z.x and b.x2<=z.x+z.w-1
+       and b.y1>=z.y and b.y2<=z.y+z.h-1 and (b.x2-b.x1+1)*(b.y2-b.y1+1)<z.w*z.h then
+      pcall(function() keep_owner=dfhack.buildings.getOwner(b) end)
+      pcall(dfhack.buildings.deconstruct,b)
+      r.rezoned=(r.rezoned or 0)+1
+      zone=nil
+      break
+     end
+    end
+   end
    if not zone and p.designate then
     blueprint('zone',z.code..'('..z.w..'x'..z.h..')',z);zone=zone_at(z)
+    if zone and keep_owner then pcall(dfhack.buildings.setOwner,zone,keep_owner) end
    end
    if zone then r.zones=r.zones+1;r.zone=zone.id end
    -- An office kept for one officer (0.100.85): the zone is given to them, again if lost.

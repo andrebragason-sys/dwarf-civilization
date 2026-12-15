@@ -2937,6 +2937,17 @@
       "learned": "A request that keeps failing the same way must stop; a lever pulled for one trouble should let go when the trouble is gone.",
       "change": "fortress_core: extra wood furnaces are asked for only while the kit_short trouble is open; three placements without the count rising give up (event wood_furnace_given_up) and the fort keeps the furnaces it has.",
       "during_run": true
+    },
+    {
+      "version": "0.100.142",
+      "date": "2026-12-15",
+      "time": "19:05",
+      "fort": "Brassvessels",
+      "title": "Bedroom zones cover the whole room",
+      "what_went_wrong": "Bedrooms were zoned on one tile, the bed or the room's middle, so the larger bedrooms counted as a bed in a closet: the owner pointed this out on the rooms of Brassvessels.",
+      "learned": "A room's zone is what the game values and what a dwarf owns; it must cover the room's whole inside, not the furniture alone.",
+      "change": "rooms.lua: a bedroom's zone is the box of its inside tiles (all but the door); a one-tile zone left from before is taken away and the whole room zoned again with the same owner (r.rezoned). fortress_rooms: the stone-quarter homes zone bed, cabinet and chest. Tombs stay one per coffin.",
+      "during_run": true
     }
   ]
 }
