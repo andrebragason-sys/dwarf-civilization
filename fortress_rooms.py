@@ -1127,6 +1127,16 @@ def step(controller, snapshot):
     if quartered:
         from fortress_quarter import LEVELS, Quarter
         top = quarry_plan['quarry_z'] - (1 if quartered == 'below' else 0)
+        # 0.100.110: a level of rock between the aquifer and the quarter. An aquifer seeps down into any open tile beneath
+        # it, so a level dug right under it leaks (Brassvessels' quarter, planned on z146 under its aquifer at z147, had its
+        # first room 'flooded' at once). The quarry's own shaft stays; the quarter's levels start one lower.
+        if (quarry_plan['quarry_z'] + 1) in (quarry_plan.get('sealed') or []):
+            top -= 1
+        if memory.get('quarter_top') != top:
+            for n in ((memory.get('quarter') or {}).get('given') or {}):  # Laid one level lower: looked at afresh.
+                if (records_now.get(n) or {}).get('status') in ('flooded', 'skipped'):
+                    records_now.pop(n)
+        memory['quarter_top'] = top
         quarry_plan['mine_z'] = top - LEVELS
         old = deep_layout(quarry_plan)
         given = set(((memory.get('quarter') or {}).get('given') or {}))

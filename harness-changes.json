@@ -2585,6 +2585,17 @@
       "learned": "No part of the build order may wait on a room that can be lost for good; when a room is lost, its purpose must move elsewhere.",
       "change": "fortress_rooms.wanted: deep_hall needs the dormitory settled (dug, flooded, skipped or breached), not started. With the wing's dormitory, dining hall or kitchen lost, the main fortress takes up its tavern (dining hall), kitchens and great hall as soon as deep_hall is done, and its offices as soon as any officer's office is lost, without the usual population gates.",
       "during_run": true
+    },
+    {
+      "version": "0.100.110",
+      "date": "2026-12-15",
+      "time": "00:10",
+      "fort": "Brassvessels",
+      "title": "A level of rock between the aquifer and the main fortress",
+      "what_went_wrong": "Once allowed to start, Brassvessels' main fortress laid its first level on z146, the stone level right under its aquifer (sealed at z148 and z147). An aquifer seeps down into any open tile beneath it, so deep_hall went 'flooded' at once (6 wet tiles seen).",
+      "learned": "The level directly under an aquifer leaks (the wiki's light-aquifer cistern works exactly that way); a fort level needs a level of rock between.",
+      "change": "fortress_rooms: in the quarter layout, when the level above the stone level is aquifer (sealed by the quarry), the quarter's levels start one lower and the mine with them; the quarry's shaft stays. When the quarter's top level changes, its rooms marked flooded or skipped are looked at afresh.",
+      "during_run": true
     }
   ]
 }
