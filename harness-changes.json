@@ -2981,6 +2981,17 @@
       "learned": "DF wiki (Screw pump, Pump): a pump is two tiles; the walkable intake draws from the tile directly below it, so it stands over open space above the water; the solid output end pours onto the next tile on the same level, never higher, and water cannot come back through it; it needs a block, an enormous corkscrew and a pipe section, and 10 power or a dwarf by hand; it cannot lift the last seventh. In a light aquifer, dug and walled faces stop seeping, so the foot's water is a trapped pocket: one pump run empties it.",
       "change": "Owner 19:20: \"use a screw pump, and read up on how to use it properly\". New pump.lua and fortress_pump.py (service 'pump'): picks the stair's dry side (only uncovered tiles judged); takes down the sealing wall beside the stair and channels its floor (which digs the tile below into a sump beside the foot); digs a 3-tile cistern beyond the output; places the pump with quickfort (buildingplan brings the parts); works it by hand (pump_manually) until the foot holds 1/7 or less; then stops it, records pumped_dry, and judges the levels given up to the water again. direct_jobs: corkscrew (carpenter's) and iron_pipe (forge) recipes; fortress_skills orders them. fortress_rooms: the hatch over the bypass is opened while the pump work goes on; once dry, the mine goes on below the lake's level. Tests added.",
       "during_run": true
+    },
+    {
+      "version": "0.100.146",
+      "date": "2026-12-15",
+      "time": "19:38",
+      "fort": "Brassvessels",
+      "title": "One job for one wall",
+      "what_went_wrong": "The first pump passes asked the sealing wall beside Brassvessels' stair to come down twice: two removal jobs for one wall. The cistern's marks were also cleared, because the hatch was still locked when they were placed and dig_watch drops marks nobody can reach.",
+      "learned": "A pass that runs again must look for its own job before posting another. Marks placed behind a locked hatch are dropped; they come back once the way is open.",
+      "change": "pump.lua: a wall is taken down, or a tile marked, only when no job already stands at that tile. The cistern is marked again each pass now that the hatch over the bypass is open (0.100.145).",
+      "during_run": true
     }
   ]
 }

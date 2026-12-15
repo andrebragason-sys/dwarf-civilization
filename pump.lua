@@ -90,9 +90,20 @@ local dx,dy=side[1],side[2]
 local ix,iy=p.x+dx,p.y+dy
 local ox_,oy_=p.x+2*dx,p.y+2*dy
 out.side={dx=dx,dy=dy};out.intake={x=ix,y=iy,z=U}
+-- A job already at a tile (0.100.146: the wall beside Brassvessels' stair was asked down twice, two jobs for one wall).
+local utils=require('utils')
+local function job_at(x,y,z,kind)
+ for _,j in utils.listpairs(df.global.world.jobs.list) do
+  if j.pos.x==x and j.pos.y==y and j.pos.z==z and (not kind or df.job_type[j.job_type]==kind) then return true end
+ end
+ return false
+end
+local function take_down(x,y,z)
+ if p.act and not job_at(x,y,z,'RemoveConstruction') then pcall(dfhack.constructions.designateRemove,xyz2pos(x,y,z)) end
+end
 local function designate(x,y,z,kind)
  local f=flags(x,y,z)
- if not f or f.dig~=df.tile_dig_designation.No then return false end
+ if not f or f.dig~=df.tile_dig_designation.No or job_at(x,y,z) then return false end
  if p.act then
   f.dig=df.tile_dig_designation[kind];dfhack.maps.getTileBlock(x,y,z).flags.designated=true
   pcall(function() require('plugins.dig').addTileDampDig(xyz2pos(x,y,z)) end)
@@ -104,7 +115,7 @@ local todo={}
 local s_in=shape(ix,iy,U)
 if s_in=='WALL' then
  if built(ix,iy,U) then
-  if p.act then pcall(dfhack.constructions.designateRemove,xyz2pos(ix,iy,U)) end
+  take_down(ix,iy,U)
   todo[#todo+1]='intake_wall'
  else designate(ix,iy,U,'Default');todo[#todo+1]='intake_dig' end
 elseif s_in=='FLOOR' and not pump then
@@ -113,7 +124,7 @@ end
 -- 2. The output end, on dry floor.
 local s_out=shape(ox_,oy_,U)
 if s_out=='WALL' then
- if built(ox_,oy_,U) then if p.act then pcall(dfhack.constructions.designateRemove,xyz2pos(ox_,oy_,U)) end
+ if built(ox_,oy_,U) then take_down(ox_,oy_,U)
  else designate(ox_,oy_,U,'Default') end
  todo[#todo+1]='output'
 end
