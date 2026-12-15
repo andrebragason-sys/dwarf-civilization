@@ -15,6 +15,9 @@ local keep,most=p.keep or 6,p.most or 2
 -- dwarves starve. Pets, trained war and hunting dogs and the young are still never marked.
 if p.famine then SPARE={CAT=true};most=math.max(most,4) end
 local KEEP={DOG=4}
+-- 0.100.144 (owner 2026-12-15 19:20: "cap the kennel at 50"): a kind with a cap (p.caps) loses its untrained
+-- adults above it, even dogs; pets, trained war and hunting dogs and the young still never go.
+local CAPS=p.caps or {}
 local kinds={}
 local function pet(u)
  local ok,v=pcall(function() return u.relationship_ids.PetOwner end)
@@ -34,7 +37,7 @@ for _,u in ipairs(df.global.world.units.active) do
   if u.flags2.slaughter then k.marked=k.marked+1
   elseif dfhack.units.isAdult(u) then
    k.adults=k.adults+1
-   local free=not SPARE[id] and not pet(u) and not trained(u) and not u.flags1.caged and not u.flags1.chained
+   local free=(not SPARE[id] or CAPS[id]) and not pet(u) and not trained(u) and not u.flags1.caged and not u.flags1.chained
    if free then table.insert(dfhack.units.isMale(u) and k.males or k.females,u) end
   end
  end
@@ -43,7 +46,11 @@ local out={kinds={},marked={}}
 local left=most
 for id,k in pairs(kinds) do
  out.kinds[id]={adults=k.adults,marked=k.marked}
- local surplus=k.adults-(p.famine and KEEP[id] or keep)
+ local surplus
+ if SPARE[id] then surplus=k.adults-(CAPS[id] or k.adults)  -- A spared kind goes only above its cap.
+ else surplus=k.adults-(p.famine and KEEP[id] or keep) end
+ if p.famine and KEEP[id] then surplus=math.max(surplus,k.adults-KEEP[id]) end
+ if CAPS[id] and not SPARE[id] then surplus=math.max(surplus,k.adults-CAPS[id]) end
  while surplus>0 and left>0 do
   local u
   if #k.males>1 then u=table.remove(k.males) elseif #k.females>2 then u=table.remove(k.females) end

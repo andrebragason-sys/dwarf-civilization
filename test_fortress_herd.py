@@ -27,7 +27,7 @@ class HerdTests(unittest.TestCase):
             with tempfile.TemporaryDirectory() as d:
                 c = SimpleNamespace(a={}, dry_run=False, loop=Loop(d), steward=None)
                 message = herd.step(c, {'year': 266, 'tick': 1000})
-                self.assertEqual(message, 'Herds: 1 pig from the surplus marked for the butcher (six adults of each kind are kept).')
+                self.assertEqual(message, 'Herds: 1 pig from the surplus marked for the butcher (six adults of each kind are kept, and no more than 50 dogs).')
                 self.assertEqual(calls, [True])
                 self.assertIsNone(herd.step(c, {'year': 266, 'tick': 1500}))  # Once a game day.
                 self.assertEqual(c.a['skills']['herd']['marked'], [1])

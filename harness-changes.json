@@ -2959,6 +2959,17 @@
       "learned": "In this game a hospital is a location on a meeting zone (m{location=hospital}); a room that never finishes the same way for hundreds of looks is a bug, not patience. The harness also had no alarm for wounded dwarves without a hospital.",
       "change": "fortress_quarter: the hospital is zoned m{location=hospital} (MeetingHall), as the city plan already did. fortress_medical: wounded citizens and no hospital raise a no_hospital event, tell the chronicle and put the hospital room first (urgent_rooms) until one stands. Tests updated and added.",
       "during_run": true
+    },
+    {
+      "version": "0.100.144",
+      "date": "2026-12-15",
+      "time": "19:23",
+      "fort": "Brassvessels",
+      "title": "The kennel capped at fifty",
+      "what_went_wrong": "The kennel had grown to 64 adult dogs: dogs were never culled except in a famine, and puppies kept coming.",
+      "learned": "A kind spared from the butcher still needs a ceiling, or it outgrows the fort.",
+      "change": "Owner 19:20: \"cap the kennel at 50\". herd.lua takes caps (p.caps); fortress_herd passes DOG=50: untrained adult dogs above fifty are marked for the butcher, males first, two a day. Pets, trained war and hunting dogs, puppies and caged or chained dogs are never marked. A read-only test marked 14 of 64.",
+      "during_run": true
     }
   ]
 }
