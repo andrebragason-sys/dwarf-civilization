@@ -2926,6 +2926,17 @@
       "learned": "A fort grows sideways as well as down: a player runs the main hall out past the edge and lays out the next block along it.",
       "change": "fortress_levelplan: wings. compose() carries a level's main street out past its east or west edge (a 3-tile connector, exit_band finds the street) and joins a wing whose own main street continues it; two compact layouts of 2x2 bedrooms (bed, cabinet, chest, the fourth tile free; a door each; rock between rooms): 'compact' (side corridors every ten tiles, 96 rooms; also the wing) and 'compact_rows' (long streets, 72 rooms). fortress_quarter: when every level is used and a bedroom room has no place, add_wing() joins a compact wing to a level with a free side (fewest wings first, the first level last); room ids on a level stay as they were (wing rooms numbered from 1000), so rooms already given never move. fortress_rooms: bedrooms are asked for a tenth of the fort ahead (four at least), ahead of the next migrant wave.",
       "during_run": true
+    },
+    {
+      "version": "0.100.141",
+      "date": "2026-12-15",
+      "time": "18:42",
+      "fort": "Brassvessels",
+      "title": "No endless wood furnaces",
+      "what_went_wrong": "The core placed a wood furnace 46 times: it wanted three, counted two now and then, placed a third that did not stay, and did it again every pass, long after the forges' fuel trouble was over.",
+      "learned": "A request that keeps failing the same way must stop; a lever pulled for one trouble should let go when the trouble is gone.",
+      "change": "fortress_core: extra wood furnaces are asked for only while the kit_short trouble is open; three placements without the count rising give up (event wood_furnace_given_up) and the fort keeps the furnaces it has.",
+      "during_run": true
     }
   ]
 }

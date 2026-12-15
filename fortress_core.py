@@ -125,7 +125,9 @@ def step(controller, snapshot):
         # The dormitory follows as soon as the hall and office are dug.
         state = core(controller.steward, snapshot, 'advance', memory['plan'], designate=True,
                      workshops=wanted_workshops(controller, snapshot), manager=manager_id(controller),
-                     wood_furnaces=((controller.a.get('skills') or {}).get('metal') or {}).get('wood_furnaces', 0),
+                     wood_furnaces=(((controller.a.get('skills') or {}).get('metal') or {}).get('wood_furnaces', 0)
+                                    if 'kit_short:squads' in (((controller.a.get('skills') or {}).get('workaround') or {}).get('open') or {})
+                                    else 0),   # Only while the forges' fuel is the trouble (0.100.141).
                      dorm=memory['status'] in ('dug', 'ready'), farm=memory['status'] in ('dug', 'ready'))
         if state['status'] == 'flooded':
             memory['sites'][-1]['outcome'] = 'flooded'
@@ -151,6 +153,18 @@ def step(controller, snapshot):
                     controller.loop.event('beds_placed', dorm=state['dorm'])
                     message = 'Dormitory: %d of %d beds placed.' % (state['dorm']['placed'], state['dorm']['slots'])
             if state.get('placed'):
+                # 0.100.141: a wood furnace placed again and again without the count rising (46 times at Brassvessels)
+                # is given up: the fort keeps the furnaces it has.
+                if 'wood_furnace' in state['placed']:
+                    metal = controller.a.setdefault('skills', {}).setdefault('metal', {})
+                    seen = memory.setdefault('wood_furnace_tries', {'have': state.get('wood_furnaces', 0), 'tries': 0})
+                    if (state.get('wood_furnaces') or 0) > seen['have']:
+                        seen.update(have=state.get('wood_furnaces') or 0, tries=0)
+                    seen['tries'] += 1
+                    if seen['tries'] >= 3:
+                        metal['wood_furnaces'] = min(metal.get('wood_furnaces', 0), max(1, state.get('wood_furnaces') or 1))
+                        controller.loop.event('wood_furnace_given_up', have=state.get('wood_furnaces'), tries=seen['tries'])
+                        seen['tries'] = 0
                 controller.loop.event('core_workshops_placed', placed=state['placed'])
                 message = 'Core: placed underground workshops: %s.' % ', '.join(state['placed'])
             if state.get('unplaced') and memory.get('unplaced') != state['unplaced']:
