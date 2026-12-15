@@ -66,4 +66,63 @@ for _,u in ipairs(dfhack.units.getCitizens(true)) do
   out.moods[#out.moods+1]=rec
  end
 end
+-- 0.100.150: a mood that demands a rough gem the fort does not have: the nearest gem clusters the miners have already
+-- uncovered (a gem tile always gives its stone), beside ground the moody dwarf can walk to and dry, are marked for
+-- digging, three at most. Fair play: only tiles shown on the map are looked at.
+local function need_rough()
+ for _,m in ipairs(out.moods) do
+  for _,d in ipairs(m.demands) do
+   if d.what:find('rough') and d.held<d.need and d.free+d.freed==0 then return m end
+  end
+ end
+end
+local m=need_rough()
+if m then
+ local u=df.unit.find(m.id)
+ local grp=u and dfhack.maps.getWalkableGroup(u.pos)
+ local cands={}
+ for _,b in ipairs(df.global.world.map.map_blocks) do
+  -- Near the dwarf only (eight levels, 48 tiles): the whole map is too much for one look.
+  if u and math.abs(b.map_pos.z-u.pos.z)<=8 and math.abs(b.map_pos.x+8-u.pos.x)<=48 and math.abs(b.map_pos.y+8-u.pos.y)<=48 then
+  for _,ev in ipairs(b.block_events) do
+   if df.block_square_event_mineralst:is_instance(ev) then
+    local inorg=df.inorganic_raw.find(ev.inorganic_mat)
+    if inorg and inorg.material.flags.IS_GEM then
+     local bits=ev.tile_bitmask.bits
+     for y=0,15 do local row=bits[y] if row~=0 then for x=0,15 do
+      if ((row>>x)&1)==1 then
+       local px,py,pz=b.map_pos.x+x,b.map_pos.y+y,b.map_pos.z
+       local f=dfhack.maps.getTileFlags(px,py,pz)
+       local a=df.tiletype.attrs[dfhack.maps.getTileType(px,py,pz)]
+       if f and not f.hidden and f.dig==df.tile_dig_designation.No and df.tiletype_shape[a.shape]=='WALL'
+         and df.tiletype_material[a.material]=='MINERAL' then
+        local reach,wet=false,false
+        for ox=-1,1 do for oy=-1,1 do
+         local g=dfhack.maps.getTileFlags(px+ox,py+oy,pz)
+         if g and g.flow_size>0 then wet=true end
+         if g and grp and grp>0 and dfhack.maps.getWalkableGroup(xyz2pos(px+ox,py+oy,pz))==grp then reach=true end
+        end end
+        if reach and not wet then
+         local dist=math.abs(px-u.pos.x)+math.abs(py-u.pos.y)+3*math.abs(pz-u.pos.z)
+         cands[#cands+1]={px,py,pz,dist,inorg.id}
+        end
+       end
+      end
+     end end end
+    end
+   end
+  end
+  end
+ end
+ table.sort(cands,function(a,b) return a[4]<b[4] end)
+ out.gems_marked={}
+ for i=1,math.min(3,#cands) do
+  local c=cands[i]
+  if p.act then
+   local f=dfhack.maps.getTileFlags(c[1],c[2],c[3])
+   f.dig=df.tile_dig_designation.Default;dfhack.maps.getTileBlock(c[1],c[2],c[3]).flags.designated=true
+  end
+  out.gems_marked[#out.gems_marked+1]={x=c[1],y=c[2],z=c[3],gem=c[5]:lower()}
+ end
+end
 print('MOOD_RESULT:'..json.encode(out))

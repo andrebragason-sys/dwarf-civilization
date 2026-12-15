@@ -3025,6 +3025,17 @@
       "learned": "A hospital is as large as its beds. Four beds for a fort of 135 only works in peacetime.",
       "change": "fortress_quarter: the hospital puts a bed on every second inner tile (8 in its 5x7 room), with its table and chest.",
       "during_run": true
+    },
+    {
+      "version": "0.100.150",
+      "date": "2026-12-15",
+      "time": "23:08",
+      "fort": "Brassvessels",
+      "title": "Gems for a possessed child",
+      "what_went_wrong": "The new mood watcher found Nish Melbilkân, a child, possessed at a craftsdwarf's workshop. The mood demanded a rough gem (with a boulder, held, and a cut gem, at hand), and the fort had none: the jewellers had cut every rough gem. That is how Ducim's mood failed earlier the same day. A first gem search over the whole map took longer than the game bridge's 20-second limit.",
+      "learned": "A player keeps a few rough gems uncut, and when a mood needs one, mines a gem cluster already in sight. A search through DFHack must read each mineral row once and stay near the dwarf.",
+      "change": "strangemood.lua: a mood demanding a rough gem the fort lacks sends miners to the three nearest visible gem clusters (beside ground the dwarf can reach, no water near), within eight levels and 48 tiles (0.1 s); event strange_mood_gems. fortress_metal: ROUGH_KEPT = 5 rough gems are never cut. Tests added.",
+      "during_run": true
     }
   ]
 }

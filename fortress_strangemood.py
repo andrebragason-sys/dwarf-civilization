@@ -72,6 +72,10 @@ def step(controller, snapshot):
         if freed:
             messages.append('Mood: %d forbidden item(s) %s demands were allowed again.' % (freed, short_name(mood.get('name'))))
         seen[key] = {'name': mood.get('name'), 'short': short, 'mood': mood.get('mood')}
+    if result.get('gems_marked'):
+        controller.loop.event('strange_mood_gems', marked=result['gems_marked'])
+        messages.append('Mood: miners are sent to %d gem cluster(s) already in sight (%s) for the rough stone the mood demands.' % (
+            len(result['gems_marked']), ', '.join(sorted({g['gem'] for g in result['gems_marked']}))))
     for key in [k for k in seen if k not in now_ids]:
         controller.loop.event('strange_mood_over', id=key, who=seen[key].get('name'))
         seen.pop(key)
