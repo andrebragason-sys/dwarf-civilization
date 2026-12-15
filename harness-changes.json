@@ -2860,6 +2860,17 @@
       "learned": "A breach ends the mine on that stair; deeper ground is reached another way.",
       "change": "fortress_rooms.wanted: no mine level below a breached one is asked for (the deep rules' side shafts go round it).",
       "during_run": true
+    },
+    {
+      "version": "0.100.135",
+      "date": "2026-12-15",
+      "time": "16:03",
+      "fort": "Brassvessels",
+      "title": "Workshops with no room on the main levels go beside a mine gallery",
+      "what_went_wrong": "With the main fortress's levels full and the grand city without a site, Brassvessels' third workshop array (three jewellers') had nowhere to go and the fort had nothing left to dig; the arrays after it waited on it.",
+      "learned": "Workshops can stand in any dug ground; a player puts them beside a gallery rather than leave the craftsmen idle.",
+      "change": "fortress_rooms: a workshop room the quarter cannot place goes to an overflow room (o_<name>, 9x10, up to four workshops) in a free quarter beside a dug mine level's gallery (overflow_slot keeps the dormitories' and crypt's sides); the next array may follow the overflow room.",
+      "during_run": true
     }
   ]
 }
