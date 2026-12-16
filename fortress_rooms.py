@@ -1277,6 +1277,40 @@ DRIFT_NEAR = 10     # A new stair nearer than this to water asks for a drift on 
 MAX_DRIFTS = 4
 
 
+WIDEN = (ROOT / 'widen.lua').read_text(encoding='utf-8')
+
+
+def plan_widen(controller, snapshot, memory, plan):
+    """Narrow passages widened to three tiles (0.100.165; owner 2026-12-16 08:54: "I see there is a diagonally dug hallway
+    at lvl -6, lets make sure it is at least 3 tiles wide"). Each memory['widen_wanted'] entry {z, seed} is turned once
+    into a room of the rock tiles beside the passage (widen.lua), kept clear of every planned room's walls, and dug like
+    any room. Returns a message or None."""
+    wanted = memory.get('widen_wanted') or []
+    if not wanted:
+        return None
+    w = wanted[0]
+    keep = sorted({'%d,%d' % (t['x'], t['y']) for r in plan.values() for t in r.get('tiles') or []
+                   if t.get('z') == w['z'] and not r.get('mine')})
+    from fortress_autonomy import lua_string
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'z': w['z'], 'seed': w['seed'], 'keep': keep}
+    try:
+        out = controller.steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + WIDEN)
+        got = json.JSONDecoder().raw_decode(out.split('WIDEN_RESULT:', 1)[1].lstrip())[0]
+    except Exception as exc:
+        controller.loop.event('widen_failed', error=str(exc)[:300])
+        return None
+    memory['widen_wanted'] = wanted[1:]
+    tiles = got.get('tiles') or []
+    if not tiles:
+        return None
+    widens = memory.setdefault('widen', [])
+    name = 'widen%d' % (len(widens) + 1)
+    widens.append({'name': name, 'z': w['z'], 'tiles': tiles})
+    controller.loop.event('widen', room=name, z=w['z'], passage=got.get('passage'), tiles=len(tiles))
+    return 'a narrow passage on z%d (%d tiles) is widened to three tiles: %d tiles of rock beside it are dug' % (
+        w['z'], got.get('passage') or 0, len(tiles))
+
+
 def drift_tiles(memory, z):
     """The dug-or-planned tiles of the drifts on level z (0.100.152): more places a new stair may start from."""
     return [t for d in memory.get('drifts') or [] for t in d.get('tiles') or [] if t.get('z') == z]
@@ -1609,6 +1643,16 @@ def step(controller, snapshot):
         said = plan_drift(controller, snapshot, memory, plan)
         if said:
             messages_pre.append(said)
+    if not memory.get('widen_130'):   # 0.100.165: the owner's diagonal hallway, z130 south of the city's tavern.
+        memory['widen_130'] = True
+        if memory.get('mine_bypass', {}).get('x') == 119:   # Brassvessels only.
+            memory.setdefault('widen_wanted', []).append({'z': 130, 'seed': {'x': 123, 'y': 66}})
+    said = plan_widen(controller, snapshot, memory, plan)
+    if said:
+        messages_pre.append(said)
+    for w in memory.get('widen') or []:   # 0.100.165: widened passages, dug like a room.
+        plan[w['name']] = {'name': w['name'], 'tiles': w['tiles'], 'finish': False,
+                           'label': 'a passage on z%d widened to three tiles' % w['z']}
     # 0.100.156: the deep floors follow the stair in use; when it moves, their rooms not yet built are planned afresh
     # there (records of rooms lost to water at the old place are dropped).
     ds = deep_start(skills)
@@ -1699,6 +1743,9 @@ def step(controller, snapshot):
                     if 'o_' + n not in want:
                         want.append('o_' + n)
     if quarry_plan.get('start') and memory.get('quarter_top'):
+        for w in memory.get('widen') or []:   # 0.100.165
+            if w['name'] not in want and (records.get(w['name']) or {}).get('status') not in ('done', 'flooded', 'breached', 'skipped'):
+                want.append(w['name'])
         for d in memory.get('drifts') or []:   # 0.100.152: the drifts are dug as soon as they are planned.
             if d['name'] not in want and (records.get(d['name']) or {}).get('status') not in ('done', 'flooded', 'breached', 'skipped'):
                 want.append(d['name'])

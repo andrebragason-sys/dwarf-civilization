@@ -3190,6 +3190,17 @@
       "learned": "Moods ask for what a fort may not make; a player buys a little of it from every caravan and buys the missing piece first when a mood waits.",
       "change": "strangemood.lua keeps the demands no item in the fort can meet (DFHack global claude_mood_needs); trade_screen.lua asks first (score 200) for any merchant good the game judges fit for one of them, and for yarn cloth while the fort holds fewer than three (95).",
       "during_run": true
+    },
+    {
+      "version": "0.100.165",
+      "date": "2026-12-16",
+      "time": "09:10",
+      "fort": "Brassvessels",
+      "title": "A narrow diagonal passage widened to three tiles",
+      "what_went_wrong": "Two narrow diagonal tunnels (one to two tiles wide, 163 tiles in all) ran south-west from the grand city's tavern corner on z130 (to about 100,94), left by miners following an ore vein; the owner saw them in game.",
+      "learned": "Passages the dwarves walk should be three tiles wide; a vein followed leaves a crooked crawl.",
+      "change": "Owner 08:54. New widen.lua: from a tile of a passage, the dug ground it reaches without entering a planned room; every rock tile beside it that is not beside a planned room is dug, so the passage is at least three wide and no room wall is cut. fortress_rooms.plan_widen turns memory['widen_wanted'] entries {z, seed} into rooms 'widen<n>' dug like any room (water and wall checks as usual). Brassvessels' z130 passage queued once (212 tiles to dig, x96-136, y61-95).",
+      "during_run": true
     }
   ]
 }
