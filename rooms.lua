@@ -250,6 +250,19 @@ local mine_all=room.mine and room.tiles or nil  -- The gallery as planned, befor
     for dx=-2,2 do for dy=-2,2 do if aquifer({x=t.x+dx,y=t.y+dy,z=t.z+1}) then damp=true;under=true end end end
    end
   end
+  -- 0.100.154: drip seen in the gallery. Brassvessels' third stair (119,35) found no aquifer rock beside its stair on
+  -- z131, so its whole gallery was dug; 66 of its 78 tiles then filled with drip from aquifer rock over the far arms,
+  -- and the water stood beside the stair foot, ready to run down it. Water standing in the dug gallery of a level just
+  -- under an aquifer level is the evidence (what the player sees): the level is passed through, its stair walled off.
+  if not under then
+   local above=false
+   for _,t in ipairs(room.tiles) do if t.z==deepest+1 and t.dig then above=true end end
+   local wet=0
+   for _,t in ipairs(room.tiles) do
+    if t.z==deepest and not t.dig and dug(t) then local f=flags(t) if f and f.flow_size>0 then wet=wet+1 end end
+   end
+   if above and wet>=3 and room.aquifer_above then damp=true;under=true;r.drip=wet end
+  end
   room.under_aquifer=under
   if damp then
    local kept,dropped={},0

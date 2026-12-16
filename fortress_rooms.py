@@ -1553,6 +1553,9 @@ def step(controller, snapshot):
         said = plan_drift(controller, snapshot, memory, plan)
         if said:
             messages_pre.append(said)
+    for i, n in enumerate(MINES[1:], 1):   # 0.100.154: a level under an aquifer level watches its gallery for drip.
+        if n in plan and (records.get(MINES[i - 1]) or {}).get('aquifer_level'):
+            plan[n] = dict(plan[n], aquifer_above=True)
     for d in memory.get('drifts') or []:   # 0.100.152: exploration drifts, dug like a mine's gallery.
         plan[d['name']] = {'name': d['name'], 'tiles': d['tiles'], 'mine': True, 'finish': False,
                            'label': 'an exploration drift on mine level %d' % d['level']}

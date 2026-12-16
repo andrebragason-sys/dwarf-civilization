@@ -3069,6 +3069,17 @@
       "learned": "When no start is far enough from the water, a player drives a tunnel the other way first. A blockage is a blockage whatever its cause; the one who chooses the way round has to be told of it, and told why.",
       "change": "Owner 00:04: \"continue figuring out ways of getting to the depths (digging down) and teaching the ollama harness to be adaptive and reactive until it can get down there\". New drift.lua: from a dry level's gallery, eight directions from every third dug tile, the 24-tile tunnel whose end lies farthest from all water seen on that level and six below, with no seen water within two tiles of its course (Brassvessels: 24 tiles from water, against 6). fortress_rooms: drifts are planned (plan_drift) whenever the stair in use stands under 10 tiles from water, dug like a mine gallery, and their tiles are starts for the next stair (four drifts at most). fortress_workaround: mine_blocked also fires for an underground lake or a level given up, and tells Ollama why and which drifts exist; new way 'drift'; 'new_shaft' also serves a stair that met a lake. Tests added.",
       "during_run": true
+    },
+    {
+      "version": "0.100.154",
+      "date": "2026-12-16",
+      "time": "02:30",
+      "fort": "Brassvessels",
+      "title": "Drip in the gallery under the aquifer",
+      "what_went_wrong": "The harness found its own way past the lake: stair 95,106 met it too, was given up, and a third stair was cut at the end of the exploration drift (119,35, 24 tiles from water). Its mine8 level on z131 passed dry at the stair, so its whole gallery was dug, but 66 of 78 tiles then filled with drip from aquifer rock over the gallery's far arms, the water stood beside the stair foot, and z131 counted as a sound level for the grand city (exactly depth 20).",
+      "learned": "Under an aquifer the rule 'no aquifer rock beside the stair' is not enough: the rock over the far arms drips too. Water standing in the dug gallery is the plain evidence.",
+      "change": "rooms.lua: a mine level just under an aquifer level (fortress_rooms marks it aquifer_above) whose dug gallery holds water on three or more tiles is passed through like an aquifer level: the gallery is given up, the stair foot walled off from it, the level never a city floor (r.drip). A dry pass in game on Brassvessels' mine8 found the drip on 65 tiles and marked it so.",
+      "during_run": true
     }
   ]
 }
