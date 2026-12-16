@@ -3322,6 +3322,17 @@
       "learned": "A room's line must be closed as well as rebuilt; access is kept by one door per run of openings. A room's planned tiles can run beyond it (the tavern's up the street to the stair), so tiles shared with another room or street are not the room's, and a street beside it is never walled across.",
       "change": "polish.lua plan: open floor tiles on the room's line (not a street or another room's tile) are added to the ring; of each run of openings (within two tiles) the middle one becomes a door (a free reachable door, or one planned for the next made), the rest are walled; the block kind follows walls already built on the line when there are enough. Build phase marks loose stone in the room for the dump. fortress_polish.own_inside; done rooms looked at once more (fix_176) for their openings. City tavern: 4 walls and 3 doors planned, in shale to match its walls.",
       "during_run": true
+    },
+    {
+      "version": "0.100.177",
+      "date": "2026-12-16",
+      "time": "22:31",
+      "fort": "Brassvessels",
+      "title": "Defence plan steps 1 and 2: a Refuge for the civilian alert, and a hatch on every way down",
+      "what_went_wrong": "The civilian alert sent everyone to the 'Inside' burrow, all of it on z150 just under the gate, 153 tiles open to the sky; and three more stairs from the surface (94,95 / 95,97 / 98,95) had no hatch, so locking the gate's hatch never shut the fort.",
+      "learned": "A shelter must lie behind the locks, and a lock is only as good as the other ways round it: every way down needs one, and the reflex must close them all at once.",
+      "change": "New service 'refuge' (fortress_refuge.py, refuge.lua), once a game day: a burrow 'Refuge' over every finished room of the grand city (3,604 tiles, z130-126) set as the civilian alert's burrow while it holds two days of food and drink and beds for a third of the fort (741 food, 1,489 drink, 72 beds: ready), with 'Inside' as well until then; a hatch on every down-stair of the gate's level that leads below and has none. defence.lua and the watcher's reflex lock and open those hatches with the gate. In game: Refuge set, three hatches placed (two built at once). Plan doc claude/defence-plan.md updated with the owner's answers and where defence sits in the build order.",
+      "during_run": true
     }
   ]
 }

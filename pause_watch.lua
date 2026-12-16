@@ -44,6 +44,10 @@ if #reps>0 and reps[#reps-1].id>s.last_report then
     local hatch=dfhack.buildings.findAtTile(g.x,g.y,g.z)
     if hatch and hatch:getType()==df.building_type.Hatch then hatch.door_flags.forbidden=true;acted[#acted+1]='gate locked' end
    end
+   for _,t in ipairs(rawget(_G,'claude_surface_hatches') or {}) do   -- 0.100.177: every way down, with the gate
+    local h=dfhack.buildings.findAtTile(t.x,t.y,t.z)
+    if h and h:getType()==df.building_type.Hatch and not h.door_flags.forbidden then h.door_flags.forbidden=true;acted[#acted+1]='hatch locked' end
+   end
    local ok,alert=pcall(reqscript,'gui/civ-alert')
    if ok and alert.can_sound_alarm and alert.can_sound_alarm() then pcall(alert.sound_alarm);acted[#acted+1]='alarm' end
    s.reflexes=s.reflexes or {}

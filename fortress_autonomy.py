@@ -743,6 +743,8 @@ class AutonomousController:
         service('refuse', lambda: refuse_step(self, s))  # Refuse, bones and the gear of the dead may be carried away.
         from fortress_staff import step as staff_step
         service('staff', lambda: staff_step(self, s))  # Tavern keepers, performers, scholars, scribes, doctors.
+        from fortress_refuge import step as refuge_step
+        service('refuge', lambda: refuge_step(self, s))  # 0.100.177: the Refuge burrow and a hatch on every way down.
         from fortress_runner import step as runner_step
         service('runner', lambda: runner_step(self))  # Claude's job runner, started again if it stops answering.
         from fortress_faith import step as faith_step

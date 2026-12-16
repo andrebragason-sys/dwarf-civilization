@@ -773,6 +773,13 @@ if p.gate then
   end
   locked=hatch.door_flags.forbidden
   out.gate=locked and 'locked' or 'open'
+  -- 0.100.177: the other ways down from the surface (refuge.lua) are locked and opened with the gate.
+  if p.act then
+   for _,t in ipairs(rawget(_G,'claude_surface_hatches') or {}) do
+    local h=dfhack.buildings.findAtTile(t.x,t.y,t.z)
+    if h and h:getType()==df.building_type.Hatch then h.door_flags.forbidden=locked;out.hatches_set=(out.hatches_set or 0)+1 end
+   end
+  end
  end
 end
 
