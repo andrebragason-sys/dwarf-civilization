@@ -797,6 +797,8 @@ def special_floors(skills, below_z=None):
                  civic_layout(skills), burial_layout(skills), drill_layout(skills), jail_layout(skills)):
         for name, rec in part.items():
             zs = [t['z'] for t in rec.get('tiles') or []] + [t['z'] for c in rec.get('cells') or [] for t in c.get('tiles') or []]
+            if None in zs:   # 0.100.172: a floor with no level (its stack level does not fit) is not laid.
+                continue
             if below_z is None or (zs and max(zs) < below_z):
                 out[name] = rec
             elif name.startswith('jail_floor') and rec.get('zones'):
@@ -1628,6 +1630,13 @@ def step(controller, snapshot):
                 controller.loop.event('breach_rejudged', room=n)
         if memory.get('deep_route') == 'pump_stack':
             memory.pop('deep_route')
+    if not memory.get('fix_172'):   # 0.100.172: mine levels called breached by cave moss and a sapling are judged again.
+        memory['fix_172'] = True
+        for n in MINES:
+            rec = records.get(n) or {}
+            if rec.get('status') == 'breached' and rec.get('breach') == 'a cavern':
+                records.pop(n, None)
+                controller.loop.event('breach_rejudged', room=n)
     if not memory.get('fix_130') and memory.get('mine_bypass'):
         memory['fix_130'] = True   # 0.100.130: Brassvessels' mine8 met a lake; its levels are judged again.
         for n in MINES[memory['mine_bypass']['level']:]:

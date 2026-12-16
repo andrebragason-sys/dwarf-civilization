@@ -359,6 +359,10 @@ local mine_all=room.mine and room.tiles or nil  -- The gallery as planned, befor
       local blk=dfhack.maps.getTileBlock(xyz(q))
       if blk and blk.temperature_1[q.x%16][q.y%16]>=10100 then why='hot rock' end
      end
+     -- 0.100.172: growth is no breach. Underground, cave moss spreads over dug soil floors and saplings (tower caps)
+     -- take root there once a cavern is known; at Brassvessels it reached the soil levels z131-132 and every mine level
+     -- whose stair passes them was called breached by 'a cavern'. A cavern itself shows open ground or its trees.
+     if (sh=='SAPLING' or sh=='SHRUB') or (sh=='FLOOR' and (mat=='PLANT' or mat:match('^GRASS'))) then why=nil end
      if why and not breach then breach=why end
     end
    end end

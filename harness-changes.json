@@ -3267,6 +3267,17 @@
       "learned": "A hand-made job must name its own item when the game's filter is not copied: an engraving job with only 'a slab' takes carved slabs too. With the right blank slab the job's figure field is honoured (tested: the first such job named the dwarf asked for).",
       "change": "memorial.lua: each engraving job has its own blank slab attached; a duplicate memorial, or one to a dead already honoured, is spare and never set up; no memorial is put in front of a door or hatch. fortress_memorial.elsewhere: the great hall (hall3, about a thousand bare tiles) lines its walls with memorials, every other tile and never beside its stairs; up to 120 places.",
       "during_run": true
+    },
+    {
+      "version": "0.100.172",
+      "date": "2026-12-16",
+      "time": "17:48",
+      "fort": "Brassvessels",
+      "title": "Cave moss and a sapling are no cavern breach",
+      "what_went_wrong": "The rooms service failed every minute for an hour ('>' not supported between NoneType and NoneType). Cave moss had spread over the dug soil floors at z131-132 and a tower-cap sapling took root at 121,35,131; rooms.lua called that 'a cavern', marked mine levels 8 to 16 breached at once, the cavern was then thought to start at z131, the great works floor got no level and its tiles z=None crashed the deep-floor sort.",
+      "learned": "Underground growth spreads onto dug soil once a cavern is known; it is not a sign the mine has opened into one. A plan with no level must be dropped, not compared.",
+      "change": "rooms.lua: saplings, shrubs, and grass or plant floors no longer count as a breach (a cavern shows open ground or its trees). fortress_rooms.special_floors skips a floor whose tiles have no level. One-shot fix_172: mine levels marked breached by 'a cavern' are judged again (the real one at z123 is found again by its trees).",
+      "during_run": true
     }
   ]
 }
