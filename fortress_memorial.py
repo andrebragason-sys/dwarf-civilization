@@ -66,7 +66,19 @@ def elsewhere(skills):
                 if (x in (x1, x2) or y in (y1, y2)) and (x, y) not in used]
         edge.sort(key=lambda t: -((t[0] in (x1, x2)) + (t[1] in (y1, y2))))   # Corners first.
         out += [{'x': x, 'y': y, 'z': z0['z']} for x, y in edge[::2]]          # Every other tile: room to pass.
-    return out[:30]
+    # 0.100.171: 44 unburied dead and only 36 such places, all but six already taken: the great hall (hall3, a
+    # thousand tiles and bare) lines its walls with memorials, every other tile, never beside its stairs.
+    hall = plans.get('hall3') if (records.get('hall3') or {}).get('status') == 'done' else None
+    if hall:
+        tiles = [t for t in hall.get('tiles') or [] if not t.get('dig')]
+        inside = {(t['x'], t['y']) for t in tiles}
+        stairs = {(t['x'], t['y']) for t in hall.get('tiles') or [] if t.get('dig')}
+        edge = [t for t in tiles
+                if any((t['x'] + dx, t['y'] + dy) not in inside for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+                and not any(abs(t['x'] - sx) <= 1 and abs(t['y'] - sy) <= 1 for sx, sy in stairs)]
+        edge.sort(key=lambda t: (t['y'], t['x']))
+        out += [{'x': t['x'], 'y': t['y'], 'z': t['z']} for t in edge[::2]]
+    return out[:120]
 
 
 def run(steward, snapshot, act, where):

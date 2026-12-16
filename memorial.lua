@@ -14,7 +14,7 @@ local out={unrested=0,ghosts={},queued=0,placed={},blank=0,memorials=0,built=0,e
 local civ=df.global.plotinfo.civ_id
 local function name(u) return dfhack.df2utf(dfhack.units.getReadableName(u)) end
 -- Memorial slabs: built (laid to rest) or lying ready; blank slabs.
-local honoured,ready={},{}
+local honoured,ready,blanks={},{},{}
 for _,it in ipairs(df.global.world.items.other.SLAB) do
  if it.engraving_type==df.slab_engraving_type.Memorial then
   out.memorials=out.memorials+1
@@ -22,8 +22,16 @@ for _,it in ipairs(df.global.world.items.other.SLAB) do
   if it.flags.in_building then honoured[it.topic]=true;out.built=out.built+1
   elseif it.topic>=0 and not (it.flags.forbid or it.flags.in_job or it.flags.trader) then table.insert(ready,it) end
  elseif it.engraving_type==df.slab_engraving_type.Slab and not (it.flags.in_building or it.flags.forbid or it.flags.in_job or it.flags.trader) then
-  out.blank=out.blank+1
+  out.blank=out.blank+1;table.insert(blanks,it)
  end
+end
+-- 0.100.171: a second memorial to the same dead (48248 was carved six times, when masons re-carved finished slabs),
+-- or one to a dead already honoured, is spare and never set up.
+do local keep,taken={},{}
+ for _,it in ipairs(ready) do
+  if honoured[it.topic] or taken[it.topic] then out.spare=(out.spare or 0)+1 else taken[it.topic]=true;table.insert(keep,it) end
+ end
+ ready=keep
 end
 -- Engravings already queued, by the dead they honour.
 local queued={}
@@ -70,7 +78,7 @@ for _,w in ipairs(df.global.world.buildings.other.WORKSHOP_ANY) do
 end
 local slabs=out.blank
 for _,u in ipairs(ghosts) do
- if p.act and mason and slabs>0 and not queued[u.hist_figure_id] and out.queued+out.engraving<(p.most or 3) then
+ if p.act and mason and #blanks>0 and not queued[u.hist_figure_id] and out.queued+out.engraving<(p.most or 3) then
   local job=df.job:new()
   job.job_type=df.job_type.EngraveSlab
   job.mat_type=-1;job.mat_index=-1
@@ -79,17 +87,25 @@ for _,u in ipairs(ghosts) do
   ji.item_type=df.item_type.SLAB;ji.item_subtype=-1;ji.mat_type=-1;ji.mat_index=-1;ji.quantity=1
   ji.vector_id=df.job_item_vector_id.SLAB
   job.job_items.elements:insert('#',ji)
+  -- 0.100.171: the job brings its own blank slab. Left to choose, a mason took a slab already carved and carved it
+  -- again: in an hour 40 engravings were done and not one new memorial came of them.
+  local blank=table.remove(blanks)
   -- The subject is the job's own historical-figure field (0.86.1): a general
   -- reference to the figure was ignored, and twenty memorials to no one were carved.
   job.specdata.hist_figure_id=u.hist_figure_id
   dfhack.job.linkIntoWorld(job,true)
   dfhack.job.assignToWorkshop(job,mason)
+  if blank then dfhack.job.attachJobItem(job,blank,df.job_role_type.Reagent,0,-1) end
   queued[u.hist_figure_id]=true;slabs=slabs-1;out.queued=out.queued+1
  end
 end
 -- Set up the engraved slabs: each on the first free place in the hall of the dead.
 local function free(pl)
  if dfhack.buildings.findAtTile(pl.x,pl.y,pl.z) then return false end
+ for _,d in ipairs({{1,0},{-1,0},{0,1},{0,-1}}) do   -- never in front of a door (0.100.171)
+  local b=dfhack.buildings.findAtTile(pl.x+d[1],pl.y+d[2],pl.z)
+  if b and (b:getType()==df.building_type.Door or b:getType()==df.building_type.Hatch) then return false end
+ end
  local tt=dfhack.maps.getTileType(pl.x,pl.y,pl.z)
  return tt and df.tiletype_shape[df.tiletype.attrs[tt].shape]=='FLOOR'
 end

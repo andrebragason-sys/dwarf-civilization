@@ -3256,6 +3256,17 @@
       "learned": "With mass deaths, waiting for ghosts to appear costs lives; a memorial for each unburied dead dwarf prevents the ghost altogether, and is the only rest for a body that was destroyed.",
       "change": "memorial.lua: dead dwarves of our civilisation with no memorial and no body part in a coffin are queued after the ghosts (three slabs at a time, as before); fortress_memorial.wants asks for up to three more blank slabs for them; the count is kept as 'unrested'.",
       "during_run": true
+    },
+    {
+      "version": "0.100.171",
+      "date": "2026-12-16",
+      "time": "16:43",
+      "fort": "Brassvessels",
+      "title": "Memorial masons carve blank slabs, not finished ones; the great hall takes memorials",
+      "what_went_wrong": "After 0.100.170 the memorial jobs ran by the dozen for an hour and the fort still had 32 memorials. The hand-made engraving job let a mason take any slab, so finished memorials were picked up and carved again (one dead was carved six times, others twice or three times), and the 30 places outside a hall of the dead were all taken, so even new memorials could not be set up.",
+      "learned": "A hand-made job must name its own item when the game's filter is not copied: an engraving job with only 'a slab' takes carved slabs too. With the right blank slab the job's figure field is honoured (tested: the first such job named the dwarf asked for).",
+      "change": "memorial.lua: each engraving job has its own blank slab attached; a duplicate memorial, or one to a dead already honoured, is spare and never set up; no memorial is put in front of a door or hatch. fortress_memorial.elsewhere: the great hall (hall3, about a thousand bare tiles) lines its walls with memorials, every other tile and never beside its stairs; up to 120 places.",
+      "during_run": true
     }
   ]
 }

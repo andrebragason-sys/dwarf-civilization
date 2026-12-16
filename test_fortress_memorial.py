@@ -1,4 +1,5 @@
 import unittest
+import unittest.mock
 
 import fortress_memorial as fm
 
@@ -20,6 +21,18 @@ class MemorialTests(unittest.TestCase):
         self.assertEqual(fm.wants(Controller({'ghosts': [], 'unrested': 0, 'blank': 0})), {})
         self.assertIn('unrested', fm.SOURCE)
         self.assertIn('corpse_parts', fm.SOURCE)
+        self.assertIn('attachJobItem', fm.SOURCE)   # 0.100.171: its own blank slab, never a carved one.
+
+    def test_great_hall_lines_its_walls(self):
+        hall = {'tiles': [{'x': 0, 'y': 0, 'z': 5, 'dig': 'UpDownStair'}] + [{'x': x, 'y': y, 'z': 5} for x in range(10) for y in range(10)]}
+        import fortress_quarter, fortress_rooms
+        skills = {'rooms': {'quarter': True, 'quarter_top': 5, 'rooms': {'hall3': {'status': 'done'}}}, 'quarry': {'plan': {'start': [1, 1]}}}
+        with unittest.mock.patch.object(fortress_quarter, 'Quarter', return_value=unittest.mock.Mock(records=lambda *a: {'hall3': hall})), \
+                unittest.mock.patch.object(fortress_rooms, 'quarter_stair_top', return_value=5):
+            got = fm.elsewhere(skills)
+        self.assertTrue(got)
+        self.assertFalse([g for g in got if g['x'] <= 1 and g['y'] <= 1])      # Never beside the stair.
+        self.assertFalse([g for g in got if 0 < g['x'] < 9 and 0 < g['y'] < 9])  # Only along the walls.
 
     def test_places_in_the_hall(self):
         skills = {'city': {'site': {'top_z': 128}, 'style': {'plan': 'ring'}}, 'quarry': {'plan': {'start': {'x': 10, 'y': 50}}},
