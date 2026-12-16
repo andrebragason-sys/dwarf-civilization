@@ -80,7 +80,29 @@ def stack_z(skills, k):
         return None
     if not bottom or stack_above(skills):
         return top + k
-    return bottom - k
+    z = bottom - k
+    # 0.100.158: never into a cavern. Brassvessels' mine met its first cavern at z123 (open to z119) and the burial, guild
+    # and drill floors, stacked below the city, were being dug into it. As the city does, one level of rock is left over
+    # the cavern: no floor below cavern_top + 2. A floor that does not fit is not laid.
+    roof = cavern_top(skills)
+    if roof is not None and z < roof + 2:
+        return None
+    return z
+
+
+def cavern_top(skills):
+    """The highest level of the first cavern the mine met (0.100.158), or None."""
+    from fortress_rooms import MINES, mine_z
+    quarry = (skills.get('quarry') or {}).get('plan') or {}
+    records = ((skills.get('rooms') or {}).get('rooms') or {})
+    base = mine_z(quarry)
+    for n, name in enumerate(MINES, 1):
+        rec = records.get(name) or {}
+        if rec.get('status') == 'breached' and rec.get('breach') == 'a cavern' and base:
+            return base - n
+    levels = (((skills.get('delve') or {}).get('cavern') or {}).get('levels') or {})
+    open_levels = [int(z) for z, v in levels.items() if (v or {}).get('open')]
+    return max(open_levels) if open_levels else None
 
 
 def stack_above(skills):

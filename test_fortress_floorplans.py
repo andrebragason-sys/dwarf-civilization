@@ -97,6 +97,18 @@ class Floors(unittest.TestCase):
         self.assertEqual([fc.stack_z(sk, k) for k in range(1, 6)], [95, 94, 93, 92, 91])
         self.assertEqual(fp.stack(sk), (100, 91))
 
+    def test_no_floor_in_a_cavern(self):
+        # 0.100.158: a cavern met at z93 (Brassvessels: z123): no floor below z95, the second stair stops at the last one.
+        import fortress_city as fc
+        from fortress_rooms import MINES
+        sk = skills()
+        for z in range(101, 106):
+            sk['rooms']['rooms'][MINES[117 - z - 1]] = {'status': 'done', 'aquifer_level': True}
+        sk['rooms']['rooms'][MINES[117 - 93 - 1]] = {'status': 'breached', 'breach': 'a cavern'}
+        self.assertEqual(fc.cavern_top(sk), 93)
+        self.assertEqual([fc.stack_z(sk, k) for k in range(1, 6)], [95, None, None, None, None])
+        self.assertEqual(fp.stack(sk), (100, 95))
+
     def test_old_floors_kept_once_begun(self):
         sk = skills()
         sk['rooms']['rooms']['city_streets1'] = {'status': 'done'}

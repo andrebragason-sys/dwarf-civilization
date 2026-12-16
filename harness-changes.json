@@ -3113,6 +3113,17 @@
       "learned": "Water on a floor above cannot fall; a lone 1/7 puddle cannot spread. A rule that condemns whole rooms has to read water the way a player does.",
       "change": "fortress_city.stack_z/stack_above: the deep floors stand over the city when the five levels above are sound (no record counts as sound), otherwise below its lowest floor (bottom_z - k); civic, guild, burial, drill hall and great works use it, and the second stair spans the stack below (fortress_floorplans.stack). rooms.lua wet rules: water on the level above counts only over open ground (open space, ramp top, stair down), surface water anywhere; a 1/7 tile is wet only beside other water or aquifer rock. The deep-floor records are planned afresh when the stack changes side. In game, dry pass: city streets z130, great works z125, civic z124, burial z123 all 'digging', 0 wet. Test added.",
       "during_run": true
+    },
+    {
+      "version": "0.100.158",
+      "date": "2026-12-16",
+      "time": "04:15",
+      "fort": "Brassvessels",
+      "title": "No deep floor in a cavern",
+      "what_went_wrong": "The grand city began building around the stair in use (city_streets2 done), but the mine met the first cavern at z123 (open down to z119), and the burial, guild and drill floors, stacked below the city by 0.100.157, lay at z123-121: inside the cavern, and being dug.",
+      "learned": "A floor below the city must keep a level of rock over a cavern, as the city itself does. A fix that moves rooms must check where they land.",
+      "change": "fortress_city.cavern_top (the first cavern the mine met, or the delve record's highest open level) and stack_z: no deep floor below cavern_top + 2; a floor that does not fit is not laid (at Brassvessels only the great works floor fits, at z125; civic, burial, guild and drill wait). fortress_floorplans.stack: the second stair stops at the lowest floor laid. By hand: 130 dig marks on those floors' tiles at z123 and below were taken back. Test added.",
+      "during_run": true
     }
   ]
 }

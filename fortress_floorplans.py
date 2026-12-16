@@ -412,7 +412,10 @@ def stack(skills):
         return (0, 0)
     if __import__('fortress_city').stack_above(skills):
         return (site['top_z'] + 5, site['top_z'] - 4)
-    return (site['top_z'], site['top_z'] - 9)   # 0.100.157: the stack below the city: its top floor down to the drill floor.
+    # 0.100.157: the stack below the city: its top floor down to the lowest floor laid (0.100.158: none in a cavern).
+    import fortress_city as fc
+    laid = [z for z in (fc.stack_z(skills, k) for k in range(1, 6)) if z is not None]
+    return (site['top_z'], min(laid + [site.get('bottom_z') or site['top_z'] - 4]))
 
 
 def centre(skills):
