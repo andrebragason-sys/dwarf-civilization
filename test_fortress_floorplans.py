@@ -86,6 +86,17 @@ class Floors(unittest.TestCase):
         self.assertEqual(seconds[105][2], 'DownStair')
         self.assertEqual(seconds[96][2], 'UpStair')
 
+    def test_the_stack_goes_below_an_aquifer(self):
+        # 0.100.157: the five levels over the city are an aquifer (Brassvessels): great works to drill hall go below.
+        import fortress_city as fc
+        from fortress_rooms import MINES
+        sk = skills()
+        for z in range(101, 106):
+            sk['rooms']['rooms'][MINES[117 - z - 1]] = {'status': 'done', 'aquifer_level': True}
+        self.assertFalse(fc.stack_above(sk))
+        self.assertEqual([fc.stack_z(sk, k) for k in range(1, 6)], [95, 94, 93, 92, 91])
+        self.assertEqual(fp.stack(sk), (100, 91))
+
     def test_old_floors_kept_once_begun(self):
         sk = skills()
         sk['rooms']['rooms']['city_streets1'] = {'status': 'done'}

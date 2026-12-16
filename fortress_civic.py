@@ -20,7 +20,7 @@ JAIL_CHAINS = [(a, b) for a in (-4, 0, 4) for b in (4, 10)]
 
 def floor_z(skills):
     site = ((skills.get('city') or {}).get('site') or {})
-    return site.get('top_z') + 2 if site.get('top_z') else None
+    return __import__('fortress_city').stack_z(skills, 2)  # 0.100.157: above the city, or below it.
 
 
 # Guildhalls (0.77.0): a hall for every guild that has asked for one. The first
@@ -41,7 +41,7 @@ CRAFT = {'METALSMITH': [('Weaponrack', -5, 7), ('Armorstand', 5, 7)], 'WEAPONSMI
 
 def guild_z(skills):
     site = ((skills.get('city') or {}).get('site') or {})
-    return site.get('top_z') + 4 if site.get('top_z') else None
+    return __import__('fortress_city').stack_z(skills, 4)  # 0.100.157
 
 
 def guilds(skills):

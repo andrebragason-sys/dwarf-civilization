@@ -14,9 +14,7 @@ MOST_SQUADS = 10              # Six fighting squads and four of volunteers.
 
 
 def floor_z(skills):
-    from fortress_civic import guild_z
-    gz = guild_z(skills)
-    return gz + 1 if gz else None
+    return __import__('fortress_city').stack_z(skills, 5)   # 0.100.157: one past the guild floor, above or below the city.
 
 
 def layout(skills):

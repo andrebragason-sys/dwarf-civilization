@@ -35,7 +35,21 @@ end
 -- straight above, where it would drip into the room.
 local pass_aquifer=false
 -- A mine's stair through an aquifer seeps a little until its faces are walled: up to 2/7 is no flood for it (0.100.117).
-local function wet(q) local f=flags(q); return f and not f.hidden and f.flow_size>(pass_aquifer and 2 or 0) end
+local function wet(q)
+ local f=flags(q)
+ if not (f and not f.hidden and f.flow_size>(pass_aquifer and 2 or 0)) then return false end
+ -- 0.100.157: a lone puddle of 1/7 (no water beside it, no aquifer rock touching it) cannot spread or grow; a player walks
+ -- past it. One such puddle on Brassvessels' z130, left from water that ran down a stair, kept the city's streets 'flooded'.
+ if f.flow_size==1 then
+  for dx=-1,1 do for dy=-1,1 do if not (dx==0 and dy==0) then
+   local g=dfhack.maps.getTileFlags(q.x+dx,q.y+dy,q.z)
+   if g and not g.hidden and (g.flow_size>0 or g.water_table) then return true end
+  end end end
+  local up=dfhack.maps.getTileFlags(q.x,q.y,q.z+1)
+  return up~=nil and up.water_table and not up.hidden
+ end
+ return true
+end
 local function aquifer(q) local f=flags(q); return f and not f.hidden and f.water_table end
 -- Brook, river and pool ground, dry or frozen too (a dry brook fills again).
 local SURFACE_WATER={BROOK=true,RIVER=true,POOL=true,FROZEN_LIQUID=true}
@@ -45,6 +59,7 @@ local function surface_water(q)
 end
 -- 0.100.117: a mine's stair goes down through an aquifer, walled on the way (AQ.seal), as the quarry's shaft did; the
 -- aquifer straight above is no flood for it. Set for each room below.
+local OPEN_ABOVE={EMPTY=true,RAMP_TOP=true,STAIR_DOWN=true,STAIR_UPDOWN=true,BROOK_TOP=true}
 local function wet_near(q)
  for dx=-1,1 do for dy=-1,1 do
   if wet({x=q.x+dx,y=q.y+dy,z=q.z}) or surface_water({x=q.x+dx,y=q.y+dy,z=q.z}) then return true end
@@ -53,7 +68,10 @@ local function wet_near(q)
  -- a brook, which drained into the fort and drowned it; only the tile straight above was looked at).
  for dx=-2,2 do for dy=-2,2 do
   local u={x=q.x+dx,y=q.y+dy,z=q.z+1}
-  if surface_water(u) or ((dx==0 and dy==0) and wet(u)) or (math.abs(dx)<=1 and math.abs(dy)<=1 and wet(u)) then return true end
+  -- 0.100.157: water standing on a floor above cannot come down; only water over open ground (no floor: open space,
+  -- a ramp's top, a stair down) does. Brassvessels' city floor on z130 lay under the drip left in z131's given-up
+  -- gallery and stood 'flooded' with 63 wet tiles. Surface water (a brook) still counts wherever it lies.
+  if surface_water(u) or (math.abs(dx)<=1 and math.abs(dy)<=1 and wet(u) and OPEN_ABOVE[shape(u)]) then return true end
  end end
   if pass_aquifer then return false end
  return aquifer({x=q.x,y=q.y,z=q.z+1}) or false

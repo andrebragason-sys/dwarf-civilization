@@ -1569,7 +1569,8 @@ def step(controller, snapshot):
     # 0.100.156: the deep floors follow the stair in use; when it moves, their rooms not yet built are planned afresh
     # there (records of rooms lost to water at the old place are dropped).
     ds = deep_start(skills)
-    key = [ds['x'], ds['y']] if ds else None
+    from fortress_city import stack_above
+    key = [ds['x'], ds['y']] + ([] if stack_above(skills) else ['below']) if ds else None   # 0.100.157: and the stack's side.
     if key and memory.get('deep_centre') != key:
         if memory.get('deep_centre') is not None or any(n.startswith(('city_', 'great')) for n in records):
             deep = set(city_rooms(skills)) | set(special_floors(skills))

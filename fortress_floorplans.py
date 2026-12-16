@@ -408,7 +408,11 @@ def plan_for(skills, floor):
 def stack(skills):
     """The second stair's column: from the drill floor down to the city's lowest floor."""
     site = ((skills.get('city') or {}).get('site') or {})
-    return (site['top_z'] + 5, site['top_z'] - 4) if site.get('top_z') else (0, 0)
+    if not site.get('top_z'):
+        return (0, 0)
+    if __import__('fortress_city').stack_above(skills):
+        return (site['top_z'] + 5, site['top_z'] - 4)
+    return (site['top_z'], site['top_z'] - 9)   # 0.100.157: the stack below the city: its top floor down to the drill floor.
 
 
 def centre(skills):
@@ -594,7 +598,7 @@ def city_v2(skills, found, chosen, centre_):
 def great_v2(skills, chosen):
     from fortress_greatworks import WORKS
     site = (skills.get('city') or {}).get('site') or {}
-    f = wing_floor(skills, 'great', site['top_z'] + 1)
+    f = wing_floor(skills, 'great', __import__('fortress_city').stack_z(skills, 1))  # 0.100.157
     rooms = {'great_streets': streets_record(f, skills, 'great_streets', 'the streets of the great works floor (%s)'
                                              % name_of(f.key), great=True)}
     halls = wings(f)

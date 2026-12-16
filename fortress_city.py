@@ -68,6 +68,42 @@ def site(records, surface_z, quarry_z):
     return None
 
 
+def stack_z(skills, k):
+    """The level of the k-th deep floor beside the city (0.100.157): great works 1, civic 2, burial 3, guilds 4, drill 5.
+    They stood above the city's top floor, top_z + k. At Brassvessels the five levels above the city are the deep
+    aquifer and the level under it (z131-135, passed through and walled), so the great works, civic and burial floors
+    stood 'flooded'. When any of those levels is not a sound mine level the stack goes below the city's lowest floor
+    instead, bottom_z - k, onto levels the mine digs on its way down."""
+    site = ((skills.get('city') or {}).get('site') or {})
+    top, bottom = site.get('top_z'), site.get('bottom_z')
+    if not top:
+        return None
+    if not bottom or stack_above(skills):
+        return top + k
+    return bottom - k
+
+
+def stack_above(skills):
+    """True when the five levels over the city's top floor are all sound, dry mine levels (0.100.157)."""
+    from fortress_rooms import MINES, mine_z
+    site = ((skills.get('city') or {}).get('site') or {})
+    quarry = (skills.get('quarry') or {}).get('plan') or {}
+    records = ((skills.get('rooms') or {}).get('rooms') or {})
+    base, top = mine_z(quarry), site.get('top_z')
+    if not (base and top):
+        return True
+    for z in range(top + 1, top + 6):
+        n = base - z
+        if n < 1 or n > len(MINES):
+            continue   # Above the mine (the quarter's levels): judged by the quarter itself.
+        rec = records.get(MINES[n - 1])
+        if rec is None:
+            continue   # No record: nothing known against it.
+        if rec.get('status') not in SOUND or rec.get('aquifer_level'):
+            return False
+    return True
+
+
 def style(traits, seed=0):
     """A city after its leader. Returns the choices and, in plain words, why."""
     t = lambda name: traits.get(name, 50)

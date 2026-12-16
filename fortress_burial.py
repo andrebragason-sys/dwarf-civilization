@@ -35,7 +35,7 @@ MARGIN = 3  # Rock kept whole this far around the hall.
 
 def floor_z(skills):
     site = ((skills.get('city') or {}).get('site') or {})
-    return site.get('top_z') + 3 if site.get('top_z') else None
+    return __import__('fortress_city').stack_z(skills, 3)  # 0.100.157: above the city, or below it.
 
 
 def chosen_shape(skills):

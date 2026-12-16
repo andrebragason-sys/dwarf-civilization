@@ -3102,6 +3102,17 @@
       "learned": "Deep floors belong to the stair the mine really went down: the levels were judged sound along it, not along the old one.",
       "change": "fortress_rooms.deep_start: the quarry start moved to the mine's bypass stair when one is in use (quarter mode); the city (city_rooms), great works, civic floors, burial, drill hall, jail and the floor plans all use it. When the stair in use moves, records of deep-floor rooms not yet built are dropped so they are planned afresh there (event deep_floors_moved). Offline on the live save: 23 rooms moved to 119,35.",
       "during_run": true
+    },
+    {
+      "version": "0.100.157",
+      "date": "2026-12-16",
+      "time": "04:05",
+      "fort": "Brassvessels",
+      "title": "The deep floors below the city, and wet that is not wet",
+      "what_went_wrong": "With the city moved to the stair in use (0.100.156), its streets and the deep floors still stood 'flooded'. The great works, civic, burial, guild and drill floors are stacked one to five levels over the city's top floor, which at Brassvessels is the deep aquifer and the drip level under it (z131-135). The city's own top floor (z130) counted as wet for drip standing on the floor of the level above, and for one lone 1/7 puddle left by water that ran down a stair; one wet tile condemns a whole room.",
+      "learned": "Water on a floor above cannot fall; a lone 1/7 puddle cannot spread. A rule that condemns whole rooms has to read water the way a player does.",
+      "change": "fortress_city.stack_z/stack_above: the deep floors stand over the city when the five levels above are sound (no record counts as sound), otherwise below its lowest floor (bottom_z - k); civic, guild, burial, drill hall and great works use it, and the second stair spans the stack below (fortress_floorplans.stack). rooms.lua wet rules: water on the level above counts only over open ground (open space, ramp top, stair down), surface water anywhere; a 1/7 tile is wet only beside other water or aquifer rock. The deep-floor records are planned afresh when the stack changes side. In game, dry pass: city streets z130, great works z125, civic z124, burial z123 all 'digging', 0 wet. Test added.",
+      "during_run": true
     }
   ]
 }
