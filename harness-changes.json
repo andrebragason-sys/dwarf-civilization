@@ -3168,6 +3168,17 @@
       "learned": "A plan made for one breach is wrong when the breach moves. The way past the cavern starts from the last sound level above the cavern the mine really met, at the stair it really went down.",
       "change": "fortress_deep.start uses the stair in use (deep_start); fortress_deep.refresh drops the attempts and their records when the breach's level or the stair changes (basis), and fortress_rooms takes back their dig marks in game (take_back_marks: marks cleared, idle dig jobs cancelled; event deep_shafts_restarted). Offline on the live save: deepA0/B0/B1/B3 dropped; new attempt A tunnels on z124 from 119,36 to 119,75 and goes down beside the cavern from there. Test added.",
       "during_run": true
+    },
+    {
+      "version": "0.100.163",
+      "date": "2026-12-16",
+      "time": "08:55",
+      "fort": "Brassvessels",
+      "title": "A workshop kept free for a strange mood",
+      "what_went_wrong": "Thûkut Aludfikod, a butcher, was taken by a fey mood whose craft was glassmaking. A moody dwarf claims only a workshop of its craft that is not in use, and the harness keeps every workshop's queue full: both glass furnaces were busy, the mood never began, failed, and he died of thirst in melancholy (08:29), the tenth death of the day. The watcher (0.100.148) saw no shortage: demands appear only after a workshop is claimed.",
+      "learned": "A player clears a workshop's queue for a moody dwarf. A mood with no workshop is itself the shortage.",
+      "change": "strangemood.lua: a mood that has claimed no workshop gets one of its craft (skill to workshop: craftsdwarf's, carpenter's, mason's, forge, jeweller's, loom, clothier's, leatherworks, bowyer's, mechanic's, tanner's, glass furnace): a free one if any, else the least busy is cleared of its waiting jobs; it is kept free (DFHack global claude_mood_reserved) and direct_jobs.lua puts no jobs in it until no mood waits. The chronicle is told (event strange_mood_workshop), or that the fort has no such workshop. Test added.",
+      "during_run": true
     }
   ]
 }

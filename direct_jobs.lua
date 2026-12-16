@@ -218,11 +218,12 @@ local function same(job,r)
  if r.mat and r.job=='SmeltOre' and job.mat_index~=r.mat then return false end
  return true
 end
+local mood_reserved=rawget(_G,'claude_mood_reserved') or {}  -- 0.100.163: kept free for a strange mood (strangemood.lua).
 local function workshop(r)
  local best
  local list,kind=shop_of(r)
  for _,w in ipairs(list) do
-  if is_kind(w,kind,r) and w:getBuildStage()==w:getMaxBuildStage() then
+  if is_kind(w,kind,r) and w:getBuildStage()==w:getMaxBuildStage() and not mood_reserved[w.id] then
    if not best or #w.jobs<#best.jobs then best=w end
   end
  end

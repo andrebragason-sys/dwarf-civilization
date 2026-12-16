@@ -72,6 +72,17 @@ def step(controller, snapshot):
         if freed:
             messages.append('Mood: %d forbidden item(s) %s demands were allowed again.' % (freed, short_name(mood.get('name'))))
         seen[key] = {'name': mood.get('name'), 'short': short, 'mood': mood.get('mood')}
+    for r in result.get('reserved') or []:   # 0.100.163: a workshop kept free for a mood that claimed none.
+        key = '%s:%s' % (r.get('for_unit'), r.get('id'))
+        if key in memory.setdefault('told_reserved', []):
+            continue
+        memory['told_reserved'] = (memory['told_reserved'] + [key])[-20:]
+        controller.loop.event('strange_mood_workshop', reserved=r)
+        if r.get('none'):
+            messages.append('Mood: the fort has no %s for the mood to claim.' % str(r.get('kind')).lower())
+        else:
+            messages.append('Mood: a %s is kept free for the mood (%d waiting job(s) taken off it).' % (
+                str(r.get('kind')).lower(), r.get('cleared') or 0))
     if result.get('gems_marked'):
         controller.loop.event('strange_mood_gems', marked=result['gems_marked'])
         messages.append('Mood: miners are sent to %d gem cluster(s) already in sight (%s) for the rough stone the mood demands.' % (

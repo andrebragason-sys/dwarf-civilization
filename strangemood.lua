@@ -66,6 +66,48 @@ for _,u in ipairs(dfhack.units.getCitizens(true)) do
   out.moods[#out.moods+1]=rec
  end
 end
+-- 0.100.163: a workshop for a mood that has claimed none. A moody dwarf claims only a workshop of its craft that is not in
+-- use, and the harness keeps every workshop's queue full: Thûkut Aludfikod's fey mood (glassmaker) found both glass
+-- furnaces busy, never began, and ended in melancholy and death by thirst. One workshop of the craft is cleared of its
+-- waiting jobs and kept free (claude_mood_reserved, read by direct_jobs.lua) until no mood waits.
+local WS=df.workshop_type
+local CRAFT={CARPENTRY={'w',WS.Carpenters},WOODCRAFT={'w',WS.Craftsdwarfs},STONECRAFT={'w',WS.Craftsdwarfs},
+ BONECARVE={'w',WS.Craftsdwarfs},MASONRY={'w',WS.Masons},FORGE_WEAPON={'w',WS.MetalsmithsForge},
+ FORGE_ARMOR={'w',WS.MetalsmithsForge},METALCRAFT={'w',WS.MetalsmithsForge},CUTGEM={'w',WS.Jewelers},
+ ENCRUSTGEM={'w',WS.Jewelers},WEAVING={'w',WS.Loom},CLOTHESMAKING={'w',WS.Clothiers},LEATHERWORK={'w',WS.Leatherworks},
+ BOWYER={'w',WS.Bowyers},MECHANICS={'w',WS.Mechanics},TANNER={'w',WS.Tanners},GLASSMAKER={'f',df.furnace_type.GlassFurnace}}
+local reserved={}
+out.reserved={}
+for _,m in ipairs(out.moods) do
+ if not m.job then
+  local c=CRAFT[m.skill] or {'w',WS.Craftsdwarfs}
+  local list=c[1]=='f' and df.global.world.buildings.other.FURNACE_ANY or df.global.world.buildings.other.WORKSHOP_ANY
+  local free,best
+  for _,b in ipairs(list) do
+   if b.type==c[2] and b:getBuildStage()==b:getMaxBuildStage() then
+    if #b.jobs==0 then free=b end
+    if not best or #b.jobs<#best.jobs then best=b end
+   end
+  end
+  local pick=free or best
+  if pick then
+   reserved[pick.id]=true
+   local cleared=0
+   if p.act and not free then
+    for i=#pick.jobs-1,0,-1 do
+     local j=pick.jobs[i]
+     if j and not dfhack.job.getWorker(j) then if dfhack.job.removeJob(j) then cleared=cleared+1 end end
+    end
+   end
+   out.reserved[#out.reserved+1]={id=pick.id,kind=c[1]=='f' and df.furnace_type[c[2]] or df.workshop_type[c[2]],cleared=cleared,
+                                  for_unit=m.id,x=pick.centerx,y=pick.centery,z=pick.z}
+  else
+   out.reserved[#out.reserved+1]={none=true,kind=c[1]=='f' and df.furnace_type[c[2]] or df.workshop_type[c[2]],for_unit=m.id}
+  end
+ end
+end
+if p.act then _G.claude_mood_reserved=reserved end
+
 -- 0.100.150: a mood that demands a rough gem the fort does not have: the nearest gem clusters the miners have already
 -- uncovered (a gem tile always gives its stone), beside ground the moody dwarf can walk to and dry, are marked for
 -- digging, three at most. Fair play: only tiles shown on the map are looked at.

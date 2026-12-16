@@ -34,6 +34,18 @@ class StrangeMoodTests(unittest.TestCase):
                 fs.step(c, SNAP)
         self.assertEqual(events, ['strange_mood', 'strange_mood_short', 'strange_mood_over'])
 
+    def test_a_workshop_kept_free_is_told_once(self):
+        c, events = controller()
+        got = {'moods': [{'id': 9, 'name': 'Thûkut Aludfikod "Brotherglaze", Butcher', 'mood': 'Fey', 'skill': 'GLASSMAKER',
+                          'workshop': False, 'demands': []}],
+               'reserved': [{'id': 41, 'kind': 'GlassFurnace', 'cleared': 3, 'for_unit': 9}]}
+        with mock.patch.object(fs, 'idle', return_value=False), mock.patch.object(fs, 'due', return_value=True), \
+                mock.patch.object(fs, 'run', return_value=got):
+            text = fs.step(c, SNAP)
+            self.assertIn('a glassfurnace is kept free for the mood (3 waiting job(s) taken off it)', text)
+            self.assertNotIn('kept free', fs.step(c, SNAP) or '')
+        self.assertIn('strange_mood_workshop', events)
+
 
 if __name__ == '__main__':
     unittest.main()
