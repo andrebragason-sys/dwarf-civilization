@@ -49,6 +49,10 @@ def wanted(controller):
     bp = rooms.get('mine_bypass')
     if not bp or rooms.get('pumped_dry'):
         return None
+    # 0.100.151 (owner 2026-12-16: "try nr1, then nr2"): no single pump by itself any more. Its cistern, dug under the
+    # aquifer, drowned in the drip from the rock above; a new stair away from the lake goes first, then a pump stack.
+    if rooms.get('deep_route') != 'pump':
+        return None
     records = rooms.get('rooms') or {}
     if not any((r or {}).get('status') in ('breached', 'flooded') and (r or {}).get('breach', 'water') != 'a cavern'
                for r in records.values()):

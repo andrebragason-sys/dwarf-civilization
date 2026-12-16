@@ -3036,6 +3036,17 @@
       "learned": "A player keeps a few rough gems uncut, and when a mood needs one, mines a gem cluster already in sight. A search through DFHack must read each mineral row once and stay near the dwarf.",
       "change": "strangemood.lua: a mood demanding a rough gem the fort lacks sends miners to the three nearest visible gem clusters (beside ground the dwarf can reach, no water near), within eight levels and 48 tiles (0.1 s); event strange_mood_gems. fortress_metal: ROUGH_KEPT = 5 rough gems are never cut. Tests added.",
       "during_run": true
+    },
+    {
+      "version": "0.100.151",
+      "date": "2026-12-16",
+      "time": "00:10",
+      "fort": "Brassvessels",
+      "title": "A new stair away from the lake",
+      "what_went_wrong": "The pump beside Brassvessels' drowned stair (95,70) could not be built: its cistern, dug under the aquifer, drowned the passage in the drip of the rock above (v50 light aquifer rock drips into a dug tile below it), and the pump tiles stood in 5-7/7 water. The deep city waited on a stair that met an underground lake at z131.",
+      "learned": "An underground lake is local, not a floor under the whole map: a player cuts a new stair away from it. Nothing is dug beside a stair under undug aquifer rock; any cistern belongs on a level below the aquifer.",
+      "change": "Owner 00:00, the deep city: \"try nr1, then nr2\". fortress_rooms.mine_bypass: a bypass whose levels below met an underground lake is given up (bypass_abandoned with met_lake), its levels are cleared, and a new stair is chosen from the same dry level, as far from all water seen (down six levels) as the gallery allows and 8+ tiles from every abandoned stair; through the aquifer it goes stair-only, walled and damp-dug as before. After two lakes the deep route turns to a powered pump stack (deep_route 'pump_stack', option 2). The single pump is switched off unless deep_route is 'pump'. Tests added; an offline pass on the live save gave up 95,70 and cleared mine5-9.",
+      "during_run": true
     }
   ]
 }

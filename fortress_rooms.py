@@ -1238,6 +1238,9 @@ def priority(name, plan, records, beds_short, food_short):
 BYPASS = (ROOT / 'mine_bypass.lua').read_text(encoding='utf-8')
 
 
+LAKE_TRIES = 2   # New stairs tried round an underground lake before the pump stack (0.100.151).
+
+
 def mine_bypass(controller, snapshot, memory, records, plan):
     """When a mine level is lost to water with the level above it sound, the mine goes on from a new stair on that level,
     as far from the water as its gallery allows (0.100.116). Returns a message or None."""
@@ -1256,6 +1259,29 @@ def mine_bypass(controller, snapshot, memory, records, plan):
                 controller.loop.event('mine_bypass_drowned', at={'x': bp['x'], 'y': bp['y']}, level=name)
                 records[MINES[bp['level']]] = {'status': 'flooded', 'why': 'bypass drowned'}  # Chosen again below.
                 break
+    # 0.100.151 (owner 2026-12-16 00:00, the deep city: "try nr1, then nr2"): a bypass whose levels below met an
+    # underground lake is given up for a new stair from the same dry level, as far from all water seen as its gallery
+    # allows, the lake included (Brassvessels' stair at 95,70 met the lake at z131; a pump beside it drowned in the drip
+    # of the aquifer above). Twice at most; then the deep route turns to a powered pump stack (deep_route 'pump_stack').
+    bp = memory.get('mine_bypass')
+    if bp and memory.get('deep_route') != 'pump_stack':
+        lake = next((n for n in MINES[bp['level']:] if (records.get(n) or {}).get('status') == 'breached'
+                     and (records.get(n) or {}).get('breach') == 'an underground lake'), None)
+        if lake:
+            tries = [a for a in memory.get('bypass_abandoned') or [] if a.get('met_lake')]
+            if len(tries) >= LAKE_TRIES:
+                memory['deep_route'] = 'pump_stack'
+                controller.loop.event('deep_route', route='pump_stack', tries=len(tries))
+            else:
+                memory.setdefault('bypass_abandoned', []).append(dict(bp, met_lake=lake))
+                memory.pop('mine_bypass')
+                for later in MINES[bp['level']:]:
+                    records.pop(later, None)
+                records[MINES[bp['level']]] = {'status': 'flooded', 'why': 'bypass met a lake'}  # Chosen again below.
+                pump = (controller.a.setdefault('skills', {}).setdefault('pump', {}))
+                if pump.get('status') not in (None, 'dry'):
+                    pump['status'] = 'given_up'
+                controller.loop.event('mine_bypass_lake', at={'x': bp['x'], 'y': bp['y']}, level=lake)
     for n, name in enumerate(MINES, 1):
         if n < 2 or (records.get(name) or {}).get('status') != 'flooded':
             continue

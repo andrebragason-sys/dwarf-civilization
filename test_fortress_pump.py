@@ -14,7 +14,7 @@ def controller(rooms=None, pump=None):
     return SimpleNamespace(a={'skills': skills}, loop=loop, steward=None), events
 
 
-BRASS = {'mine_bypass': {'level': 4, 'x': 95, 'y': 70}, 'quarter_top': 145,
+BRASS = {'mine_bypass': {'level': 4, 'x': 95, 'y': 70}, 'quarter_top': 145, 'deep_route': 'pump',
          'rooms': {'mine8': {'status': 'breached', 'breach': 'an underground lake'},
                    'mine9': {'status': 'skipped', 'why': 'wet gallery'}}}
 SNAP = {'save': 'x', 'site': 1, 'year': 262, 'tick': 1000}
@@ -27,6 +27,8 @@ class PumpTests(unittest.TestCase):
 
     def test_no_pump_without_water_or_after_it_is_dry(self):
         c, _ = controller({'mine_bypass': {'level': 4, 'x': 95, 'y': 70}, 'quarter_top': 145, 'rooms': {}})
+        self.assertIsNone(fp.wanted(c))
+        c, _ = controller(dict(BRASS, deep_route=None))   # 0.100.151: off unless the pump route is chosen.
         self.assertIsNone(fp.wanted(c))
         c, _ = controller(dict(BRASS, pumped_dry={'z': 130}))
         self.assertIsNone(fp.wanted(c))
