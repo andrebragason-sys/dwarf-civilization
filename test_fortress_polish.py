@@ -59,6 +59,8 @@ class PolishTests(unittest.TestCase):
         self.assertEqual(c.a['skills']['polish']['done'], ['offices'])
         self.assertIn('pocket(t.x,t.y,t.z)', fp.SOURCE)
         self.assertIn('{{1,0},{-1,0},{0,1},{0,-1}}', fp.SOURCE)
+        self.assertIn('canWalkBetween', fp.SOURCE)   # 0.100.173: only blocks a builder can reach.
+        self.assertIn('out.redo', fp.SOURCE)
 
 
 if __name__ == '__main__':

@@ -3278,6 +3278,17 @@
       "learned": "Underground growth spreads onto dug soil once a cavern is known; it is not a sign the mine has opened into one. A plan with no level must be dropped, not compared.",
       "change": "rooms.lua: saplings, shrubs, and grass or plant floors no longer count as a breach (a cavern shows open ground or its trees). fortress_rooms.special_floors skips a floor whose tiles have no level. One-shot fix_172: mine levels marked breached by 'a cavern' are judged again (the real one at z123 is found again by its trees).",
       "during_run": true
+    },
+    {
+      "version": "0.100.173",
+      "date": "2026-12-16",
+      "time": "18:57",
+      "fort": "Brassvessels",
+      "title": "Polish walls only with blocks a builder can reach",
+      "what_went_wrong": "City rulers 2 sat in the polish 'build' phase for over two hours: 14 wall jobs held blocks lying where no builder could walk (one at 110,14,126, on no walkable ground), so no builder ever took them.",
+      "learned": "A construction given a fixed item waits for ever when that item is out of reach; the choice of item must check the path, and a job already waiting on such an item must be taken down and placed again.",
+      "change": "polish.lua build phase: only blocks with a walking path to the room are used; a waiting wall with nobody at it whose block cannot be reached is taken down and placed again with a reachable block. City rulers 2: the 14 walls were placed again and built within a minute (54 of 54).",
+      "during_run": true
     }
   ]
 }

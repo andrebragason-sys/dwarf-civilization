@@ -93,6 +93,21 @@ elseif p.phase=='build' then
  for _,i in ipairs(df.global.world.items.other.BLOCKS) do
   if free_block(i) and i:getMaterial()==p.mat.type and i:getMaterialIndex()==p.mat.index then pool[#pool+1]=i end
  end
+ -- 0.100.173: only blocks a builder can walk to. City rulers 2 waited hours on 14 walls whose blocks lay where nobody
+ -- could reach them (one at 110,14,126, on no walkable ground); no builder ever took those jobs.
+ local function stand(t)   -- the floor a builder stands on beside a ring tile
+  for _,d in ipairs({{1,0},{-1,0},{0,1},{0,-1}}) do
+   local q=xyz2pos(t.x+d[1],t.y+d[2],t.z)
+   if dfhack.maps.getWalkableGroup(q)~=0 then return q end
+  end
+ end
+ local function reach(item,q)
+  local ip=xyz2pos(dfhack.items.getPosition(item))
+  return q and ip.x>=0 and dfhack.maps.canWalkBetween(ip,q)
+ end
+ local ref
+ for _,t in ipairs(p.ring) do ref=ref or stand(t) end
+ do local ok={} for _,i in ipairs(pool) do if reach(i,ref) then ok[#ok+1]=i else out.unreachable=(out.unreachable or 0)+1 end end pool=ok end
  local walls,placed,waiting=0,0,0
  for _,t in ipairs(p.ring) do
   local pos=xyz2pos(t.x,t.y,t.z)
@@ -104,6 +119,12 @@ elseif p.phase=='build' then
    if b and p.act then dfhack.buildings.deconstruct(b) end
    out.corners=(out.corners or 0)+1
   elseif dfhack.buildings.findAtTile(pos) then waiting=waiting+1
+   -- A waiting wall whose block cannot be reached, and nobody at it, is taken down to be placed again.
+   local b=dfhack.buildings.findAtTile(pos) local j=b.jobs[0]
+   if j and not dfhack.job.getWorker(j) and #j.items>0 and not reach(j.items[0].item,stand(t)) then
+    out.redo=(out.redo or 0)+1
+    if p.act then dfhack.buildings.deconstruct(b) end
+   end
   elseif shape(t.x,t.y,t.z)~='WALL' then
    local item=table.remove(pool)
    if item and p.act then
