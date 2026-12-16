@@ -3080,6 +3080,17 @@
       "learned": "Under an aquifer the rule 'no aquifer rock beside the stair' is not enough: the rock over the far arms drips too. Water standing in the dug gallery is the plain evidence.",
       "change": "rooms.lua: a mine level just under an aquifer level (fortress_rooms marks it aquifer_above) whose dug gallery holds water on three or more tiles is passed through like an aquifer level: the gallery is given up, the stair foot walled off from it, the level never a city floor (r.drip). A dry pass in game on Brassvessels' mine8 found the drip on 65 tiles and marked it so.",
       "during_run": true
+    },
+    {
+      "version": "0.100.155",
+      "date": "2026-12-16",
+      "time": "02:36",
+      "fort": "Brassvessels",
+      "title": "Drip does not run down the levels",
+      "what_went_wrong": "0.100.154 passed mine8 (z131) through for its drip, and then mine9 (z130), a level of plain rock, was judged 'under an aquifer' too, because the level above it now counted as an aquifer level; the water that had run down the stair before z131 was sealed was taken for drip, the gallery was dropped and four walls were planned round its stair, which would have shut it off from the grand city's first floor.",
+      "learned": "A rule that marks a level must not feed itself: only a true aquifer level makes the level below suspect.",
+      "change": "fortress_rooms: aquifer_above is set only under a level that is an aquifer level and was not passed through for drip. The four walls planned round mine9's stair on z130 were taken down by hand (they were not built).",
+      "during_run": true
     }
   ]
 }

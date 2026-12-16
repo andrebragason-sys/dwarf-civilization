@@ -1554,7 +1554,10 @@ def step(controller, snapshot):
         if said:
             messages_pre.append(said)
     for i, n in enumerate(MINES[1:], 1):   # 0.100.154: a level under an aquifer level watches its gallery for drip.
-        if n in plan and (records.get(MINES[i - 1]) or {}).get('aquifer_level'):
+        above = records.get(MINES[i - 1]) or {}
+        # 0.100.155: only under a true aquifer level, not under a level passed through for drip (Brassvessels' mine9 took
+        # the water that ran down the stair from mine8 for drip, and walls were planned round its stair).
+        if n in plan and above.get('aquifer_level') and not above.get('drip'):
             plan[n] = dict(plan[n], aquifer_above=True)
     for d in memory.get('drifts') or []:   # 0.100.152: exploration drifts, dug like a mine's gallery.
         plan[d['name']] = {'name': d['name'], 'tiles': d['tiles'], 'mine': True, 'finish': False,
