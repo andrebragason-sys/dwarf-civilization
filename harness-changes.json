@@ -3146,6 +3146,17 @@
       "learned": "Water in a gallery the mine has already given up and walled off is not a danger to the stair; a level passed through is judged by its stair alone.",
       "change": "rooms.lua: no lake check on a level passed through (aquifer_level: gallery given up, stair walled); the lake check also counts deep water only within three tiles of each dug tile, not in a box round them. fortress_rooms: the one-time re-judge runs again (fix_159 = 2). In game, dry pass: mine8 'done'.",
       "during_run": true
+    },
+    {
+      "version": "0.100.161",
+      "date": "2026-12-16",
+      "time": "05:32",
+      "fort": "Brassvessels",
+      "title": "Trapped citizens are let out",
+      "what_went_wrong": "Two dwarves (Degel Tinûthmûrul and Etur Stelidûrith) were shut in a gallery arm of the third stair on z132: the aquifer seal had walled the arm off from its stair while they worked inside (smoothing, engraving). Nothing in the harness noticed a dwarf who could not get out; they reached thirst 67,000 (death is about 75,000) before the wall was taken down by hand. Both walked out and drank.",
+      "learned": "A wall the harness builds can shut dwarves in. A player notices a dwarf who cannot reach the fort and opens a way; the harness must look for that itself, often.",
+      "change": "New trapped.lua and fortress_trapped.py (service 'trapped', every 300 ticks): the fort's ground is the walkable area most citizens stand in; a citizen elsewhere is trapped; the ground they can reach is walked (stairs and ramps too, up to 4,000 tiles) and the first built wall on its edge whose far side is the fort's ground is taken down at once (do_now). Event citizens_trapped; the chronicle is told who and where. Tests added.",
+      "during_run": true
     }
   ]
 }
