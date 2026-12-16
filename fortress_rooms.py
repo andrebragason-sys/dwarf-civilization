@@ -1535,7 +1535,11 @@ def step(controller, snapshot):
             seal_at = dict(seal_at, x=bp['x'], y=bp['y'])
             # 0.100.138: at the bypass's top, where its gallery leaves room to build; deeper, every stair through the
             # aquifer is walled all round and no builder can stand beside it (Brassvessels' hatch waited at z132).
-            hatch_z = seal_at['z'] - bp['level']
+            # 0.100.159: only when the level over the breach is such a level. Brassvessels' third stair met a cavern at
+            # z123, under the grand city (z130-126); a hatch locked at the bypass's top (z135) would have shut the city
+            # off with the cavern. Over a dry level it goes there, just above the cavern.
+            if (records.get(MINES[met - 2]) or {}).get('aquifer_level'):
+                hatch_z = seal_at['z'] - bp['level']
         plan['mine_seal'] = {'name': 'mine_seal', 'tiles': [], 'lock': True,
                              'furniture': [dict(seal_at, z=hatch_z, type='Hatch')]}
         plan['mine_seal']['furniture'][0].pop('dig', None)
@@ -1551,6 +1555,15 @@ def step(controller, snapshot):
             plan.update(deep_rooms(skills, records, (skills.get('quarry') or {}).get('plan') or {}, met))
             from fortress_delve import way
             plan.update(way(skills, records))  # The way down to the cavern's floor (0.99.0).
+    if not memory.get('fix_159'):   # 0.100.159: lake breaches judged on the whole planned cross are judged again.
+        memory['fix_159'] = True
+        for n in MINES:
+            rec = records.get(n) or {}
+            if rec.get('status') == 'breached' and rec.get('breach') == 'an underground lake' and rec.get('gallery_dropped'):
+                records.pop(n, None)
+                controller.loop.event('breach_rejudged', room=n)
+        if memory.get('deep_route') == 'pump_stack':
+            memory.pop('deep_route')
     if not memory.get('fix_130') and memory.get('mine_bypass'):
         memory['fix_130'] = True   # 0.100.130: Brassvessels' mine8 met a lake; its levels are judged again.
         for n in MINES[memory['mine_bypass']['level']:]:

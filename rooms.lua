@@ -368,7 +368,10 @@ local mine_all=room.mine and room.tiles or nil  -- The gallery as planned, befor
 -- water seen on its level); called a wet gallery, the stair was taken on down and the lake began to drain into the mine.
  if room.mine and not breach and mine_all and #mine_all>0 then
   local x1,x2,y1,y2,zl=1e9,-1e9,1e9,-1e9,mine_all[#mine_all].z
-  for _,t in ipairs(mine_all) do if t.z==zl then x1=math.min(x1,t.x);x2=math.max(x2,t.x);y1=math.min(y1,t.y);y2=math.max(y2,t.y) end end
+  -- 0.100.159: only round what was really dug on the level. The planned cross reaches 30 tiles out; from Brassvessels'
+  -- third stair (119,35) it took in the old lake 20 tiles off, though only the stair was cut there, and a sound stair
+  -- was called a lake breach.
+  for _,t in ipairs(mine_all) do if t.z==zl and dug(t) then x1=math.min(x1,t.x);x2=math.max(x2,t.x);y1=math.min(y1,t.y);y2=math.max(y2,t.y) end end
   local deep=0
   for x=x1-3,x2+3 do for y=y1-3,y2+3 do
    local f=flags({x=x,y=y,z=zl})

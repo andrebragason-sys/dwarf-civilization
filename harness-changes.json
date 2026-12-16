@@ -3124,6 +3124,17 @@
       "learned": "A floor below the city must keep a level of rock over a cavern, as the city itself does. A fix that moves rooms must check where they land.",
       "change": "fortress_city.cavern_top (the first cavern the mine met, or the delve record's highest open level) and stack_z: no deep floor below cavern_top + 2; a floor that does not fit is not laid (at Brassvessels only the great works floor fits, at z125; civic, burial, guild and drill wait). fortress_floorplans.stack: the second stair stops at the lowest floor laid. By hand: 130 dig marks on those floors' tiles at z123 and below were taken back. Test added.",
       "during_run": true
+    },
+    {
+      "version": "0.100.159",
+      "date": "2026-12-16",
+      "time": "04:25",
+      "fort": "Brassvessels",
+      "title": "A sound stair is no lake, and the cavern's hatch below the city",
+      "what_went_wrong": "The third stair (119,35) was sound at z131, yet its level was recorded 'breached: an underground lake': the lake check counted deep water anywhere in the gallery's planned cross (30 tiles out), which took in the old lake 20 tiles away though only the stair had been cut. That would have abandoned the working stair, turned the deep route to the pump stack, stopped every mine level below (the city's), and the hatch for the cavern met at z123 was being placed at the bypass's top (z135), where locked it would have shut off the city with the cavern.",
+      "learned": "A breach is judged by what the miners opened, not by what was planned. A seal belongs between the fort and the danger, not above the fort's own new floors.",
+      "change": "rooms.lua: the lake check looks only round the level's dug tiles. fortress_rooms: lake breaches recorded on levels whose gallery was given up are judged again once (fix_159; a pump-stack route set by them is cleared). The cavern's hatch goes over the stair just above the breach when that level is dry; the bypass's top only when it is an aquifer level whose stair is walled. Offline on the live save: mine8 re-judged, hatch at z124, mine levels 10-15 still wanted.",
+      "during_run": true
     }
   ]
 }
