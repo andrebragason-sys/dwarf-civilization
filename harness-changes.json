@@ -3245,6 +3245,17 @@
       "learned": "A ring tile met only diagonally should not be dug at all; and a corner already dug with walls on all four sides can't be finished while suspendmanager runs.",
       "change": "polish.lua: the ring is now the four-way neighbours of the room only; a dug corner pocket in the build phase has its unbuildable wall job removed and counts as done (also in the engrave phase); fortress_polish compares walls+corners with the ring size. Offices freed in game.",
       "during_run": true
+    },
+    {
+      "version": "0.100.170",
+      "date": "2026-12-16",
+      "time": "15:27",
+      "fort": "Brassvessels",
+      "title": "Memorial slabs for the unburied dead before they rise",
+      "what_went_wrong": "A ghost of Zefon Mörules, a miner killed earlier in the day, battered Mosus Katthirasën the dyer to death. The memorial service only carved slabs for ghosts already walking, so its slab came two minutes too late. 44 dead dwarves lay with no coffin and no memorial, many burned to nothing by the fire titan.",
+      "learned": "With mass deaths, waiting for ghosts to appear costs lives; a memorial for each unburied dead dwarf prevents the ghost altogether, and is the only rest for a body that was destroyed.",
+      "change": "memorial.lua: dead dwarves of our civilisation with no memorial and no body part in a coffin are queued after the ghosts (three slabs at a time, as before); fortress_memorial.wants asks for up to three more blank slabs for them; the count is kept as 'unrested'.",
+      "during_run": true
     }
   ]
 }

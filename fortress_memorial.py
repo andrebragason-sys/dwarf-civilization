@@ -86,6 +86,7 @@ def wants(controller):
     """Blank slabs for the ghosts still waiting for one."""
     last = ((controller.a.get('skills') or {}).get('memorial') or {}).get('last') or {}
     waiting = len([g for g in last.get('ghosts') or [] if not g.get('queued')])
+    waiting += min(last.get('unrested') or 0, 3)   # 0.100.170: the unburied dead, before they rise.
     need = waiting - (last.get('blank') or 0)
     return {'slab': min(need, 3)} if need > 0 else {}
 
@@ -104,7 +105,7 @@ def step(controller, snapshot):
     except Exception as exc:
         controller.loop.event('memorial_failed', error=str(exc))
         return None
-    memory['last'] = {k: result.get(k) for k in ('ghosts', 'blank', 'memorials', 'built', 'engraving', 'ready', 'nameless')}
+    memory['last'] = {k: result.get(k) for k in ('ghosts', 'unrested', 'blank', 'memorials', 'built', 'engraving', 'ready', 'nameless')}
     nameless_before = memory.get('nameless')
     memory['nameless'] = result.get('nameless', 0)
     if nameless_before is not None and result.get('nameless', 0) > nameless_before and not memory.get('halted'):

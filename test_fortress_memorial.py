@@ -14,6 +14,13 @@ class MemorialTests(unittest.TestCase):
         self.assertEqual(fm.wants(Controller(last)), {'slab': 2})
         self.assertEqual(fm.wants(Controller(dict(last, blank=2))), {})
 
+    def test_slabs_for_the_unrested_dead_too(self):
+        # 0.100.170: a ghost rose from the unburied dead and killed a dyer before its slab was carved.
+        self.assertEqual(fm.wants(Controller({'ghosts': [], 'unrested': 44, 'blank': 1})), {'slab': 2})
+        self.assertEqual(fm.wants(Controller({'ghosts': [], 'unrested': 0, 'blank': 0})), {})
+        self.assertIn('unrested', fm.SOURCE)
+        self.assertIn('corpse_parts', fm.SOURCE)
+
     def test_places_in_the_hall(self):
         skills = {'city': {'site': {'top_z': 128}, 'style': {'plan': 'ring'}}, 'quarry': {'plan': {'start': {'x': 10, 'y': 50}}},
                   'character': {'profile': {'leanings': {'splendour': 90}}}}

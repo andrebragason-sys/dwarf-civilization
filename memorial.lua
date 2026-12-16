@@ -10,7 +10,7 @@ if not dfhack.isMapLoaded() or not dfhack.world.isFortressMode() then error('No 
 if df.global.world.cur_savegame.save_dir~=p.save or df.global.plotinfo.site_id~=p.site then
  error('Different fortress loaded') end
 local json=require('json')
-local out={ghosts={},queued=0,placed={},blank=0,memorials=0,built=0,engraving=0,nameless=0}
+local out={unrested=0,ghosts={},queued=0,placed={},blank=0,memorials=0,built=0,engraving=0,nameless=0}
 local civ=df.global.plotinfo.civ_id
 local function name(u) return dfhack.df2utf(dfhack.units.getReadableName(u)) end
 -- Memorial slabs: built (laid to rest) or lying ready; blank slabs.
@@ -45,7 +45,23 @@ for _,u in ipairs(df.global.world.units.all) do
   table.insert(out.ghosts,{id=u.id,hf=u.hist_figure_id,name=name(u),queued=queued[u.hist_figure_id] or false})
  end
 end
--- Engrave: one blank slab for each ghost not yet being honoured.
+-- 0.100.170: the unrested dead, before they rise. Brassvessels lost some fifty dwarves in a day, many burned to
+-- nothing by a fire titan; one rose as a ghost and battered a dyer to death before its slab was carved. A dead dwarf
+-- of ours with no memorial and no body in a coffin gets a slab too, after the ghosts. (The dead and their bodies are
+-- what a player sees in the fort's lists and on the floor.)
+local unrested={}
+for _,u in ipairs(df.global.world.units.all) do
+ if dfhack.units.isDead(u) and not u.flags3.ghostly and u.civ_id==civ and u.hist_figure_id>=0
+   and dfhack.units.isDwarf(u) and not honoured[u.hist_figure_id] then
+  local buried=false
+  for _,id in ipairs(u.corpse_parts) do local it=df.item.find(id)
+   if it and it.flags.in_building then buried=true end end
+  if not buried then table.insert(unrested,u) end
+ end
+end
+out.unrested=#unrested
+for _,u in ipairs(unrested) do table.insert(ghosts,u) end
+-- Engrave: one blank slab for each ghost (then each unrested dead) not yet being honoured.
 local mason
 for _,w in ipairs(df.global.world.buildings.other.WORKSHOP_ANY) do
  if w:getSubtype()==df.workshop_type.Masons and w:getBuildStage()==w:getMaxBuildStage() then
