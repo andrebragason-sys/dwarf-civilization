@@ -42,6 +42,7 @@ for _,u in ipairs(dfhack.units.getCitizens(true)) do
    for _,ref in ipairs(j.items) do held[ref.job_item_idx]=(held[ref.job_item_idx] or 0)+1 end
    for idx,ji in ipairs(j.job_items.elements) do
     local d={what=words(ji),need=ji.quantity,held=held[idx] or 0,free=0,forbidden=0,freed=0}
+    d._ji=ji   -- Kept for the trade screen while the job lasts (0.100.164).
     if d.held<ji.quantity then
      local list=ji.item_type>=0 and df.global.world.items.other[df.items_other_id[df.item_type[ji.item_type]] or 'IN_PLAY']
                 or df.global.world.items.other.IN_PLAY
@@ -107,6 +108,14 @@ for _,m in ipairs(out.moods) do
  end
 end
 if p.act then _G.claude_mood_reserved=reserved end
+-- 0.100.164: the demands no item in the fort can meet, for the trade screen to buy first.
+local needs={}
+for _,m in ipairs(out.moods) do for _,d in ipairs(m.demands) do
+ if d._ji and d.held<d.need and d.free+d.freed==0 then needs[#needs+1]=d._ji end
+ d._ji=nil
+end end
+if p.act then _G.claude_mood_needs=needs end
+out.needs_for_trade=#needs
 
 -- 0.100.150: a mood that demands a rough gem the fort does not have: the nearest gem clusters the miners have already
 -- uncovered (a gem tile always gives its stone), beside ground the moody dwarf can walk to and dry, are marked for

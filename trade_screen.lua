@@ -110,9 +110,24 @@ end
 
 -- What the fortress wants, best first. Mechanisms and stone come first: the
 -- well needs a mechanism and the fort has no stone above the aquifer.
+-- 0.100.164: what a waiting strange mood lacks comes first (strangemood.lua keeps those demands in claude_mood_needs);
+-- then mood materials the fort cannot make, kept in reserve: yarn cloth, while the fort has none. Zefon Mûrules'
+-- possessed mood at Brassvessels waited on one yarn cloth the fort had no wool for, while a caravan with twenty left.
+local mood_needs=rawget(_G,'claude_mood_needs') or {}
+local yarn_held=0
+for _,c in ipairs(df.global.world.items.other.CLOTH) do
+ local m=dfhack.matinfo.decode(c)
+ if m and m.material and m.material.flags.YARN and not c.flags.trader then yarn_held=yarn_held+1 end
+end
 local function want_score(item)
  local t=df.item_type[item:getType()]
+ for _,ji in ipairs(mood_needs) do
+  local ok,fits=pcall(function() return dfhack.job.isSuitableItem(ji,item:getType(),item:getSubtype())
+   and dfhack.job.isSuitableMaterial(ji,item:getMaterial(),item:getMaterialIndex(),item:getType()) end)
+  if ok and fits then return 200 end
+ end
  local mi=dfhack.matinfo.decode(item)
+ if t=='CLOTH' and yarn_held<3 and mi and mi.material and mi.material.flags.YARN then return 95 end
  local stone=mi and mi.material and mi.material.flags.IS_STONE
  if t=='TRAPPARTS' then return 100 end
  if t=='BOULDER' and stone then return 90 end

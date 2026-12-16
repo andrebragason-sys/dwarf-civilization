@@ -3179,6 +3179,17 @@
       "learned": "A player clears a workshop's queue for a moody dwarf. A mood with no workshop is itself the shortage.",
       "change": "strangemood.lua: a mood that has claimed no workshop gets one of its craft (skill to workshop: craftsdwarf's, carpenter's, mason's, forge, jeweller's, loom, clothier's, leatherworks, bowyer's, mechanic's, tanner's, glass furnace): a free one if any, else the least busy is cleared of its waiting jobs; it is kept free (DFHack global claude_mood_reserved) and direct_jobs.lua puts no jobs in it until no mood waits. The chronicle is told (event strange_mood_workshop), or that the fort has no such workshop. Test added.",
       "during_run": true
+    },
+    {
+      "version": "0.100.164",
+      "date": "2026-12-16",
+      "time": "09:00",
+      "fort": "Brassvessels",
+      "title": "Buy what a strange mood needs",
+      "what_went_wrong": "Zefon Mûrules, a miner, was taken by a possessed mood that gathered everything but one yarn cloth. The fort has no sheep, goats or llamas to shear and no yarn to weave; a caravan at the depot held twenty yarn cloth but was already leaving. The trade screen scored cloth at 30 of 100 and knew nothing of the mood.",
+      "learned": "Moods ask for what a fort may not make; a player buys a little of it from every caravan and buys the missing piece first when a mood waits.",
+      "change": "strangemood.lua keeps the demands no item in the fort can meet (DFHack global claude_mood_needs); trade_screen.lua asks first (score 200) for any merchant good the game judges fit for one of them, and for yarn cloth while the fort holds fewer than three (95).",
+      "during_run": true
     }
   ]
 }
