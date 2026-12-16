@@ -1555,8 +1555,8 @@ def step(controller, snapshot):
             plan.update(deep_rooms(skills, records, (skills.get('quarry') or {}).get('plan') or {}, met))
             from fortress_delve import way
             plan.update(way(skills, records))  # The way down to the cavern's floor (0.99.0).
-    if not memory.get('fix_159'):   # 0.100.159: lake breaches judged on the whole planned cross are judged again.
-        memory['fix_159'] = True
+    if memory.get('fix_159') != 2:   # 0.100.159/160: lake breaches judged on the whole planned cross are judged again.
+        memory['fix_159'] = 2
         for n in MINES:
             rec = records.get(n) or {}
             if rec.get('status') == 'breached' and rec.get('breach') == 'an underground lake' and rec.get('gallery_dropped'):

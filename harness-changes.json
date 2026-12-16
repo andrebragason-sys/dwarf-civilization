@@ -3135,6 +3135,17 @@
       "learned": "A breach is judged by what the miners opened, not by what was planned. A seal belongs between the fort and the danger, not above the fort's own new floors.",
       "change": "rooms.lua: the lake check looks only round the level's dug tiles. fortress_rooms: lake breaches recorded on levels whose gallery was given up are judged again once (fix_159; a pump-stack route set by them is cleared). The cavern's hatch goes over the stair just above the breach when that level is dry; the bypass's top only when it is an aquifer level whose stair is walled. Offline on the live save: mine8 re-judged, hatch at z124, mine levels 10-15 still wanted.",
       "during_run": true
+    },
+    {
+      "version": "0.100.160",
+      "date": "2026-12-16",
+      "time": "04:18",
+      "fort": "Brassvessels",
+      "title": "A given-up gallery filling with drip is no lake",
+      "what_went_wrong": "0.100.159's re-judged mine8 (z131 under the third stair) came back 'breached: an underground lake' at once: its old gallery, dug out before it was given up and walled off from the stair, keeps filling with drip and now holds 5/7 and more on 30+ tiles. Called a lake, it would still turn the deep route to the pump stack and stop the city's levels.",
+      "learned": "Water in a gallery the mine has already given up and walled off is not a danger to the stair; a level passed through is judged by its stair alone.",
+      "change": "rooms.lua: no lake check on a level passed through (aquifer_level: gallery given up, stair walled); the lake check also counts deep water only within three tiles of each dug tile, not in a box round them. fortress_rooms: the one-time re-judge runs again (fix_159 = 2). In game, dry pass: mine8 'done'.",
+      "during_run": true
     }
   ]
 }
