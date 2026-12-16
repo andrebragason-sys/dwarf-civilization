@@ -30,6 +30,25 @@ if #reps>0 and reps[#reps-1].id>s.last_report then
   if s.mega_types[r.type] and #s.megas<50 then
    table.insert(s.megas,{year=r.year,tick=r.time,text=dfhack.df2utf(r.text)})
   end
+  -- 0.100.167: a reflex. Brassvessels, year 265: "The Tundra Titan Tathtak has come! A huge blob composed of flame."
+  -- The overseer's defence pass came round minutes later; the titan stood at the entrance stair and some forty dwarves
+  -- burned and bled on the level below before the gate was shut. On a monster's arrival, a siege or an ambush the
+  -- watcher locks the entrance hatch (where the defence pass last said it is: claude_gate) and sounds the civilian
+  -- alarm at once; the defence pass opens the hatch again when no enemy is in sight.
+  local text=dfhack.df2utf(r.text):lower()
+  if text:find('has come!',1,true) or text:find('vile force of darkness',1,true) or text:find('ambush',1,true)
+    or text:find('siege',1,true) then
+   local acted={}
+   local g=rawget(_G,'claude_gate')
+   if g then
+    local hatch=dfhack.buildings.findAtTile(g.x,g.y,g.z)
+    if hatch and hatch:getType()==df.building_type.Hatch then hatch.door_flags.forbidden=true;acted[#acted+1]='gate locked' end
+   end
+   local ok,alert=pcall(reqscript,'gui/civ-alert')
+   if ok and alert.can_sound_alarm and alert.can_sound_alarm() then pcall(alert.sound_alarm);acted[#acted+1]='alarm' end
+   s.reflexes=s.reflexes or {}
+   if #s.reflexes<20 then table.insert(s.reflexes,{year=r.year,tick=r.time,text=dfhack.df2utf(r.text),acted=acted}) end
+  end
  end
  s.last_report=reps[#reps-1].id
 end

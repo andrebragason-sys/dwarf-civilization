@@ -3212,6 +3212,17 @@
       "learned": "The owner's polish: dig out a finished room's walls, build them again of one kind of stone block, and engrave them. Built walls can be engraved since the Steam release (checked in play: a seal wall marked for engraving was engraved within a minute). The block count is the ring's length; the kind is the most valuable the fort holds enough of.",
       "change": "Owner 08:54. New polish.lua and fortress_polish.py, run inside the rooms pass every 600 ticks, one room at a time. Backlog: finished rooms not yet polished, by importance (rulers and offices 100; temple, tavern, library, halls 90; hospital 85; great works and the dead 80; bedrooms 60; barracks 50; workshops 40; stores 20; mines, drifts, streets, farms never), fewest tiles first among equals. Phases: plan (ring = natural rock touching the inside, never beside water or aquifer rock; block kind with enough free blocks, most valuable first; too few of every kind: the next room that fits, and fortress_masonry raises its goal to the ring plus 20 with at least one mason), dig, build (one block per wall, all one kind), engrave (smooth=2 on every new wall); done when all are engraved or after ten days. A door left without walls is put back by the rooms' own furnishing. First in line at Brassvessels: the offices, 46 walls of gypsum (202 in hand). Tests added.",
       "during_run": true
+    },
+    {
+      "version": "0.100.167",
+      "date": "2026-12-16",
+      "time": "11:05",
+      "fort": "Brassvessels",
+      "title": "A reflex for a monster at the gate",
+      "what_went_wrong": "Year 265: 'The Tundra Titan Tathtak has come! A huge blob composed of flame.' The titan reached the entrance stair (96,93 on the surface, beside the main stair at 94,94) and from 10:14 to 10:26 some 44 dwarves died, 31 of them burned and bleeding on z150 below it, with no killer named. The overseer's defence pass, minutes apart, saw the threat only at 10:18 and shut the gate after most had died; the threat state then flapped seen/over and squads were stood down. The titan was killed by Rith Bimkûtûk, a fish dissector. Citizens fell from 131 to 105.",
+      "learned": "A fast game outruns a pass every few minutes. A player pauses or reacts at the arrival message; the reflex must live in the game, as the pause watcher does.",
+      "change": "pause_watch.lua (runs in game every 10 frames): on a 'has come!' arrival, a siege ('vile force of darkness', 'siege') or an ambush it locks the entrance hatch (claude_gate, set by defence.lua each defence pass) and sounds the civilian alarm at once; the reflexes are reported to the overseer (fortress_management: 'Reflex: ...'). The defence pass opens the hatch again when no enemy is in sight, as before.",
+      "during_run": true
     }
   ]
 }

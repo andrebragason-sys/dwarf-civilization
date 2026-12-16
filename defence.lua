@@ -753,6 +753,7 @@ end
 -- alert calls everyone into the "Inside" burrow; the hatch is locked once nobody
 -- is left above ground or the enemy is close, and unlocked when the threat is gone.
 local locked=false
+if p.gate then rawset(_G,'claude_gate',{x=p.gate.x,y=p.gate.y,z=p.gate.z}) end   -- For the watcher's reflex (0.100.167).
 if p.gate then
  local hatch=dfhack.buildings.findAtTile(p.gate.x,p.gate.y,p.gate.z)
  if hatch and hatch:getType()==df.building_type.Hatch and hatch:getBuildStage()==hatch:getMaxBuildStage() then
