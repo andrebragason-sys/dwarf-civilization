@@ -120,7 +120,7 @@ def layout(skills, chosen):
     """Room records for the great works floor: its streets, then each chosen work in its wing."""
     city = skills.get('city') or {}
     site, style = city.get('site') or {}, city.get('style') or {}
-    start = ((skills.get('quarry') or {}).get('plan') or {}).get('start')
+    start = __import__('fortress_rooms').deep_start(skills)  # 0.100.156: the stair in use.
     if not (site.get('top_z') and style.get('plan') and start and chosen):
         return {}
     from fortress_floorplans import version, great_v2

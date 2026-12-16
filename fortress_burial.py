@@ -272,7 +272,7 @@ def crypt(skills, start, z, k):
 def layout(skills):
     """The burial floor's one room ('burial_hall'), or {} before the city has a site."""
     z = floor_z(skills)
-    start = ((skills.get('quarry') or {}).get('plan') or {}).get('start')
+    start = __import__('fortress_rooms').deep_start(skills)  # 0.100.156: the stair in use.
     if not (z and start):
         return {}
     kind = chosen_shape(skills)
@@ -300,7 +300,7 @@ def keep(skills):
     """Rock kept whole on the burial floor: every tile near the hall it does not use
     ('x,y,z' keys), so no vein is followed into the floor of the dead."""
     z = floor_z(skills)
-    start = ((skills.get('quarry') or {}).get('plan') or {}).get('start')
+    start = __import__('fortress_rooms').deep_start(skills)  # 0.100.156: the stair in use.
     if not (z and start):
         return set()
     from fortress_floorplans import version, burial_floor

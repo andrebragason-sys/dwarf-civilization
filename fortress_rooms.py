@@ -772,7 +772,7 @@ def goods_homeless(skills):
 def city_rooms(skills):
     """The grand city's rooms, in building order, once its site and style are known."""
     city = skills.get('city') or {}
-    start = ((skills.get('quarry') or {}).get('plan') or {}).get('start')
+    start = deep_start(skills)   # 0.100.156: round the stair the mine really goes down.
     if not (city.get('site') and city.get('style') and start):
         return {}
     from fortress_city import city_layout
@@ -1104,6 +1104,19 @@ def leader_chooser(controller, snapshot):
         key, why = choose(who.get('traits') or {}, who.get('values') or {}, k)
         return key, why, who.get('name')
     return choose_plan
+
+
+def deep_start(skills):
+    """The stair the deep floors hang from (0.100.156): the quarry's start, moved to the mine's bypass stair when one is in
+    use. Brassvessels' grand city was laid around the quarry's first stair (95,86), whose column drowned at the aquifer,
+    beside the lake; its levels had been judged sound along the stair the mine really went down (119,35), so the city's
+    streets, temple, hall and library stood 'flooded' with 96-147 wet tiles each."""
+    start = ((skills.get('quarry') or {}).get('plan') or {}).get('start')
+    rooms = skills.get('rooms') or {}
+    bp = rooms.get('mine_bypass')
+    if start and bp and rooms.get('quarter_mode'):
+        return dict(start, x=bp['x'], y=bp['y'])
+    return start
 
 
 def mine_x(skills, start):
@@ -1553,6 +1566,18 @@ def step(controller, snapshot):
         said = plan_drift(controller, snapshot, memory, plan)
         if said:
             messages_pre.append(said)
+    # 0.100.156: the deep floors follow the stair in use; when it moves, their rooms not yet built are planned afresh
+    # there (records of rooms lost to water at the old place are dropped).
+    ds = deep_start(skills)
+    key = [ds['x'], ds['y']] if ds else None
+    if key and memory.get('deep_centre') != key:
+        if memory.get('deep_centre') is not None or any(n.startswith(('city_', 'great')) for n in records):
+            deep = set(city_rooms(skills)) | set(special_floors(skills))
+            moved = [n for n in deep if n in records and (records[n] or {}).get('status') != 'done']
+            for n in moved:
+                records.pop(n, None)
+            controller.loop.event('deep_floors_moved', to=key, rooms=sorted(moved))
+        memory['deep_centre'] = key
     for i, n in enumerate(MINES[1:], 1):   # 0.100.154: a level under an aquifer level watches its gallery for drip.
         above = records.get(MINES[i - 1]) or {}
         # 0.100.155: only under a true aquifer level, not under a level passed through for drip (Brassvessels' mine9 took

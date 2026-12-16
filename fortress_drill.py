@@ -22,7 +22,7 @@ def floor_z(skills):
 def layout(skills):
     """The drill hall ('drill_hall'), or {} before the city has a site."""
     z = floor_z(skills)
-    start = ((skills.get('quarry') or {}).get('plan') or {}).get('start')
+    start = __import__('fortress_rooms').deep_start(skills)  # 0.100.156: the stair in use.
     if not (z and start):
         return {}
     from fortress_floorplans import version, drill_v2

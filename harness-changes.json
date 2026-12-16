@@ -3091,6 +3091,17 @@
       "learned": "A rule that marks a level must not feed itself: only a true aquifer level makes the level below suspect.",
       "change": "fortress_rooms: aquifer_above is set only under a level that is an aquifer level and was not passed through for drip. The four walls planned round mine9's stair on z130 were taken down by hand (they were not built).",
       "during_run": true
+    },
+    {
+      "version": "0.100.156",
+      "date": "2026-12-16",
+      "time": "03:50",
+      "fort": "Brassvessels",
+      "title": "The deep city around the stair in use",
+      "what_went_wrong": "The mine got past the lake on its own third stair (119,35, from the exploration drift), dug mine9-14 (z130-125) sound, and the grand city found its site (levels 9-13, z130-126, depth 21). But the city, and every other deep floor (great works, civic, burial, drill hall, jail), was laid around the quarry's first stair (95,86), whose column drowned at the aquifer beside the lake: its streets, temple, hall, library and hospital stood 'flooded' with 96-147 wet tiles each.",
+      "learned": "Deep floors belong to the stair the mine really went down: the levels were judged sound along it, not along the old one.",
+      "change": "fortress_rooms.deep_start: the quarry start moved to the mine's bypass stair when one is in use (quarter mode); the city (city_rooms), great works, civic floors, burial, drill hall, jail and the floor plans all use it. When the stair in use moves, records of deep-floor rooms not yet built are dropped so they are planned afresh there (event deep_floors_moved). Offline on the live save: 23 rooms moved to 119,35.",
+      "during_run": true
     }
   ]
 }

@@ -109,7 +109,7 @@ def chains_wanted(citizens):
 
 
 def centre(skills):
-    start = ((skills.get('quarry') or {}).get('plan') or {}).get('start')
+    start = __import__('fortress_rooms').deep_start(skills)  # 0.100.156: the stair in use.
     return (__import__('fortress_rooms').mine_x(skills, start), start['y']) if start else None
 
 

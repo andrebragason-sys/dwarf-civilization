@@ -412,7 +412,7 @@ def stack(skills):
 
 
 def centre(skills):
-    start = ((skills.get('quarry') or {}).get('plan') or {}).get('start')
+    start = __import__('fortress_rooms').deep_start(skills)  # 0.100.156: the stair in use.
     if not start:
         return None
     return {'x': __import__('fortress_rooms').mine_x(skills, start), 'y': start['y']}

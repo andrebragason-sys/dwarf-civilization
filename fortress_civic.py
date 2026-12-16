@@ -52,7 +52,7 @@ def guilds(skills):
 def layout(skills):
     city = skills.get('city') or {}
     style = city.get('style') or {}
-    start = ((skills.get('quarry') or {}).get('plan') or {}).get('start')
+    start = __import__('fortress_rooms').deep_start(skills)  # 0.100.156: the stair in use.
     z = floor_z(skills)
     if not (z and style.get('plan') and start):
         return {}
