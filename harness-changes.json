@@ -3157,6 +3157,17 @@
       "learned": "A wall the harness builds can shut dwarves in. A player notices a dwarf who cannot reach the fort and opens a way; the harness must look for that itself, often.",
       "change": "New trapped.lua and fortress_trapped.py (service 'trapped', every 300 ticks): the fort's ground is the walkable area most citizens stand in; a citizen elsewhere is trapped; the ground they can reach is walked (stairs and ramps too, up to 4,000 tiles) and the first built wall on its edge whose far side is the fort's ground is taken down at once (do_now). Event citizens_trapped; the chronicle is told who and where. Tests added.",
       "during_run": true
+    },
+    {
+      "version": "0.100.162",
+      "date": "2026-12-16",
+      "time": "06:45",
+      "fort": "Brassvessels",
+      "title": "The shafts past the cavern follow the mine",
+      "what_went_wrong": "With the grand city nearly built (29 rooms done) the harness's way past the cavern, the side shafts (fortress_deep), was still digging from attempts begun when the old stair's lake level counted as the breach: from the quarry's first stair (95,86), shafts B1 and B3 dug at z132-129, in the aquifer band beside the old lake, while the real cavern lies at z123 under the stair in use (119,35).",
+      "learned": "A plan made for one breach is wrong when the breach moves. The way past the cavern starts from the last sound level above the cavern the mine really met, at the stair it really went down.",
+      "change": "fortress_deep.start uses the stair in use (deep_start); fortress_deep.refresh drops the attempts and their records when the breach's level or the stair changes (basis), and fortress_rooms takes back their dig marks in game (take_back_marks: marks cleared, idle dig jobs cancelled; event deep_shafts_restarted). Offline on the live save: deepA0/B0/B1/B3 dropped; new attempt A tunnels on z124 from 119,36 to 119,75 and goes down beside the cavern from there. Test added.",
+      "during_run": true
     }
   ]
 }

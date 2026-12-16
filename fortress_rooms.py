@@ -1106,6 +1106,28 @@ def leader_chooser(controller, snapshot):
     return choose_plan
 
 
+def take_back_marks(controller, snapshot, tiles):
+    """Dig marks on these tiles taken back, and their waiting dig jobs cancelled (0.100.162). Returns how many, or None."""
+    if not tiles:
+        return 0
+    from fortress_autonomy import lua_string
+    code = ('local T=require("json").decode(' + lua_string(json.dumps([[t['x'], t['y'], t['z']] for t in tiles])) + ')\n'
+            'local utils=require("utils") local key,n={},0\n'
+            'for _,t in ipairs(T) do key[t[1]..","..t[2]..","..t[3]]=true\n'
+            ' local f=dfhack.maps.getTileFlags(t[1],t[2],t[3])\n'
+            ' if f and f.dig~=df.tile_dig_designation.No then f.dig=df.tile_dig_designation.No;n=n+1 end end\n'
+            'for _,j in utils.listpairs(df.global.world.jobs.list) do local tn=df.job_type[j.job_type]\n'
+            ' if (tn:find("Dig") or tn:find("Carve")) and key[j.pos.x..","..j.pos.y..","..j.pos.z] and not dfhack.job.getWorker(j) then\n'
+            '  if dfhack.job.removeJob(j) then n=n+1 end end end\n'
+            'print("UNMARK:"..n)')
+    try:
+        out = controller.steward._run('lua', code)
+        return int(out.split('UNMARK:', 1)[1].split()[0])
+    except Exception as exc:
+        controller.loop.event('unmark_failed', error=str(exc)[:200])
+        return None
+
+
 def deep_start(skills):
     """The stair the deep floors hang from (0.100.156): the quarry's start, moved to the mine's bypass stair when one is in
     use. Brassvessels' grand city was laid around the quarry's first stair (95,86), whose column drowned at the aquifer,
@@ -1552,7 +1574,15 @@ def step(controller, snapshot):
         # 0.100.137: no side shafts from an aquifer level: its gallery is dropped, so nothing leads to them (Brassvessels'
         # deepB1-3 waited, unreachable, at z132).
         if not (records.get(MINES[met - 2]) or {}).get('aquifer_level') if met >= 2 else True:
-            plan.update(deep_rooms(skills, records, (skills.get('quarry') or {}).get('plan') or {}, met))
+            from fortress_deep import refresh as deep_refresh, layout as deep_old
+            qplan = (skills.get('quarry') or {}).get('plan') or {}
+            before = deep_old(skills, records, qplan, met)   # The attempts as they stood, for their marks.
+            dropped = deep_refresh(skills, records, qplan, met)
+            if dropped:   # 0.100.162: shafts begun from an old breach or an old stair begin again; their marks go.
+                tiles = [t for n in dropped for t in (before.get(n) or {}).get('tiles', [])]
+                controller.loop.event('deep_shafts_restarted', dropped=sorted(dropped), met=met,
+                                      unmarked=take_back_marks(controller, snapshot, tiles))
+            plan.update(deep_rooms(skills, records, qplan, met))
             from fortress_delve import way
             plan.update(way(skills, records))  # The way down to the cavern's floor (0.99.0).
     if memory.get('fix_159') != 2:   # 0.100.159/160: lake breaches judged on the whole planned cross are judged again.

@@ -38,7 +38,7 @@ def attempts(skills):
 
 def start(skills, records, quarry_plan, met):
     """The first attempt: from the last sound mine level, at the mine stair."""
-    s = quarry_plan['start']
+    s = __import__('fortress_rooms').deep_start(skills) or quarry_plan['start']   # 0.100.162: the stair in use.
     z = (quarry_plan.get('mine_z') or quarry_plan['quarry_z']) - (met - 1)
     x = s['x'] if quarry_plan.get('mine_z') else s['x'] + 52  # 0.100.90: the mine is on the quarter's stair.
     return {'letter': 'A', 'origin': {'x': x, 'y': s['y'], 'z': z}, 'offset': 0}
@@ -79,6 +79,29 @@ def rooms_of(attempt):
                                            'label': 'the shaft beside the cavern, %d levels down' % (
                                                attempt.get('depth_before', 0) + k)}
     return rooms
+
+
+def refresh(skills, records, quarry_plan, met):
+    """0.100.162: the shafts follow the mine. Brassvessels' first attempts were begun when the old stair's lake level
+    (z131) counted as the breach, from the quarry's first stair (95,86); after the mine went down a new stair (119,35) to
+    the real cavern (z123), shafts B1 and B3 still dug at z132-129 beside the old lake. When the breach's level or the
+    stair in use changes, the attempts and their records are dropped and begin again from the new last sound level.
+    Returns the names dropped (their marks are taken back by the caller), or []."""
+    memory = skills.setdefault('rooms', {}).setdefault('deep', {})
+    if not met or not quarry_plan.get('start'):
+        return []
+    s = __import__('fortress_rooms').deep_start(skills) or quarry_plan['start']
+    basis = [met, s['x'], s['y']]
+    if memory.get('basis') == basis:
+        return []
+    dropped = []
+    if memory.get('attempts') or any(n.startswith('deep') and n != 'deep_hall' for n in records):
+        for n in [n for n in records if n.startswith('deep') and n != 'deep_hall' and n[4:5] in LETTERS]:
+            records.pop(n, None)
+            dropped.append(n)
+        memory['attempts'] = []
+    memory['basis'] = basis
+    return dropped
 
 
 def layout(skills, records, quarry_plan, met):
