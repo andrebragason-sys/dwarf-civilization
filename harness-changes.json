@@ -3311,6 +3311,17 @@
       "learned": "Two services that wall the same tiles must not both act; the one that owns the work (polish) has the ring to itself while it digs and builds.",
       "change": "fortress_rooms: the room being polished (dig or build phase) is sent with polishing=true; rooms.lua does not re-wall its open sides. City rulers 3: polish placed its 14 walls at once.",
       "during_run": true
+    },
+    {
+      "version": "0.100.176",
+      "date": "2026-12-16",
+      "time": "22:08",
+      "fort": "Brassvessels",
+      "title": "Polish closes a room's open sides, with a door in each opening",
+      "what_went_wrong": "Owner, of the city tavern: 'feels like it is missing walls doesnt it'. Polish only rebuilt walls that stood; where dug ground ran up to a room (the widened passage on the tavern's east side, the old mine gallery at its south) whole stretches of the room's line stood open, and stone from the dug walls lay about the floor.",
+      "learned": "A room's line must be closed as well as rebuilt; access is kept by one door per run of openings. A room's planned tiles can run beyond it (the tavern's up the street to the stair), so tiles shared with another room or street are not the room's, and a street beside it is never walled across.",
+      "change": "polish.lua plan: open floor tiles on the room's line (not a street or another room's tile) are added to the ring; of each run of openings (within two tiles) the middle one becomes a door (a free reachable door, or one planned for the next made), the rest are walled; the block kind follows walls already built on the line when there are enough. Build phase marks loose stone in the room for the dump. fortress_polish.own_inside; done rooms looked at once more (fix_176) for their openings. City tavern: 4 walls and 3 doors planned, in shale to match its walls.",
+      "during_run": true
     }
   ]
 }

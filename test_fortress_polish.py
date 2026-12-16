@@ -62,6 +62,19 @@ class PolishTests(unittest.TestCase):
         self.assertIn('canWalkBetween', fp.SOURCE)   # 0.100.173: only blocks a builder can reach.
         self.assertIn('out.redo', fp.SOURCE)
 
+    def test_open_sides_closed_with_a_door_each(self):
+        # 0.100.176: the city tavern's open sides (owner: "feels like it is missing walls").
+        self.assertIn('gap=true', fp.SOURCE)
+        self.assertIn('door=true', fp.SOURCE)
+        self.assertIn('building_type.Door', fp.SOURCE)
+        plan = {'tavern': {'tiles': [{'x': x, 'y': 0, 'z': 1} for x in range(5)]},
+                'streets1': {'tiles': [{'x': 0, 'y': 0, 'z': 1}, {'x': 0, 'y': 1, 'z': 1}]},
+                'mine9': {'tiles': [{'x': 2, 'y': 0, 'z': 1}, {'x': 2, 'y': 1, 'z': 1}]}}
+        room, keep = fp.own_inside(plan, 'tavern')
+        self.assertEqual(sorted(t['x'] for t in room), [1, 2, 3, 4])   # Shared with the street: not the room's.
+        self.assertIn({'x': 0, 'y': 1, 'z': 1}, keep)                  # The street is never walled across.
+        self.assertNotIn({'x': 2, 'y': 1, 'z': 1}, keep)               # A mine's gallery may get a door.
+
 
 if __name__ == '__main__':
     unittest.main()

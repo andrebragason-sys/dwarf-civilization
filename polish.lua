@@ -67,11 +67,57 @@ if p.phase=='plan' then
    end
   end
  end
+ -- 0.100.176: the room's open sides (owner 2026-12-16, of the city tavern: "feels like it is missing walls doesnt it").
+ -- Dug ground beyond a room's line (a passage, a gallery, a widened hall) left whole sides open. Each open side tile
+ -- (a floor on the room's line, nothing built on it) is walled with the rest; of each run of openings (tiles within
+ -- two of each other) the middle one gets a door instead, so no way through is lost.
+ local gaps,gseen={},{}
+ local KEEP={} for _,t in ipairs(p.keep or {}) do KEEP[key(t.x,t.y,t.z)]=true end
+ for _,t in ipairs(p.room) do
+  for _,d in ipairs({{1,0},{-1,0},{0,1},{0,-1}}) do
+   local x,y,z=t.x+d[1],t.y+d[2],t.z
+   local k=key(x,y,z)
+   if not inside[k] and not gseen[k] then
+    gseen[k]=true
+    local f=dfhack.maps.getTileFlags(x,y,z)
+    if f and not f.hidden and f.flow_size==0 and shape(x,y,z)=='FLOOR' and not dfhack.buildings.findAtTile(xyz2pos(x,y,z)) and not KEEP[k] then
+     gaps[#gaps+1]={x=x,y=y,z=z}
+    end
+   end
+  end
+ end
+ local group={}
+ for i=1,#gaps do group[i]=i end
+ local function root(i) while group[i]~=i do i=group[i] end return i end
+ for i=1,#gaps do for j=i+1,#gaps do
+  if math.abs(gaps[i].x-gaps[j].x)<=2 and math.abs(gaps[i].y-gaps[j].y)<=2 then group[root(j)]=root(i) end
+ end end
+ local runs={}
+ for i,g in ipairs(gaps) do local r=root(i);runs[r]=runs[r] or {};table.insert(runs[r],g) end
+ out.gap_walls,out.doors=0,0
+ for _,run in pairs(runs) do
+  local cx,cy=0,0 for _,g in ipairs(run) do cx=cx+g.x;cy=cy+g.y end cx,cy=cx/#run,cy/#run
+  local best,bd for i,g in ipairs(run) do local dd=(g.x-cx)^2+(g.y-cy)^2 if not bd or dd<bd then best,bd=i,dd end end
+  for i,g in ipairs(run) do
+   if i==best then ring[#ring+1]={x=g.x,y=g.y,z=g.z,door=true};out.doors=out.doors+1
+   else ring[#ring+1]={x=g.x,y=g.y,z=g.z,gap=true};out.gap_walls=out.gap_walls+1 end
+  end
+ end
  out.ring=ring
  local best
  for _,r in pairs(blocks_by_kind()) do
-  if r.count>=#ring and (not best or r.value>best.value or (r.value==best.value and r.count>best.count)) then best=r end
+  if r.count>=#ring-(out.doors or 0) and (not best or r.value>best.value or (r.value==best.value and r.count>best.count)) then best=r end
  end
+ -- 0.100.176: walls built already on the room's line set the kind, so new walls match them when blocks allow.
+ local tally,top={},nil
+ for _,t in ipairs(p.room) do
+  for _,d in ipairs({{1,0},{-1,0},{0,1},{0,-1}}) do
+   local c=dfhack.constructions.findAtTile(xyz2pos(t.x+d[1],t.y+d[2],t.z))
+   if c and shape(t.x+d[1],t.y+d[2],t.z)=='WALL' then local k=c.mat_type..':'..c.mat_index tally[k]=(tally[k] or 0)+1
+    if not top or tally[k]>tally[top] then top=k end end
+  end
+ end
+ if top then local r=blocks_by_kind()[top] if r and r.count>=#ring-(out.doors or 0) then best=r;out.matched=true end end
  local most=0 for _,r in pairs(blocks_by_kind()) do most=math.max(most,r.count) end
  out.mat=best and {type=best.type,index=best.index,name=best.name,count=best.count} or nil
  out.most=most
@@ -111,7 +157,22 @@ elseif p.phase=='build' then
  local walls,placed,waiting=0,0,0
  for _,t in ipairs(p.ring) do
   local pos=xyz2pos(t.x,t.y,t.z)
-  if built(t.x,t.y,t.z) then walls=walls+1
+  if t.door then
+   -- A door in each run of openings: any door the fort has, or one planned for the next made.
+   local b=dfhack.buildings.findAtTile(pos)
+   if b and b:getType()==df.building_type.Door then out.doors=(out.doors or 0)+1
+   elseif not b and shape(t.x,t.y,t.z)=='FLOOR' and p.act then
+    local item
+    for _,i in ipairs(df.global.world.items.other.DOOR) do
+     if not item and free_block(i) and reach(i,stand(t)) then item=i end
+    end
+    local ok,nb=pcall(dfhack.buildings.constructBuilding,{type=df.building_type.Door,pos=pos,items=item and {item} or nil})
+    if ok and nb then
+     if not item then pcall(function() require('plugins.buildingplan').addPlannedBuilding(nb) end) end
+     out.doors=(out.doors or 0)+1;out.doors_placed=(out.doors_placed or 0)+1
+    end
+   end
+  elseif built(t.x,t.y,t.z) then walls=walls+1
   elseif pocket(t.x,t.y,t.z) then
    -- 0.100.169: a dug corner walled on all four sides can only be built from a diagonal, and suspendmanager keeps
    -- such a job suspended for ever (seen on the offices, 2026-12-16): give it up; the room is closed without it.
@@ -133,6 +194,17 @@ elseif p.phase=='build' then
    elseif not item then out.short=(out.short or 0)+1 end
   end
  end
+ -- 0.100.176: the stone left lying in the room from its dug walls is taken out (marked for the refuse dump).
+ out.stones=0
+ local ins={} for _,t in ipairs(p.room or {}) do ins[key(t.x,t.y,t.z)]=true end
+ if next(ins) then
+  for _,i in ipairs(df.global.world.items.other.BOULDER) do
+   if ins[key(i.pos.x,i.pos.y,i.pos.z)] and i.flags.on_ground and not (i.flags.in_job or i.flags.forbid or i.flags.dump) then
+    if p.act then i.flags.dump=true end
+    out.stones=out.stones+1
+   end
+  end
+ end
  out.walls=walls;out.placed=placed;out.waiting=waiting;out.of=#p.ring
 elseif p.phase=='engrave' then
  local engraved={}
@@ -141,7 +213,8 @@ elseif p.phase=='engrave' then
  for _,e in ipairs(ok and list or {}) do engraved[key(e.pos.x,e.pos.y,e.pos.z)]=true end
  local done,marked=0,0
  for _,t in ipairs(p.ring) do
-  if engraved[key(t.x,t.y,t.z)] then done=done+1
+  if t.door then out.doors=(out.doors or 0)+1
+  elseif engraved[key(t.x,t.y,t.z)] then done=done+1
   elseif pocket(t.x,t.y,t.z) then out.corners=(out.corners or 0)+1
   elseif built(t.x,t.y,t.z) then
    local f=dfhack.maps.getTileFlags(t.x,t.y,t.z)

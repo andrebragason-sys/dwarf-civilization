@@ -61,6 +61,30 @@ def inside(room):
     return out
 
 
+PASSAGES = ('mine', 'drift', 'widen', 'deep', 'cross', 'prospect')
+
+
+def own_inside(plan, name):
+    """0.100.176: the room's inside without tiles it shares with another room (the city tavern's tiles ran up the street
+    to the central stair), and the tiles of other rooms and streets beside it, which are never walled across (a
+    passage's gallery may be: it gets a door)."""
+    mine = inside(plan[name])
+    others, keep = set(), []
+    for other, rec in plan.items():
+        if other == name or not rec:
+            continue
+        tiles = [(t['x'], t['y'], t['z']) for t in rec.get('tiles') or []] + \
+            [(t['x'], t['y'], t['z']) for c in rec.get('cells') or [] for t in c.get('tiles') or []]
+        if not other.startswith(PASSAGES):   # A mine's gallery may run through a room; it is still the room.
+            others.update(tiles)
+            keep += tiles
+    room = [t for t in mine if (t['x'], t['y'], t['z']) not in others]
+    zs = {t['z'] for t in room}
+    near = {(t['x'] + dx, t['y'] + dy, t['z']) for t in room for dx in (-1, 0, 1) for dy in (-1, 0, 1)}
+    keep = [{'x': x, 'y': y, 'z': z} for x, y, z in set(keep) if z in zs and (x, y, z) in near]
+    return room, keep
+
+
 def backlog(plan, records, memory):
     done, skipped = set(memory.get('done') or []), memory.get('skipped') or {}
     names = [n for n, r in plan.items() if (records.get(n) or {}).get('status') == 'done' and rank(n) > 0
@@ -87,13 +111,19 @@ def step(controller, snapshot, plan, records):
     if now - memory.get('checked_at', -PACE) < PACE:
         return None
     memory['checked_at'] = now
+    if not memory.get('fix_176'):
+        # 0.100.176: rooms polished before their open sides were closed are looked at once more; their own walls are
+        # built already, so only the openings are walled (a door in each run of them).
+        memory['fix_176'] = True
+        memory['done'] = []
     cur = memory.get('current')
     try:
         if not cur:
             queue = backlog(plan, records, memory)
             memory['queue'] = queue[:12]
             for name in queue[:6]:   # The most important room whose ring the blocks in hand can wall.
-                got = run(controller.steward, snapshot, 'plan', room=inside(plan[name]))
+                room, keep = own_inside(plan, name)
+                got = run(controller.steward, snapshot, 'plan', room=room, keep=keep)
                 ring = got.get('ring') or []
                 if not ring:
                     memory.setdefault('done', []).append(name)
@@ -114,15 +144,15 @@ def step(controller, snapshot, plan, records):
             if not got.get('standing'):
                 cur['phase'] = 'build'
         if cur['phase'] == 'build':
-            got = run(controller.steward, snapshot, 'build', ring=cur['ring'], mat=cur['mat'])
-            if (got.get('walls') or 0) + (got.get('corners') or 0) == got.get('of'):
+            got = run(controller.steward, snapshot, 'build', ring=cur['ring'], mat=cur['mat'], room=own_inside(plan, name)[0] if name in plan else [])
+            if (got.get('walls') or 0) + (got.get('corners') or 0) + (got.get('doors') or 0) == got.get('of'):
                 cur['phase'], cur['walled_at'] = 'engrave', now
                 controller.loop.event('polish_walled', room=name, walls=got.get('of'))
             elif got.get('short') and not got.get('placed'):
                 memory['blocks_wanted'] = max(memory.get('blocks_wanted') or 0, len(cur['ring']))
         if cur['phase'] == 'engrave':
             got = run(controller.steward, snapshot, 'engrave', ring=cur['ring'])
-            if (got.get('engraved') or 0) + (got.get('corners') or 0) == got.get('of') or now - cur.get('walled_at', now) >= ENGRAVE_DAYS * 1200:
+            if (got.get('engraved') or 0) + (got.get('corners') or 0) + (got.get('doors') or 0) == got.get('of') or now - cur.get('walled_at', now) >= ENGRAVE_DAYS * 1200:
                 memory.setdefault('done', []).append(name)
                 memory['current'] = None
                 memory.pop('blocks_wanted', None)
