@@ -1236,6 +1236,57 @@ def priority(name, plan, records, beds_short, food_short):
 
 
 BYPASS = (ROOT / 'mine_bypass.lua').read_text(encoding='utf-8')
+DRIFT = (ROOT / 'drift.lua').read_text(encoding='utf-8')
+DRIFT_LENGTH = 24   # Tiles an exploration drift runs out from a mine level's gallery (0.100.152).
+DRIFT_NEAR = 10     # A new stair nearer than this to water asks for a drift on its level first.
+MAX_DRIFTS = 4
+
+
+def drift_tiles(memory, z):
+    """The dug-or-planned tiles of the drifts on level z (0.100.152): more places a new stair may start from."""
+    return [t for d in memory.get('drifts') or [] for t in d.get('tiles') or [] if t.get('z') == z]
+
+
+def plan_drift(controller, snapshot, memory, plan):
+    """An exploration drift (0.100.152; owner 2026-12-16 00:04: "continue figuring out ways of getting to the depths ...
+    teaching the ollama harness to be adaptive and reactive until it can get down there"). When a new stair had to be
+    cut near water (memory['drift_wanted'] = its level), a tunnel is driven from that level's gallery in the direction
+    whose far end lies farthest from all water seen (drift.lua), so the next stair, if one is needed, starts far out.
+    Returns a message or None."""
+    level = memory.get('drift_wanted')
+    drifts = memory.setdefault('drifts', [])
+    bp = memory.get('mine_bypass') or {}
+    if not level and bp and (bp.get('distance') or 99) < DRIFT_NEAR and not any(d.get('level') == bp.get('level') for d in drifts):
+        level = bp.get('level')   # The stair in use stands near water: a drift for the next try, already now.
+    if not level or len(drifts) >= MAX_DRIFTS or any(d.get('level') == level for d in drifts):
+        memory.pop('drift_wanted', None)
+        return None
+    name = MINES[level - 1]
+    if name not in plan:
+        return None
+    gallery = [t for t in plan[name]['tiles'] if t.get('z') == plan[name]['tiles'][-1]['z'] and 'dig' not in t]
+    gallery += drift_tiles(memory, gallery[0]['z'] if gallery else None)
+    if not gallery:
+        return None
+    from fortress_autonomy import lua_string
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'z': gallery[0]['z'], 'tiles': gallery,
+               'length': DRIFT_LENGTH, 'avoid': [{'x': a['x'], 'y': a['y']} for a in memory.get('bypass_abandoned') or []]}
+    try:
+        output = controller.steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + DRIFT)
+        got = json.JSONDecoder().raw_decode(output.split('DRIFT_RESULT:', 1)[1].lstrip())[0]
+    except Exception as exc:
+        controller.loop.event('drift_failed', error=str(exc)[:300])
+        return None
+    memory.pop('drift_wanted', None)
+    if not got.get('tiles') or (got.get('distance') or 0) <= 0:
+        controller.loop.event('drift_none', level=level)
+        return None
+    d = {'name': 'drift%d' % (len(drifts) + 1), 'level': level, 'tiles': got['tiles'], 'distance': got['distance']}
+    drifts.append(d)
+    controller.loop.event('drift', drift=d['name'], level=level, distance=got['distance'],
+                          start=got['tiles'][0], end=got['tiles'][-1])
+    return ('an exploration drift is driven out from %s, %d tiles, to ground %d tiles from any water seen, '
+            'where a later stair can start' % (label(name), len(got['tiles']), got['distance']))
 
 
 LAKE_TRIES = 2   # New stairs tried round an underground lake before the pump stack (0.100.151).
@@ -1300,6 +1351,7 @@ def mine_bypass(controller, snapshot, memory, records, plan):
         if not gallery:
             return None
         z = gallery[0]['z']
+        gallery = gallery + drift_tiles(memory, z)   # 0.100.152: a drift's tiles are places to start from too.
         centre = {k: plan[above]['tiles'][0][k] for k in ('x', 'y')}
         from fortress_autonomy import lua_string
         gone = [(a['x'], a['y']) for a in memory.get('bypass_abandoned') or []]
@@ -1317,6 +1369,8 @@ def mine_bypass(controller, snapshot, memory, records, plan):
             controller.loop.event('mine_bypass_none', level=n, distance=got.get('distance'))
             return None
         memory['mine_bypass'] = {'level': n - 1, 'x': best['x'], 'y': best['y'], 'distance': got.get('distance')}
+        if (got.get('distance') or 0) < DRIFT_NEAR:   # 0.100.152: near water; drive a drift for the next try.
+            memory['drift_wanted'] = n - 1
         for later in MINES[n - 1:]:
             records.pop(later, None)
         controller.loop.event('mine_bypass', level=n, at=best, distance=got.get('distance'))
@@ -1496,6 +1550,12 @@ def step(controller, snapshot):
             messages_pre.append(said)
             plan.update(quarter_mines(quarry_plan, memory.get('quarter_top'), memory.get('mine_bypass'))
                         if memory.get('quarter_mode') and quarry_plan.get('start') else {})
+        said = plan_drift(controller, snapshot, memory, plan)
+        if said:
+            messages_pre.append(said)
+    for d in memory.get('drifts') or []:   # 0.100.152: exploration drifts, dug like a mine's gallery.
+        plan[d['name']] = {'name': d['name'], 'tiles': d['tiles'], 'mine': True, 'finish': False,
+                           'label': 'an exploration drift on mine level %d' % d['level']}
     want = [n for n in wanted(controller, snapshot, memory)
             if (records.get(n) or {}).get('status') not in ('flooded', 'skipped', 'breached')]
     if quartered and held:
@@ -1564,6 +1624,9 @@ def step(controller, snapshot):
                     if 'o_' + n not in want:
                         want.append('o_' + n)
     if quarry_plan.get('start') and memory.get('quarter_top'):
+        for d in memory.get('drifts') or []:   # 0.100.152: the drifts are dug as soon as they are planned.
+            if d['name'] not in want and (records.get(d['name']) or {}).get('status') not in ('done', 'flooded', 'breached', 'skipped'):
+                want.append(d['name'])
         for k in memory.get('overflow_dorms') or []:  # Asked for by a way round (0.100.128).
             plan['odorm%d' % k] = overflow_dorm(quarry_plan, k, memory['quarter_top'])
             if 'odorm%d' % k not in want:

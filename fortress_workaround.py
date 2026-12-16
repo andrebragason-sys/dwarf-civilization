@@ -12,8 +12,9 @@ Troubles and their ways (each way is a lever the harness already has):
   room_stalled     a room that has not moved for two days: dig it first (urgent), more miners, mark it afresh,
                    set it aside for a day
   room_unreachable ground nobody can reach: try again soon, dig it first, set it aside
-  mine_blocked     the mine has gone no deeper for three days (water, an aquifer): wait for the stair to dry and be
-                   walled, leave a wet gallery and take the stair on, a new shaft (only for a drowned stair), hurry the mine
+  mine_blocked     the mine has gone no deeper for three days (water, an aquifer, an underground lake, a level given up):
+                   wait for the stair to dry and be walled, leave a wet gallery and take the stair on, a new stair away
+                   from all water seen (a drowned stair or a lake), an exploration drift away from the water, hurry the mine
   build_idle       nothing new to dig: hurry the mine (the grand city waits for its site), one more crew, more miners
   food_short       under six meals a dwarf: gather more, cull the kennel, a fishing zone
   drink_short      under three drinks a dwarf: a water zone, survey the well again, brew from every plant
@@ -98,7 +99,9 @@ def new_shaft(c, subject):
     rec = (m.get('rooms') or {}).get(subject) or {}
     # 0.100.126: only for a stair that has drowned (dug to its foot, still flooded); a wet gallery keeps its shaft.
     # Brassvessels gave up a dry shaft of seven sound levels for two wet gallery tiles on mine8.
-    if not (rec.get('aquifer_level') and not rec.get('left')) and rec.get('why') != 'bypass drowned':
+    # 0.100.152: or one whose level below met an underground lake.
+    lake = rec.get('status') == 'breached' and rec.get('breach') == 'an underground lake'
+    if not lake and not (rec.get('aquifer_level') and not rec.get('left')) and rec.get('why') != 'bypass drowned':
         raise RuntimeError('the stair at %s is dry: only its gallery is wet' % subject)
     bp = m.pop('mine_bypass', None)
     if bp:
@@ -115,6 +118,24 @@ def new_shaft(c, subject):
         records.pop(n, None)
     records[MINES[level]] = {'status': 'flooded', 'why': 'new shaft wanted'}   # The bypass rule chooses the new stair.
     return 'a new shaft is begun from %s, away from the water' % MINES[level - 1]
+
+
+def drift(c, subject):
+    """0.100.152: an exploration drift from the last dry mine level, away from the water (fortress_rooms.plan_drift)."""
+    m = _rooms(c)
+    from fortress_rooms import MAX_DRIFTS, MINES
+    records = m.get('rooms') or {}
+    bp = m.get('mine_bypass') or {}
+    level = bp.get('level') or max([i for i, n in enumerate(MINES, 1) if (records.get(n) or {}).get('status') in
+                                    ('furnishing', 'done') and not (records.get(n) or {}).get('aquifer_level')] or [0])
+    if not level:
+        raise RuntimeError('no dry mine level to drive a drift from')
+    if len(m.get('drifts') or []) >= MAX_DRIFTS:
+        raise RuntimeError('%d drifts already driven' % MAX_DRIFTS)
+    if any(d.get('level') == level for d in m.get('drifts') or []):
+        raise RuntimeError('a drift already runs out from %s' % MINES[level - 1])
+    m['drift_wanted'] = level
+    return 'an exploration drift is driven out from %s, away from the water' % MINES[level - 1]
 
 
 def hurry_mine(c, subject):
@@ -201,7 +222,10 @@ PLAYBOOK = {
                          ('set_aside', set_aside, 3 * DAY, 'set it aside and dig the next room')),
     'mine_blocked': (('wait_dry', wait_dry, 3 * DAY, 'let the stair dry and be walled'),
                      ('pass_level', pass_level, 3 * DAY, 'leave this level\'s wet gallery and take the stair on down'),
-                     ('new_shaft', new_shaft, 7 * DAY, 'a new shaft from the last dry level, only if this stair has drowned'),
+                     ('new_shaft', new_shaft, 7 * DAY, 'a new stair from the last dry level, away from all water seen '
+                                                       '(when this stair drowned or met a lake)'),
+                     ('drift', drift, 7 * DAY, 'drive an exploration tunnel out from the last dry level, away from the '
+                                               'water, so the next stair starts far from it'),
                      ('hurry_mine', hurry_mine, 7 * DAY, 'hurry the mine')),
     'build_idle': (('hurry_mine', hurry_mine, 7 * DAY, 'hurry the mine: the grand city waits for its site'),
                    ('more_crews', more_crews, 3 * DAY, 'one more room dug at once'),
@@ -391,9 +415,17 @@ def troubles(c, snapshot):
     if deepest != seen[0]:
         seen = [deepest, now]
     wmem['mine_seen'] = seen
-    # A breach (a cavern, an underground lake) is the mine's end on that stair: the hatch and the deep rules take it.
-    if nxt and (records.get(nxt) or {}).get('status') == 'flooded' and now - seen[1] >= 3 * DAY:
+    # A cavern breach is the mine's end on that stair: the hatch and the deep rules take it. 0.100.152 (owner 2026-12-16:
+    # "continue figuring out ways of getting to the depths ... adaptive and reactive"): an underground lake, or a level
+    # given up as wet, is a blockage like a flood (Brassvessels' mine stood at a lake for a game year, unseen here).
+    nrec = (records.get(nxt) or {}) if nxt else {}
+    blocked = nrec.get('status') == 'flooded' or nrec.get('status') == 'skipped' or \
+        (nrec.get('status') == 'breached' and nrec.get('breach') != 'a cavern')
+    if nxt and blocked and now - seen[1] >= 3 * DAY:
         found[('mine_blocked', nxt)] = {'deepest_sound_level': deepest, 'bypass': rooms.get('mine_bypass'),
+                                        'why': nrec.get('breach') or nrec.get('why') or nrec.get('status'),
+                                        'drifts': [{'level': d.get('level'), 'far': d.get('distance')}
+                                                   for d in rooms.get('drifts') or []],
                                         'shafts_given_up': len(rooms.get('bypass_abandoned') or [])}
     digging = [n for n, r in records.items() if r.get('status') == 'digging']
     if not digging:

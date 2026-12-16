@@ -3047,6 +3047,28 @@
       "learned": "An underground lake is local, not a floor under the whole map: a player cuts a new stair away from it. Nothing is dug beside a stair under undug aquifer rock; any cistern belongs on a level below the aquifer.",
       "change": "Owner 00:00, the deep city: \"try nr1, then nr2\". fortress_rooms.mine_bypass: a bypass whose levels below met an underground lake is given up (bypass_abandoned with met_lake), its levels are cleared, and a new stair is chosen from the same dry level, as far from all water seen (down six levels) as the gallery allows and 8+ tiles from every abandoned stair; through the aquifer it goes stair-only, walled and damp-dug as before. After two lakes the deep route turns to a powered pump stack (deep_route 'pump_stack', option 2). The single pump is switched off unless deep_route is 'pump'. Tests added; an offline pass on the live save gave up 95,70 and cleared mine5-9.",
       "during_run": true
+    },
+    {
+      "version": "0.100.152",
+      "date": "2026-12-16",
+      "time": "00:12",
+      "fort": "Brassvessels",
+      "title": "Phantomstandard's own numbers, and a page for each older fort",
+      "what_went_wrong": "The Older Forts page showed Phantomstandard as a fort of years 251 to 252 with 14 dwarves at most, 14 dead and Safetytrumpets' epitaph. The fort card found its world-history record by world and site first, and Phantomstandard was played on site 2190, Safetytrumpets' site: it took Safetytrumpets' record. The owner also asked for each older fort's chronicles on a page of its own.",
+      "learned": "Two forts can share a site; a fort's record must agree with its name. An older fort that never fell (Phantomstandard, left in 271) was shown as 'Standing' with 'citizens now'.",
+      "change": "fortress_live.Fort.identity uses the site's record only when its English name matches the fort's saga name, otherwise the record found by name. fortress_blog: fort_list(); timeline(part='fort:<title>'); write_fort_pages writes 'Dwarf Civilization Fort <name>.html' for every fort before the current one (card plus whole story, share links, months, year jumps and search) and removes pages of forts no longer listed; the archive's fort headers link to them; an older fort not fallen is 'Left behind' with citizens 'when its record ends'. fortress_blog_extras: fort_page(title); card(s, archived) adds a Chronicles link and the left-behind wording; archive_cards heads standing older forts 'Left behind'; sections() gives fort_cards. fortress_live.export_pages publishes the new pages.",
+      "during_run": true
+    },
+    {
+      "version": "0.100.152",
+      "date": "2026-12-16",
+      "time": "00:20",
+      "fort": "Brassvessels",
+      "title": "Exploration drifts, and a blocked mine Ollama can see",
+      "what_went_wrong": "The new stair (95,106) could only start six tiles from the lake: a mine level's gallery is a narrow cross and reaches no farther. And the workaround playbook never saw the mine blocked by the lake at all: it counted only a flooded next level, so for a game year Ollama was never asked about the deep city.",
+      "learned": "When no start is far enough from the water, a player drives a tunnel the other way first. A blockage is a blockage whatever its cause; the one who chooses the way round has to be told of it, and told why.",
+      "change": "Owner 00:04: \"continue figuring out ways of getting to the depths (digging down) and teaching the ollama harness to be adaptive and reactive until it can get down there\". New drift.lua: from a dry level's gallery, eight directions from every third dug tile, the 24-tile tunnel whose end lies farthest from all water seen on that level and six below, with no seen water within two tiles of its course (Brassvessels: 24 tiles from water, against 6). fortress_rooms: drifts are planned (plan_drift) whenever the stair in use stands under 10 tiles from water, dug like a mine gallery, and their tiles are starts for the next stair (four drifts at most). fortress_workaround: mine_blocked also fires for an underground lake or a level given up, and tells Ollama why and which drifts exist; new way 'drift'; 'new_shaft' also serves a stair that met a lake. Tests added.",
+      "during_run": true
     }
   ]
 }
