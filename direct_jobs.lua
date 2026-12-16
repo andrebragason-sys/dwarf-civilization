@@ -73,6 +73,9 @@ local RECIPES={
  crossbow={ws=W.Bowyers,job='MakeWeapon',item='WOOD',category='wood',def='weapons',defid='ITEM_WEAPON_CROSSBOW'},
  bolts={ws=W.Bowyers,job='MakeAmmo',item='WOOD',category='wood',def='ammo',defid='ITEM_AMMO_BOLTS'},
  soap={ws=W.Custom,custom='SOAP_MAKER',reaction='MAKE_SOAP_FROM_TALLOW'},
+ -- Silk cloth woven from the webs' silk thread (0.100.168): the clothiers had used up all but two cloths and the looms
+ -- stood idle with 9,037 silk thread; a possessed mood waited on silk cloth.
+ weave_silk={ws=W.Loom,job='WeaveCloth',category='silk',items={{item='THREAD',quantity=15000,min_dimension=15000,flags2={'silk'}}}},
  -- A screw pump's corkscrew (0.100.145): an enormous wooden corkscrew at the carpenter's.
  corkscrew={ws=W.Carpenters,job='MakeTrapComponent',item='WOOD',category='wood',def='trapcomps',defid='ITEM_TRAPCOMP_ENORMOUSCORKSCREW'},
 }
@@ -558,15 +561,17 @@ for name,count in pairs(p.want or {}) do
     job.job_type=df.job_type[r.job]
     if r.sub then job.item_subtype=r.sub end
     if r.mat then job.mat_type=r.mat_type or 0;job.mat_index=r.mat end
+    if r.category then job.material_category[r.category]=true end  -- Silk cloth from silk thread (0.100.168).
     local list={}
     for _,it in ipairs(r.items) do table.insert(list,it) end
     if r.fuel then table.insert(list,{item='BAR',mat_type=df.builtin_mats.COAL,mat_index=-1,quantity=150,min_dimension=150}) end
     for _,it in ipairs(list) do
      local ji=df.job_item:new()
-     ji.item_type=df.item_type[it.item];ji.item_subtype=-1;ji.mat_type=it.mat_type;ji.mat_index=it.mat_index
+     ji.item_type=df.item_type[it.item];ji.item_subtype=-1;ji.mat_type=it.mat_type or -1;ji.mat_index=it.mat_index or -1
      ji.quantity=it.quantity;ji.min_dimension=it.min_dimension or -1
      ji.vector_id=df.job_item_vector_id[it.vector or it.item] or df.job_item_vector_id.IN_PLAY
      for _,f in ipairs(it.flags1 or {}) do ji.flags1[f]=true end
+     for _,f in ipairs(it.flags2 or {}) do ji.flags2[f]=true end
      job.job_items.elements:insert('#',ji)
     end
    else

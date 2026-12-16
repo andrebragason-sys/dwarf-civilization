@@ -3223,6 +3223,17 @@
       "learned": "A fast game outruns a pass every few minutes. A player pauses or reacts at the arrival message; the reflex must live in the game, as the pause watcher does.",
       "change": "pause_watch.lua (runs in game every 10 frames): on a 'has come!' arrival, a siege ('vile force of darkness', 'siege') or an ambush it locks the entrance hatch (claude_gate, set by defence.lua each defence pass) and sounds the civilian alarm at once; the reflexes are reported to the overseer (fortress_management: 'Reflex: ...'). The defence pass opens the hatch again when no enemy is in sight, as before.",
       "during_run": true
+    },
+    {
+      "version": "0.100.168",
+      "date": "2026-12-16",
+      "time": "12:15",
+      "fort": "Brassvessels",
+      "title": "Silk weaving, and a job filler that took any thread",
+      "what_went_wrong": "A possessed mood (Ineth Ûtastatîr, engraver) waits on silk cloth and yarn cloth. The fort holds 2 silk cloth; the clothiers used up the rest and nothing wove more. The 9,049 silk 'thread' the fort counts are spider webs in the cavern, out of reach, and only 2 collected silk thread exist; there is no wool for yarn. Trying a weave job showed a bug: direct_jobs.lua crashed on any ingredient without a named material ('job_item.mat_type: integer expected'), which would have stopped every job that pass.",
+      "learned": "Webs are not thread until collected, and webs in a sealed cavern cannot be collected; a count of thread must tell the two apart. Some mood demands cannot be met from what a fort can reach: the trade screen buying them first (0.100.164) is the remaining way.",
+      "change": "direct_jobs.lua: an ingredient without a material asks for any (-1), not nil; the multi-ingredient path keeps a material category (silk) and second flags; new recipe weave_silk (Loom, WeaveCloth, collected silk thread 15000), not yet asked for automatically: it waits for a count of collected thread.",
+      "during_run": true
     }
   ]
 }
