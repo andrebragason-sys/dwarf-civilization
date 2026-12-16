@@ -44,6 +44,11 @@ class HallTests(unittest.TestCase):
         self.assertIn("roll = 'new year'", src)
         self.assertIn("'squad_roll_call'", src)
 
+    def test_polish_walls_alone(self):
+        src = (ROOT / 'fortress_rooms.py').read_text(encoding='utf-8')
+        self.assertIn('polishing=True', src)
+        self.assertEqual((ROOT / 'rooms.lua').read_text(encoding='utf-8').count('if not room.polishing then'), 2)
+
 
 if __name__ == '__main__':
     unittest.main()

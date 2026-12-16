@@ -215,7 +215,7 @@ for _,room in ipairs(p.rooms or {}) do
    -- closed again: an open side gets a constructed wall (0.71.0). Only sides
    -- that belong to no planned room (`wall_sides`), so no corridor is walled.
    if b and ok and p.designate then
-    walls=walls+wall_up(cell.wall_sides or {},room_note)
+    if not room.polishing then walls=walls+wall_up(cell.wall_sides or {},room_note) end
    end
    if ok then
     cells=cells+1
@@ -243,7 +243,7 @@ for _,room in ipairs(p.rooms or {}) do
  end
 -- The same for bedrooms of the older plan: the room's own `wall_sides`.
  if room.wall_sides and p.designate then
-  walls=walls+wall_up(room.wall_sides,room_note)
+  if not room.polishing then walls=walls+wall_up(room.wall_sides,room_note) end  -- 0.100.175: polish walls it
  end
  local r={left=0,wet=0,placed=0,built=0,taken=0,slots=#(room.furniture or {}),cells=cells,walls=walls}
  r.walls_waiting=room_note.walls_waiting;r.wall_kind=room_note.wall_kind

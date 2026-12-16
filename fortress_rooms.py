@@ -1891,6 +1891,12 @@ def step(controller, snapshot):
     from fortress_variety import dress
     specs = dress(skills, [plan[n] for n in active], records, memory, game_now(snapshot))
     specs = [dining_supplies(sp) for sp in specs]   # 0.100.174: food, drink and goblet chests in every dining hall.
+    # 0.100.175: the room being polished is walled by the polish alone. The bedrooms' own re-walling put up walls of
+    # any stone (blocks out of reach among them) in the ring polish had just dug; polish took them down as unreachable,
+    # and the two undid each other every minute (city rulers 3, 14 walls, for an hour).
+    cur = (skills.get('polish') or {}).get('current') or {}
+    if cur.get('phase') in ('dig', 'build'):
+        specs = [dict(sp, polishing=True) if sp.get('name') == cur.get('room') else sp for sp in specs]
     state = rooms(controller.steward, snapshot, specs, designate=True)
     messages = list(messages_pre)
     for name in left_rooms:
