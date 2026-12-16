@@ -28,9 +28,9 @@ def masons_wanted(citizens):
     return (c - 1) // PER if c > PER else 0
 
 
-def run(steward, snapshot, act, masons):
+def run(steward, snapshot, act, masons, goal=GOAL):
     from fortress_autonomy import lua_string
-    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act, 'masons': masons, 'goal': GOAL, 'kinds': KINDS}
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act, 'masons': masons, 'goal': goal, 'kinds': KINDS}
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
     if 'MASONRY_RESULT:' not in output:
         raise RuntimeError('No masonry receipt: ' + output[:600])
@@ -51,8 +51,14 @@ def step(controller, snapshot):
     if not due(memory, game_now(snapshot), DAY):
         return None
     want = masons_wanted(snapshot.get('citizens'))
+    # 0.100.166: a room waiting to be polished needs one kind of block for its whole ring: the goal rises to it (and one
+    # mason works, however small the fort).
+    polish = (controller.a.get('skills', {}).get('polish') or {}).get('blocks_wanted') or 0
+    goal = max(GOAL, polish + 20) if polish else GOAL
+    if polish:
+        want = max(want, 1)
     try:
-        result = run(controller.steward, snapshot, True, want)
+        result = run(controller.steward, snapshot, True, want, goal)
     except Exception as exc:
         controller.loop.event('masonry_failed', error=str(exc)[:300])
         return None

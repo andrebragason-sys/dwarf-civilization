@@ -3201,6 +3201,17 @@
       "learned": "Passages the dwarves walk should be three tiles wide; a vein followed leaves a crooked crawl.",
       "change": "Owner 08:54. New widen.lua: from a tile of a passage, the dug ground it reaches without entering a planned room; every rock tile beside it that is not beside a planned room is dug, so the passage is at least three wide and no room wall is cut. fortress_rooms.plan_widen turns memory['widen_wanted'] entries {z, seed} into rooms 'widen<n>' dug like any room (water and wall checks as usual). Brassvessels' z130 passage queued once (212 tiles to dig, x96-136, y61-95).",
       "during_run": true
+    },
+    {
+      "version": "0.100.166",
+      "date": "2026-12-16",
+      "time": "09:15",
+      "fort": "Brassvessels",
+      "title": "Rooms polished: walls of one kind of block, engraved",
+      "what_went_wrong": "Rooms were dug from the rock and left with rough or merely smoothed natural walls, of whatever stone the miners met; nothing ever made a room's walls one material and engraved them after it was finished.",
+      "learned": "The owner's polish: dig out a finished room's walls, build them again of one kind of stone block, and engrave them. Built walls can be engraved since the Steam release (checked in play: a seal wall marked for engraving was engraved within a minute). The block count is the ring's length; the kind is the most valuable the fort holds enough of.",
+      "change": "Owner 08:54. New polish.lua and fortress_polish.py, run inside the rooms pass every 600 ticks, one room at a time. Backlog: finished rooms not yet polished, by importance (rulers and offices 100; temple, tavern, library, halls 90; hospital 85; great works and the dead 80; bedrooms 60; barracks 50; workshops 40; stores 20; mines, drifts, streets, farms never), fewest tiles first among equals. Phases: plan (ring = natural rock touching the inside, never beside water or aquifer rock; block kind with enough free blocks, most valuable first; too few of every kind: the next room that fits, and fortress_masonry raises its goal to the ring plus 20 with at least one mason), dig, build (one block per wall, all one kind), engrave (smooth=2 on every new wall); done when all are engraved or after ten days. A door left without walls is put back by the rooms' own furnishing. First in line at Brassvessels: the offices, 46 walls of gypsum (202 in hand). Tests added.",
+      "during_run": true
     }
   ]
 }
