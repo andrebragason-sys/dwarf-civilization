@@ -892,6 +892,57 @@ def city_beds_first(names, records):
     return begun + first + rest
 
 
+def dining_supplies(room):
+    """A dining hall's own food and drink (0.100.174; owner 2026-12-16: "make sure that dining halls have zones within
+    them for food and drink to be delivered to"): a prepared-meals pile and a drink pile inside the hall, on floor free
+    of furniture, along a wall and never in front of a door, and two chests for the goblets ("a couple coffers for
+    goblets"). The piles are optional: one the game refuses never holds the hall back."""
+    zones = [z for z in room.get('zones') or [] if z.get('type') == 'DiningHall']
+    if not zones or any((p or {}).get('dining') for p in room.get('stockpiles') or []):
+        return room
+    z0 = zones[0]
+    zx, zy = (z0['x'], z0['x'] + z0.get('w', 1) - 1), (z0['y'], z0['y'] + z0.get('h', 1) - 1)
+    floor = {(t['x'], t['y']) for t in room.get('tiles') or [] if not t.get('dig') and t.get('z') == z0['z']}
+    inside = {(x, y) for x, y in floor if zx[0] <= x <= zx[1] and zy[0] <= y <= zy[1]}
+    furniture = list(room.get('furniture') or [])
+    used = {(f['x'], f['y']) for f in furniture if f.get('z', z0['z']) == z0['z']}
+    doors = [(f['x'], f['y']) for f in furniture if f.get('type') in ('Door', 'Hatch')]
+    near_door = {(x + dx, y + dy) for x, y in doors for dx in (-1, 0, 1) for dy in (-1, 0, 1)}
+    edge = lambda x, y: any((x + dx, y + dy) not in floor for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+    free = {t for t in inside if t not in used and t not in near_door}
+    room = dict(room)
+    # Two chests for goblets, if the hall has fewer.
+    boxes = sum(1 for f in furniture if f.get('type') == 'Box')
+    for x, y in sorted((t for t in free if edge(*t)), key=lambda t: (t[1], t[0])):
+        if boxes >= 2:
+            break
+        furniture.append({'x': x, 'y': y, 'z': z0['z'], 'type': 'Box'})
+        free.discard((x, y))
+        boxes += 1
+    room['furniture'] = furniture
+    piles = list(room.get('stockpiles') or ([room['stockpile']] if room.get('stockpile') else []))
+    for code in ('c{name="Dining meals"}:+preparedmeals', 'c{name="Dining drink"}:+booze'):
+        best = None
+        for w, h in ((3, 1), (1, 3), (2, 1), (1, 2), (1, 1)):
+            for x, y in sorted(free, key=lambda t: (not edge(*t), t[1], t[0])):
+                cells = {(x + i, y + j) for i in range(w) for j in range(h)}
+                if cells <= free and any(edge(*c) for c in cells):
+                    best = (x, y, w, h, cells)
+                    break
+            if best:
+                break
+        if not best:
+            continue
+        x, y, w, h, cells = best
+        free -= cells
+        free -= {(cx + dx, cy + dy) for cx, cy in cells for dx in (-1, 0, 1) for dy in (-1, 0, 1)}  # Room to pass.
+        piles.append({'code': code, 'x': x, 'y': y, 'z': z0['z'], 'w': w, 'h': h, 'dining': True, 'optional': True,
+                      'area': {'x': zx[0], 'y': zy[0], 'z': z0['z'], 'w': zx[1] - zx[0] + 1, 'h': zy[1] - zy[0] + 1}})
+    room['stockpiles'] = piles
+    room.pop('stockpile', None)
+    return room
+
+
 def label(name, plan=None):
     return LABELS.get(name) or ((plan or {}).get(name) or {}).get('label') or name.replace('_', ' ')
 
@@ -1839,6 +1890,7 @@ def step(controller, snapshot):
     # Each room is decorated after the character it was begun under (fortress_variety).
     from fortress_variety import dress
     specs = dress(skills, [plan[n] for n in active], records, memory, game_now(snapshot))
+    specs = [dining_supplies(sp) for sp in specs]   # 0.100.174: food, drink and goblet chests in every dining hall.
     state = rooms(controller.steward, snapshot, specs, designate=True)
     messages = list(messages_pre)
     for name in left_rooms:

@@ -1444,8 +1444,23 @@ def defence_step(controller, snapshot):
         count = min(6, count + int(drive(controller).get('squads', 0)))
     size = 10 if count > 1 else squad_size(citizens)
     now = game_now(snapshot)
-    if not due(memory, now, 100 if memory.get('status') == 'under_threat' else 600):
+    # 0.100.174: a roll call of the squads (owner 2026-12-16: "make sure squads are checked for if they need new squad
+    # members (slots empty), after fights in which dwarves die in large numbers, and also maybe check once a year"):
+    # five or more citizens fewer than at the last look, or a new year, and the squads are filled at once, not at the
+    # next half day, and every squad's empty places are told.
+    roll = None
+    before = memory.get('roll_citizens')
+    if before is not None and citizens <= before - 5:
+        roll = 'losses'
+    elif memory.get('roll_year') is not None and snapshot.get('year') and snapshot.get('year') != memory.get('roll_year'):
+        roll = 'new year'
+    memory['roll_citizens'] = citizens
+    if snapshot.get('year'):
+        memory['roll_year'] = snapshot.get('year')
+    if not roll and not due(memory, now, 100 if memory.get('status') == 'under_threat' else 600):
         return None
+    if roll:
+        memory['checked_at'] = now   # The roll call counts as this half day's look.
     import time
     drill_note = None
     if size == 0 and not memory.get('squad'):
@@ -1505,6 +1520,17 @@ def defence_step(controller, snapshot):
             controller.loop.event('squad_kit_counted', **memory['kit'])
         for k, v in (memory.get('kit') or {}).items():
             state.setdefault(k, v)  # The season's count stands in the record between counts.
+    if roll:
+        listed = state.get('squads') if isinstance(state.get('squads'), list) else []
+        empty = {s.get('name') or s.get('id'): max(0, (s.get('wanted') or 0) - (s.get('members') or 0)) for s in listed}
+        controller.loop.event('squad_roll_call', why=roll, citizens=citizens, before=before, squads=listed,
+                              added=state.get('added') or [], still_empty=sum(empty.values()))
+        drill_note = ((drill_note + ' ') if drill_note else '') + (
+            'Defence: roll call of the squads after %s: %d squad%s, %d new soldier%s%s.' % (
+                'heavy losses (%d citizens, %d before)' % (citizens, before) if roll == 'losses' else 'the new year',
+                len(listed), '' if len(listed) == 1 else 's', len(state.get('added') or []),
+                '' if len(state.get('added') or []) == 1 else 's',
+                ', %d places still empty' % sum(empty.values()) if sum(empty.values()) else ', every place filled'))
     previous = memory.get('status')
     previous_gate = (memory.get('last') or {}).get('gate')
     memory['previous_last'] = {'outnumbered': bool((memory.get('last') or {}).get('outnumbered'))}

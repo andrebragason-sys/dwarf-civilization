@@ -8,7 +8,7 @@ class StaffTests(unittest.TestCase):
         small, big = fs.wanted(60), fs.wanted(130)
         self.assertEqual(small['INN_TAVERN'], {'TAVERN_KEEPER': 1, 'PERFORMER': 2})
         self.assertEqual(big['INN_TAVERN']['PERFORMER'], 3)
-        self.assertNotIn('TEMPLE', big)  # Priests come with the gods' own orders.
+        self.assertEqual(big['TEMPLE'], {'PERFORMER': 2})  # 0.100.174: performers for worship; priests come with the gods' orders.
 
 
 if __name__ == '__main__':

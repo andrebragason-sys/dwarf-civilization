@@ -3289,6 +3289,17 @@
       "learned": "A construction given a fixed item waits for ever when that item is out of reach; the choice of item must check the path, and a job already waiting on such an item must be taken down and placed again.",
       "change": "polish.lua build phase: only blocks with a walking path to the room are used; a waiting wall with nobody at it whose block cannot be reached is taken down and placed again with a reachable block. City rulers 2: the 14 walls were placed again and built within a minute (54 of 54).",
       "during_run": true
+    },
+    {
+      "version": "0.100.174",
+      "date": "2026-12-16",
+      "time": "19:19",
+      "fort": "Brassvessels",
+      "title": "Dining halls hold their own food and drink; every hall staffed; squads get a roll call",
+      "what_went_wrong": "Owner asked for food and drink zones in dining halls, the right people in each hall (priests, tavern keepers, performers), chests for goblets, and squads checked for empty places after heavy losses and yearly. Found: no dining hall had a food or drink pile; all nine halls (two taverns, three temples, two libraries, two hospitals) had no staff, because the staff service excluded every dwarf allowed to brew (with work details that was all 43 free civilians) and the places it made were never listed in the hall's own roll, so the game ignored them.",
+      "learned": "A place in a hall must sit in the location's own occupations list as well as the world's; a labour flag is not a skill. The game has no priest place to fill in a temple: priests come from the god's temple order; temples take performers. Both taverns already kept two chests and ten goblets each.",
+      "change": "fortress_rooms.dining_supplies: each dining hall gets a 'Dining meals' pile (prepared meals) and a 'Dining drink' pile (booze) on free floor along a wall, never by a door, and two chests if it had fewer; rooms.lua: such optional piles look for other free floor in the hall when their place is taken and never hold a room back. staff.lua: a brewer is one skilled at brewing; places are listed in the hall's roll (24 relisted); fortress_staff: two performers per temple. fortress_skills.defence_step: a roll call when citizens drop by five or more since the last look, or at a new year: squads filled at once and the empty places told (event squad_roll_call). In game: all nine halls staffed.",
+      "during_run": true
     }
   ]
 }

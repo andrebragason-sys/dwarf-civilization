@@ -21,7 +21,11 @@ def wanted(citizens, culture=False):
     more = (1 if citizens >= 100 else 0) + (1 if culture else 0)
     return {'INN_TAVERN': {'TAVERN_KEEPER': 1, 'PERFORMER': 2 + more},
             'LIBRARY': {'SCHOLAR': 2 + more, 'SCRIBE': 1},
-            'HOSPITAL': {'DOCTOR': 1 + more}}
+            'HOSPITAL': {'DOCTOR': 1 + more},
+            # 0.100.174 (owner 2026-12-16: "temples needs priests"): the game gives a temple no priest's place to fill;
+            # its priests come from the god's own temple order. It does take performers, for the music and dance of
+            # worship, so each temple gets two.
+            'TEMPLE': {'PERFORMER': 2}}
 
 
 def run(steward, snapshot, act, want):

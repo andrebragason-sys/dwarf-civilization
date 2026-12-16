@@ -528,10 +528,35 @@ local mine_all=room.mine and room.tiles or nil  -- The gallery as planned, befor
   local piled=0
   for _,s in ipairs(piles) do
    local b=dfhack.buildings.findAtTile(xyz(s))
+   if s.optional and s.area and not (b and b:getType()==df.building_type.Stockpile) then
+    local want=s.code:match('name="([^"]+)"')
+    for _,o in ipairs(df.global.world.buildings.other.STOCKPILE) do
+     if o.z==s.area.z and o.name==want and o.x1>=s.area.x and o.x1<s.area.x+s.area.w and o.y1>=s.area.y and o.y1<s.area.y+s.area.h then b=o end
+    end
+   end
    if not (b and b:getType()==df.building_type.Stockpile) and p.designate then
     blueprint('place',s.code..'('..s.w..'x'..s.h..')',s);b=dfhack.buildings.findAtTile(xyz(s))
+    -- 0.100.174: an optional pile whose place is taken (a memorial set up on a tavern's edge) looks for free floor
+    -- elsewhere in its hall, a short row at a time, never beside a door; a pile already there under its name counts.
+    if s.optional and s.area and not (b and b:getType()==df.building_type.Stockpile) then
+     local A=s.area local function free1(x,y)
+      if shape({x=x,y=y,z=A.z})~='FLOOR' or dfhack.buildings.findAtTile(x,y,A.z) then return false end
+      for dx=-1,1 do for dy=-1,1 do local o=dfhack.buildings.findAtTile(x+dx,y+dy,A.z)
+       if o and (o:getType()==df.building_type.Door or o:getType()==df.building_type.Hatch) then return false end end end
+      return true end
+     for n=math.max(s.w,s.h),1,-1 do
+      for y=A.y,A.y+A.h-1 do for x=A.x,A.x+A.w-n do
+       if not (b and b:getType()==df.building_type.Stockpile) then
+        local ok=true for i=0,n-1 do if not free1(x+i,y) then ok=false end end
+        if ok then blueprint('place',s.code..'('..n..'x1)',{x=x,y=y,z=A.z});b=dfhack.buildings.findAtTile(x,y,A.z)
+         if b and b:getType()==df.building_type.Stockpile then s.x,s.y=x,y end end
+       end
+      end end
+     end
+    end
    end
-   if b and b:getType()==df.building_type.Stockpile then piled=piled+1;r.stockpile=r.stockpile or b.id end
+   if b and b:getType()==df.building_type.Stockpile then piled=piled+1;r.stockpile=r.stockpile or b.id
+   elseif s.optional then piled=piled+1;r.piles_refused=(r.piles_refused or 0)+1 end  -- 0.100.174: never holds a room back
   end
   -- Floors laid in block (the rulers' rooms): a construction on each tile, the
   -- game fitting it with blocks. Furniture waits until its tile is laid.

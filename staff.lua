@@ -54,6 +54,22 @@ for i=#df.global.world.occupations.all-1,0,-1 do
   if o.histfig_id<0 then table.insert(held['vacant:'..key],o) end
  end
 end
+-- 0.100.174: a place made here must also be listed in its hall's own roll (the location's occupations), as the
+-- location screen does; places only in the world's list were never seen by the game, and eight of nine halls showed
+-- no staff at all. Places already made are listed now.
+local function listed(b,o) for _,x in ipairs(b.occupations) do if x==o or x.id==o.id then return true end end return false end
+out.relisted=0
+for _,b in ipairs(df.global.plotinfo.main.fortress_site.buildings) do
+ local ok=pcall(function() return b.occupations end)
+ if ok then
+  for _,o in ipairs(df.global.world.occupations.all) do
+   if o.site_id==site_id and o.location_id==b.id and not listed(b,o) then
+    if p.act then b.occupations:insert('#',o) end
+    out.relisted=out.relisted+1
+   end
+  end
+ end
+end
 local miners={}
 for _,d in ipairs(df.global.plotinfo.labor_info.work_details) do
  if d.allowed_labors.MINE then for _,id in ipairs(d.assigned_units) do miners[id]=true end end
@@ -62,8 +78,10 @@ local function eligible(u)
  local s=u.status.current_soul
  return dfhack.units.isAdult(u) and u.military.squad_id<0 and #(dfhack.units.getNoblePositions(u) or {})==0
   and not miners[u.id] and not busy[u.id] and s and s.personality.stress<50000
-  -- Never the brewers or the smiths: drink and the squads' iron come first.
-  and not u.status.labors.BREWER and skill(u,{'FORGE_WEAPON','FORGE_ARMOR','FORGE_FURNITURE','SMELT'})<3
+  -- Never the brewers or the smiths: drink and the squads' iron come first. 0.100.174: a brewer is one skilled at
+  -- it, not one merely allowed to brew; with work details nearly every civilian may, and all nine halls had stood
+  -- empty of staff (43 of the 43 free citizens were 'brewers').
+  and skill(u,{'BREWING'})<3 and skill(u,{'FORGE_WEAPON','FORGE_ARMOR','FORGE_FURNITURE','SMELT'})<3
 end
 for _,b in ipairs(df.global.plotinfo.main.fortress_site.buildings) do
  local kind=df.abstract_building_type[b:getType()]
@@ -92,6 +110,7 @@ for _,b in ipairs(df.global.plotinfo.main.fortress_site.buildings) do
       o.id=df.global.occupation_next_id;df.global.occupation_next_id=o.id+1
       o.type=df.occupation_type[occ];o.location_id=b.id;o.site_id=site_id;o.group_id=-1
       df.global.world.occupations.all:insert('#',o)
+      pcall(function() b.occupations:insert('#',o) end)
      end
      o.histfig_id=best.hist_figure_id;o.unit_id=best.id
     end
