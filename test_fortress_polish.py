@@ -47,6 +47,19 @@ class PolishTests(unittest.TestCase):
             self.assertIsNone(fp.step(c, SNAP, plan, {'temple': {'status': 'done'}}))
         self.assertEqual(c.a['skills']['polish']['blocks_wanted'], 300)
 
+    def test_corner_pockets_count_as_done(self):
+        # 0.100.169: two dug corners suspendmanager would never let be built held the offices in 'build' for hours.
+        c = SimpleNamespace(a={'skills': {'polish': {'current': {'room': 'offices', 'ring': [{'x': 1, 'y': 1, 'z': 1}] * 4,
+                                                                  'mat': {'name': 'gypsum'}, 'phase': 'build', 'since': 0}}}},
+                            steward=None, loop=SimpleNamespace(event=lambda *a, **k: None, save=lambda: None))
+        answers = {'build': {'walls': 2, 'corners': 2, 'of': 4}, 'engrave': {'engraved': 2, 'corners': 2, 'of': 4}}
+        with mock.patch.object(fp, 'run', side_effect=lambda st, sn, phase, **k: answers[phase]), \
+                mock.patch.object(fp, 'label', side_effect=lambda n, p: n):
+            fp.step(c, SNAP, {'offices': room(4)}, {'offices': {'status': 'done'}})
+        self.assertEqual(c.a['skills']['polish']['done'], ['offices'])
+        self.assertIn('pocket(t.x,t.y,t.z)', fp.SOURCE)
+        self.assertIn('{{1,0},{-1,0},{0,1},{0,-1}}', fp.SOURCE)
+
 
 if __name__ == '__main__':
     unittest.main()

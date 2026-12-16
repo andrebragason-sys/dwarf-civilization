@@ -115,14 +115,14 @@ def step(controller, snapshot, plan, records):
                 cur['phase'] = 'build'
         if cur['phase'] == 'build':
             got = run(controller.steward, snapshot, 'build', ring=cur['ring'], mat=cur['mat'])
-            if got.get('walls') == got.get('of'):
+            if (got.get('walls') or 0) + (got.get('corners') or 0) == got.get('of'):
                 cur['phase'], cur['walled_at'] = 'engrave', now
                 controller.loop.event('polish_walled', room=name, walls=got.get('of'))
             elif got.get('short') and not got.get('placed'):
                 memory['blocks_wanted'] = max(memory.get('blocks_wanted') or 0, len(cur['ring']))
         if cur['phase'] == 'engrave':
             got = run(controller.steward, snapshot, 'engrave', ring=cur['ring'])
-            if got.get('engraved') == got.get('of') or now - cur.get('walled_at', now) >= ENGRAVE_DAYS * 1200:
+            if (got.get('engraved') or 0) + (got.get('corners') or 0) == got.get('of') or now - cur.get('walled_at', now) >= ENGRAVE_DAYS * 1200:
                 memory.setdefault('done', []).append(name)
                 memory['current'] = None
                 memory.pop('blocks_wanted', None)

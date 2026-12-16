@@ -3234,6 +3234,17 @@
       "learned": "Webs are not thread until collected, and webs in a sealed cavern cannot be collected; a count of thread must tell the two apart. Some mood demands cannot be met from what a fort can reach: the trade screen buying them first (0.100.164) is the remaining way.",
       "change": "direct_jobs.lua: an ingredient without a material asks for any (-1), not nil; the multi-ingredient path keeps a material category (silk) and second flags; new recipe weave_silk (Loom, WeaveCloth, collected silk thread 15000), not yet asked for automatically: it waits for a count of collected thread.",
       "during_run": true
+    },
+    {
+      "version": "0.100.169",
+      "date": "2026-12-16",
+      "time": "14:23",
+      "fort": "Brassvessels",
+      "title": "Polish no longer waits for ever on wall corners",
+      "what_went_wrong": "The offices sat in the polish 'build' phase for hours: 44 of 46 walls stood, and the last two were dug corners reachable only diagonally. DFHack's suspendmanager kept those two wall jobs suspended for good.",
+      "learned": "A ring tile met only diagonally should not be dug at all; and a corner already dug with walls on all four sides can't be finished while suspendmanager runs.",
+      "change": "polish.lua: the ring is now the four-way neighbours of the room only; a dug corner pocket in the build phase has its unbuildable wall job removed and counts as done (also in the engrave phase); fortress_polish compares walls+corners with the ring size. Offices freed in game.",
+      "during_run": true
     }
   ]
 }

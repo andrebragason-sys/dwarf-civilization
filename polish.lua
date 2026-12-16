@@ -2,7 +2,7 @@
 -- will polish it up, via digging out the wall segments, then building out of rock 'blocks' (of one type per room) ...
 -- Once the walls are fully in place they should all be designated for engraving"). `p`: save, site, act, phase, room
 -- (its inside tiles {x,y,z}), ring (the wall tiles, for later phases), mat ({type,index}).
---   plan    : the ring (natural rock walls touching the room's inside, eight ways; never beside water or under or
+--   plan    : the ring (natural rock walls touching the room's inside, four ways (0.100.169: a corner met only diagonally is left as rock); never beside water or under or
 --             beside aquifer rock, never hidden, never a building) and the block kind: the most valuable kind of rock
 --             block the fort holds enough of (free blocks, one kind per room);
 --   dig     : the ring marked for digging (damp-dig); how many ring walls still stand;
@@ -18,6 +18,11 @@ local function key(x,y,z) return x..','..y..','..z end
 local function attrs(x,y,z) local tt=dfhack.maps.getTileType(x,y,z) return tt and df.tiletype.attrs[tt] end
 local function shape(x,y,z) local a=attrs(x,y,z) return a and df.tiletype_shape[a.shape] end
 local function built(x,y,z) return dfhack.constructions.findAtTile(xyz2pos(x,y,z))~=nil end
+local function pocket(x,y,z)   -- an open tile with a wall on all four sides
+ if shape(x,y,z)=='WALL' then return false end
+ for _,d in ipairs({{1,0},{-1,0},{0,1},{0,-1}}) do if shape(x+d[1],y+d[2],z)~='WALL' then return false end end
+ return true
+end
 local function free_block(i)
  local f=i.flags
  return not (f.in_job or f.forbid or f.trader or f.construction or f.in_building or f.dump or f.garbage_collect or f.removed or f.owned)
@@ -41,7 +46,7 @@ if p.phase=='plan' then
  for _,t in ipairs(p.room) do inside[key(t.x,t.y,t.z)]=true end
  local ring,seen={},{}
  for _,t in ipairs(p.room) do
-  for dx=-1,1 do for dy=-1,1 do
+  for _,d in ipairs({{1,0},{-1,0},{0,1},{0,-1}}) do local dx,dy=d[1],d[2]
    local x,y,z=t.x+dx,t.y+dy,t.z
    local k=key(x,y,z)
    if not inside[k] and not seen[k] then
@@ -60,7 +65,7 @@ if p.phase=='plan' then
      if not risky then ring[#ring+1]={x=x,y=y,z=z} end
     end
    end
-  end end
+  end
  end
  out.ring=ring
  local best
@@ -92,6 +97,12 @@ elseif p.phase=='build' then
  for _,t in ipairs(p.ring) do
   local pos=xyz2pos(t.x,t.y,t.z)
   if built(t.x,t.y,t.z) then walls=walls+1
+  elseif pocket(t.x,t.y,t.z) then
+   -- 0.100.169: a dug corner walled on all four sides can only be built from a diagonal, and suspendmanager keeps
+   -- such a job suspended for ever (seen on the offices, 2026-12-16): give it up; the room is closed without it.
+   local b=dfhack.buildings.findAtTile(pos)
+   if b and p.act then dfhack.buildings.deconstruct(b) end
+   out.corners=(out.corners or 0)+1
   elseif dfhack.buildings.findAtTile(pos) then waiting=waiting+1
   elseif shape(t.x,t.y,t.z)~='WALL' then
    local item=table.remove(pool)
@@ -110,6 +121,7 @@ elseif p.phase=='engrave' then
  local done,marked=0,0
  for _,t in ipairs(p.ring) do
   if engraved[key(t.x,t.y,t.z)] then done=done+1
+  elseif pocket(t.x,t.y,t.z) then out.corners=(out.corners or 0)+1
   elseif built(t.x,t.y,t.z) then
    local f=dfhack.maps.getTileFlags(t.x,t.y,t.z)
    if p.act and f and f.smooth==0 then f.smooth=2;dfhack.maps.getTileBlock(t.x,t.y,t.z).flags.designated=true;marked=marked+1 end
