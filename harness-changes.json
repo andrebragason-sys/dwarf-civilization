@@ -3333,6 +3333,28 @@
       "learned": "A shelter must lie behind the locks, and a lock is only as good as the other ways round it: every way down needs one, and the reflex must close them all at once.",
       "change": "New service 'refuge' (fortress_refuge.py, refuge.lua), once a game day: a burrow 'Refuge' over every finished room of the grand city (3,604 tiles, z130-126) set as the civilian alert's burrow while it holds two days of food and drink and beds for a third of the fort (741 food, 1,489 drink, 72 beds: ready), with 'Inside' as well until then; a hatch on every down-stair of the gate's level that leads below and has none. defence.lua and the watcher's reflex lock and open those hatches with the gate. In game: Refuge set, three hatches placed (two built at once). Plan doc claude/defence-plan.md updated with the owner's answers and where defence sits in the build order.",
       "during_run": true
+    },
+    {
+      "version": "0.100.178",
+      "date": "2026-12-17",
+      "time": "00:20",
+      "fort": "Brassvessels",
+      "title": "District layouts chosen for the character of their dwarves, by Ollama with their numbers",
+      "what_went_wrong": "Owner asked for district layouts that vary with the character of the dwarves who use them, and for those stats to reach Ollama when it decides what to build. Floor plans were chosen by rule from the leader's traits only; Ollama never saw the people a room is for.",
+      "learned": "A layout choice is best made at build time from the group that will use it: the militia for barracks, the trades' best for guild halls, the worshippers and their gods for a temple. Tested live: Ollama picked from the real numbers (hall of heroes for the militia, merchant square for the guilds, pantheon for six gods).",
+      "change": "New character_group.lua (militia, guilds, faith: counts, average facets and values, leaders' strong traits, gods with share and devotion) and fortress_architect.py (three layouts per district, Ollama chooses with the group's standout numbers and the layouts; a scored rule when Ollama does not answer; the choice kept with its reason and the numbers). Districts page shows the nine layouts with a reachability check on every one. Wired into building when the districts are built.",
+      "during_run": true
+    },
+    {
+      "version": "0.100.179",
+      "date": "2026-12-17",
+      "time": "00:22",
+      "fort": "Brassvessels",
+      "title": "Empty barrels and bins counted; ten wheelbarrows kept; stone piles get wheelbarrows",
+      "what_went_wrong": "1,771 boulders lay loose about the fort. 539 barrels were counted as free though only one was empty, so no barrels or bins were made; the fort had no wheelbarrow at all and its one stone pile had none assigned.",
+      "learned": "Containers must be counted by what is free in them, not by how many exist; boulders are moved one at a time by hand unless a stone pile has wheelbarrows.",
+      "change": "supply.lua counts 'EMPTY:' containers; stocks: empty barrels 10 + a tenth of the fort, empty bins 10 + a twentieth, wheelbarrows 10 (new wood recipe at the carpenter's); rooms.lua gives every stone pile 3 wheelbarrows. Stone store rooms beside the stone workshops are planned with the districts (claude/districts-plan.md).",
+      "during_run": true
     }
   ]
 }

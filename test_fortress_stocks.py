@@ -30,9 +30,9 @@ class StockTableTests(unittest.TestCase):
 
     def test_per_dwarf_needs_grow_with_the_fort(self):
         free = self.full()
-        free['barrel'] = 3
-        self.assertEqual(wants(controller(), {'free': free, 'citizens': 5, 'logs': 50}, 0)[0], {})  # need 3
-        self.assertEqual(wants(controller(), {'free': free, 'citizens': 20, 'logs': 50}, 0)[0], {'barrel': 6})  # need 6, refill to 9
+        free['barrel'] = 12   # 0.100.179: empty barrels; ten kept ready plus a tenth of the fort.
+        self.assertEqual(wants(controller(), {'free': free, 'citizens': 5, 'logs': 50}, 0)[0], {})  # need 11
+        self.assertEqual(wants(controller(), {'free': free, 'citizens': 40, 'logs': 50}, 0)[0], {'barrel': 9})  # need 14, refill to 21
 
     def test_conditional_stocks_wait_for_their_condition(self):
         free = self.full()

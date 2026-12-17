@@ -21,7 +21,11 @@ STOCKS = (
     # Survival and the well.
     {'key': 'bucket', 'recipe': 'bucket', 'items': ['BUCKET'], 'need': 2, 'priority': 1},
     {'key': 'mechanism', 'recipe': 'mechanism', 'items': ['TRAPPARTS'], 'need': 2, 'priority': 1, 'when': 'hard_stone'},
-    {'key': 'barrel', 'recipe': 'barrel', 'items': ['BARREL'], 'need': 2, 'per_dwarf': 0.2, 'priority': 2},
+    # 0.100.179 (owner 2026-12-17: "we should be making sure we are making barrels and bins, so there are always plenty
+    # available"): empty ones are counted, and ten more than the fort's share are kept ready.
+    {'key': 'barrel', 'recipe': 'barrel', 'items': ['EMPTY:BARREL'], 'need': 10, 'per_dwarf': 0.1, 'priority': 2},
+    # "we should be making sure there are always 10 wheelbarrows available, made from whatever we have".
+    {'key': 'wheelbarrow', 'recipe': 'wheelbarrow', 'items': ['TOOL:ITEM_TOOL_WHEELBARROW'], 'need': 10, 'priority': 2},
     {'key': 'blocks', 'recipe': 'wood_block', 'items': ['BLOCKS'], 'need': 4, 'priority': 2},
     # Living.
     {'key': 'bed', 'recipe': 'bed', 'items': ['BED'], 'need': 2, 'priority': 3},
@@ -30,7 +34,7 @@ STOCKS = (
     {'key': 'door', 'recipe': 'door', 'items': ['DOOR'], 'need': 2, 'priority': 3},
     {'key': 'table', 'recipe': 'table', 'items': ['TABLE'], 'need': 2, 'priority': 4},
     {'key': 'chair', 'recipe': 'chair', 'items': ['CHAIR'], 'need': 2, 'priority': 4},
-    {'key': 'bin', 'recipe': 'bin', 'items': ['BIN'], 'need': 2, 'per_dwarf': 0.1, 'priority': 5},
+    {'key': 'bin', 'recipe': 'bin', 'items': ['EMPTY:BIN'], 'need': 10, 'per_dwarf': 0.05, 'priority': 3},
     {'key': 'chest', 'recipe': 'chest', 'items': ['BOX'], 'need': 1, 'priority': 6},
     {'key': 'cabinet', 'recipe': 'cabinet', 'items': ['CABINET'], 'need': 1, 'priority': 6},
     # A cup to drink from: drinking without one is a bad thought (121 dwarves had it in year 260).

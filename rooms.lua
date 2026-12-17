@@ -556,6 +556,8 @@ local mine_all=room.mine and room.tiles or nil  -- The gallery as planned, befor
     end
    end
    if b and b:getType()==df.building_type.Stockpile then piled=piled+1;r.stockpile=r.stockpile or b.id
+    -- 0.100.179: a stone pile has wheelbarrows to fill it: one boulder to a trip by hand is slow work.
+    if p.designate and b.settings.flags.stone and b.storage.max_wheelbarrows<3 then b.storage.max_wheelbarrows=3;r.wheelbarrows=3 end
    elseif s.optional then piled=piled+1;r.piles_refused=(r.piles_refused or 0)+1 end  -- 0.100.174: never holds a room back
   end
   -- Floors laid in block (the rulers' rooms): a construction on each tile, the

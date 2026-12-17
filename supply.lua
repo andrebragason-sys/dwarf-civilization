@@ -94,11 +94,16 @@ end
 for name,types in pairs(p.count or {}) do
  local n=0
  for _,spec in ipairs(types) do
+  -- 'EMPTY:' (0.100.179): only containers with nothing in them count. 539 barrels were counted as free with 538 of
+  -- them full, so no barrel was made while the brewers and cooks had one empty barrel between them.
+  local empty=false
+  if spec:sub(1,6)=='EMPTY:' then empty=true;spec=spec:sub(7) end
   local t,sub=spec:match('^([^:]+):?(.*)$')
   local subidx=sub~='' and tool_index(sub) or nil
   local kind=df.items_other_id[t] and t or 'IN_PLAY'
   for _,i in ipairs(df.global.world.items.other[kind]) do
-   if df.item_type[i:getType()]==t and (not subidx or i:getSubtype()==subidx) and usable(i) and not i.flags.in_building and not i.flags.construction then
+   if df.item_type[i:getType()]==t and (not subidx or i:getSubtype()==subidx) and usable(i) and not i.flags.in_building and not i.flags.construction
+     and not (empty and #dfhack.items.getContainedItems(i)>0) then
     n=n+i:getStackSize()
    end
   end

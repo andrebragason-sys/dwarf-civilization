@@ -26,6 +26,8 @@ local RECIPES={
  weaponrack={ws=W.Masons,job='ConstructWeaponRack',item='BOULDER',hard=true},
  armorstand={ws=W.Masons,job='ConstructArmorStand',item='BOULDER',hard=true},
  bin={ws=W.Carpenters,job='ConstructBin',item='WOOD',category='wood'},
+ -- Wheelbarrows (0.100.179): ten always ready for the stone stores; of wood, the fort's most plentiful stuff for them.
+ wheelbarrow={ws=W.Carpenters,job='MakeTool',tool='ITEM_TOOL_WHEELBARROW',item='WOOD',category='wood'},
  chest={ws=W.Carpenters,job='ConstructChest',item='WOOD',category='wood'},
  cabinet={ws=W.Carpenters,job='ConstructCabinet',item='WOOD',category='wood'},
  hatch={ws=W.Carpenters,job='ConstructHatchCover',item='WOOD',category='wood'},
