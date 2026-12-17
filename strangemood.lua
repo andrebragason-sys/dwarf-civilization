@@ -200,6 +200,16 @@ local keeper
 if not pm and p.keep_plant then
  for _,c in ipairs(dfhack.units.getCitizens(true)) do if c.military.squad_id<0 then keeper=c break end end
 end
+-- 0.100.193: plants marked for gathering before (here or by forage) whose map block was never flagged were never
+-- gathered (20 thread plants waited two hours; no gather job was ever made): those blocks are flagged now.
+if p.act then
+ for _,pl in ipairs(df.global.world.plants.all) do
+  if dfhack.designations.isPlantMarked(pl) then
+   local b=dfhack.maps.getTileBlock(pl.pos)
+   if b and not b.flags.designated then b.flags.designated=true;out.blocks_flagged=(out.blocks_flagged or 0)+1 end
+  end
+ end
+end
 if pm or keeper then
  local u=keeper or df.unit.find(pm.id)
  local grp=u and dfhack.maps.getWalkableGroup(u.pos)
@@ -219,7 +229,7 @@ if pm or keeper then
  table.sort(cands,function(a,b) return a.d<b.d end)
  out.thread_marked={}
  for i=1,math.min(math.max(0,20-marked),#cands) do
-  if p.act then dfhack.designations.markPlant(cands[i].pl) end
+  if p.act then dfhack.designations.markPlant(cands[i].pl);dfhack.maps.getTileBlock(cands[i].pl.pos).flags.designated=true end  -- 0.100.193
   out.thread_marked[cands[i].id]=(out.thread_marked[cands[i].id] or 0)+1
  end
  out.thread_already=marked

@@ -3498,6 +3498,17 @@
       "learned": "One floor in the stock table covers it: every made stock kept at twenty unless the owner set its amount, raised five at a time so the workshops are not flooded; materials kept at ten, each step of a chain (thread plants, plant thread, plant cloth) asked for only once the step before it has something to work with. What cannot be made here (yarn cloth with no sheep, rough gems, leather beyond the hunters) is counted and reported.",
       "change": "fortress_stocks: FLOOR 20 for every made stock (not wheelbarrows, barrels, bins, waterskins, goblets or iron chains); new stocks splint, crutch, cage, jug, minecart, large pot, nest box, scroll rollers, altar, pedestal, floodgate, grate, millstone, rope, bag, backpack, quiver; tables, chairs and hatch covers of stone where there is stone; base of ten for silk cloth, plant cloth, plant thread (made), yarn cloth, leather, rough and cut gems, metal bars, logs (counted, reported as lacking). supply.lua counts by material class (CLOTH@silk, THREAD@plant, PLANT@thread, BAR@metal). direct_jobs.lua: 17 new recipes. strangemood.lua gathers thread plants while plant cloth is under ten, not only for a mood.",
       "during_run": true
+    },
+    {
+      "version": "0.100.193",
+      "date": "2026-12-17",
+      "time": "08:55",
+      "fort": "Brassvessels",
+      "title": "Marked plants flagged so the gatherers see them; a third mood lost to plant cloth",
+      "what_went_wrong": "Rimtar Lorsitherib, administrator, was taken by a mood that again demanded plant cloth and went berserk at 08:43, struck down like Logem and Morul. Twenty thread plants had been marked for gathering since 06:42 and only one was ever picked: the marks were made on the tile but the map block was never flagged as holding a designation, so the game seldom looked at them.",
+      "learned": "A designation made from a script needs its block flagged as designated as well as the tile, as the game's own designation screen does. Rope reed seeds (two, from the one plant processed) let rope reed be farmed on the surface plots, which autofarm keeps once forage lists the seeds.",
+      "change": "forage.lua and strangemood.lua flag the block when they mark a plant; strangemood.lua flags the blocks of every plant already marked (18 flagged).",
+      "during_run": true
     }
   ]
 }

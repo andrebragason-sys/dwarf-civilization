@@ -58,7 +58,8 @@ local kinds={}
 for _,s in ipairs(shrubs) do
  if want<=0 then break end
  if walk(s.pl.pos) then
-  if p.act then dfhack.designations.markPlant(s.pl) end
+  -- 0.100.193: the block is flagged too, or the game never looks at the mark and no dwarf comes to gather it.
+  if p.act then dfhack.designations.markPlant(s.pl);dfhack.maps.getTileBlock(s.pl.pos).flags.designated=true end
   out.marked=out.marked+1;want=want-1;kinds[s.id]=(kinds[s.id] or 0)+1
  end
 end
