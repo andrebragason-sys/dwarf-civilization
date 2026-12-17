@@ -1,4 +1,4 @@
-{
+window.DC_LAYOUTS = {
  "format": "dwarf-civilization-layouts/1",
  "types": {
   "civic": [
@@ -4593,4 +4593,4 @@
    }
   ]
  }
-}
+};

@@ -2,7 +2,7 @@
 save and edit layouts, worth considering marking squares in a layout as connectors?").
 
 0.100.207 (owner 23:03: "give a list of the layouts by type, giving each an id number starting from zero, then on the
-webpage we can save and edit layouts by type and add and remove"): every layout lives in one file, `layouts/layouts.json`
+webpage we can save and edit layouts by type and add and remove"): every layout lives in one file, `layouts/layouts.js` (0.100.208: JSON after `window.DC_LAYOUTS = `)
 ({"format": "dwarf-civilization-layouts/1", "types": {"barracks": [layout, ...], ...}}), each layout numbered from 0
 within its type ("id") and carrying a "key" the harness remembers it by. It is edited in `layouts/editor.html`
 ("Edit Layouts.cmd"). At start the harness makes the file the list the architect chooses from for each type it holds.
@@ -27,7 +27,8 @@ from fortress_districts import Grid, W, H, STREET, check
 
 FORMAT = 'dwarf-civilization-layout/1'
 FOLDER = ROOT / 'layouts'
-BUNDLE = FOLDER / 'layouts.json'
+BUNDLE = FOLDER / 'layouts.js'  # 0.100.208: a script, so the editor page loads it by itself
+BUNDLE_PREFIX = 'window.DC_LAYOUTS = '
 BUNDLE_FORMAT = 'dwarf-civilization-layouts/1'
 HOME_FURNITURE = lambda x, y: [('Bed', x, y), ('Cabinet', x + 1, y + 1), ('Box', x, y + 1)]
 
@@ -138,17 +139,20 @@ def export_all(path=None):
 def save_bundle(types, path=None):
     path = Path(path or BUNDLE)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({'format': BUNDLE_FORMAT, 'types': types}, indent=1), encoding='utf-8')
+    path.write_text(BUNDLE_PREFIX + json.dumps({'format': BUNDLE_FORMAT, 'types': types}, indent=1) + ';\n', encoding='utf-8')
 
 
 def read_bundle(path=None):
     """{type: [layout, ...]} as kept in layouts/layouts.json (empty if there is no such file)."""
     path = Path(path or BUNDLE)
     try:
-        data = json.loads(path.read_text(encoding='utf-8'))
+        text = path.read_text(encoding='utf-8').strip()
+        if not text.startswith('{'):
+            text = text[text.index('=') + 1:].strip().rstrip(';')
+        data = json.loads(text)
     except (OSError, ValueError):
         return {}
-    if data.get('format') != BUNDLE_FORMAT:
+    if not isinstance(data, dict) or data.get('format') != BUNDLE_FORMAT:
         return {}
     return {t: list(v) for t, v in (data.get('types') or {}).items()}
 
@@ -200,7 +204,7 @@ def install(force=False):
 if __name__ == '__main__':
     import sys
     if sys.argv[1:] == ['export']:
-        print('\n'.join(export_all()) or 'layouts.json already exists')
+        print('\n'.join(export_all()) or 'layouts.js already exists')
     else:
         for district, layouts in load_all().items():
             print(district + ':', ', '.join('%s %s' % (d['number'], d['name']) for d in layouts.values()))

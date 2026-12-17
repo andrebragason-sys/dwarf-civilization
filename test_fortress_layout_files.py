@@ -65,7 +65,7 @@ class LayoutFilesTest(unittest.TestCase):
         extra.update(key='guilds2', name='Copy')
         types['guilds'].append(extra)
         with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / 'layouts.json'
+            path = Path(tmp) / 'layouts.js'
             lf.save_bundle(types, path)
             saved = dict(fortress_architect.DISTRICTS['guilds']['layouts'])
             try:

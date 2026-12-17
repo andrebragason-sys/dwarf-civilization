@@ -39,19 +39,19 @@ small{color:var(--muted)}
 </style>
 </head>
 <body>
+<script src="layouts.js"></script>
 <header>
  <h1>District layouts</h1>
- <button id="openBtn">Open layouts.json</button>
- <button id="reopenBtn" hidden>Reopen layouts.json</button>
+ <button id="openBtn" title="Load another copy of layouts.js">Open…</button>
  <button id="saveBtn">Save</button>
  <button id="undoBtn">Undo</button>
  <span id="status"></span>
- <input type="file" id="fileInput" accept=".json" hidden>
+ <input type="file" id="fileInput" accept=".js,.json" hidden>
 </header>
 <main>
  <div id="wrap"><canvas id="cv"></canvas></div>
  <aside>
-  <div class="card"><h2>Layouts by type</h2><div id="list"><small>Open layouts.json from the layouts folder.</small></div>
+  <div class="card"><h2>Layouts by type</h2><div id="list"><small>No layouts found: layouts.js should be in the same folder as this page.</small></div>
    <div class="tools" style="margin-top:8px"><button id="dupBtn">Duplicate</button><button id="delBtn">Remove</button></div></div>
   <div class="card">
    <h2>Tool</h2>
@@ -194,31 +194,34 @@ const tl=document.getElementById('tools');for(const[t,n]of TOOLS){const b=docume
 const fk=document.getElementById('furnKind');for(const f of FURN){const o=document.createElement('option');o.textContent=f;fk.appendChild(o)}
 const rz=document.getElementById('rzone');for(const[v,n]of ZONES){const o=document.createElement('option');o.value=v;o.textContent=n;rz.appendChild(o)}
 function status(s){document.getElementById('status').textContent=s}
-function loadText(text,handle){try{const d=JSON.parse(text);if(d.format!==FORMAT||!d.types)throw new Error('this is not layouts.json');
-  B=d;fileHandle=handle||null;undo=[];dirty=false;const k=TYPES.find(t=>(B.types[t]||[]).length)||Object.keys(B.types)[0];
-  if(k)pick(k,0);else{L=null;meta();listPanel();draw()}status('Opened layouts.json'+(handle?'':' (Save will download a copy)'));if(handle)remember(handle)}
+function parse(text){text=text.trim();if(!text.startsWith('{'))text=text.slice(text.indexOf('=')+1).trim().replace(/;\s*$/,'');return JSON.parse(text)}
+function loadData(d,handle){try{if(d.format!==FORMAT||!d.types)throw new Error('this is not a layouts file');
+  B=d;if(handle)fileHandle=handle;undo=[];dirty=false;const k=TYPES.find(t=>(B.types[t]||[]).length)||Object.keys(B.types)[0];
+  if(k)pick(k,0);else{L=null;meta();listPanel();draw()}if(handle)remember(handle)}
  catch(e){status('Could not open: '+e.message)}}
+function loadText(text,handle){try{loadData(parse(text),handle);status('Opened '+(handle?handle.name:'the file'))}catch(e){status('Could not open: '+e.message)}}
 // Remember the file between visits (Chrome and Edge), so it is picked only once.
 function idb(){return new Promise((ok,no)=>{const r=indexedDB.open('dc-layouts',1);r.onupgradeneeded=()=>r.result.createObjectStore('h');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
-async function remember(h){try{const db=await idb();db.transaction('h','readwrite').objectStore('h').put(h,'file')}catch(e){}}
-async function recall(){try{const db=await idb();return await new Promise(ok=>{const q=db.transaction('h').objectStore('h').get('file');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)})}catch(e){return null}}
+async function remember(h){try{const db=await idb();db.transaction('h','readwrite').objectStore('h').put(h,'layouts.js')}catch(e){}}
+async function recall(){try{const db=await idb();return await new Promise(ok=>{const q=db.transaction('h').objectStore('h').get('layouts.js');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)})}catch(e){return null}}
 const fi=document.getElementById('fileInput');fi.onchange=async()=>{if(fi.files[0])loadText(await fi.files[0].text());fi.value=''};
 document.getElementById('openBtn').onclick=async()=>{if(dirty&&!confirm('Drop the unsaved changes?'))return;
- if(window.showOpenFilePicker){try{const[h]=await showOpenFilePicker({id:'dc-layouts',types:[{description:'layouts.json',accept:{'application/json':['.json']}}]});loadText(await (await h.getFile()).text(),h)}catch(e){}}else fi.click()};
-const rb=document.getElementById('reopenBtn');
-rb.onclick=async()=>{const h=await recall();if(!h)return;try{if(await h.requestPermission({mode:'readwrite'})!=='granted')return;loadText(await (await h.getFile()).text(),h);rb.hidden=true}catch(e){status('Could not reopen it: use Open layouts.json.')}};
+ if(window.showOpenFilePicker){try{const[h]=await showOpenFilePicker({id:'dc-layouts',types:[{description:'layouts.js',accept:{'text/javascript':['.js'],'application/json':['.json']}}]});loadText(await (await h.getFile()).text(),h)}catch(e){}}else fi.click()};
 document.addEventListener('dragover',e=>e.preventDefault());
 document.addEventListener('drop',async e=>{e.preventDefault();const it=e.dataTransfer.items&&e.dataTransfer.items[0];
  if(it&&it.getAsFileSystemHandle){const h=await it.getAsFileSystemHandle();if(h&&h.kind==='file'){loadText(await (await h.getFile()).text(),h);return}}
  const f=e.dataTransfer.files[0];if(f)loadText(await f.text())});
-async function save(){if(!Object.keys(B.types).length){status('Open layouts.json first.');return}
+async function save(){if(!Object.keys(B.types).length){status('No layouts loaded.');return}
  const bad=[];for(const[k,v]of Object.entries(B.types))v.forEach(e=>{if(problemsOf(e).length)bad.push(k+' '+e.id)});
  if(bad.length&&!confirm('These layouts have problems and the overseer will skip them until they are fixed: '+bad.join(', ')+'. Save anyway?'))return;
- const text=JSON.stringify(B,null,1);
+ const text='window.DC_LAYOUTS = '+JSON.stringify(B,null,1)+';\n';
+ if(!fileHandle)fileHandle=await recall();
+ if(!fileHandle&&window.showSaveFilePicker){alert('The first time, choose layouts.js in the layouts folder (the folder this page is in) and replace it. After that, Save writes to it straight away.');
+  try{fileHandle=await showSaveFilePicker({id:'dc-layouts',suggestedName:'layouts.js',types:[{description:'layouts.js',accept:{'text/javascript':['.js']}}]});remember(fileHandle)}catch(e){status('Not saved.');return}}
  if(fileHandle){try{if(fileHandle.requestPermission&&await fileHandle.requestPermission({mode:'readwrite'})!=='granted'){status('Not saved: permission was not given.');return}
-   const w=await fileHandle.createWritable();await w.write(text);await w.close();dirty=false;status('Saved layouts.json. The harness uses it after its next restart.');return}catch(e){status('Not saved: '+e.message);return}}
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download='layouts.json';a.click();dirty=false;
- status('Downloaded layouts.json: copy it into the layouts folder, replacing the old one.')}
+   const w=await fileHandle.createWritable();await w.write(text);await w.close();dirty=false;status('Saved '+fileHandle.name+'. The harness uses it after its next restart.');return}catch(e){status('Not saved: '+e.message);return}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download='layouts.js';a.click();dirty=false;
+ status('Downloaded layouts.js: copy it into the layouts folder, replacing the old one.')}
 document.getElementById('saveBtn').onclick=save;
 document.getElementById('undoBtn').onclick=()=>{if(!undo.length)return;const u=JSON.parse(undo.pop());B=u.B;kind=u.kind;idx=u.idx;L=(B.types[kind]||[])[idx]||null;sel=-1;meta();listPanel();draw()};
 document.addEventListener('keydown',e=>{if(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName)&&e.key!=='s')return;
@@ -227,7 +230,8 @@ document.addEventListener('keydown',e=>{if(document.activeElement&&/INPUT|TEXTAR
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
 window.addEventListener('resize',draw);matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);
 setTool('S');meta();listPanel();draw();
-recall().then(h=>{if(h){rb.hidden=false;rb.textContent='Reopen '+h.name;status('Click Reopen to carry on where you left off.')}else status('Open layouts.json (in the layouts folder), or drop it onto this page.')});
+if(window.DC_LAYOUTS){loadData(window.DC_LAYOUTS);const n=Object.values(B.types).reduce((a,v)=>a+v.length,0);status(n+' layouts loaded from layouts.js.')}
+else status('layouts.js was not found next to this page.');
 </script>
 </body>
 </html>
