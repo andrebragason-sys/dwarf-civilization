@@ -29,7 +29,7 @@ class KillboxTests(unittest.TestCase):
     def test_archery_range(self):
         self.assertIn("ArcheryRange", fk.ARCHERY)
         self.assertIn("updateRoomAssignments", fk.ARCHERY)
-        self.assertEqual(fk.RANGES[2192]['z'], 143)
+        self.assertFalse(fk.RANGE_ENABLED)  # 0.100.201: off after the save crash
 
     def test_archers_lua(self):
         self.assertIn('ITEM_WEAPON_CROSSBOW', fk.ARCHERS)

@@ -3586,6 +3586,17 @@
       "learned": "The first quarry, a 7x7 room beside the masons, is just the room a range needs once its stone is out. A range is a zone with the direction the archers shoot, targets on the far row, and the squad given the zone to train in, as the squad screen does.",
       "change": "archery.lua (run daily with the archers by the killbox service): an Archery Range zone over the room (shooting from the north), three archery targets on the south row (built by the masons), the zone assigned to the archer squad for training. Brassvessels: z143 98-104, 98-104, zone made, squad 381 assigned, targets planned. Also: the quarry was dug out (49 tiles), new blank slabs and engravings are under way, 39 memorials more set up, Ingish Othoserith's ghost laid to rest.",
       "during_run": true
+    },
+    {
+      "version": "0.100.201",
+      "date": "2026-12-17",
+      "time": "17:50",
+      "fort": "Brassvessels",
+      "title": "Archery range switched off after the game crashed while saving",
+      "what_went_wrong": "Dwarf Fortress crashed at 16:48 'while saving buildings' (crash report: version 53.17, no Lua involved), at the first save after the archery range zone was made with quickfort and given to squad 381 for training (16:39). The harness kept retrying for 45 minutes with the game closed.",
+      "learned": "A new kind of building or zone assignment is suspect when the next save crashes. The last good save is autosave 1 (15:21).",
+      "change": "fortress_killbox: the archery range (archery.lua) is off (RANGE_ENABLED False, no seeded range) until the cause is known; nothing else changes.",
+      "during_run": true
     }
   ]
 }
