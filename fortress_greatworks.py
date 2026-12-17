@@ -84,7 +84,8 @@ def needs_met(skills):
 
 def feasible(skills, taken):
     met = needs_met(skills)
-    return [k for k, w in WORKS.items() if k not in taken and w[4] and all(met.get(n) for n in w[5])]
+    return [k for k, w in WORKS.items() if k not in taken and w[4] and all(met.get(n) for n in w[5])
+            and (not OFFERED or k in OFFERED)]
 
 
 def fit(skills, key):
@@ -218,3 +219,34 @@ def step(controller, snapshot):
     controller.loop.event('great_work_chosen', **item)
     controller.loop.save()
     return 'Great work: %s, chosen by the %s: %s.' % (label, by, reason)
+
+
+
+# 0.100.211: the great works are edited in layouts/editor.html (type "greatworks" in layouts/layouts.js). A work in
+# the file replaces the built-in one of its key or adds a new one; only the file's works are offered to the council.
+# The built-ins stay in WORKS, so a hall begun from a work later removed can still be furnished.
+BUILTIN = dict(WORKS)
+OFFERED = []
+
+
+def from_files(path=None):
+    from fortress_layout_bundle import entries, hall_problems, LEANINGS, NEEDS
+    WORKS.clear()
+    WORKS.update(BUILTIN)
+    del OFFERED[:]
+    found = entries('greatworks', path)
+    if found is None:
+        return
+    for e in found:
+        key = str(e.get('key') or 'greatworks%s' % e.get('id'))
+        furniture = [tuple(f) for f in e.get('furniture') or []]
+        if hall_problems(furniture):
+            continue
+        zone = tuple(e['zone']) if e.get('zone') else None
+        WORKS[key] = (e.get('name') or key, [l for l in e.get('leanings') or [] if l in LEANINGS],
+                      [str(x).upper() for x in e.get('spheres') or []], zone, furniture,
+                      [n for n in e.get('needs') or [] if n in NEEDS])
+        OFFERED.append(key)
+
+
+from_files()

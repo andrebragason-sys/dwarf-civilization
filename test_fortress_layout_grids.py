@@ -6,11 +6,15 @@ from pathlib import Path
 import fortress_layout_bundle as lb
 import fortress_levelplan as lp
 import fortress_floorplans as fp
+import fortress_greatworks as gw
+import fortress_burial as fb
 
 
 class LayoutGridsTest(unittest.TestCase):
     def tearDown(self):
         fp.from_files()
+        gw.from_files()
+        fb.from_files()
 
     def write(self, types):
         tmp = tempfile.TemporaryDirectory()
@@ -54,6 +58,37 @@ class LayoutGridsTest(unittest.TestCase):
         self.assertIn('floors10', fp.POOLS['homes'])
         self.assertNotIn('floors11', fp.POOLS['homes'])
         self.assertEqual(fp.POOLS['homes'][:3], fp.BUILTIN_POOLS['homes'])
+
+    def test_great_works_and_burial_shapes_come_back_unchanged(self):
+        self.assertEqual(gw.OFFERED, list(gw.BUILTIN))
+        self.assertTrue(all(gw.WORKS[k] == gw.BUILTIN[k] for k in gw.BUILTIN))
+        self.assertEqual(fb.OFFERED, list(fb.ORDER))
+        for k in fb.ORDER:
+            a, b = fb._shape(k), fb.shape(k)
+            self.assertEqual(a[0], b[0], k)
+            for i in (1, 2, 3):
+                self.assertEqual(sorted(a[i]), sorted(b[i]), k)
+
+    def test_a_removed_great_work_is_not_offered(self):
+        types = json.loads(json.dumps(lb.read_bundle()))
+        types['greatworks'] = [e for e in types['greatworks'] if e['key'] != 'feast_hall']
+        moved = types['greatworks'][0]
+        moved['furniture'] = moved['furniture'] + [['Workshop', 'Masons', 5, 12]]  # outside the hall: skipped
+        gw.from_files(self.write(types))
+        offered = gw.feasible({}, set())
+        self.assertNotIn('feast_hall', offered)
+        self.assertNotIn(moved['key'], gw.OFFERED)
+        self.assertIn('feast_hall', gw.WORKS)  # a hall begun from it can still be furnished
+
+    def test_a_new_burial_shape_is_chosen_by_its_leaning(self):
+        types = json.loads(json.dumps(lb.read_bundle()))
+        new = json.loads(json.dumps(types['burial'][3]))
+        new.update(key='burial7', name='a new hall', leaning='splendour')
+        types['burial'] = [new]
+        fb.from_files(self.write(types))
+        self.assertEqual(fb.chosen_shape({}), 'burial7')
+        self.assertEqual(fb.NAMES['burial7'], 'a new hall')
+        self.assertTrue(fb.shape('burial7')[1])
 
 
 if __name__ == '__main__':

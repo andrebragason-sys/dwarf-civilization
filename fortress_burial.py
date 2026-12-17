@@ -44,8 +44,9 @@ def chosen_shape(skills):
     if memory.get('shape') in NAMES:
         return memory['shape']
     from fortress_variety import lean
-    scores = {k: lean(skills, k) for k in ORDER}
-    return max(ORDER, key=lambda k: (scores[k], -ORDER.index(k)))
+    keys = OFFERED or list(ORDER)  # 0.100.211: the shapes the layouts file offers, each with the leaning it answers
+    scores = {k: lean(skills, LEANING.get(k, k)) for k in keys}
+    return max(keys, key=lambda k: (scores[k], -keys.index(k)))
 
 
 def disc(r):
@@ -62,7 +63,7 @@ def ring_points(r, n, phase=0.0):
     return out
 
 
-def shape(kind):
+def _shape(kind):
     """(floor cells, coffins, statues, slabs) in (u, v) offsets from the stair at (0, 0)."""
     floor, coffins, statues, slabs = set(), [], [], []
     if kind == 'splendour':
@@ -326,3 +327,44 @@ def remember(skills, records):
     if 'shape' not in memory and (records.get('burial_hall') or {}).get('status') in ('digging', 'furnishing', 'done'):
         memory['shape'] = chosen_shape(skills)
     return memory.get('shape')
+
+
+# 0.100.211: the halls of the dead are edited in layouts/editor.html (type "burial" in layouts/layouts.js): each a grid
+# round the stair, with the leaning of the fort's character it answers. A shape in the file replaces the built-in one
+# of its key or adds a new one; only the file's shapes are chosen. A floor already begun keeps its shape's builder.
+BUILTIN_NAMES = dict(NAMES)
+LEANING = {k: k for k in ORDER}
+FROM_FILE = {}
+OFFERED = []
+
+
+def shape(kind):
+    """(floor cells, coffins, statues, slabs) in (u, v) offsets from the stair at (0, 0)."""
+    if kind in FROM_FILE:
+        floor, coffins, statues, slabs = FROM_FILE[kind]
+        return set(floor) - {(0, 0)}, list(coffins), list(statues), list(slabs)
+    return _shape(kind)
+
+
+def from_files(path=None):
+    from fortress_layout_bundle import entries, shape_of, shape_problems, LEANINGS
+    NAMES.clear()
+    NAMES.update(BUILTIN_NAMES)
+    LEANING.clear()
+    LEANING.update({k: k for k in ORDER})
+    FROM_FILE.clear()
+    del OFFERED[:]
+    found = entries('burial', path)
+    if found is None:
+        return
+    for e in found:
+        key = str(e.get('key') or 'burial%s' % e.get('id'))
+        if shape_problems(e):
+            continue
+        FROM_FILE[key] = shape_of(e)
+        NAMES[key] = e.get('name') or key
+        LEANING[key] = e.get('leaning') if e.get('leaning') in LEANINGS else (key if key in ORDER else 'ways')
+        OFFERED.append(key)
+
+
+from_files()

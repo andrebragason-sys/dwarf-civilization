@@ -74,8 +74,19 @@ select.plus{flex:none;width:38px;padding:5px 0;text-align:center;font-weight:700
    <div class="row"><label>Name</label><input id="lname"></div>
    <div id="gridMeta" hidden>
     <div class="row"><label>Size</label><input id="gw" type="number" min="9" max="120" style="width:70px;flex:none"> × <input id="gh" type="number" min="9" max="120" style="width:70px;flex:none"><button id="resizeBtn">Resize</button></div>
-    <div class="row" style="align-items:flex-start"><label>Serves</label><div id="pools" class="tools"></div></div>
-    <div class="row"><small>Serves: the deep floors this plan may be chosen for (a plan must still hold what the floor needs). Main-fortress level plans are chosen by the leader's temperament.</small></div>
+    <div class="row poolsRow" style="align-items:flex-start"><label>Serves</label><div id="pools" class="tools"></div></div>
+    <div class="row poolsRow"><small>Serves: the deep floors this plan may be chosen for (a plan must still hold what the floor needs). Main-fortress level plans are chosen by the leader's temperament.</small></div>
+   </div>
+   <div id="hallMeta" hidden>
+    <div class="row" style="align-items:flex-start"><label>Leanings</label><div id="hleanings" class="tools"></div></div>
+    <div class="row"><label>Gods' spheres</label><input id="hspheres" placeholder="ART, BEAUTY"></div>
+    <div class="row"><label>Zone</label><select id="hzone"></select></div>
+    <div class="row" style="align-items:flex-start"><label>Needs</label><div id="hneeds" class="tools"></div></div>
+    <div class="row"><small>The council offers a work only when the fort has what it needs; leanings and the chief god's spheres decide how well it fits.</small></div>
+   </div>
+   <div id="burialMeta" hidden>
+    <div class="row"><label>Leaning</label><select id="bleaning"></select></div>
+    <div class="row"><small>The burial floor takes the shape whose leaning the fort's character shows most.</small></div>
    </div>
    <div id="districtMeta">
    <div class="row"><label>Gives</label><textarea id="lgives" placeholder="what the overseer is told this layout gives"></textarea></div>
@@ -98,7 +109,12 @@ select.plus{flex:none;width:38px;padding:5px 0;text-align:center;font-weight:700
  </aside>
 </main>
 <script>
-let W=64,H=31;const STREET=13,FORMAT='dwarf-civilization-layouts/1',TYPES=['civic','barracks','guilds','temple','levels','floors'],GRID_TYPES=['levels','floors'];
+let W=64,H=31;const STREET=13,FORMAT='dwarf-civilization-layouts/1',TYPES=['civic','barracks','guilds','temple','levels','floors','greatworks','burial'],GRID_TYPES=['levels','floors','burial'];
+const LEANINGS=['splendour','arms','faith','ways','depth','company','learning'],NEEDS=['iron','fuel','dead','gods','water_works','soil','glass','tame_animals','sky_shaft'];
+const BURIAL_TILES=[['#','Rock','#5f574f'],['.','Floor','#e9dfc8'],['X','Stair','#2f7fb8'],['C','Coffin','#8c6a4a'],['S','Statue','#c8962e'],['L','Slab','#9aa3ad']];
+const HALL_PIECES=['Statue','Table','Chair','Box','Bookcase','Weaponrack','Armorstand','Slab','Coffin','Cage','Workshop:MetalsmithsForge','Workshop:Craftsdwarfs','Workshop:Masons','Workshop:Jewelers','Furnace:Smelter','Furnace:GlassFurnace'];
+const isHall=()=>!!(L&&Array.isArray(L.furniture)&&!L.tiles&&!L.grid);const pal=()=>kind==='burial'?BURIAL_TILES:GRID_TILES;const colorOf=c=>(pal().find(t=>t[0]===c)||[0,0,'#f0f'])[2];
+const walk=c=>L&&L.leaning!==undefined?c!=='#':(gOpen(c)||c==='+');
 const GRID_TILES=[['#','Rock','#5f574f'],['=','Corridor','#d8c9a3'],['+','Door','#8a5a2b'],['X','Main stair','#2f7fb8'],['F','Garden court','#8fbf7a'],
  ['H','Hall or temple','#e8c77a'],['D','Dining hall or tavern','#e0a96d'],['M','Hospital','#e6a1a1'],['B','Bedroom','#c9d7ea'],['O','Office','#c8b7e0'],
  ['W','Workshop','#d7b59a'],['S','Stockpile or vault','#bfc8b0'],['A','Barracks','#d99090'],['R','Rulers\' room','#f0d98c']];
@@ -106,7 +122,7 @@ const GCOL=Object.fromEntries(GRID_TILES.map(t=>[t[0],t[2]]));const FLOOR_KINDS=
 const isGrid=()=>!!(L&&Array.isArray(L.grid));const gOpen=c=>c==='='||c==='F'||c==='X';const gRoom=c=>/[A-Z]/.test(c)&&c!=='X'&&c!=='F';
 const ZONES=[['','none'],['B|Barracks','barracks'],['a|ArcheryRange','archery range'],['o|Office','office'],['m|MeetingHall','meeting hall'],
  ['m{location=temple}|MeetingHall','temple'],['m{location=tavern}|MeetingHall','tavern'],['m{location=library}|MeetingHall','library'],
- ['b|Bedroom','bedroom'],['j|Dungeon','dungeon'],['h|Hospital','hospital'],['d|Dump','dump']];
+ ['b|Bedroom','bedroom'],['j|Dungeon','dungeon'],['h|DiningHall','dining hall'],['d|Dump','dump']];
 const FURN=['Bed','Table','Chair','Box','Cabinet','Statue','Weaponrack','Armorstand','ArcheryTarget','Chain','Coffin','Slab','Well','Bookcase','Cage'];
 const TOOLS=[['R','Rock','Paint rock (drag).'],['S','Street','Paint street or plaza (drag).'],['F','Floor','Paint bare room floor (drag).'],
  ['D','Door','Click a tile to put a door.'],['C','Connector','Click an edge tile: an extra way in from a neighbour (street tile).'],
@@ -115,13 +131,15 @@ const TOOLS=[['R','Rock','Paint rock (drag).'],['S','Street','Paint street or pl
 let B={format:FORMAT,types:{}},kind=null,idx=-1,L=null,tool='S',drag=null,pending=null,sel=-1,undo=[],fileHandle=null,dirty=false;
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');let CS=14;
 function blankTiles(){const t=[];for(let y=0;y<H;y++){let r='';for(let x=0;x<W;x++)r+=(y>=STREET&&y<STREET+3)?'S':'R';t.push(r)}return t}
-function blank(k,n){if(GRID_TYPES.includes(k)){const g=[];for(let y=0;y<41;y++)g.push('#'.repeat(41));const a=g.map(r=>r.split(''));for(let y=19;y<22;y++)for(let x=19;x<22;x++)a[y][x]='=';a[20][20]='X';
+function blank(k,n){if(k==='greatworks')return {id:n,key:newKey(k),name:'a new great work',leanings:[],spheres:[],zone:['m','MeetingHall'],furniture:[],needs:[]};
+ if(k==='burial'){const a=[];for(let y=0;y<21;y++)a.push(Array(21).fill('#'));for(const[x,y]of[[10,9],[10,11],[9,10],[11,10]])a[y][x]='.';a[10][10]='X';return {id:n,key:newKey(k),name:'a new hall of the dead',leaning:'ways',grid:a.map(r=>r.join(''))}}
+ if(GRID_TYPES.includes(k)){const g=[];for(let y=0;y<41;y++)g.push('#'.repeat(41));const a=g.map(r=>r.split(''));for(let y=19;y<22;y++)for(let x=19;x<22;x++)a[y][x]='=';a[20][20]='X';
   return {id:n,key:newKey(k),name:'New plan',grid:a.map(r=>r.join('')),pools:[]}}
  return {id:n,key:newKey(k),name:'New layout',gives:'',traits:{},values:{},extra:{},width:W,height:H,street_row:STREET,tiles:blankTiles(),rooms:[],homes:[]}}
 function newKey(k){const used=new Set(Object.values(B.types).flat().map(e=>e.key));let n=(B.types[k]||[]).length;while(used.has(k+n))n++;return k+n}
 function grid(){return (isGrid()?L.grid:L.tiles).map(r=>r.split(''))}
 function setGrid(g){const t=g.map(r=>r.join(''));if(isGrid())L.grid=t;else L.tiles=t}
-function size(){if(isGrid()){H=L.grid.length;W=L.grid[0].length}else{W=64;H=31}}
+function size(){if(isGrid()){H=L.grid.length;W=L.grid[0].length}else if(isHall()){W=13;H=14}else{W=64;H=31}}
 function snap(){undo.push(JSON.stringify({B,kind,idx}));if(undo.length>100)undo.shift();dirty=true}
 function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
 function reach(){const g=grid(),seen=new Set(['0,'+(STREET+1)]),todo=[[0,STREET+1]];
@@ -146,7 +164,19 @@ function gridProblems(){const out=[],g=grid();const comp=g.map(r=>r.map(()=>-1))
   {const st=[[sx,sy]];seen.add(sx+','+sy);while(st.length){const[a,b]=st.pop();for(const[p,q]of nb(a,b)){const c=g[q][p],k=p+','+q;if(!seen.has(k)&&(gOpen(c)||c==='+')){seen.add(k);st.push([p,q])}}}
    let cut=0;for(let y=0;y<H;y++)for(let x=0;x<W;x++)if((gOpen(g[y][x])||g[y][x]==='+')&&!seen.has(x+','+y))cut++;if(cut)out.push(cut+' corridor tiles are not joined to the stair.')}}
  return {out,seen,rooms,comp}}
-function problems(){if(isGrid())return gridProblems();const out=[],g=grid(),seen=reach();
+function hallProblems(){const out=[],used={};
+ for(const f of L.furniture){const big=f.length===4,a=f[f.length-2],b=f[f.length-1],nm=big?f[1]:f[0];
+  const cells=big?[0,1,2].flatMap(i=>[0,1,2].map(j=>[a+i,b+j])):[[a,b]];
+  for(const[x,y]of cells){if(!(x>=-6&&x<=6&&y>=1&&y<=13)){out.push(nm+' at '+a+','+b+' is outside the hall.');break}const k=x+','+y;if(used[k]){out.push(nm+' at '+a+','+b+' overlaps '+used[k]+'.');break}used[k]=nm}}
+ return {out,seen:new Set(),note:L.furniture.length?'':'Nothing is placed in this hall yet, so the council will not offer it (the empty works wait for things the fort cannot make yet).'}}
+function shapeProblems(){const out=[],g=grid();const xs=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(g[y][x]==='X')xs.push([x,y]);const seen=new Set();
+ if(xs.length!==1){out.push('The shape needs exactly one stair X (it has '+xs.length+').');return {out,seen,rooms:[]}}
+ const[sx,sy]=xs[0];for(const[dx,dy]of[[0,1],[0,-1],[1,0],[-1,0]]){const x=sx+dx,y=sy+dy;if(!(g[y]&&g[y][x]&&g[y][x]!=='#'))out.push('The four tiles beside the stair must be open floor.')}
+ const st=[[sx,sy]];seen.add(sx+','+sy);while(st.length){const[a,b]=st.pop();for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const p=a+dx,q=b+dy,k=p+','+q;if(p>=0&&p<W&&q>=0&&q<H&&!seen.has(k)&&g[q][p]!=='#'){seen.add(k);st.push([p,q])}}}
+ let cut=0,cof=0;for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(g[y][x]!=='#'&&!seen.has(x+','+y))cut++;if(g[y][x]==='C')cof++}
+ if(cut)out.push(cut+' floor tiles cannot be reached from the stair.');if(!cof)out.push('A hall of the dead needs at least one coffin.');
+ return {out:[...new Set(out)],seen,rooms:[]}}
+function problems(){if(isHall())return hallProblems();if(isGrid())return L.leaning!==undefined?shapeProblems():gridProblems();const out=[],g=grid(),seen=reach();
  for(const x of[0,W-1])for(let y=STREET;y<STREET+3;y++)if(!'SC'.includes(g[y][x])){out.push('The main street (rows 13-15) must reach both ends of the block.');break}
  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(g[y][x]==='C'&&!(x===0||x===W-1||y===0||y===H-1))out.push(`Connector at ${x},${y} is not on the edge.`);
  const names=new Set();for(const r of L.rooms){if(names.has(r.name))out.push(`Two rooms are called ${r.name}.`);names.add(r.name);
@@ -157,7 +187,8 @@ function problems(){if(isGrid())return gridProblems();const out=[],g=grid(),seen
  if(cut)out.push(`${cut} tiles cannot be reached from the main street (first at ${first[0]},${first[1]}).`);
  return {out,seen}}
 function roomAt(x,y){return L.rooms.findIndex(r=>x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h)}
-function draw(){size();CS=Math.max(6,Math.min(16,Math.floor((window.innerWidth>900?window.innerWidth-420:window.innerWidth-40)/W),Math.floor((window.innerHeight-110)/H)));cv.width=W*CS;cv.height=H*CS;
+function draw(){size();CS=Math.max(6,Math.min(W<=31?36:16,Math.floor((window.innerWidth>900?window.innerWidth-420:window.innerWidth-40)/W),Math.floor((window.innerHeight-110)/H)));cv.width=W*CS;cv.height=H*CS;
+ if(L&&isHall()){drawHall();return}
  if(L&&isGrid()){drawGrid();return}
  if(!L){ctx.fillStyle=css('--R');ctx.fillRect(0,0,cv.width,cv.height);document.getElementById('problems').textContent='';roomPanel();return}
  const{out,seen}=problems();const g=grid();const col={R:css('--R'),S:css('--S'),F:css('--F'),D:css('--D'),C:css('--C')};
@@ -176,14 +207,25 @@ function draw(){size();CS=Math.max(6,Math.min(16,Math.floor((window.innerWidth>9
  const ul=document.getElementById('problems');ul.innerHTML='';ul.className=out.length?'':'ok';
  if(!out.length){ul.textContent='No problems: this layout can be built.'}else for(const p of out){const li=document.createElement('li');li.textContent=p;ul.appendChild(li)}
  roomPanel()}
-function drawGrid(){const r=gridProblems(),g=grid();
- for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=g[y][x];ctx.fillStyle=GCOL[c]||'#f0f';ctx.fillRect(x*CS,y*CS,CS,CS);
-  if((gOpen(c)||c==='+')&&r.seen.size&&!r.seen.has(x+','+y)){ctx.fillStyle=css('--unreach');ctx.globalAlpha=.6;ctx.fillRect(x*CS,y*CS,CS,CS);ctx.globalAlpha=1}}
+function drawHall(){const r=hallProblems();
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){ctx.fillStyle=y===0?(x===6?css('--D'):css('--R')):css('--F');ctx.fillRect(x*CS,y*CS,CS,CS)}
+ ctx.strokeStyle='rgba(0,0,0,.1)';for(let x=0;x<=W;x++){ctx.beginPath();ctx.moveTo(x*CS,0);ctx.lineTo(x*CS,H*CS);ctx.stroke()}for(let y=0;y<=H;y++){ctx.beginPath();ctx.moveTo(0,y*CS);ctx.lineTo(W*CS,y*CS);ctx.stroke()}
+ ctx.textAlign='center';ctx.textBaseline='middle';
+ for(const f of L.furniture){const big=f.length===4,a=f[f.length-2],b=f[f.length-1],x=a+6,y=b;
+  if(big){ctx.fillStyle=css('--S');ctx.fillRect(x*CS+2,y*CS+2,3*CS-4,3*CS-4);ctx.fillStyle=css('--ink');ctx.font=`600 ${Math.max(9,CS/3)}px system-ui`;ctx.fillText(f[1],(x+1.5)*CS,(y+1.5)*CS,3*CS-6)}
+  else{ctx.fillStyle=css('--accent');ctx.fillRect(x*CS+3,y*CS+3,CS-6,CS-6);ctx.fillStyle='#fff';ctx.font=`700 ${Math.max(9,CS/2.2)}px system-ui`;ctx.fillText(f[0].slice(0,2),(x+.5)*CS,(y+.5)*CS)}}
+ ctx.fillStyle=css('--muted');ctx.font=`${Math.max(9,CS/3)}px system-ui`;ctx.fillText('door',6.5*CS,.5*CS);
+ const ul=document.getElementById('problems');ul.innerHTML='';ul.className=r.out.length?'':'ok';
+ if(!r.out.length)ul.textContent=r.note||'No problems: this work can be built.';else for(const p of r.out){const li=document.createElement('li');li.textContent=p;ul.appendChild(li)}
+ roomPanel()}
+function drawGrid(){const r=problems(),g=grid();
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=g[y][x];ctx.fillStyle=colorOf(c);ctx.fillRect(x*CS,y*CS,CS,CS);
+  if(walk(c)&&r.seen.size&&!r.seen.has(x+','+y)){ctx.fillStyle=css('--unreach');ctx.globalAlpha=.6;ctx.fillRect(x*CS,y*CS,CS,CS);ctx.globalAlpha=1}}
  ctx.strokeStyle='rgba(0,0,0,.08)';for(let x=0;x<=W;x++){ctx.beginPath();ctx.moveTo(x*CS,0);ctx.lineTo(x*CS,H*CS);ctx.stroke()}
  for(let y=0;y<=H;y++){ctx.beginPath();ctx.moveTo(0,y*CS);ctx.lineTo(W*CS,y*CS);ctx.stroke()}
  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#2a2622';ctx.font=`700 ${Math.max(8,CS-2)}px system-ui`;
  for(const rm of r.rooms){const[x0,y0,x1,y1]=rm.bx;ctx.fillText(rm.k,(x0+x1+1)/2*CS,(y0+y1+1)/2*CS)}
- for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(g[y][x]==='X'){ctx.fillStyle='#fff';ctx.fillText('X',(x+.5)*CS,(y+.5)*CS)}
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=g[y][x];if(c==='X'){ctx.fillStyle='#fff';ctx.fillText('X',(x+.5)*CS,(y+.5)*CS)}else if(kind==='burial'&&'CSL'.includes(c)){ctx.fillStyle='#fff';ctx.fillText(c,(x+.5)*CS,(y+.5)*CS)}}
  if(drag&&document.getElementById('rectMode').checked){const[x0,y0,x1,y1]=box(drag);ctx.strokeStyle=css('--sel');ctx.lineWidth=2;ctx.strokeRect(x0*CS,y0*CS,(x1-x0+1)*CS,(y1-y0+1)*CS);ctx.lineWidth=1}
  const ul=document.getElementById('problems');ul.innerHTML='';ul.className=r.out.length?'':'ok';
  if(!r.out.length)ul.textContent='No problems: this plan can be used.';else for(const p of r.out.slice(0,12)){const li=document.createElement('li');li.textContent=p;ul.appendChild(li)}
@@ -192,7 +234,7 @@ function drawGrid(){const r=gridProblems(),g=grid();
 function listPanel(){const box=document.getElementById('list');box.innerHTML='';
  for(const k of [...new Set([...TYPES,...Object.keys(B.types)])]){const items=B.types[k]||[];
   const h=document.createElement('div');h.style.cssText='display:flex;align-items:center;justify-content:space-between;margin:8px 0 2px';
-  const t=document.createElement('b');t.textContent={levels:'levels (main fortress plans)',floors:'floors (deep-floor plans)'}[k]||k;h.appendChild(t);
+  const t=document.createElement('b');t.textContent={levels:'levels (main fortress plans)',floors:'floors (deep-floor plans)',greatworks:'great works',burial:'burial halls'}[k]||k;h.appendChild(t);
   const add=document.createElement('button');add.textContent='+ Add';add.onclick=()=>{snap();B.types[k]=B.types[k]||[];B.types[k].push(blank(k,B.types[k].length));pick(k,B.types[k].length-1);status('Added '+k+' '+(B.types[k].length-1)+'. Save to keep it.')};h.appendChild(add);box.appendChild(h);
   items.forEach((e,i)=>{const b=document.createElement('button');const n=problemsOf(e).length;
    b.textContent=e.id+' · '+e.name+(n?'  ('+n+' problems)':'');b.style.cssText='display:block;width:100%;text-align:left;margin:2px 0';
@@ -209,6 +251,9 @@ function cell(e){const r=cv.getBoundingClientRect();return[Math.floor((e.clientX
 function paint(x,y,c){const g=grid();if(x<0||y<0||x>=W||y>=H)return;g[y][x]=c;setGrid(g)}
 function uniqueName(base){let n=base,i=2;while(L.rooms.some(r=>r.name===n))n=base+(i++);return n}
 cv.addEventListener('mousedown',e=>{if(!L)return;const[x,y]=cell(e);
+ if(isHall()){const a=x-6,b=y;if(b<1||b>13)return;snap();
+  const hit=L.furniture.findIndex(f=>{const big=f.length===4,fa=f[f.length-2],fb=f[f.length-1];return big?(a>=fa&&a<fa+3&&b>=fb&&b<fb+3):(a===fa&&b===fb)});
+  if(hit>=0)L.furniture.splice(hit,1);else{const p=tool.slice(1);L.furniture.push(p.includes(':')?[p.split(':')[0],p.split(':')[1],a,b]:[p,a,b])}listPanel();draw();return}
  if(isGrid()){const c=tool.slice(1);snap();drag={x0:x,y0:y,x1:x,y1:y,c};if(!document.getElementById('rectMode').checked)paint(x,y,c);draw();return}
  if(pending){finishDoor(x,y);return}
  if('RSF'.includes(tool)){snap();paint(x,y,tool);drag={x0:x,y0:y,x1:x,y1:y};draw();return}
@@ -242,7 +287,14 @@ function poolsPanel(){const box=document.getElementById('pools');box.innerHTML='
  for(const f of FLOOR_KINDS){const lab=document.createElement('label');lab.style.cssText='width:auto;color:inherit;font-size:13px;display:inline-flex;gap:4px;align-items:center;margin-right:6px';
   const cb=document.createElement('input');cb.type='checkbox';cb.checked=(L.pools||[]).includes(f);cb.onchange=()=>{snap();const s=new Set(L.pools||[]);cb.checked?s.add(f):s.delete(f);L.pools=FLOOR_KINDS.filter(k=>s.has(k))};
   lab.appendChild(cb);lab.appendChild(document.createTextNode(f));box.appendChild(lab)}}
-function meta(){const on=!!L;const gm=on&&isGrid();document.getElementById('gridMeta').hidden=!gm;document.getElementById('districtMeta').hidden=gm;
+function checks(id,list,field){const box=document.getElementById(id);box.innerHTML='';for(const f of list){const lab=document.createElement('label');lab.style.cssText='width:auto;color:inherit;font-size:13px;display:inline-flex;gap:4px;align-items:center;margin-right:6px';
+  const cb=document.createElement('input');cb.type='checkbox';cb.checked=(L[field]||[]).includes(f);cb.onchange=()=>{snap();const s=new Set(L[field]||[]);cb.checked?s.add(f):s.delete(f);L[field]=list.filter(k=>s.has(k))};lab.appendChild(cb);lab.appendChild(document.createTextNode(f.replace(/_/g,' ')));box.appendChild(lab)}}
+function meta(){const on=!!L;const hm=on&&isHall(),bm=on&&isGrid()&&L.leaning!==undefined;const gm=on&&isGrid();
+ document.getElementById('hallMeta').hidden=!hm;document.getElementById('burialMeta').hidden=!bm;document.querySelectorAll('.poolsRow').forEach(e=>e.hidden=bm);
+ document.getElementById('gridMeta').hidden=!gm;document.getElementById('districtMeta').hidden=gm||hm;
+ if(hm||bm){document.getElementById('lname').value=L.name;document.getElementById('lname').disabled=false;document.getElementById('lwhere').textContent=kind+' '+L.id+'  (remembered as '+L.key+')'}
+ if(hm){checks('hleanings',LEANINGS,'leanings');checks('hneeds',NEEDS,'needs');document.getElementById('hspheres').value=(L.spheres||[]).join(', ');document.getElementById('hzone').value=L.zone?L.zone.join('|'):'';return}
+ if(bm){document.getElementById('bleaning').value=L.leaning;document.getElementById('gw').value=W;document.getElementById('gh').value=H;return}
  if(gm){document.getElementById('gw').value=W;document.getElementById('gh').value=H;poolsPanel();document.getElementById('lname').value=L.name;document.getElementById('lname').disabled=false;
   document.getElementById('lwhere').textContent=kind+' '+L.id+'  (remembered as '+L.key+')';return}for(const id of['lname','lgives','ltraits','lvalues'])document.getElementById(id).disabled=!on;
  document.getElementById('lwhere').textContent=on?kind+' '+L.id+'  (remembered as '+L.key+')':'—';
@@ -260,15 +312,20 @@ function plusPanel(){fillPlus('addTrait',TRAITS,'traits');fillPlus('addValue',VA
 for(const[id,field,input]of[['addTrait','traits','ltraits'],['addValue','values','lvalues']])document.getElementById(id).addEventListener('change',e=>{const k=e.target.value;if(!k||!L)return;
  snap();L[field]=Object.assign({},L[field]||{},{[k]:1});document.getElementById(input).value=JSON.stringify(L[field]);plusPanel();status('Added '+nice(k)+' (counts 1; change the number in the field).')});
 function setTool(t){tool=t;document.querySelectorAll('#tools button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
- const tt=TOOLS.find(x=>x[0]===t);document.getElementById('hint').textContent=tt?tt[2]:'Paint '+(GRID_TILES.find(g=>'g'+g[0]===t)||[0,''])[1].toLowerCase()+'. Drag to paint; tick the box to fill a rectangle.';document.getElementById('furnRow').style.display=t==='furn'?'flex':'none'}
+ const tt=TOOLS.find(x=>x[0]===t);const bt=document.querySelector('#tools button[data-t="'+CSS.escape(t)+'"]');document.getElementById('hint').textContent=tt&&mode==='district'?tt[2]:(bt?bt.dataset.h:'');document.getElementById('furnRow').style.display=t==='furn'?'flex':'none'}
 const tl=document.getElementById('tools');let mode=null;
-function setMode(){const m=isGrid()?'grid':'district';if(m===mode)return;mode=m;tl.innerHTML='';
- const list=m==='grid'?GRID_TILES.map(([c,n])=>['g'+c,n,'Paint '+n.toLowerCase()+' ('+c+'). Drag to paint; tick the box to fill a rectangle.']):TOOLS;
- for(const[t,n]of list){const b=document.createElement('button');b.textContent=n;b.dataset.t=t;if(m==='grid'){const c=t.slice(1);b.style.borderLeft='10px solid '+GCOL[c]}b.onclick=()=>{pending=null;setTool(t)};tl.appendChild(b)}
- document.getElementById('legend').hidden=m==='grid';document.getElementById('rectRow').hidden=m!=='grid';
- setTool(m==='grid'?'g=':'S')}
+function setMode(){const m=isHall()?'hall':isGrid()?(kind==='burial'?'shape':'grid'):'district';if(m===mode)return;mode=m;tl.innerHTML='';
+ const list=m==='hall'?HALL_PIECES.map(p=>['h'+p,p.replace(/^(Workshop|Furnace):/,''),'Click to place '+p.replace(':',' ')+' (workshops and furnaces take 3×3 from the corner clicked); click a piece to remove it.']):
+  (m==='grid'||m==='shape')?pal().map(([c,n])=>['g'+c,n,'Paint '+n.toLowerCase()+' ('+c+'). Drag to paint; tick the box to fill a rectangle.']):TOOLS;
+ for(const[t,n,h]of list){const b=document.createElement('button');b.textContent=n;b.dataset.t=t;b.dataset.h=h;if(t[0]==='g'&&m!=='district'){b.style.borderLeft='10px solid '+colorOf(t.slice(1))}b.onclick=()=>{pending=null;setTool(t)};tl.appendChild(b)}
+ document.getElementById('legend').hidden=m!=='district';document.getElementById('rectRow').hidden=!(m==='grid'||m==='shape');
+ setTool(m==='hall'?'hStatue':m==='shape'?'g.':m==='grid'?'g=':'S')}
 const fk=document.getElementById('furnKind');for(const f of FURN){const o=document.createElement('option');o.textContent=f;fk.appendChild(o)}
 const rz=document.getElementById('rzone');for(const[v,n]of ZONES){const o=document.createElement('option');o.value=v;o.textContent=n;rz.appendChild(o)}
+const hz=document.getElementById('hzone');for(const[v,n]of ZONES){const o=document.createElement('option');o.value=v;o.textContent=n;hz.appendChild(o)}
+hz.onchange=()=>{if(!isHall())return;snap();L.zone=hz.value?hz.value.split('|'):null};
+document.getElementById('hspheres').addEventListener('change',e=>{if(!isHall())return;snap();L.spheres=e.target.value.split(/[ ,]+/).map(x=>x.trim().toUpperCase()).filter(Boolean);e.target.value=L.spheres.join(', ')});
+const bl=document.getElementById('bleaning');for(const l of LEANINGS){const o=document.createElement('option');o.textContent=l;bl.appendChild(o)}bl.onchange=()=>{if(!L)return;snap();L.leaning=bl.value};
 function status(s){document.getElementById('status').textContent=s}
 function parse(text){text=text.trim();if(!text.startsWith('{'))text=text.slice(text.indexOf('=')+1).trim().replace(/;\s*$/,'');return JSON.parse(text)}
 function loadData(d,handle){try{if(d.format!==FORMAT||!d.types)throw new Error('this is not a layouts file');

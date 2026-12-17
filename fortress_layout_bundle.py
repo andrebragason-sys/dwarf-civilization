@@ -17,6 +17,10 @@ BUNDLE = FOLDER / 'layouts.js'
 BUNDLE_FORMAT = 'dwarf-civilization-layouts/1'
 BUNDLE_PREFIX = 'window.DC_LAYOUTS = '
 GRID_TYPES = ('levels', 'floors')
+OTHER_TYPES = ('greatworks', 'burial')   # 0.100.211: great works (furniture in a 13x13 hall), burial hall shapes
+LEANINGS = ('splendour', 'arms', 'faith', 'ways', 'depth', 'company', 'learning')
+NEEDS = ('iron', 'fuel', 'dead', 'gods', 'water_works', 'soil', 'glass', 'tame_animals', 'sky_shaft')
+HALL_ACROSS, HALL_DEEP = 6, 13
 FLOOR_KINDS = ('public', 'great', 'civic', 'guild', 'shops', 'stores', 'homes', 'rulers', 'drill')
 
 
@@ -67,4 +71,79 @@ def grid_entries(kind, path=None):
         key = str(e.get('key') or '%s%s' % (kind, e.get('id')))
         pools = [p for p in (e.get('pools') or []) if p in FLOOR_KINDS]
         out.append((key, e.get('name') or key, [''.join(r) for r in g], pools))
+    return out
+
+
+def entries(kind, path=None):
+    """The raw entries of one type, or None when the file has no such type."""
+    types = read_bundle(path)
+    return list(types[kind]) if kind in types else None
+
+
+def hall_problems(furniture):
+    """A great work's furniture: every piece inside the 13x13 hall (a -6..6 across, b 1..13 deep), workshops
+    and furnaces 3x3 from their corner, nothing on top of anything else."""
+    out, used = [], {}
+    for f in furniture or []:
+        if not isinstance(f, (list, tuple)) or len(f) not in (3, 4):
+            out.append('a piece is not [type, a, b] or [Workshop|Furnace, kind, a, b]')
+            continue
+        big = len(f) == 4
+        a, b = f[-2], f[-1]
+        if not (isinstance(a, int) and isinstance(b, int)):
+            out.append('%s has no place' % f[0])
+            continue
+        cells = [(a + i, b + j) for i in range(3) for j in range(3)] if big else [(a, b)]
+        for x, y in cells:
+            if not (-HALL_ACROSS <= x <= HALL_ACROSS and 1 <= y <= HALL_DEEP):
+                out.append('%s at %d,%d is outside the hall' % (f[1] if big else f[0], a, b))
+                break
+            if (x, y) in used:
+                out.append('%s at %d,%d overlaps %s' % (f[1] if big else f[0], a, b, used[(x, y)]))
+                break
+            used[(x, y)] = f[1] if big else f[0]
+    return out
+
+
+def shape_of(entry):
+    """A burial shape from its grid: (floor cells, coffins, statues, slabs) as offsets from the stair 'X', or None.
+    Grid characters: '#' rock, '.' floor, 'X' the stair, 'C' coffin, 'S' statue, 'L' slab (all but rock are floor)."""
+    rows = entry.get('grid')
+    if not isinstance(rows, list) or not rows or len({len(r) for r in rows}) != 1:
+        return None
+    xs = [(x, y) for y, r in enumerate(rows) for x, c in enumerate(r) if c == 'X']
+    if len(xs) != 1 or any(c not in '#.XCSL' for r in rows for c in r):
+        return None
+    sx, sy = xs[0]
+    floor, items = set(), {'C': [], 'S': [], 'L': []}
+    for y, r in enumerate(rows):
+        for x, c in enumerate(r):
+            if c in '.CSL':
+                floor.add((x - sx, y - sy))
+            if c in items:
+                items[c].append((x - sx, y - sy))
+    return floor, items['C'], items['S'], items['L']
+
+
+def shape_problems(entry):
+    got = shape_of(entry)
+    if got is None:
+        return ['the shape needs one stair X and only the characters # . X C S L']
+    floor, coffins, _, _ = got
+    out = []
+    if any(p not in floor for p in ((0, 1), (0, -1), (1, 0), (-1, 0))):
+        out.append('the four tiles beside the stair must be open floor')
+    seen, todo = {(0, 0)}, [(0, 0)]
+    while todo:
+        u, v = todo.pop()
+        for du, dv in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)):  # dwarves walk diagonally
+            p = (u + du, v + dv)
+            if p in floor and p not in seen:
+                seen.add(p)
+                todo.append(p)
+    cut = len(floor - seen)
+    if cut:
+        out.append('%d floor tiles cannot be reached from the stair' % cut)
+    if not coffins:
+        out.append('a hall of the dead needs at least one coffin')
     return out

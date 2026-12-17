@@ -3707,6 +3707,17 @@
       "learned": "They live in world.status.announcement_alert; each holds the ids of the reports it stands for. Taking one out of that list and freeing it closes it just as a right-click does, and the game runs on. The PETITIONS / injured citizen lines are DFHack's own notices and go when their cause is dealt with.",
       "change": " the in-game pause watcher (every 10 frames, whether or not time runs) closes each alert once it has been on screen for 5 seconds, never while the player hovers over or reads one and never while the overseer sets _G.claude_alerts_keep, and shuts the alert list if it stood open. Their words go to the maintenance pass, which logs 'Closed N alert(s) on the left of the screen: ...' and passes them on as announcements for the overseer and the stories.",
       "during_run": true
+    },
+    {
+      "version": "0.100.211",
+      "date": "2026-12-18",
+      "time": "00:05",
+      "fort": "Brassvessels",
+      "title": "Great works and halls of the dead join the layout editor",
+      "what_went_wrong": "Stage 2 of bringing every layout into the editor: the great works and the burial hall shapes were still written into their builders.",
+      "learned": "A great work is furniture in a 13 by 13 hall (workshops 3 by 3 from their corner) and a burial hall is a shape round its stair; both read back exactly from the file. The sunburst hall's rays join only at corners, which is fine because dwarves walk diagonally, so its reach check counts diagonal steps.",
+      "change": "layouts.js gains greatworks (18: title, leanings, gods' spheres, zone, needs, furniture) and burial (7 shapes as grids round the stair: floor, coffins, statues, slabs, with the leaning each answers). fortress_greatworks offers the council only the file's works and fortress_burial chooses only among the file's shapes; edited ones replace the built-ins, new ones join, broken ones are skipped, built-ins stay as builders for halls already begun. The editor has a hall mode (place statues, tables, workshops and more; click a piece to remove it; leanings, spheres, zone and needs) and a shape palette for burial halls, with the same checks. The editor's dining-hall zone was mislabelled as a hospital and is fixed.",
+      "during_run": true
     }
   ]
 }

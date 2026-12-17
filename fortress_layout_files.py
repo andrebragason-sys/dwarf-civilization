@@ -137,6 +137,7 @@ def export_all(path=None):
         lst = types.setdefault(district, [])
         lst.append(_entry(to_json(make(), district, key, meta), len(lst)))
     types.update(grid_types())
+    types.update(other_types())
     save_bundle(types, path)
     return [str(path)]
 
@@ -156,6 +157,29 @@ def grid_types():
     return out
 
 
+def other_types():
+    """0.100.211: the built-in great works and burial hall shapes for the layouts file."""
+    import fortress_greatworks as gw
+    import fortress_burial as fb
+    works = []
+    for i, (k, (title, leanings, spheres, zone, furniture, needs)) in enumerate(gw.BUILTIN.items()):
+        works.append({'id': i, 'key': k, 'name': title, 'leanings': list(leanings), 'spheres': list(spheres),
+                      'zone': list(zone) if zone else None, 'furniture': [list(f) for f in furniture], 'needs': list(needs)})
+    shapes = []
+    for i, k in enumerate(fb.ORDER):
+        floor, coffins, statues, slabs = fb._shape(k)
+        r = max(max(abs(u), abs(v)) for u, v in floor | {(0, 0)}) + 1
+        rows = [['#'] * (2 * r + 1) for _ in range(2 * r + 1)]
+        for u, v in floor:
+            rows[v + r][u + r] = '.'
+        for ch, pts in (('C', coffins), ('S', statues), ('L', slabs)):
+            for u, v in pts:
+                rows[v + r][u + r] = ch
+        rows[r][r] = 'X'
+        shapes.append({'id': i, 'key': k, 'name': fb.BUILTIN_NAMES[k], 'leaning': k, 'grid': [''.join(x) for x in rows]})
+    return {'greatworks': works, 'burial': shapes}
+
+
 def as_layout(kind, entry):
     """One list entry as a full layout (the form validate, from_json and install read)."""
     data = dict(entry, format=FORMAT, district=kind)
@@ -168,7 +192,7 @@ def load_all(path=None):
     """{district: {key: data}} for every valid layout in the file, in its order."""
     out = {}
     for kind, entries in read_bundle(path).items():
-        if kind in GRID_TYPES:
+        if kind in GRID_TYPES or kind in _bundle.OTHER_TYPES:
             continue
         out[kind] = {}
         for entry in entries:
@@ -206,7 +230,7 @@ if __name__ == '__main__':
     import sys
     if sys.argv[1:] == ['add-grids']:
         types = read_bundle()
-        for k, v in grid_types().items():
+        for k, v in list(grid_types().items()) + list(other_types().items()):
             types.setdefault(k, v)
         save_bundle(types, BUNDLE)
         print({k: len(v) for k, v in types.items()})
