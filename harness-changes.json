@@ -3630,6 +3630,17 @@
       "learned": "The owner's rules settle some petitions outright; the rest are judgement, and the local model judges them well when given the hold's needs and character (in a live test it granted the miners' guildhall for forty miners, a bard for the tavern, a monster slayer with beasts about). The game's own Accept does more than any data edit (the visitor joins our civilization and settles; the agreement goes into history), so answers must go through its Petitions screen.",
       "change": "petitions.lua reads every petition with what a council needs (who and why; followers of the trade or god; whether such a hall stands) and how earlier ones ended. fortress_petitions: the owner's rules first (dwarves welcome under the cap of 200, the visitor share a hard limit, known agents and threats keep people out), then the local model as the hold's officers (accept or deny, a reason in an officer's voice), then a fallback; every decision kept, a yearly tally in <fort>/petitions.json for the chronicler. Carrying the answers out on the game's Petitions screen (ANSWER_UI) waits until the screen work is verified on a live petition.",
       "during_run": true
+    },
+    {
+      "version": "0.100.205",
+      "date": "2026-12-17",
+      "time": "22:55",
+      "fort": "Brassvessels",
+      "title": "Layouts become files, with an editor",
+      "what_went_wrong": "District layouts lived only as Python code, so the owner could not see, change or add a layout without a code change, and nothing said where a district may join its neighbours other than the main street.",
+      "learned": "A layout is data: a 64x31 grid, rooms with doors, zones, piles and shops, furniture, and homes. Kept as JSON beside the harness and checked by the same rules the builder uses (the main street runs end to end, every tile is reachable, doors sit on walls, furniture inside rooms), it can be drawn by hand and still be safe to build.",
+      "change": "fortress_layout_files.py writes, reads, checks and installs layouts in layouts/<district>/<id>.json (format dwarf-civilization-layout/1); the nine built-in layouts and the civic centre were exported. The architect and the district builder install files before choosing, so a new or edited file is a new choice after a restart. layouts/editor.html (opened by 'Edit Layouts.cmd') paints rock, street, floor, doors and connector squares, draws rooms and 2x2 homes, places furniture, shows unreachable tiles and problems live, and saves into the folder (Chrome or Edge). Connectors: the main street (rows 13-15) stays the spine every district joins by; 'C' squares on the block's edge mark extra openings to neighbours or stairs and are checked to lie on the edge.",
+      "during_run": true
     }
   ]
 }

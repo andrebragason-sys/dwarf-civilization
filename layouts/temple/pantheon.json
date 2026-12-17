@@ -1,0 +1,481 @@
+{
+ "format": "dwarf-civilization-layout/1",
+ "id": "pantheon",
+ "district": "temple",
+ "name": "Pantheon",
+ "gives": "a grand temple for every god, a shrine for each god of the fort, priests' rooms, a cave garden",
+ "traits": {
+  "FRIENDLINESS": 1
+ },
+ "values": {
+  "TRADITION": 1,
+  "HARMONY": 1
+ },
+ "extra": {
+  "many_gods": 3
+ },
+ "width": 64,
+ "height": 31,
+ "street_row": 13,
+ "tiles": [
+  "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+  "RRRRRRRRRRRRRRRRRRRRFFFFFFFFFFFFFRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+  "RRRRRRRRRRRRRRRRRRRRFFFFFFFFFFFFFRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+  "RRRRRRRRRRRRRRRRRRRRFFFFFFFFFFFFFRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+  "RRRRRRRRRRRRRRRRRRRRFFFFFFFFFFFFFRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+  "RRRRRRRRRRRRRRRRRRRRFFFFFFFFFFFFFRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+  "RRRRRRRRRRRRRRRRRRRRFFFFFFFFFFFFFRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+  "RRRRFFFFFRRFFFFFRRRRFFFFFFFFFFFFFRRRRFFFFFRRFFFFFRRRRRRRRRRRRRRR",
+  "RRRRFFFFFRRFFFFFRRRRFFFFFFFFFFFFFRRRRFFFFFRRFFFFFRRRRRRRRRRRRRRR",
+  "RRRRFFFFFRRFFFFFRRRRFFFFFFFFFFFFFRRRRFFFFFRRFFFFFRRFFFRFFFRRRRRR",
+  "RRRRFFFFFRRFFFFFRRRRFFFFFFFFFFFFFRRRRFFFFFRRFFFFFRRFFFRFFFRRRRRR",
+  "RRRRFFFFFRRFFFFFRRRRFFFFFFFFFFFFFRRRRFFFFFRRFFFFFRRFFFRFFFRRRRRR",
+  "RRRRRRDRRRRRRDRRRRRRRRRRRRDRRRRRRRRRRRRDRRRRRRDRRRRRDRRRDRRRRRRR",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+  "RRRRRRRRSSSRRRRRRRRRRRRRRSSSRRRRRRRRRRRRSSSRRRRRRRRRRRSSSRRRRRRR",
+  "RRRRRFFDSSSDFFRRRRRRRRRRRRDRRRRRRRRRRFFDSSSDFFRRRRRFFDSSSRRRRRRR",
+  "RRRRRFFRSSSRFFRRRRRRRFFFFFFFFFFFRRRRRFFRSSSRFFRRRRRFFRSSSRRRRRRR",
+  "RRRRRRRRSSSRRRRRRRRRRFFFFFFFFFFFRRRRRRRRSSSRRRRRRRRRRRSSSRRRRRRR",
+  "RRRRRFFDSSSDFFRRRRRRRFFFFFFFFFFFRRRRRFFDSSSDFFRRRRRFFDSSSRRRRRRR",
+  "RRRRRFFRSSSRFFRRRRRRRFFFFFFFFFFFRRRRRFFRSSSRFFRRRRRFFRSSSRRRRRRR",
+  "RRRRRRRRSSSRRRRRRRRRRFFFFFFFFFFFRRRRRRRRSSSRRRRRRRRRRRSSSRRRRRRR",
+  "RRRRRFFDSSSDFFRRRRRRRFFFFFFFFFFFRRRRRFFDSSSDFFRRRRRRRRRRRRRRRRRR",
+  "RRRRRFFRSSSRFFRRRRRRRFFFFFFFFFFFRRRRRFFRSSSRFFRRRRRRRRRRRRRRRRRR",
+  "RRRRRRRRSSSRRRRRRRRRRRRRRRRRRRRRRRRRRRRRSSSRRRRRRRRRRRRRRRRRRRRR",
+  "RRRRRFFDSSSDFFRRRRRRRRRRRRRRRRRRRRRRRFFDSSSDFFRRRRRRRRRRRRRRRRRR",
+  "RRRRRFFRSSSRFFRRRRRRRRRRRRRRRRRRRRRRRFFRSSSRFFRRRRRRRRRRRRRRRRRR",
+  "RRRRRRRRSSSRRRRRRRRRRRRRRRRRRRRRRRRRRRRRSSSRRRRRRRRRRRRRRRRRRRRR",
+  "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+  "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR"
+ ],
+ "rooms": [
+  {
+   "name": "grand_temple",
+   "label": "Grand temple",
+   "x": 20,
+   "y": 1,
+   "w": 13,
+   "h": 11,
+   "door": [
+    26,
+    12
+   ],
+   "zone": [
+    "m{location=temple}",
+    "MeetingHall"
+   ],
+   "pile": null,
+   "shop": null,
+   "furniture": [
+    [
+     "Statue",
+     21,
+     2
+    ],
+    [
+     "Statue",
+     31,
+     2
+    ],
+    [
+     "Statue",
+     21,
+     10
+    ],
+    [
+     "Statue",
+     31,
+     10
+    ],
+    [
+     "Statue",
+     26,
+     2
+    ],
+    [
+     "Statue",
+     21,
+     6
+    ],
+    [
+     "Statue",
+     31,
+     6
+    ],
+    [
+     "Box",
+     24,
+     9
+    ],
+    [
+     "Box",
+     28,
+     9
+    ]
+   ]
+  },
+  {
+   "name": "shrine",
+   "label": "Shrine",
+   "x": 4,
+   "y": 7,
+   "w": 5,
+   "h": 5,
+   "door": [
+    6,
+    12
+   ],
+   "zone": [
+    "m{location=temple}",
+    "MeetingHall"
+   ],
+   "pile": null,
+   "shop": null,
+   "furniture": [
+    [
+     "Statue",
+     6,
+     8
+    ],
+    [
+     "Box",
+     4,
+     7
+    ]
+   ]
+  },
+  {
+   "name": "shrine2",
+   "label": "Shrine",
+   "x": 11,
+   "y": 7,
+   "w": 5,
+   "h": 5,
+   "door": [
+    13,
+    12
+   ],
+   "zone": [
+    "m{location=temple}",
+    "MeetingHall"
+   ],
+   "pile": null,
+   "shop": null,
+   "furniture": [
+    [
+     "Statue",
+     13,
+     8
+    ],
+    [
+     "Box",
+     11,
+     7
+    ]
+   ]
+  },
+  {
+   "name": "shrine3",
+   "label": "Shrine",
+   "x": 37,
+   "y": 7,
+   "w": 5,
+   "h": 5,
+   "door": [
+    39,
+    12
+   ],
+   "zone": [
+    "m{location=temple}",
+    "MeetingHall"
+   ],
+   "pile": null,
+   "shop": null,
+   "furniture": [
+    [
+     "Statue",
+     39,
+     8
+    ],
+    [
+     "Box",
+     37,
+     7
+    ]
+   ]
+  },
+  {
+   "name": "shrine4",
+   "label": "Shrine",
+   "x": 44,
+   "y": 7,
+   "w": 5,
+   "h": 5,
+   "door": [
+    46,
+    12
+   ],
+   "zone": [
+    "m{location=temple}",
+    "MeetingHall"
+   ],
+   "pile": null,
+   "shop": null,
+   "furniture": [
+    [
+     "Statue",
+     46,
+     8
+    ],
+    [
+     "Box",
+     44,
+     7
+    ]
+   ]
+  },
+  {
+   "name": "priest",
+   "label": "Priest",
+   "x": 51,
+   "y": 9,
+   "w": 3,
+   "h": 3,
+   "door": [
+    52,
+    12
+   ],
+   "zone": [
+    "b",
+    "Bedroom"
+   ],
+   "pile": null,
+   "shop": null,
+   "furniture": [
+    [
+     "Bed",
+     51,
+     9
+    ],
+    [
+     "Box",
+     53,
+     9
+    ],
+    [
+     "Cabinet",
+     53,
+     11
+    ]
+   ]
+  },
+  {
+   "name": "priest2",
+   "label": "Priest",
+   "x": 55,
+   "y": 9,
+   "w": 3,
+   "h": 3,
+   "door": [
+    56,
+    12
+   ],
+   "zone": [
+    "b",
+    "Bedroom"
+   ],
+   "pile": null,
+   "shop": null,
+   "furniture": [
+    [
+     "Bed",
+     55,
+     9
+    ],
+    [
+     "Box",
+     57,
+     9
+    ],
+    [
+     "Cabinet",
+     57,
+     11
+    ]
+   ]
+  },
+  {
+   "name": "cave_garden",
+   "label": "Cave garden",
+   "x": 21,
+   "y": 18,
+   "w": 11,
+   "h": 7,
+   "door": [
+    26,
+    17
+   ],
+   "zone": [
+    "m",
+    "MeetingHall"
+   ],
+   "pile": null,
+   "shop": null,
+   "furniture": [
+    [
+     "Statue",
+     26,
+     21
+    ]
+   ]
+  }
+ ],
+ "homes": [
+  {
+   "x": 5,
+   "y": 17,
+   "door": [
+    7,
+    17
+   ]
+  },
+  {
+   "x": 12,
+   "y": 17,
+   "door": [
+    11,
+    17
+   ]
+  },
+  {
+   "x": 5,
+   "y": 20,
+   "door": [
+    7,
+    20
+   ]
+  },
+  {
+   "x": 12,
+   "y": 20,
+   "door": [
+    11,
+    20
+   ]
+  },
+  {
+   "x": 5,
+   "y": 23,
+   "door": [
+    7,
+    23
+   ]
+  },
+  {
+   "x": 12,
+   "y": 23,
+   "door": [
+    11,
+    23
+   ]
+  },
+  {
+   "x": 5,
+   "y": 26,
+   "door": [
+    7,
+    26
+   ]
+  },
+  {
+   "x": 12,
+   "y": 26,
+   "door": [
+    11,
+    26
+   ]
+  },
+  {
+   "x": 37,
+   "y": 17,
+   "door": [
+    39,
+    17
+   ]
+  },
+  {
+   "x": 44,
+   "y": 17,
+   "door": [
+    43,
+    17
+   ]
+  },
+  {
+   "x": 37,
+   "y": 20,
+   "door": [
+    39,
+    20
+   ]
+  },
+  {
+   "x": 44,
+   "y": 20,
+   "door": [
+    43,
+    20
+   ]
+  },
+  {
+   "x": 37,
+   "y": 23,
+   "door": [
+    39,
+    23
+   ]
+  },
+  {
+   "x": 44,
+   "y": 23,
+   "door": [
+    43,
+    23
+   ]
+  },
+  {
+   "x": 37,
+   "y": 26,
+   "door": [
+    39,
+    26
+   ]
+  },
+  {
+   "x": 44,
+   "y": 26,
+   "door": [
+    43,
+    26
+   ]
+  },
+  {
+   "x": 51,
+   "y": 17,
+   "door": [
+    53,
+    17
+   ]
+  },
+  {
+   "x": 51,
+   "y": 20,
+   "door": [
+    53,
+    20
+   ]
+  }
+ ]
+}

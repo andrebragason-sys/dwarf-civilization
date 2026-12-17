@@ -132,6 +132,8 @@ def ask(controller, district, facts):
 
 def choose(controller, snapshot, district):
     """The layout of `district`, chosen once for its dwarves, and kept."""
+    from fortress_layout_files import install  # 0.100.205: layouts added or edited as files take part
+    install()
     memory = controller.a.setdefault('skills', {}).setdefault('districts', {})
     if (memory.get(district) or {}).get('layout'):
         return memory[district]

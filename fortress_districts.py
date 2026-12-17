@@ -206,6 +206,8 @@ def placed(skills, map_w=192):
         if not layout:
             break
         from fortress_district_layouts import LAYOUTS
+        from fortress_layout_files import install  # 0.100.205: layouts edited as files
+        install()
         d = LAYOUTS[kind][layout]()
         w = where(skills, top - down, map_w, start['y'])
         if check(d) or not w:

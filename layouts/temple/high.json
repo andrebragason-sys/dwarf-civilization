@@ -1,0 +1,484 @@
+{
+ "format": "dwarf-civilization-layout/1",
+ "id": "high",
+ "district": "temple",
+ "name": "High temple",
+ "gives": "one great temple of the chief god with a processional nave, two side chapels for the rest",
+ "traits": {
+  "DUTIFULNESS": 1
+ },
+ "values": {
+  "TRADITION": 1,
+  "LOYALTY": 1
+ },
+ "extra": {
+  "one_god": 3
+ },
+ "width": 64,
+ "height": 31,
+ "street_row": 13,
+ "tiles": [
+  "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+  "RRRRRRRRRRRRRRFFFFFFFFFFFFFFFFFFFFFFFFFRRRRRRRRRRRRRRRRRRRRRRRRR",
+  "RRRRRRRRRRRRRRFFFFFFFFFFFFFFFFFFFFFFFFFRRRRRRRRRRRRRRRRRRRRRRRRR",
+  "RRRRRRRRRRRRRRFFFFFFFFFFFFFFFFFFFFFFFFFRRRRRRRRRRRRRRRRRRRRRRRRR",
+  "RRRRRRRRRRRRRRFFFFFFFFFFFFFFFFFFFFFFFFFRRRRRRRRRRRRRRRRRRRRRRRRR",
+  "RRRRRRRRRRRRRRFFFFFFFFFFFFFFFFFFFFFFFFFRRRRRRRRRRRRRRRRRRRRRRRRR",
+  "RRRRRRRRRRRRRRFFFFFFFFFFFFFFFFFFFFFFFFFRRRRRRRRRRRRRRRRRRRRRRRRR",
+  "RRRRRFFFFFRRRRFFFFFFFFFFFFFFFFFFFFFFFFFRRRRFFFFFRRRRRRRRRRRRRRRR",
+  "RRRRRFFFFFRRRRFFFFFFFFFFFFFFFFFFFFFFFFFRRRRFFFFFRRRRRRRRRRRRRRRR",
+  "RRRRRFFFFFRRRRFFFFFFFFFFFFFFFFFFFFFFFFFRRRRFFFFFRRRFFFRFFFRRRRRR",
+  "RRRRRFFFFFRRRRFFFFFFFFFFFFFFFFFFFFFFFFFRRRRFFFFFRRRFFFRFFFRRRRRR",
+  "RRRRRFFFFFRRRRFFFFFFFFFFFFFFFFFFFFFFFFFRRRRFFFFFRRRFFFRFFFRRRRRR",
+  "RRRRRRRDRRRRRRRRRRRRRRRRRRDRRRRRRRRRRRRRRRRRRDRRRRRRDRRRDRRRRRRR",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+  "RRRRRRRRSSSRRRRRRRSSSSSSSSSSSSSSSSSRRRRRSSSRRRRRRRRRRRSSSRRRRRRR",
+  "RRRRRFFDSSSDFFRRRRSSSSSSSSSSSSSSSSSRRFFDSSSDFFRRRRRFFDSSSRRRRRRR",
+  "RRRRRFFRSSSRFFRRRRSSSSSSSSSSSSSSSSSRRFFRSSSRFFRRRRRFFRSSSRRRRRRR",
+  "RRRRRRRRSSSRRRRRRRRDRRRDRRRDRRRDRRRRRRRRSSSRRRRRRRRRRRSSSRRRRRRR",
+  "RRRRRFFDSSSDFFRRRRRFFRRFFRRFFRRFFRRRRFFDSSSDFFRRRRRFFDSSSRRRRRRR",
+  "RRRRRFFRSSSRFFRRRRRFFRRFFRRFFRRFFRRRRFFRSSSRFFRRRRRFFRSSSRRRRRRR",
+  "RRRRRRRRSSSRRRRRRRRRRRRRRRRRRRRRRRRRRRRRSSSRRRRRRRRRRRSSSRRRRRRR",
+  "RRRRRFFDSSSDFFRRRRRRRRRRRRRRRRRRRRRRRFFDSSSDFFRRRRRFFDSSSRRRRRRR",
+  "RRRRRFFRSSSRFFRRRRRRRRRRRRRRRRRRRRRRRFFRSSSRFFRRRRRFFRSSSRRRRRRR",
+  "RRRRRRRRSSSRRRRRRRRRRRRRRRRRRRRRRRRRRRRRSSSRRRRRRRRRRRSSSRRRRRRR",
+  "RRRRRFFDSSSDFFRRRRRRRRRRRRRRRRRRRRRRRFFDSSSDFFRRRRRFFDSSSRRRRRRR",
+  "RRRRRFFRSSSRFFRRRRRRRRRRRRRRRRRRRRRRRFFRSSSRFFRRRRRFFRSSSRRRRRRR",
+  "RRRRRRRRSSSRRRRRRRRRRRRRRRRRRRRRRRRRRRRRSSSRRRRRRRRRRRSSSRRRRRRR",
+  "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+  "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR"
+ ],
+ "rooms": [
+  {
+   "name": "high_temple_of_the_chief_god",
+   "label": "High temple of the chief god",
+   "x": 14,
+   "y": 1,
+   "w": 25,
+   "h": 11,
+   "door": [
+    26,
+    12
+   ],
+   "zone": [
+    "m{location=temple}",
+    "MeetingHall"
+   ],
+   "pile": null,
+   "shop": null,
+   "furniture": [
+    [
+     "Statue",
+     16,
+     3
+    ],
+    [
+     "Statue",
+     16,
+     9
+    ],
+    [
+     "Statue",
+     19,
+     3
+    ],
+    [
+     "Statue",
+     19,
+     9
+    ],
+    [
+     "Statue",
+     22,
+     3
+    ],
+    [
+     "Statue",
+     22,
+     9
+    ],
+    [
+     "Statue",
+     25,
+     3
+    ],
+    [
+     "Statue",
+     25,
+     9
+    ],
+    [
+     "Statue",
+     28,
+     3
+    ],
+    [
+     "Statue",
+     28,
+     9
+    ],
+    [
+     "Statue",
+     31,
+     3
+    ],
+    [
+     "Statue",
+     31,
+     9
+    ],
+    [
+     "Statue",
+     34,
+     3
+    ],
+    [
+     "Statue",
+     34,
+     9
+    ],
+    [
+     "Statue",
+     37,
+     3
+    ],
+    [
+     "Statue",
+     37,
+     9
+    ],
+    [
+     "Statue",
+     26,
+     6
+    ],
+    [
+     "Box",
+     15,
+     2
+    ],
+    [
+     "Box",
+     37,
+     2
+    ]
+   ]
+  },
+  {
+   "name": "chapel",
+   "label": "Chapel",
+   "x": 5,
+   "y": 7,
+   "w": 5,
+   "h": 5,
+   "door": [
+    7,
+    12
+   ],
+   "zone": [
+    "m{location=temple}",
+    "MeetingHall"
+   ],
+   "pile": null,
+   "shop": null,
+   "furniture": [
+    [
+     "Statue",
+     7,
+     8
+    ]
+   ]
+  },
+  {
+   "name": "chapel2",
+   "label": "Chapel",
+   "x": 43,
+   "y": 7,
+   "w": 5,
+   "h": 5,
+   "door": [
+    45,
+    12
+   ],
+   "zone": [
+    "m{location=temple}",
+    "MeetingHall"
+   ],
+   "pile": null,
+   "shop": null,
+   "furniture": [
+    [
+     "Statue",
+     45,
+     8
+    ]
+   ]
+  },
+  {
+   "name": "priest",
+   "label": "Priest",
+   "x": 51,
+   "y": 9,
+   "w": 3,
+   "h": 3,
+   "door": [
+    52,
+    12
+   ],
+   "zone": [
+    "b",
+    "Bedroom"
+   ],
+   "pile": null,
+   "shop": null,
+   "furniture": [
+    [
+     "Bed",
+     51,
+     9
+    ],
+    [
+     "Box",
+     53,
+     9
+    ],
+    [
+     "Cabinet",
+     53,
+     11
+    ]
+   ]
+  },
+  {
+   "name": "priest2",
+   "label": "Priest",
+   "x": 55,
+   "y": 9,
+   "w": 3,
+   "h": 3,
+   "door": [
+    56,
+    12
+   ],
+   "zone": [
+    "b",
+    "Bedroom"
+   ],
+   "pile": null,
+   "shop": null,
+   "furniture": [
+    [
+     "Bed",
+     55,
+     9
+    ],
+    [
+     "Box",
+     57,
+     9
+    ],
+    [
+     "Cabinet",
+     57,
+     11
+    ]
+   ]
+  }
+ ],
+ "homes": [
+  {
+   "x": 5,
+   "y": 17,
+   "door": [
+    7,
+    17
+   ]
+  },
+  {
+   "x": 12,
+   "y": 17,
+   "door": [
+    11,
+    17
+   ]
+  },
+  {
+   "x": 5,
+   "y": 20,
+   "door": [
+    7,
+    20
+   ]
+  },
+  {
+   "x": 12,
+   "y": 20,
+   "door": [
+    11,
+    20
+   ]
+  },
+  {
+   "x": 5,
+   "y": 23,
+   "door": [
+    7,
+    23
+   ]
+  },
+  {
+   "x": 12,
+   "y": 23,
+   "door": [
+    11,
+    23
+   ]
+  },
+  {
+   "x": 5,
+   "y": 26,
+   "door": [
+    7,
+    26
+   ]
+  },
+  {
+   "x": 12,
+   "y": 26,
+   "door": [
+    11,
+    26
+   ]
+  },
+  {
+   "x": 37,
+   "y": 17,
+   "door": [
+    39,
+    17
+   ]
+  },
+  {
+   "x": 44,
+   "y": 17,
+   "door": [
+    43,
+    17
+   ]
+  },
+  {
+   "x": 37,
+   "y": 20,
+   "door": [
+    39,
+    20
+   ]
+  },
+  {
+   "x": 44,
+   "y": 20,
+   "door": [
+    43,
+    20
+   ]
+  },
+  {
+   "x": 37,
+   "y": 23,
+   "door": [
+    39,
+    23
+   ]
+  },
+  {
+   "x": 44,
+   "y": 23,
+   "door": [
+    43,
+    23
+   ]
+  },
+  {
+   "x": 37,
+   "y": 26,
+   "door": [
+    39,
+    26
+   ]
+  },
+  {
+   "x": 44,
+   "y": 26,
+   "door": [
+    43,
+    26
+   ]
+  },
+  {
+   "x": 51,
+   "y": 17,
+   "door": [
+    53,
+    17
+   ]
+  },
+  {
+   "x": 51,
+   "y": 20,
+   "door": [
+    53,
+    20
+   ]
+  },
+  {
+   "x": 51,
+   "y": 23,
+   "door": [
+    53,
+    23
+   ]
+  },
+  {
+   "x": 51,
+   "y": 26,
+   "door": [
+    53,
+    26
+   ]
+  },
+  {
+   "x": 19,
+   "y": 20,
+   "door": [
+    19,
+    19
+   ]
+  },
+  {
+   "x": 23,
+   "y": 20,
+   "door": [
+    23,
+    19
+   ]
+  },
+  {
+   "x": 27,
+   "y": 20,
+   "door": [
+    27,
+    19
+   ]
+  },
+  {
+   "x": 31,
+   "y": 20,
+   "door": [
+    31,
+    19
+   ]
+  }
+ ]
+}
