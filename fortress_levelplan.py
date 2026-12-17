@@ -514,7 +514,7 @@ def streets(g):
     return sorted(seen)
 
 
-def choose(traits, values, level_index=0):
+def _choose(traits, values, level_index=0):
     """The plan for a level, after the leader of the day (rule 6). Precedence martial, proud, orderly,
     sociable, private, craftsman, nature (the doc's triggers; wary was not approved); otherwise plans
     A, B and C in turn by level. Returns (plan key, why)."""
@@ -538,6 +538,18 @@ def choose(traits, values, level_index=0):
     return key, 'an even-tempered leader: %s' % NAMES[key]
 
 
+def choose(traits, values, level_index=0):
+    """0.100.210: as `_choose`, but only among the level plans the layouts file still offers (a plan the owner
+    removed in the editor gives way to the next of A, B and C, then to the file's first plan)."""
+    key, why = _choose(traits, values, level_index)
+    if not OFFERED or key in OFFERED:
+        return key, why
+    for k in ('ABC'[(level_index + i) % 3] for i in range(3)):
+        if k in OFFERED:
+            return k, why + '; that plan was removed, so %s' % NAMES.get(k, k)
+    return OFFERED[0], why + '; that plan was removed, so %s' % NAMES.get(OFFERED[0], OFFERED[0])
+
+
 def to_map(g, anchor, z):
     """A function from grid (x, y) to map tiles: the grid's stair lands on `anchor` (x, y)."""
     sx, sy = stair_of(g)
@@ -545,3 +557,56 @@ def to_map(g, anchor, z):
     def at(x, y, zz=None):
         return {'x': anchor['x'] + (y - sy), 'y': anchor['y'] + (x - sx), 'z': z if zz is None else zz}
     return at
+
+
+# 0.100.210: the owner edits the level plans in layouts/editor.html (type "levels" in layouts/layouts.js). The file's
+# plans replace the built-in ones of the same key and add new ones; the built-ins stay as builders, so a level already
+# laid out by a plan later removed from the file can still be finished. OFFERED: the keys the file offers.
+def unjoined(g):
+    """Corridor, court and door tiles no walk from the main stair reaches."""
+    H, W = len(g), len(g[0])
+    sx, sy = stair_of(g)
+    seen, todo = {(sx, sy)}, [(sx, sy)]
+    while todo:
+        a, b = todo.pop()
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            p, q = a + dx, b + dy
+            if 0 <= p < W and 0 <= q < H and (p, q) not in seen and (is_open(g[q][p]) or g[q][p] == '+'):
+                seen.add((p, q))
+                todo.append((p, q))
+    return [(x, y) for y in range(H) for x in range(W) if (is_open(g[y][x]) or g[y][x] == '+') and (x, y) not in seen]
+
+
+def grid_problems(g):
+    """Everything that keeps a plan from the file out of use: the layout page's checks, the stair standard, and
+    corridors cut off from the stair."""
+    bad = check(g)
+    if not bad and unjoined(g):
+        bad.append('%d corridor tiles are not joined to the stair' % len(unjoined(g)))
+    return bad
+
+
+BUILTIN = dict(PLANS)
+BUILTIN_NAMES = dict(NAMES)
+OFFERED = []
+
+
+def from_files(path=None):
+    from fortress_layout_bundle import grid_entries
+    PLANS.clear()
+    PLANS.update(BUILTIN)
+    NAMES.clear()
+    NAMES.update(BUILTIN_NAMES)
+    del OFFERED[:]
+    entries = grid_entries('levels', path)
+    if entries is None:
+        return
+    for key, name, rows, _pools in entries:
+        if grid_problems([list(r) for r in rows]):
+            continue
+        PLANS[key] = (lambda rows=rows: [list(r) for r in rows])
+        NAMES[key] = name
+        OFFERED.append(key)
+
+
+from_files()

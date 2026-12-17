@@ -673,3 +673,47 @@ def burial_v2(skills, kind, z):
         rooms['burial_crypt%d' % k] = crypt_record(f, crypts[3 + k:4 + k], 'burial_crypt%d' % k,
                                                    'crypt hall %d of %d, 49 tombs behind one door' % (k, CRYPT_HALLS))
     return rooms
+
+
+# 0.100.210: deep-floor plans from the layouts file (type "floors"; "levels" plans may serve deep floors too). The
+# file's plans replace or add to NEW; each plan's "pools" say which floors it may serve, and when the file holds both
+# grid types those tags are the pools. Built-ins stay as builders for floors already laid.
+BUILTIN = dict(NEW)
+BUILTIN_NAMES = dict(NEW_NAMES)
+BUILTIN_POOLS = {k: tuple(v) for k, v in POOLS.items()}
+
+
+def from_files(path=None):
+    from fortress_layout_bundle import grid_entries
+    import fortress_levelplan as lp
+    lp.from_files(path)
+    NEW.clear()
+    NEW.update(BUILTIN)
+    NEW_NAMES.clear()
+    NEW_NAMES.update(BUILTIN_NAMES)
+    POOLS.clear()
+    POOLS.update(BUILTIN_POOLS)
+    floors = grid_entries('floors', path)
+    levels = grid_entries('levels', path)
+    if floors is None or levels is None:
+        return
+    pools = {k: [] for k in BUILTIN_POOLS}
+    for key, name, rows, tags in floors:
+        if lp.grid_problems([list(r) for r in rows]):
+            continue
+        NEW[key] = (lambda rows=rows: [list(r) for r in rows])
+        NEW_NAMES[key] = name
+        for t in tags:
+            pools[t].append(key)
+    for key, name, rows, tags in levels:
+        if key in lp.OFFERED:
+            for t in tags:
+                pools[t].append(key)
+    for floor, keys in pools.items():
+        old = [k for k in BUILTIN_POOLS[floor] if k in keys]  # the built-in order first: picks stay as they were
+        keys = old + [k for k in keys if k not in old]
+        if keys:  # a floor with no plan left keeps the built-in pool, so it can always be built
+            POOLS[floor] = tuple(keys)
+
+
+from_files()

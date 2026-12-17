@@ -27,9 +27,13 @@ from fortress_districts import Grid, W, H, STREET, check
 
 FORMAT = 'dwarf-civilization-layout/1'
 FOLDER = ROOT / 'layouts'
-BUNDLE = FOLDER / 'layouts.js'  # 0.100.208: a script, so the editor page loads it by itself
-BUNDLE_PREFIX = 'window.DC_LAYOUTS = '
-BUNDLE_FORMAT = 'dwarf-civilization-layouts/1'
+import fortress_layout_bundle as _bundle
+from fortress_layout_bundle import BUNDLE_FORMAT, GRID_TYPES, save_bundle
+BUNDLE = _bundle.BUNDLE
+
+
+def read_bundle(path=None):
+    return _bundle.read_bundle(path or BUNDLE)
 HOME_FURNITURE = lambda x, y: [('Bed', x, y), ('Cabinet', x + 1, y + 1), ('Box', x, y + 1)]
 
 
@@ -132,29 +136,24 @@ def export_all(path=None):
     for district, key, make, meta in items:
         lst = types.setdefault(district, [])
         lst.append(_entry(to_json(make(), district, key, meta), len(lst)))
+    types.update(grid_types())
     save_bundle(types, path)
     return [str(path)]
 
 
-def save_bundle(types, path=None):
-    path = Path(path or BUNDLE)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(BUNDLE_PREFIX + json.dumps({'format': BUNDLE_FORMAT, 'types': types}, indent=1) + ';\n', encoding='utf-8')
-
-
-def read_bundle(path=None):
-    """{type: [layout, ...]} as kept in layouts/layouts.json (empty if there is no such file)."""
-    path = Path(path or BUNDLE)
-    try:
-        text = path.read_text(encoding='utf-8').strip()
-        if not text.startswith('{'):
-            text = text[text.index('=') + 1:].strip().rstrip(';')
-        data = json.loads(text)
-    except (OSError, ValueError):
-        return {}
-    if not isinstance(data, dict) or data.get('format') != BUNDLE_FORMAT:
-        return {}
-    return {t: list(v) for t, v in (data.get('types') or {}).items()}
+def grid_types():
+    """The built-in level plans and deep-floor plans as grid types for the layouts file."""
+    import fortress_levelplan as lp
+    import fortress_floorplans as fp
+    pools = {}
+    for floor, keys in fp.POOLS.items():
+        for k in keys:
+            pools.setdefault(k, []).append(floor)
+    out = {}
+    for kind, plans, names in (('levels', lp.BUILTIN, lp.BUILTIN_NAMES), ('floors', fp.BUILTIN, fp.BUILTIN_NAMES)):
+        out[kind] = [{'id': i, 'key': k, 'name': names.get(k, k), 'grid': [''.join(r) for r in make()],
+                      'pools': pools.get(k, [])} for i, (k, make) in enumerate(plans.items())]
+    return out
 
 
 def as_layout(kind, entry):
@@ -169,6 +168,8 @@ def load_all(path=None):
     """{district: {key: data}} for every valid layout in the file, in its order."""
     out = {}
     for kind, entries in read_bundle(path).items():
+        if kind in GRID_TYPES:
+            continue
         out[kind] = {}
         for entry in entries:
             data = as_layout(kind, entry)
@@ -203,7 +204,13 @@ def install(force=False):
 
 if __name__ == '__main__':
     import sys
-    if sys.argv[1:] == ['export']:
+    if sys.argv[1:] == ['add-grids']:
+        types = read_bundle()
+        for k, v in grid_types().items():
+            types.setdefault(k, v)
+        save_bundle(types, BUNDLE)
+        print({k: len(v) for k, v in types.items()})
+    elif sys.argv[1:] == ['export']:
         print('\n'.join(export_all()) or 'layouts.js already exists')
     else:
         for district, layouts in load_all().items():
