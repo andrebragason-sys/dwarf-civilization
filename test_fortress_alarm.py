@@ -15,5 +15,10 @@ class AlarmTests(unittest.TestCase):
         self.assertIn('(inside or (#targets==0 and calm))', SRC)
 
 
+    def test_berserk_citizen_is_a_target(self):
+        self.assertIn('df.mood_type.Berserk', SRC)
+        self.assertIn("kind='berserk'", SRC)
+
+
 if __name__ == '__main__':
     unittest.main()

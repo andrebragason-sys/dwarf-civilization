@@ -665,6 +665,15 @@ for _,u in ipairs(df.global.world.units.active) do
   end
  end
 end
+-- A dwarf of ours gone berserk (0.100.191): the game announces it, and it attacks whoever is near. At Brassvessels
+-- two moods failed in one night (Morul Aboderib, Logem Oddomum); a player sends the squads. Fought where it stands.
+for _,c in ipairs(citizens) do
+ if c.mood==df.mood_type.Berserk and dfhack.units.isAlive(c) and not c.flags1.caged and seen(c) and reachable(c) then
+  table.insert(targets,c.id)
+  if within(c.pos) then inside=true end
+  if #out.threats<10 then table.insert(out.threats,{name=name(c),kind='berserk'}) end
+ end
+end
 -- Whoever killed one of ours within the last week and still walks the halls:
 -- a visitor turned on the dwarves, or something a necromancer raised (in 258 a
 -- fight indoors killed seven and the squad was never sent, because none of the
