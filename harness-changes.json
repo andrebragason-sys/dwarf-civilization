@@ -3689,7 +3689,7 @@
     {
       "version": "0.100.210",
       "date": "2026-12-17",
-      "time": "23:45",
+      "time": "23:26",
       "fort": "Brassvessels",
       "title": "The level and deep-floor plans join the layout editor",
       "what_went_wrong": "The owner saw that the editor did not hold all the fort's layouts: only the ten district layouts were there, while the main fortress level plans and the deep-floor plans (and others) were written into their builders.",
@@ -3709,9 +3709,9 @@
       "during_run": true
     },
     {
-      "version": "0.100.211",
-      "date": "2026-12-18",
-      "time": "00:05",
+      "version": "0.100.212",
+      "date": "2026-12-17",
+      "time": "23:31",
       "fort": "Brassvessels",
       "title": "Great works and halls of the dead join the layout editor",
       "what_went_wrong": "Stage 2 of bringing every layout into the editor: the great works and the burial hall shapes were still written into their builders.",
