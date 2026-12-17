@@ -58,6 +58,8 @@ class StrangeMoodTests(unittest.TestCase):
         c.a['skills']['strangemood']['seen'] = {}
         self.assertEqual(fsm.wants(c), {})
         self.assertIn('THREAD', fsm.SOURCE)
+        self.assertIn('tiletype_special.DEAD', fsm.SOURCE)  # 0.100.194: dead shrubs are never marked.
+        self.assertIn('designation_priority', fsm.SOURCE)
 
 
 if __name__ == '__main__':

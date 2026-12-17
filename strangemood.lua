@@ -187,6 +187,25 @@ local function need_plant()
   end
  end
 end
+-- 0.100.194: a gathering mark as the game's own screen makes it (DFHack quickfort does the same): the plant marked,
+-- the tile given priority 4 in its block's designation_priority event, and the block flagged. markPlant alone left
+-- priority 0 (20 thread plants and 11 forage shrubs waited for hours with no gatherer).
+local function mark_gather(pl)
+ dfhack.designations.markPlant(pl)
+ local b=dfhack.maps.getTileBlock(pl.pos)
+ local ev
+ for _,e in ipairs(b.block_events) do if e:getType()==df.block_square_event_type.designation_priority then ev=e end end
+ if not ev then b.block_events:insert('#',{new=df.block_square_event_designation_priorityst});ev=b.block_events[#b.block_events-1] end
+ if ev.priority[pl.pos.x%16][pl.pos.y%16]<=0 then ev.priority[pl.pos.x%16][pl.pos.y%16]=4000 end
+ b.flags.designated=true
+end
+-- 0.100.194: a dead (picked or withered) shrub cannot be gathered; every one of the 31 marks waiting at Brassvessels
+-- stood on a dead shrub, so no dwarf ever came. Dead shrubs are never marked, and old marks on them are taken off.
+local function dead_shrub(pl)
+ if pl.damage_flags.dead then return true end
+ local tt=dfhack.maps.getTileType(pl.pos)
+ return tt and df.tiletype.attrs[tt].special==df.tiletype_special.DEAD
+end
 local function plant_of(it) local mi=dfhack.matinfo.decode(it) return mi and mi.plant end
 out.thread_plants=0;out.plant_thread=0
 for _,it in ipairs(df.global.world.items.other.PLANT) do
@@ -204,9 +223,10 @@ end
 -- gathered (20 thread plants waited two hours; no gather job was ever made): those blocks are flagged now.
 if p.act then
  for _,pl in ipairs(df.global.world.plants.all) do
-  if dfhack.designations.isPlantMarked(pl) then
+  if dfhack.designations.isPlantMarked(pl) and not dead_shrub(pl) then
    local b=dfhack.maps.getTileBlock(pl.pos)
-   if b and not b.flags.designated then b.flags.designated=true;out.blocks_flagged=(out.blocks_flagged or 0)+1 end
+   if b and not b.flags.designated then out.blocks_flagged=(out.blocks_flagged or 0)+1 end
+   mark_gather(pl)  -- 0.100.194: and its priority
   end
  end
 end
@@ -219,7 +239,9 @@ if pm or keeper then
    local raw=df.plant_raw.find(pl.material)
    local f=dfhack.maps.getTileFlags(pl.pos)
    if raw and raw.flags.THREAD and f and not f.hidden then
-    if dfhack.designations.isPlantMarked(pl) then marked=marked+1
+    if dead_shrub(pl) then
+     if dfhack.designations.isPlantMarked(pl) and p.act then dfhack.designations.unmarkPlant(pl);out.unmarked_dead=(out.unmarked_dead or 0)+1 end
+    elseif dfhack.designations.isPlantMarked(pl) then marked=marked+1
     elseif grp and grp>0 and dfhack.maps.getWalkableGroup(pl.pos)==grp and dfhack.designations.canMarkPlant(pl) then
      cands[#cands+1]={pl=pl,d=math.abs(pl.pos.x-u.pos.x)+math.abs(pl.pos.y-u.pos.y)+3*math.abs(pl.pos.z-u.pos.z),id=raw.id}
     end
@@ -229,7 +251,7 @@ if pm or keeper then
  table.sort(cands,function(a,b) return a.d<b.d end)
  out.thread_marked={}
  for i=1,math.min(math.max(0,20-marked),#cands) do
-  if p.act then dfhack.designations.markPlant(cands[i].pl);dfhack.maps.getTileBlock(cands[i].pl.pos).flags.designated=true end  -- 0.100.193
+  if p.act then mark_gather(cands[i].pl) end
   out.thread_marked[cands[i].id]=(out.thread_marked[cands[i].id] or 0)+1
  end
  out.thread_already=marked

@@ -37,12 +37,34 @@ local function edible(raw)
   if m and (m.flags.EDIBLE_RAW or m.flags.EDIBLE_COOKED) then return true end
  end
 end
+-- 0.100.194: a gathering mark as the game's own screen makes it (DFHack quickfort does the same): the plant marked,
+-- the tile given priority 4 in its block's designation_priority event, and the block flagged. markPlant alone left
+-- priority 0 (20 thread plants and 11 forage shrubs waited for hours with no gatherer).
+local function mark_gather(pl)
+ dfhack.designations.markPlant(pl)
+ local b=dfhack.maps.getTileBlock(pl.pos)
+ local ev
+ for _,e in ipairs(b.block_events) do if e:getType()==df.block_square_event_type.designation_priority then ev=e end end
+ if not ev then b.block_events:insert('#',{new=df.block_square_event_designation_priorityst});ev=b.block_events[#b.block_events-1] end
+ if ev.priority[pl.pos.x%16][pl.pos.y%16]<=0 then ev.priority[pl.pos.x%16][pl.pos.y%16]=4000 end
+ b.flags.designated=true
+end
+-- 0.100.194: a dead (picked or withered) shrub cannot be gathered; every one of the 31 marks waiting at Brassvessels
+-- stood on a dead shrub, so no dwarf ever came. Dead shrubs are never marked, and old marks on them are taken off.
+local function dead_shrub(pl)
+ if pl.damage_flags.dead then return true end
+ local tt=dfhack.maps.getTileType(pl.pos)
+ return tt and df.tiletype.attrs[tt].special==df.tiletype_special.DEAD
+end
 local shrubs={}
 for _,pl in ipairs(df.global.world.plants.all) do
  if pl.type==df.plant_type.DRY_PLANT or pl.type==df.plant_type.WET_PLANT then
   local f=dfhack.maps.getTileFlags(pl.pos)
   if f and not f.hidden then
-   if dfhack.designations.isPlantMarked(pl) then out.marked_before=out.marked_before+1
+   if dfhack.designations.isPlantMarked(pl) and dead_shrub(pl) then
+    if p.act then dfhack.designations.unmarkPlant(pl) end;out.unmarked_dead=(out.unmarked_dead or 0)+1
+   elseif dead_shrub(pl) then
+   elseif dfhack.designations.isPlantMarked(pl) then out.marked_before=out.marked_before+1
    else
     local raw=df.plant_raw.find(pl.material)
     local d=math.abs(pl.pos.x-a.x)+math.abs(pl.pos.y-a.y)+4*math.abs(pl.pos.z-a.z)
@@ -59,7 +81,7 @@ for _,s in ipairs(shrubs) do
  if want<=0 then break end
  if walk(s.pl.pos) then
   -- 0.100.193: the block is flagged too, or the game never looks at the mark and no dwarf comes to gather it.
-  if p.act then dfhack.designations.markPlant(s.pl);dfhack.maps.getTileBlock(s.pl.pos).flags.designated=true end
+  if p.act then mark_gather(s.pl) end
   out.marked=out.marked+1;want=want-1;kinds[s.id]=(kinds[s.id] or 0)+1
  end
 end

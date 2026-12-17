@@ -3509,6 +3509,17 @@
       "learned": "A designation made from a script needs its block flagged as designated as well as the tile, as the game's own designation screen does. Rope reed seeds (two, from the one plant processed) let rope reed be farmed on the surface plots, which autofarm keeps once forage lists the seeds.",
       "change": "forage.lua and strangemood.lua flag the block when they mark a plant; strangemood.lua flags the blocks of every plant already marked (18 flagged).",
       "during_run": true
+    },
+    {
+      "version": "0.100.194",
+      "date": "2026-12-17",
+      "time": "10:08",
+      "fort": "Brassvessels",
+      "title": "Dead shrubs are never marked for gathering, so the gatherers finally come",
+      "what_went_wrong": "No plant was ever gathered for the plant cloth reserve: every one of the 31 gathering marks at Brassvessels (20 thread plants, 11 forage shrubs) stood on a dead shrub, already picked or withered, which the game never gathers. The block flag (0.100.193) and a designation priority (also missing) were not the cause.",
+      "learned": "A shrub tile whose special is DEAD (or a plant with the dead damage flag) is not gatherable even though markPlant accepts it. 60 live rope reed and pig tail stood within reach; marked instead, 17 gathering jobs started within two minutes and the first thread plant was in store.",
+      "change": "forage.lua and strangemood.lua skip dead shrubs, take marks off dead ones (20 removed), and mark as the game's screen does (designation priority 4 in the block's priority event, block flagged). Rope reed planted on surface plot 887 for every season (two seeds) so plant thread can also be grown.",
+      "during_run": true
     }
   ]
 }
