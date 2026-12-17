@@ -3366,6 +3366,17 @@
       "learned": "The game lets a wall be planned over shrubs, saplings and loose boulders (the builder clears them), so a wall on rough ground needs no clearing first; where the ground drops away the wall goes down to it, and a drop of more than three levels shuts itself.",
       "change": "New service 'gatehouse' (fortress_gatehouse.py, gatehouse.lua), once a game day: a wall of built walls round the courtyard (x83-107, y88-111, z151 at Brassvessels; worked out from the depot, farm plots and hatches elsewhere), a 1x3 raising drawbridge in the west wall for wagons (lowered by default, as the owner asked: with no lever it stays down), a door in the south wall where the killbox lane will begin; it finishes what is left each day. In game: 85 walls, the bridge and the door placed; 19 walls built within a minute.",
       "during_run": true
+    },
+    {
+      "version": "0.100.181",
+      "date": "2026-12-17",
+      "time": "01:55",
+      "fort": "Brassvessels",
+      "title": "A lever for the wagon drawbridge, pulled by a dwarf when a threat comes",
+      "what_went_wrong": "The courtyard's drawbridge had no lever, so nothing could raise it; the watcher's reflex could lock hatches but not shut the courtyard.",
+      "learned": "A lever is not a workshop: a job is tied to it by a holder reference and its own job list, not by assignToWorkshop; one link takes two mechanisms. Tested in play: linked, raised by a pulled lever, lowered again.",
+      "change": "gatehouse.lua: a lever in the fort just under the gate (89,93,150 at Brassvessels), linked to the drawbridge by a link job; a PullLever job when the bridge should change, never under a citizen, tame animal or merchant on it. fortress_gatehouse: the bridge goes up while a threat is in sight and comes down half a day after it has gone (the threat flickered). The watcher's reflex sends a dwarf to raise it at once on a siege, ambush or beast. In game: lever built, linked, raised and lowered; the bridge stands open.",
+      "during_run": true
     }
   ]
 }

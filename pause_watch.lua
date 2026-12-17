@@ -44,6 +44,20 @@ if #reps>0 and reps[#reps-1].id>s.last_report then
     local hatch=dfhack.buildings.findAtTile(g.x,g.y,g.z)
     if hatch and hatch:getType()==df.building_type.Hatch then hatch.door_flags.forbidden=true;acted[#acted+1]='gate locked' end
    end
+   -- 0.100.181: the wagon drawbridge is raised: a dwarf is sent to pull its lever (a job, as a player orders it).
+   local L=rawget(_G,'claude_bridge_lever')
+   if L then
+    local lever=dfhack.buildings.findAtTile(L.x,L.y,L.z)
+    local br=dfhack.buildings.findAtTile(L.bx,L.by,L.bz)
+    if lever and br and br:getType()==df.building_type.Bridge and #lever.linked_mechanisms>0 and not br.gate_flags.raised then
+     local busy=false for _,j in ipairs(lever.jobs) do if j.job_type==df.job_type.PullLever then busy=true end end
+     if not busy then
+      local job=df.job:new();job.job_type=df.job_type.PullLever;job.pos:assign(xyz2pos(L.x,L.y,L.z))
+      local h=df.general_ref_building_holderst:new();h.building_id=lever.id;job.general_refs:insert('#',h)
+      lever.jobs:insert('#',job);dfhack.job.linkIntoWorld(job,true);acted[#acted+1]='drawbridge raising'
+     end
+    end
+   end
    for _,t in ipairs(rawget(_G,'claude_surface_hatches') or {}) do   -- 0.100.177: every way down, with the gate
     local h=dfhack.buildings.findAtTile(t.x,t.y,t.z)
     if h and h:getType()==df.building_type.Hatch and not h.door_flags.forbidden then h.door_flags.forbidden=true;acted[#acted+1]='hatch locked' end

@@ -50,6 +50,10 @@ if W.horizontal then for x=W.x1,W.x2 do wtiles[#wtiles+1]={x,W.y} end else for y
 for _,t in ipairs(wtiles) do gate[t[1]..','..t[2]]='bridge' end
 -- The door: the floor tile of the south wall nearest the asked place.
 local door
+for x=R.x1,R.x2 do for _,y in ipairs({R.y1,R.y2}) do local b=dfhack.buildings.findAtTile(x,y,R.z)
+ if b and b:getType()==df.building_type.Door then door={x=x,y=y} end end end
+for y=R.y1,R.y2 do for _,x in ipairs({R.x1,R.x2}) do local b=dfhack.buildings.findAtTile(x,y,R.z)
+ if not door and b and b:getType()==df.building_type.Door then door={x=x,y=y} end end end
 for d=0,8 do
  if p.foot.side then for _,y in ipairs({p.foot.y-d,p.foot.y+d}) do
   if not door and y>R.y1 and y<R.y2 and shape(p.foot.x,y,R.z)=='FLOOR' then door={x=p.foot.x,y=y} end end
@@ -110,5 +114,78 @@ if door then
  elseif not d and p.act then out.door=plan(df.building_type.Door,door.x,door.y,R.z) and 'placed' or 'refused' end
  out.door_at=door
 end
-out.rect,out.wagon,out.foot=p.rect,p.wagon,p.foot
+-- The lever (0.100.181): in the fort just under the gate, beside the main stair, linked to the drawbridge. A dwarf
+-- pulls it as a job (never switched by hand): p.raise=true raises the bridge (shut), false lowers it (open).
+local function free_mech(near)
+ for _,i in ipairs(df.global.world.items.other.TRAPPARTS) do
+  local f=i.flags
+  if not (f.in_job or f.in_building or f.forbid or f.trader or f.dump or f.owned or f.removed or f.construction) then return i end
+ end
+end
+local bridge=dfhack.buildings.findAtTile(bx,by,R.z)
+if bridge and bridge:getType()~=df.building_type.Bridge then bridge=nil end
+if p.lever then
+ local L=p.lever
+ local lever=dfhack.buildings.findAtTile(L.x,L.y,L.z)
+ if lever and not (lever:getType()==df.building_type.Trap and lever:getSubtype()==df.trap_type.Lever) then
+  out.lever='tile taken';lever=nil
+ elseif not lever and p.act then
+  local m=free_mech()
+  local ok,nb=pcall(dfhack.buildings.constructBuilding,{type=df.building_type.Trap,subtype=df.trap_type.Lever,pos=xyz2pos(L.x,L.y,L.z),items=m and {m} or nil})
+  if ok and nb and not m then pcall(function() require('plugins.buildingplan').addPlannedBuilding(nb) end) end
+  out.lever=(ok and nb) and 'placed' or 'refused'
+ end
+ if lever then
+  local built=lever:getBuildStage()==lever:getMaxBuildStage()
+  local linked=#lever.linked_mechanisms>0
+  local linking,pulling=false,false
+  for _,j in ipairs(lever.jobs) do
+   if j.job_type==df.job_type.LinkBuildingToTrigger then linking=true end
+   if j.job_type==df.job_type.PullLever then pulling=true end
+  end
+  out.lever=not built and 'building' or (linked and 'linked' or (linking and 'linking' or 'unlinked'))
+  local bridge_built=bridge and bridge:getBuildStage()==bridge:getMaxBuildStage()
+  if built and bridge_built and not linked and not linking and p.act then
+   local m1,m2
+   for _,i in ipairs(df.global.world.items.other.TRAPPARTS) do
+    local f=i.flags
+    if not (f.in_job or f.in_building or f.forbid or f.trader or f.dump or f.owned or f.removed or f.construction) then
+     if not m1 then m1=i elseif not m2 then m2=i end end
+   end
+   if m1 and m2 then
+    local job=df.job:new()
+    job.job_type=df.job_type.LinkBuildingToTrigger
+    job.pos:assign(xyz2pos(L.x,L.y,L.z))
+    local tr=df.general_ref_building_triggertargetst:new();tr.building_id=bridge.id;job.general_refs:insert('#',tr)
+    local h=df.general_ref_building_holderst:new();h.building_id=lever.id;job.general_refs:insert('#',h)
+    lever.jobs:insert('#',job)
+    dfhack.job.linkIntoWorld(job,true)
+    dfhack.job.attachJobItem(job,m1,df.job_role_type.LinkToTarget,-1,-1)
+    dfhack.job.attachJobItem(job,m2,df.job_role_type.LinkToTrigger,-1,-1)
+    out.link_job=true
+   else out.lever_short='mechanisms' end
+  end
+  if linked and bridge_built then
+   out.raised=bridge.gate_flags.raised
+   -- Never raised under a citizen or a tame animal on it (a rising bridge flings what stands on it).
+   local onit=false
+   for _,u in ipairs(df.global.world.units.active) do
+    if u.pos.z==R.z and u.pos.x>=bridge.x1 and u.pos.x<=bridge.x2 and u.pos.y>=bridge.y1 and u.pos.y<=bridge.y2
+      and dfhack.units.isAlive(u) and (dfhack.units.isCitizen(u) or dfhack.units.isTame(u) or dfhack.units.isMerchant(u)) then onit=true end
+   end
+   out.someone_on_bridge=onit or nil
+   if p.raise~=nil and p.raise~=bridge.gate_flags.raised and not pulling and p.act and not (p.raise and onit) then
+    local job=df.job:new()
+    job.job_type=df.job_type.PullLever
+    job.pos:assign(xyz2pos(L.x,L.y,L.z))
+    local h=df.general_ref_building_holderst:new();h.building_id=lever.id;job.general_refs:insert('#',h)
+    lever.jobs:insert('#',job)
+    dfhack.job.linkIntoWorld(job,true)
+    out.pull=p.raise and 'raise' or 'lower'
+   end
+  end
+ end
+ rawset(_G,'claude_bridge_lever',{x=L.x,y=L.y,z=L.z,bx=bx,by=by,bz=R.z})
+end
+out.rect,out.wagon,out.foot,out.lever_at=p.rect,p.wagon,p.foot,p.lever
 print('GATEHOUSE_RESULT:'..json.encode(out))
