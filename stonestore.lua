@@ -69,6 +69,40 @@ for z,list in pairs(shops) do
   end
  end
 end
+-- 0.100.183: a store's last rows are a garbage dump. A first store's pile over its whole floor is taken up, so the
+-- rooms service lays the shorter pile and the dump.
+out.reshaped=0
+for _,h in ipairs(p.have or {}) do
+ local b=dfhack.buildings.findAtTile(h.x,h.y,h.z)
+ if b and b:getType()==df.building_type.Stockpile and (b.y2-b.y1+1)>(h.h-(p.dump_rows or 3)) and p.act then
+  dfhack.buildings.deconstruct(b);out.reshaped=out.reshaped+1
+ end
+end
+-- Loose boulders (not on a pile, not claimed) are sent to the dumps, a day's share at a time, the nearest to a store
+-- first; only once some store's dump stands.
+local dumps={}
+for _,z in ipairs(df.global.world.buildings.other.ACTIVITY_ZONE) do
+ if z:getSubtype()==df.civzone_type.Dump then for _,h in ipairs(p.have or {}) do
+  if z.z==h.z and z.x1>=h.x and z.x1<h.x+h.w and z.y1>=h.y and z.y1<h.y+h.h then dumps[#dumps+1]={x=z.x1,y=z.y1,z=z.z} end end end
+end
+out.loose,out.dumped=0,0
+local cand={}
+for _,i in ipairs(df.global.world.items.other.BOULDER) do
+ local f=i.flags
+ if f.on_ground and not (f.in_job or f.forbid or f.dump or f.trader or f.removed or f.construction or f.in_building) then
+  local b=dfhack.buildings.findAtTile(i.pos)
+  if not (b and b:getType()==df.building_type.Stockpile) then
+   out.loose=out.loose+1
+   if #dumps>0 then
+    local best for _,d in ipairs(dumps) do local dd=math.abs(d.x-i.pos.x)+math.abs(d.y-i.pos.y)+40*math.abs(d.z-i.pos.z) if not best or dd<best then best=dd end end
+    cand[#cand+1]={i=i,d=best}
+   end
+  end
+ end
+end
+table.sort(cand,function(a,b) return a.d<b.d end)
+for k=1,math.min(#cand,p.dump_max or 150) do if p.act then cand[k].i.flags.dump=true end out.dumped=out.dumped+1 end
+out.dumps=#dumps
 -- Links: each built store's pile gives to the stone workshops on its level.
 for _,h in ipairs(p.have or {}) do
  local b=dfhack.buildings.findAtTile(h.x,h.y,h.z)

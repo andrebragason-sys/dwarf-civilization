@@ -16,7 +16,9 @@ class StoneStoreTests(unittest.TestCase):
         self.assertEqual(len(r['tiles']), 122)
         self.assertEqual(r['furniture'], [{'x': 21, 'y': 25, 'z': 140, 'type': 'Door'}])
         self.assertEqual(r['stockpiles'][0]['code'], 's')
-        self.assertEqual((r['stockpiles'][0]['w'], r['stockpiles'][0]['h']), (11, 11))
+        self.assertEqual((r['stockpiles'][0]['w'], r['stockpiles'][0]['h']), (11, 8))
+        self.assertEqual(r['zones'][0]['type'], 'Dump')
+        self.assertEqual((r['zones'][0]['y'], r['zones'][0]['h']), (28, 3))
 
     def test_found_once_then_linked(self):
         events = []

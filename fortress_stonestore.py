@@ -16,11 +16,14 @@ from fortress_rules import due, game_now, idle
 
 SOURCE = (ROOT / 'stonestore.lua').read_text(encoding='utf-8')
 DAY = 1200
+DUMP_ROWS = 3
+DUMP_A_DAY = 150   # Loose boulders sent to the stores' dumps each day.
 
 
 def run(steward, snapshot, act, have, keep):
     from fortress_autonomy import lua_string
-    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act, 'have': have, 'keep': keep}
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act, 'have': have, 'keep': keep,
+               'dump_rows': DUMP_ROWS, 'dump_max': DUMP_A_DAY}
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
     if 'STONESTORE_RESULT:' not in output:
         raise RuntimeError('No stone store receipt')
@@ -40,7 +43,11 @@ def rooms_of(stores):
         out['stonestore%d' % z] = {
             'name': 'stonestore%d' % z, 'tiles': tiles + [dict(s['door'])],
             'furniture': [dict(s['door'], type='Door')],
-            'stockpiles': [{'code': 's', 'x': s['x'], 'y': s['y'], 'z': z, 'w': s['w'], 'h': s['h']}],
+            # 0.100.183: a stone pile holds one boulder a tile, and digging the store filled it with its own rubble
+            # (121 boulders in each of the first four). The last three rows are a garbage dump instead, where boulders
+            # pile up without limit and stay to hand for the masons.
+            'stockpiles': [{'code': 's', 'x': s['x'], 'y': s['y'], 'z': z, 'w': s['w'], 'h': s['h'] - DUMP_ROWS}],
+            'zones': [{'code': 'd', 'type': 'Dump', 'x': s['x'], 'y': s['y'] + s['h'] - DUMP_ROWS, 'z': z, 'w': s['w'], 'h': DUMP_ROWS}],
             'label': 'a stone store beside the stone workshops (z%d)' % z}
     return out
 
@@ -60,7 +67,8 @@ def step(controller, snapshot):
         if rec.get('status') in ('flooded', 'breached', 'skipped'):
             memory.setdefault('lost', []).append({k: s[k] for k in ('x', 'y', 'z', 'w', 'h')})
             continue
-        have.append({'x': s['x'], 'y': s['y'], 'z': s['z'], 'shops': s.get('shops') or []})
+        have.append({'x': s['x'], 'y': s['y'], 'z': s['z'], 'w': s['w'], 'h': s['h'], 'shops': s.get('shops') or [],
+                     'built': rec.get('status') == 'done'})
     stores[:] = [s for s in stores if any(h['z'] == s['z'] and h['x'] == s['x'] for h in have)]
     keep = [{'x': l['x'] + i, 'y': l['y'] + j, 'z': l['z']} for l in memory.get('lost') or []
             for i in range(l['w']) for j in range(l['h'])]
@@ -72,7 +80,10 @@ def step(controller, snapshot):
         return None
     new = [f for f in result.get('found') or [] if not any(s['z'] == f['z'] for s in stores)]
     stores.extend(new)
-    memory['last'] = {'levels': result.get('levels'), 'linked': result.get('linked'), 'stores': len(stores)}
+    memory['last'] = {'levels': result.get('levels'), 'linked': result.get('linked'), 'stores': len(stores),
+                      'dumped': result.get('dumped'), 'loose': result.get('loose'), 'reshaped': result.get('reshaped')}
+    if result.get('dumped'):
+        controller.loop.event('boulders_to_dump', count=result['dumped'], loose=result.get('loose'))
     controller.loop.save()
     if new:
         controller.loop.event('stone_stores_planned', stores=new)

@@ -3388,6 +3388,17 @@
       "learned": "A store is best found in the rock itself: the nearest solid block for an 11x11 room with a ring of rock round it and a door onto a corridor, searched with a summed grid so a whole level is tested at once; unseen rock is dug blind, as any room.",
       "change": "New service 'stonestore' (fortress_stonestore.py, stonestore.lua), once a game day: for one level a run with a mason's or craftsdwarf's workshop and no store, the nearest such block of rock; fortress_rooms plans it as a room (dug, door, a stone pile over the whole floor with three wheelbarrows) unless it would cut into a planned room; built stores' piles give stone to the stone workshops on their level; a store lost to water is given up and its level searched again. Found in play: z140 (x64-74), z141, z129 (x91-101, by the city mason) and z143.",
       "during_run": true
+    },
+    {
+      "version": "0.100.183",
+      "date": "2026-12-17",
+      "time": "03:10",
+      "fort": "Brassvessels",
+      "title": "Stone stores keep a garbage dump for boulders, and loose boulders are sent there",
+      "what_went_wrong": "The four stone stores were dug within half an hour, and each filled at once with the 121 boulders its own digging made: a stone pile holds one boulder a tile, so the stores gave no room for the 1,427 boulders still lying loose.",
+      "learned": "A boulder per tile can never keep up with a fort that digs; a garbage dump holds boulders without limit and they stay to hand for the masons. Loose boulders must also be sent there, a share at a time, or haulers leave them where they fell.",
+      "change": "fortress_stonestore: a store is now an 8-row stone pile and a 3-row garbage dump (zone 'd'); the first stores' full-floor piles are taken up and laid again. stonestore.lua: once a store's dump stands, 150 loose boulders a day (not on a pile, not claimed), the nearest to a store first, are marked for dumping. Loose boulders: 1,771 at 00:17, 1,427 at 03:04.",
+      "during_run": true
     }
   ]
 }
