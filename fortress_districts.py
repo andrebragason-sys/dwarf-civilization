@@ -85,10 +85,17 @@ def check(d):
     return [(x, y) for y in range(H) for x in range(W) if d.g[y][x] != 'R' and (x, y) not in seen]
 
 
-def records(name, d, x0, y0, z, label):
+def furn(at, k, fx, fy):
+    if k.startswith('Workshop:'):
+        return dict(at(fx, fy), type='Workshop', subtype=k.split(':', 1)[1])
+    return dict(at(fx, fy), type=k)
+
+
+def records(name, d, x0, y0, z, label, mirror=False):
     """Room records for the rooms service: the district's streets, each feature room, and the homes in one record.
-    (x0, y0) is where the district's top-left lies on the map; its main street meets the floor's at row y0 + 13."""
-    at = lambda x, y: {'x': x0 + x, 'y': y0 + y, 'z': z}
+    (x0, y0) is where the district's top-left lies on the map; its main street meets the floor's at row y0 + 13.
+    Mirrored (a district west of its floor), the layout is turned east to west so its street meets the floor's."""
+    at = (lambda x, y: {'x': x0 + (W - 1 - x), 'y': y0 + y, 'z': z}) if mirror else (lambda x, y: {'x': x0 + x, 'y': y0 + y, 'z': z})
     out = {}
     streets = [at(x, y) for y in range(H) for x in range(W) if d.g[y][x] == 'S']
     out['%s_streets' % name] = {'name': '%s_streets' % name, 'tiles': streets, 'finish': True, 'district': name,
@@ -97,8 +104,9 @@ def records(name, d, x0, y0, z, label):
         x, y, w, h = r['box']
         rec = {'name': '%s_%s' % (name, r['name']), 'finish': True, 'district': name, 'label': '%s, in %s' % (r['label'], label),
                'tiles': [at(i, j) for j in range(y, y + h) for i in range(x, x + w)] + [at(*r['door'])],
-               'furniture': [dict(at(*r['door']), type='Door')] + [dict(at(fx, fy), type=k) for k, fx, fy in r['furniture']]}
-        area = dict(at(x, y), w=w, h=h)
+               'furniture': [dict(at(*r['door']), type='Door')] + [furn(at, k, fx, fy) for k, fx, fy in r['furniture']]}
+        corner = at(x + w - 1, y) if mirror else at(x, y)
+        area = dict(corner, w=w, h=h)
         if r['zone']:
             rec['zones'] = [dict(area, code=r['zone'][0], type=r['zone'][1])]
         if r['pile']:
@@ -110,28 +118,116 @@ def records(name, d, x0, y0, z, label):
         x, y, w, h = hm['box']
         homes['tiles'] += [at(i, j) for j in range(y, y + h) for i in range(x, x + w)] + [at(*hm['door'])]
         homes['furniture'] += [dict(at(*hm['door']), type='Door')] + [dict(at(fx, fy), type=k) for k, fx, fy in hm['furniture']]
-        homes['zones'].append(dict(at(x, y), w=2, h=2, code='b', type='Bedroom'))
+        homes['zones'].append(dict(at(x + 1, y) if mirror else at(x, y), w=2, h=2, code='b', type='Bedroom'))
     out[homes['name']] = homes
     return out
 
 
-def placed(skills):
-    """The districts laid on the map: east of each host floor, its main street meeting the floor's at the stair's row.
-    Only the civic centre for now (z129 at Brassvessels: the city's workshop floor, which stands over the cavern)."""
+ORDER = (('guilds', 2, 'the guild halls'), ('temple', 3, 'the temple district'), ('barracks', 4, 'the barracks'))
+MAP_MARGIN = 2
+
+
+def where(skills, z, map_w=192, stair_y=35):
+    """Where a district goes on level z: (x0, y0, mirror, connector tiles). East of the floor if it fits on the map,
+    else west of it (turned east to west). Its main street (3 rows) lines up with three rows of the floor's own street
+    and a straight connector runs from the district to that street through rock, never through a room of the floor;
+    of the rows that allow it, the nearest the stair's row is taken."""
+    from fortress_rooms import city_rooms
+    rooms = city_rooms(skills)
+    tiles = [(t['x'], t['y']) for r in rooms.values() for t in r.get('tiles') or [] if t.get('z') == z]
+    if not tiles:
+        return None
+    street = {(t['x'], t['y']) for n, r in rooms.items() if 'streets' in n for t in r.get('tiles') or [] if t.get('z') == z}
+    roomy = set(tiles) - street
+    lo, hi = min(x for x, _ in tiles), max(x for x, _ in tiles)
+    sides = []
+    if hi + 1 + W <= map_w - MAP_MARGIN:
+        sides.append(('east', hi + 1, False))
+    if lo - W >= MAP_MARGIN:
+        sides.append(('west', lo - W, True))
+    for side, x0, mirror in sides:
+        best = None
+        for r in range(STREET, H * 4):
+            rows = (r, r + 1, r + 2)
+            ends = []
+            for y in rows:
+                xs = [x for x, yy in street if yy == y]
+                if not xs:
+                    break
+                ends.append(min(xs) if side == 'west' else max(xs))
+            if len(ends) < 3:
+                continue
+            path = []
+            for y, e in zip(rows, ends):
+                span = range(x0 + W, e) if side == 'west' else range(e + 1, x0)
+                path += [(x, y) for x in span]
+            if any(t in roomy for t in path):
+                continue
+            # one rock between the connector and any room beside it
+            near = {(x, y + d) for x, y in path for d in (-1, 1)} - set(path)
+            if any(t in roomy for t in near):
+                continue
+            d = abs(r + 1 - stair_y)
+            if best is None or d < best[0]:
+                best = (d, x0, r - STREET, mirror, path)
+        if best:
+            return {'x0': best[1], 'y0': best[2], 'mirror': best[3], 'connector': [{'x': x, 'y': y, 'z': z} for x, y in best[4]]}
+    return None
+
+
+def placed(skills, map_w=192):
+    """The districts laid on the map, each east (or west) of its host floor, its main street meeting the floor's at the
+    stair's row: the civic centre (the workshop floor, top - 1), then one at a time, each once the one before is built
+    and its layout chosen (fortress_architect): guild halls (the stores floor, top - 2), temple (homes, top - 3),
+    barracks (rulers, top - 4). All above the cavern: the city's floors are."""
     site = ((skills.get('city') or {}).get('site') or {})
     top = site.get('top_z')
     start = __import__('fortress_rooms').deep_start(skills)
     if not (top and start):
         return {}
-    from fortress_rooms import city_rooms
     out = {}
-    z = top - 1   # the workshop floor
-    edge = max((t['x'] for r in city_rooms(skills).values() for t in r.get('tiles') or [] if t.get('z') == z), default=None)
-    if edge is None:
+    # The civic centre, as first laid (0.100.186): east of the workshop floor, its street on the stair's row.
+    from fortress_rooms import city_rooms
+    xs = [t['x'] for r in city_rooms(skills).values() for t in r.get('tiles') or [] if t.get('z') == top - 1]
+    if not xs:
         return {}
     d = civic()
     if check(d):
         return {}
     # 'dcivic': apart from the old deep civic floor's records (civic_streets, civic_jail ...), never laid here.
-    out.update(records('dcivic', d, edge + 1, start['y'] - STREET - 1, z, DISTRICTS['civic']['label']))
+    out.update(records('dcivic', d, max(xs) + 1, start['y'] - STREET - 1, top - 1, DISTRICTS['civic']['label']))
+    records_ = ((skills.get('rooms') or {}).get('rooms') or {})
+    chosen = skills.get('districts') or {}
+    before = 'dcivic'
+    for kind, down, label in ORDER:
+        if not all((records_.get(n) or {}).get('status') == 'done' for n in out if n.startswith(before + '_')):
+            break
+        layout = (chosen.get(kind) or {}).get('layout')
+        if not layout:
+            break
+        from fortress_district_layouts import LAYOUTS
+        d = LAYOUTS[kind][layout]()
+        w = where(skills, top - down, map_w, start['y'])
+        if check(d) or not w:
+            break
+        name = 'd' + kind
+        recs = records(name, d, w['x0'], w['y0'], top - down, label, w['mirror'])
+        recs[name + '_streets']['tiles'] += w['connector']
+        out.update(recs)
+        before = name
     return out
+
+
+def next_choice(skills):
+    """The district whose layout must be chosen now (the one before it built), or None."""
+    laid = placed(skills)
+    records_ = ((skills.get('rooms') or {}).get('rooms') or {})
+    chosen = skills.get('districts') or {}
+    before = 'dcivic'
+    for kind, _, _ in ORDER:
+        if not laid or not all((records_.get(n) or {}).get('status') == 'done' for n in laid if n.startswith(before + '_')):
+            return None
+        if not (chosen.get(kind) or {}).get('layout'):
+            return kind
+        before = 'd' + kind
+    return None

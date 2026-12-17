@@ -151,3 +151,24 @@ def choose(controller, snapshot, district):
                           dwarves=facts.get('dwarves'))
     controller.loop.save()
     return memory[district]
+
+
+def step(controller, snapshot):
+    """When a district's turn comes (the one before it built), choose its layout for its dwarves (0.100.187)."""
+    from fortress_rules import due, game_now, idle
+    from fortress_districts import next_choice
+    skills = controller.a.setdefault('skills', {})
+    memory = skills.setdefault('architect', {})
+    if idle(controller) or not due(memory, game_now(snapshot), 600):
+        return None
+    kind = next_choice(skills)
+    if not kind:
+        return None
+    try:
+        got = choose(controller, snapshot, kind)
+    except Exception as exc:
+        controller.loop.event('architect_failed', district=kind, error=str(exc)[:200])
+        return None
+    return 'Architect: %s will be built as the %s%s.' % (
+        {'guilds': 'the guild halls', 'temple': 'the temple district', 'barracks': 'the barracks'}[kind], got['name'],
+        (' (%s)' % got['reason']) if got.get('reason') else '')

@@ -3432,6 +3432,17 @@
       "learned": "A district can stand on its own grid east of a floor and join the floor's street at the stair's row; a mine's gallery running into its street is a passage, not a room, and must not stop it.",
       "change": "New fortress_districts.py: a 64x31 district grid (main street rows 13-15, feature rooms north, compact 2x2 homes on side streets south), a reachability check (every room reached through its door) and room records for the rooms service. fortress_rooms lays the civic centre east of the city's workshop floor (z129 at Brassvessels, x122-185, y21-51): jail (13x9, six chains, Dungeon zone), sheriff's office, refuse room (refuse pile), two guildhalls, 32 homes; refused (with the rooms it would cut into named) if it would cut into a planned room other than a passage. Barracks, guild halls and temple districts follow, chosen by fortress_architect.",
       "during_run": true
+    },
+    {
+      "version": "0.100.187",
+      "date": "2026-12-17",
+      "time": "05:05",
+      "fort": "Brassvessels",
+      "title": "The guild halls, temple and barracks districts, each chosen for its dwarves",
+      "what_went_wrong": "Only the civic centre could be laid; the other approved districts had no layouts in the harness, and their floors (z128, z127, z126) have no room to the east, where a district was always put.",
+      "learned": "A district that does not fit east goes west of its floor, turned, and needs its own way to the floor's street: a straight connector through rock on three rows the floor's street reaches, never through or beside a room. The civic centre was built complete within half an hour of being planned (37 doors, 32 beds, six chains).",
+      "change": "New fortress_district_layouts.py: the nine layouts of the districts page (drill yard, hall of heroes, ready ring; guild row, merchant square, cloisters; pantheon, high temple, garden sanctuary), each passing the reachability check with rock between rooms; zones by room (barracks, archery range, offices, temple and meeting halls, priests' bedrooms), store piles, guild workshops. fortress_districts: districts east of their floor or west (mirrored) with a connector to the floor's street; after the civic centre, one at a time once the one before is built and its layout chosen: guild halls (z128), temple (z127), barracks (z126). New service 'architect' asks fortress_architect.choose (Ollama, with the dwarves' numbers) for the next district's layout. Surveyed: the three western boxes are solid, unseen rock.",
+      "during_run": true
     }
   ]
 }

@@ -39,5 +39,34 @@ class DistrictTests(unittest.TestCase):
         self.assertEqual(len(recs['dcivic_homes']['zones']), 32)
 
 
+    def test_nine_layouts_pass(self):
+        import fortress_district_layouts as fl
+        for kind, layouts in fl.LAYOUTS.items():
+            for key, make in layouts.items():
+                d = make()
+                self.assertEqual(fd.check(d), [], (kind, key))
+                own = {}
+                for k, r in enumerate(d.rooms + d.homes):
+                    x, y, w, h = r['box']
+                    for i in range(x, x + w):
+                        for j in range(y, y + h):
+                            self.assertNotIn((i, j), own, (kind, key))
+                            own[(i, j)] = k
+                for (i, j), k in own.items():
+                    for dx in (-1, 0, 1):
+                        for dy in (-1, 0, 1):
+                            self.assertIn(own.get((i + dx, j + dy)), (None, k), (kind, key, i, j))
+
+    def test_mirrored_records(self):
+        import fortress_district_layouts as fl
+        recs = fd.records('dguilds', fl.square(), 39, 21, 128, 'the guild halls', mirror=True)
+        street = recs['dguilds_streets']['tiles']
+        self.assertEqual(max(t['x'] for t in street), 39 + fd.W - 1)   # Its street meets the floor on the east.
+        hall = recs['dguilds_masons_hall']
+        zone = hall['zones'][0]
+        xs = [t['x'] for t in hall['tiles'][:-1]]
+        self.assertEqual((zone['x'], zone['w']), (min(xs), 9))
+
+
 if __name__ == '__main__':
     unittest.main()
