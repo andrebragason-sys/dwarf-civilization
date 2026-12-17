@@ -1,3 +1,4 @@
 @echo off
-rem Opens the district layout editor. Use Chrome or Edge, then "Open layouts folder" and pick this layouts folder.
-start "" "%~dp0layouts\editor.html"
+rem Opens the district layout editor. Keep this window open while editing; close it to stop.
+cd /d "%~dp0"
+".venv\Scripts\python.exe" layout_editor.py

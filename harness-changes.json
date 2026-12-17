@@ -3641,6 +3641,17 @@
       "learned": "A layout is data: a 64x31 grid, rooms with doors, zones, piles and shops, furniture, and homes. Kept as JSON beside the harness and checked by the same rules the builder uses (the main street runs end to end, every tile is reachable, doors sit on walls, furniture inside rooms), it can be drawn by hand and still be safe to build.",
       "change": "fortress_layout_files.py writes, reads, checks and installs layouts in layouts/<district>/<id>.json (format dwarf-civilization-layout/1); the nine built-in layouts and the civic centre were exported. The architect and the district builder install files before choosing, so a new or edited file is a new choice after a restart. layouts/editor.html (opened by 'Edit Layouts.cmd') paints rock, street, floor, doors and connector squares, draws rooms and 2x2 homes, places furniture, shows unreachable tiles and problems live, and saves into the folder (Chrome or Edge). Connectors: the main street (rows 13-15) stays the spine every district joins by; 'C' squares on the block's edge mark extra openings to neighbours or stairs and are checked to lie on the edge.",
       "during_run": true
+    },
+    {
+      "version": "0.100.206",
+      "date": "2026-12-17",
+      "time": "23:05",
+      "fort": "Brassvessels",
+      "title": "The layout editor opens the layouts folder itself",
+      "what_went_wrong": "The owner found that the editor's Open file did not open in the layouts folder: a web page cannot tell the browser's file picker where to start.",
+      "learned": "For a tool kept beside the harness, a small local program that serves the page and reads and saves the folder directly is simpler and surer than browser file pickers, and the same checks can answer every save.",
+      "change": "layout_editor.py (started by Edit Layouts.cmd) serves layouts/editor.html on 127.0.0.1:8765 and lists, opens and saves layouts/<district>/<id>.json, checking each save with fortress_layout_files.validate and refusing names that would leave the folder. In the editor the Layouts button lists every layout with its problem count; Save writes straight into the folder. Opened as a plain file, the pickers now remember the layouts folder.",
+      "during_run": true
     }
   ]
 }
