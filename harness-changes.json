@@ -3729,6 +3729,17 @@
       "learned": "The rest of the 'layouts' are not drawings to edit: the gatehouse is this fort's own courtyard by coordinates, the killbox lane is worked out by rules, the grand city is built from the deep-floor plans already in the editor, and the well house is the owner's water-layer pattern.",
       "change": "layouts.js gains civichalls (16: the jail, what every guildhall holds, and the extras of 14 crafts), read by fortress_civic in place; a craft's extras that overlap the guildhall's own furniture are refused. The editor shows them in its hall mode, the extras over a faint copy of the guildhall; the civic halls are fixed, so they cannot be added or removed.",
       "during_run": true
+    },
+    {
+      "version": "0.100.214",
+      "date": "2026-12-17",
+      "time": "23:40",
+      "fort": "Brassvessels",
+      "title": "The layout card sits under the drawing",
+      "what_went_wrong": "The owner wanted the Layout card (type, id, name and the rest) under the drawing area, not in the side panel.",
+      "learned": "The side panel is for choosing and tools; what describes the layout belongs with the drawing.",
+      "change": "layouts/editor.html: the Layout card moved under the drawing area on the left; the side panel keeps the list, tools, room and checks.",
+      "during_run": true
     }
   ]
 }
