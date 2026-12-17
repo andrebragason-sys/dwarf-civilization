@@ -3465,6 +3465,17 @@
       "learned": "A squad is turned to archers by its uniform alone (a crossbow as the weapon, bolts in its ammunition for combat and training), but the iron kit rewrote any weapon it did not set, so archers need their own mark. Marksdwarves told to kill run out to meet the foe; sent to stand in the tower they shoot from behind the fortifications.",
       "change": "archers.lua (run daily by the killbox service): the squad that knows the crossbow best (The Fists of War, 381) gets crossbows and 50 bolts a member, positions named Overseer: archer. defence.lua: the iron kit leaves an archer's crossbow; while foes are outside, the archer squad gets a move order to the tower (88,114,151) instead of the kill order, and fights like the rest once a foe is inside. killbox.lua: a constructed wall where a fortification belongs is taken down to be rebuilt; fortifications counted.",
       "during_run": true
+    },
+    {
+      "version": "0.100.190",
+      "date": "2026-12-17",
+      "time": "06:43",
+      "fort": "Brassvessels",
+      "title": "A weaver's mood that needs plant cloth: thread plants gathered, spun and woven",
+      "what_went_wrong": "Logem Oddomum, a weaver, was taken by a secretive mood demanding plant cloth. The fort had none: no plant cloth, no plant thread, no thread plants and no seeds for them; only silk. The mood watcher told the chronicle what was lacking but did nothing about it (Morul Aboderib went mad and died after an unfed mood earlier tonight).",
+      "learned": "Rope reed grows on the surface in sight of the gate and pig tail stands in visible rooms and caverns: gathering them, making thread at the farmers' workshop and weaving at the loom is the whole chain, a few game days. Each step is asked for only once its ingredient is in store, so no jobs wait on nothing.",
+      "change": "strangemood.lua: while a mood lacks plant cloth or thread, up to 20 visible thread plants the moody dwarf can walk to are marked for gathering (19 marked: 11 rope reed, 8 pig tail); thread plants and plant thread counted. direct_jobs.lua: process_thread (farmers' workshop, ProcessPlants) and weave_plant (loom, WeaveCloth plant). fortress_strangemood.wants feeds the production step: process_thread while thread plants are in store, weave_plant while plant thread is, weave_silk while a mood lacks silk cloth.",
+      "during_run": true
     }
   ]
 }

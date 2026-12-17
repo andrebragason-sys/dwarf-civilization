@@ -628,6 +628,10 @@ def brew_step(controller, snapshot):
     from fortress_pump import wants as pump_wants
     for name, count in pump_wants(controller).items():
         want[name] = max(want.get(name, 0), count)
+    # What a waiting strange mood needs made (0.100.190): plant thread and cloth, silk cloth.
+    from fortress_strangemood import wants as mood_wants
+    for name, count in mood_wants(controller).items():
+        want[name] = max(want.get(name, 0), count)
     # Blank slabs for the ghosts' memorials (0.86.0).
     from fortress_memorial import wants as memorial_wants
     for name, count in memorial_wants(controller).items():

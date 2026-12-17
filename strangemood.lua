@@ -176,4 +176,46 @@ if m then
   out.gems_marked[#out.gems_marked+1]={x=c[1],y=c[2],z=c[3],gem=c[5]:lower()}
  end
 end
+-- 0.100.190: a mood that demands plant cloth or thread the fort lacks (Brassvessels, Logem Oddomum, a weaver, year 268:
+-- no plant thread, no thread plants, no seeds). Thread plants growing where the dwarves can see and walk (rope reed
+-- and pig tail) are marked for gathering, twenty at most; the farmers' workshop makes thread of them and the loom weaves
+-- it (direct_jobs process_thread and weave_plant, asked for by fortress_strangemood.wants while the mood lasts).
+local function need_plant()
+ for _,m in ipairs(out.moods) do
+  for _,d in ipairs(m.demands) do
+   if (d.what:find('cloth') or d.what:find('thread')) and d.what:find('plant') and d.held<d.need and d.free+d.freed==0 then return m end
+  end
+ end
+end
+local function plant_of(it) local mi=dfhack.matinfo.decode(it) return mi and mi.plant end
+out.thread_plants=0;out.plant_thread=0
+for _,it in ipairs(df.global.world.items.other.PLANT) do
+ local pl=plant_of(it) if pl and pl.flags.THREAD and not it.flags.forbid and not it.flags.rotten then out.thread_plants=out.thread_plants+it:getStackSize() end end
+for _,it in ipairs(df.global.world.items.other.THREAD) do
+ local pl=plant_of(it) if pl and not it.flags.forbid and not it.flags.in_job then out.plant_thread=out.plant_thread+1 end end
+local pm=need_plant()
+if pm then
+ local u=df.unit.find(pm.id)
+ local grp=u and dfhack.maps.getWalkableGroup(u.pos)
+ local cands,marked={},0
+ for _,pl in ipairs(df.global.world.plants.all) do
+  if pl.type==df.plant_type.DRY_PLANT or pl.type==df.plant_type.WET_PLANT then
+   local raw=df.plant_raw.find(pl.material)
+   local f=dfhack.maps.getTileFlags(pl.pos)
+   if raw and raw.flags.THREAD and f and not f.hidden then
+    if dfhack.designations.isPlantMarked(pl) then marked=marked+1
+    elseif grp and grp>0 and dfhack.maps.getWalkableGroup(pl.pos)==grp and dfhack.designations.canMarkPlant(pl) then
+     cands[#cands+1]={pl=pl,d=math.abs(pl.pos.x-u.pos.x)+math.abs(pl.pos.y-u.pos.y)+3*math.abs(pl.pos.z-u.pos.z),id=raw.id}
+    end
+   end
+  end
+ end
+ table.sort(cands,function(a,b) return a.d<b.d end)
+ out.thread_marked={}
+ for i=1,math.min(math.max(0,20-marked),#cands) do
+  if p.act then dfhack.designations.markPlant(cands[i].pl) end
+  out.thread_marked[cands[i].id]=(out.thread_marked[cands[i].id] or 0)+1
+ end
+ out.thread_already=marked
+end
 print('MOOD_RESULT:'..json.encode(out))

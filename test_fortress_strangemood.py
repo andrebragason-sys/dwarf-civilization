@@ -47,5 +47,18 @@ class StrangeMoodTests(unittest.TestCase):
         self.assertIn('strange_mood_workshop', events)
 
 
+    def test_wants_plant_cloth_chain(self):
+        from types import SimpleNamespace
+        import fortress_strangemood as fsm
+        c = SimpleNamespace(a={'skills': {'strangemood': {'seen': {'1': {'short': ['cloth (plant)']}},
+                                                           'plant': {'thread_plants': 5, 'plant_thread': 0}}}})
+        self.assertEqual(fsm.wants(c), {'process_thread': 2})
+        c.a['skills']['strangemood']['plant']['plant_thread'] = 3
+        self.assertEqual(fsm.wants(c), {'process_thread': 2, 'weave_plant': 1})
+        c.a['skills']['strangemood']['seen'] = {}
+        self.assertEqual(fsm.wants(c), {})
+        self.assertIn('THREAD', fsm.SOURCE)
+
+
 if __name__ == '__main__':
     unittest.main()

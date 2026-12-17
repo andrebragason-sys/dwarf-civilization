@@ -83,6 +83,11 @@ def step(controller, snapshot):
         else:
             messages.append('Mood: a %s is kept free for the mood (%d waiting job(s) taken off it).' % (
                 str(r.get('kind')).lower(), r.get('cleared') or 0))
+    memory['plant'] = {'thread_plants': result.get('thread_plants') or 0, 'plant_thread': result.get('plant_thread') or 0}
+    if result.get('thread_marked'):   # 0.100.190: thread plants gathered for a mood demanding plant cloth.
+        controller.loop.event('strange_mood_thread_plants', marked=result['thread_marked'], already=result.get('thread_already'))
+        messages.append('Mood: %d thread plant(s) (%s) marked for gathering, to be made into thread and woven for the mood.' % (
+            sum(result['thread_marked'].values()), ', '.join(sorted(k.lower().replace('_', ' ') for k in result['thread_marked']))))
     if result.get('gems_marked'):
         controller.loop.event('strange_mood_gems', marked=result['gems_marked'])
         messages.append('Mood: miners are sent to %d gem cluster(s) already in sight (%s) for the rough stone the mood demands.' % (
@@ -92,3 +97,20 @@ def step(controller, snapshot):
         seen.pop(key)
     controller.loop.save()
     return ' '.join(messages) or None
+
+
+def wants(controller):
+    """Jobs a waiting mood needs (0.100.190): plant thread made and woven while a mood lacks plant cloth or thread,
+    silk cloth woven while one lacks silk cloth. Each step only once its ingredient is in store."""
+    memory = (controller.a.get('skills') or {}).get('strangemood') or {}
+    short = [str(w) for m in (memory.get('seen') or {}).values() for w in (m.get('short') or [])]
+    plant = memory.get('plant') or {}
+    want = {}
+    if any('plant' in w and ('cloth' in w or 'thread' in w) for w in short):
+        if plant.get('thread_plants'):
+            want['process_thread'] = min(2, plant['thread_plants'])
+        if plant.get('plant_thread'):
+            want['weave_plant'] = 1
+    if any('silk' in w and 'cloth' in w for w in short):
+        want['weave_silk'] = 1
+    return want

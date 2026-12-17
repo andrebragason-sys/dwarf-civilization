@@ -78,6 +78,9 @@ local RECIPES={
  -- Silk cloth woven from the webs' silk thread (0.100.168): the clothiers had used up all but two cloths and the looms
  -- stood idle with 9,037 silk thread; a possessed mood waited on silk cloth.
  weave_silk={ws=W.Loom,job='WeaveCloth',category='silk',items={{item='THREAD',quantity=15000,min_dimension=15000,flags2={'silk'}}}},
+ -- Plant thread and cloth for a mood (0.100.190): thread plants made into thread at the farmers' workshop, woven at the loom.
+ process_thread={ws=W.Farmers,job='ProcessPlants',items={{item='PLANT',quantity=1,flags1={'processable','unrotten'}}}},
+ weave_plant={ws=W.Loom,job='WeaveCloth',category='plant',items={{item='THREAD',quantity=15000,min_dimension=15000,flags2={'plant'}}}},
  -- A screw pump's corkscrew (0.100.145): an enormous wooden corkscrew at the carpenter's.
  corkscrew={ws=W.Carpenters,job='MakeTrapComponent',item='WOOD',category='wood',def='trapcomps',defid='ITEM_TRAPCOMP_ENORMOUSCORKSCREW'},
 }
