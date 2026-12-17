@@ -761,15 +761,28 @@ if p.gate then
   for _,u in ipairs(citizens) do if u.pos.z>=p.gate.z then outside=outside+1 end end
   out.outside=outside
   local ok,alert=pcall(reqscript,'gui/civ-alert')
-  if #targets>0 and not inside then
+  -- 0.100.184: the civilian alarm sends everyone to the Refuge and stops their work, so it is kept for real danger
+  -- (three foes or more, a great beast or invader, or anything near the gate), and it is lifted only after half a day
+  -- with no foe in sight. A lone cyclops seen for a moment had sounded it, every job was cancelled ("Forbidden area")
+  -- and it was cleared again minutes later; the threat flickered all day.
+  local now=df.global.cur_year_tick+df.global.cur_year*403200
+  local st=rawget(_G,'claude_alarm_state') or {} rawset(_G,'claude_alarm_state',st)
+  local serious=#targets>=3 or near_gate
+  for _,t in ipairs(out.threats or {}) do if t.kind=='great beast' or t.kind=='invader' then serious=true end end
+  if #targets>0 then st.last_seen=now end
+  local calm=not st.last_seen or now-st.last_seen>=600
+  out.alarm_reason=serious and 'serious' or (#targets>0 and 'watched' or nil)
+  if #targets>0 and not inside and serious then
    if p.act then
     if ok and alert.can_sound_alarm() then alert.sound_alarm();out.alarm='sounded' end
     if p.stance=='fight' then hatch.door_flags.forbidden=false  -- The squads go out through it.
     elseif outside==0 or near_gate then hatch.door_flags.forbidden=true end
    end
-  elseif p.act then
+  elseif p.act and (inside or (#targets==0 and calm)) then   -- a foe inside: the hatch opens for the squads, as before
    hatch.door_flags.forbidden=false
    if ok and alert.can_clear_alarm() then alert.clear_alarm();out.alarm='cleared' end
+  elseif p.act and #targets>0 and not serious and not inside then
+   out.alarm='not sounded: one or two foes far from the gate'   -- the squads deal with it; the hatch stays as it is
   end
   locked=hatch.door_flags.forbidden
   out.gate=locked and 'locked' or 'open'

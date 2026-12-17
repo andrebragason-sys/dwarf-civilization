@@ -3399,6 +3399,17 @@
       "learned": "A boulder per tile can never keep up with a fort that digs; a garbage dump holds boulders without limit and they stay to hand for the masons. Loose boulders must also be sent there, a share at a time, or haulers leave them where they fell.",
       "change": "fortress_stonestore: a store is now an 8-row stone pile and a 3-row garbage dump (zone 'd'); the first stores' full-floor piles are taken up and laid again. stonestore.lua: once a store's dump stands, 150 loose boulders a day (not on a pile, not claimed), the nearest to a store first, are marked for dumping. Loose boulders: 1,771 at 00:17, 1,427 at 03:04.",
       "during_run": true
+    },
+    {
+      "version": "0.100.184",
+      "date": "2026-12-17",
+      "time": "03:48",
+      "fort": "Brassvessels",
+      "title": "The civilian alarm only for real danger, lifted after half a day of calm",
+      "what_went_wrong": "A lone cyclops seen for a moment sounded the civilian alarm: every civilian was sent to the Refuge and jobs all over the fort were cancelled ('Drink: Forbidden area', 'Eat: Forbidden area'), and the alarm was cleared again minutes later. The threat flickered on and off all day. A tavern keeper died of thirst on the city street that night, with 4,000 drinks in the fort.",
+      "learned": "An alarm that moves the whole fort must be kept for real danger and must not flicker: sound it for three foes or more, a great beast or invader, or anything near the gate; lift it only when no foe has been seen for half a day.",
+      "change": "defence.lua: the alarm sounds only when the danger is serious (as above) and no foe is already inside; one or two foes far from the gate are left to the squads without moving the civilians; the alarm and the gate's hatch are cleared only after 600 ticks with no foe in sight (or at once when a foe is inside, as before, so the squads can go out).",
+      "during_run": true
     }
   ]
 }

@@ -1,0 +1,19 @@
+"""0.100.184: the civilian alarm only for real danger, and lifted only after half a day of calm."""
+import unittest
+from pathlib import Path
+
+SRC = (Path(__file__).resolve().parent / 'defence.lua').read_text(encoding='utf-8')
+
+
+class AlarmTests(unittest.TestCase):
+    def test_serious_only(self):
+        self.assertIn('local serious=#targets>=3 or near_gate', SRC)
+        self.assertIn("if #targets>0 and not inside and serious then", SRC)
+
+    def test_lifted_after_calm(self):
+        self.assertIn('now-st.last_seen>=600', SRC)
+        self.assertIn('(inside or (#targets==0 and calm))', SRC)
+
+
+if __name__ == '__main__':
+    unittest.main()
