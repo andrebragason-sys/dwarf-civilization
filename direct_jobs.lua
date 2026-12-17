@@ -104,6 +104,8 @@ local RECIPES={
  quiver={ws=W.Leatherworks,job='MakeQuiver',item='SKIN_TANNED',category='leather'},
  -- A screw pump's corkscrew (0.100.145): an enormous wooden corkscrew at the carpenter's.
  corkscrew={ws=W.Carpenters,job='MakeTrapComponent',item='WOOD',category='wood',def='trapcomps',defid='ITEM_TRAPCOMP_ENORMOUSCORKSCREW'},
+ -- A traction bench for each hospital (0.100.215): at the mechanic's, from a table, a mechanism and a chain or rope.
+ traction_bench={ws=W.Mechanics,job='ConstructTractionBench',items={{item='TABLE',quantity=1},{item='TRAPPARTS',quantity=1},{item='CHAIN',quantity=1}}},
 }
 -- Metal and gems. Iron: charcoal from logs, ore smelted to bars (one fuel
 -- each), then the forge (one fuel each): a battle axe, shield, helm, mail

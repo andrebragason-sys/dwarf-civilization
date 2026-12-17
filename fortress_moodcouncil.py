@@ -238,9 +238,11 @@ def consider(controller, line, now, snapshot=None):
     skills = controller.a.setdefault('skills', {})
     memory = skills.setdefault('moodcouncil', {})
     memory['now'] = now
-    if idle(controller) or not troubled(line.get('bands')):
+    # 0.100.215: dwarves who broke down (fortress_alerts) bring the council at once, however the rest of the fort feels.
+    crisis = memory.pop('crisis', None)
+    if idle(controller) or not (troubled(line.get('bands')) or crisis):
         return None
-    if 0 <= now - memory.get('asked_at', -10 ** 9) < MONTH:
+    if not crisis and 0 <= now - memory.get('asked_at', -10 ** 9) < MONTH:
         return None
     memory['asked_at'] = now
     members, moot = [], {}

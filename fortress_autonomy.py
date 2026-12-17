@@ -714,6 +714,8 @@ class AutonomousController:
         service('rooms', lambda: rooms_step(self, s))  # Before defence: it supplies the hatch and barracks places.
         service('defence', lambda: defence_step(self, s))
         from fortress_moods import step as moods_step
+        from fortress_alerts import step as alerts_step
+        service('alerts', lambda: alerts_step(self, s))  # 0.100.215: cancelled jobs and breakdowns sent to their rules.
         service('moods', lambda: moods_step(self, s))  # How the fort feels, once a game day.
         from fortress_herd import step as herd_step
         service('herd', lambda: herd_step(self, s))  # The herds' surplus to the butcher (0.100.51).

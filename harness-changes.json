@@ -3740,6 +3740,17 @@
       "learned": "The side panel is for choosing and tools; what describes the layout belongs with the drawing.",
       "change": "layouts/editor.html: the Layout card moved under the drawing area on the left; the side panel keeps the list, tools, room and checks.",
       "during_run": true
+    },
+    {
+      "version": "0.100.215",
+      "date": "2026-12-17",
+      "time": "23:44",
+      "fort": "Brassvessels",
+      "title": "What the alerts said is answered",
+      "what_went_wrong": "The alerts closed in 0.100.211 were the game saying what was wrong, and nothing acted on them: a doctor cancelled 'Place in traction' four times for want of a traction bench (two hospitals, 24 beds, no bench), a doctor slipped into depression and then threw a tantrum, and silk jobs were cancelled for want of silk cloth.",
+      "learned": "A traction bench is an item made at the mechanic's from a table, a mechanism and a chain or rope, then built in the hospital. The game's reports already name every cancelled job and its reason, and every breakdown, so they can be read and routed to the rules the harness already has.",
+      "change": "new alerts service (fortress_alerts.py with cancels.lua), four times a game day: 'no traction bench' runs the medical pass at once; a cancelled job that names a thing the fort makes (silk cloth, splints, buckets, rope, tables...) asks the stock table for three more for a game week (fortress_stocks demand); a breakdown has the moods read that day and lets the mood council sit at once (at most weekly) however content the rest are; any other reason seen five times in one read is told to the overseer. The medical pass now plans a traction bench in every hospital without one (traction.lua, against a wall, away from doors and stairs) and asks the mechanic for the benches the plans wait for (new stock traction_bench, recipe at the Mechanic's). Brassvessels: two benches planned and two bench jobs queued by hand.",
+      "during_run": true
     }
   ]
 }

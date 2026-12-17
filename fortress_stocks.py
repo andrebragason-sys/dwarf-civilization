@@ -62,6 +62,8 @@ STOCKS = (
     # specifically to keep amounts of"). The FLOOR below lifts every stock above to twenty as well.
     {'key': 'splint', 'recipe': 'splint', 'items': ['SPLINT'], 'need': 0, 'priority': 7},
     {'key': 'crutch', 'recipe': 'crutch', 'items': ['CRUTCH'], 'need': 0, 'priority': 7},
+    # 0.100.215: a traction bench for every hospital that waits for one (fortress_medical sets the demand from traction.lua).
+    {'key': 'traction_bench', 'recipe': 'traction_bench', 'items': ['TRACTION_BENCH'], 'need': 0, 'priority': 3},
     {'key': 'cage', 'recipe': 'cage', 'items': ['CAGE'], 'need': 0, 'priority': 7},
     {'key': 'jug', 'recipe': 'jug', 'items': ['TOOL:ITEM_TOOL_JUG'], 'need': 0, 'priority': 7},
     {'key': 'minecart', 'recipe': 'minecart', 'items': ['TOOL:ITEM_TOOL_MINECART'], 'need': 0, 'priority': 8},
@@ -95,7 +97,7 @@ STOCKS = (
     {'key': 'any_cloth', 'recipe': None, 'items': ['CLOTH'], 'need': 0, 'priority': 9, 'count_only': True},
 )
 FLOOR = 20  # Twenty of every made thing whose amount nobody set...
-NO_FLOOR = ('wheelbarrow', 'barrel', 'bin', 'flask', 'goblet', 'chain')  # ...except what the owner set (wheelbarrows, barrels,
+NO_FLOOR = ('wheelbarrow', 'barrel', 'bin', 'flask', 'goblet', 'chain', 'traction_bench')  # ...except what the owner set (wheelbarrows, barrels,
 # bins, waterskins, goblets) and iron chains (iron goes to the squads' kit first).
 FLOOR_STEP = 5  # A stock raised only by the floor is queued five at a time, so twenty kinds do not flood the workshops.
 STONE_MADE = ('door', 'chest', 'cabinet', 'coffin', 'crafts', 'table', 'chair', 'hatch')  # Made of stone at the stoneworker's once the fort has hard stone.
@@ -151,6 +153,27 @@ def _free(state, key):
     return (free.get(key) or 0) if isinstance(free, dict) else 0
 
 
+def demand_for(memory, key, now):
+    """0.100.215: extra items asked for by other rules (the hospital's benches, what cancelled jobs said they lacked),
+    each {'n': count, 'until': game tick}; past its time a demand lapses."""
+    entry = (memory.get('demand') or {}).get(key)
+    if not isinstance(entry, dict):
+        return 0
+    until = entry.get('until')
+    if until is not None and now is not None and now > until:
+        return 0
+    return max(0, int(entry.get('n') or 0))
+
+
+def ask(controller, key, n, until, now=None, replace=False):
+    """Raise the demand for a stock until a game tick; `replace` sets it outright (a count measured afresh)."""
+    demand = controller.a.setdefault('skills', {}).setdefault('stocks', {}).setdefault('demand', {})
+    old = demand.get(key) or {}
+    live = not replace and old and (now is None or (old.get('until') or 0) >= now)
+    demand[key] = {'n': max(n, old.get('n') or 0) if live else n,
+                   'until': max(until, old.get('until') or 0) if live else until}
+
+
 def wanted(stock, citizens, scale=1.0):
     return max(0, math.ceil((stock['need'] + stock.get('per_dwarf', 0) * citizens) * scale))
 
@@ -192,7 +215,7 @@ def wants(controller, state, now):
         if stock['key'] == 'crafts':  # A charter of trade or content asks for more (0.96.0).
             from fortress_charter import factor
             scale *= factor(controller, 'crafts')
-        need = wanted(stock, state.get('citizens', 0), scale) + rooms.get(stock['key'], 0)
+        need = wanted(stock, state.get('citizens', 0), scale) + rooms.get(stock['key'], 0) + demand_for(memory, stock['key'], now)
         own = need
         need, floored = floor_need(stock, need)
         if stock['key'] == 'statue':  # Statues the temples wait for (fortress_faith, 0.100.28).

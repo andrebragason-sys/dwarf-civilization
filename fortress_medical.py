@@ -22,6 +22,7 @@ from fortress_ai import ROOT
 from fortress_rules import due, game_now, idle
 
 SOURCE = (ROOT / 'medical.lua').read_text(encoding='utf-8')
+TRACTION = (ROOT / 'traction.lua').read_text(encoding='utf-8')
 DAY = 1200
 PER_HOSPITAL = 5
 
@@ -49,6 +50,22 @@ def run(steward, snapshot, act, want, emergency=False):
             result[key] = []
     if result.get('needs') == []:
         result['needs'] = {}
+    return result
+
+
+def traction(controller, snapshot):
+    """0.100.215: a traction bench planned in every hospital without one, and the mechanic asked for the benches the
+    plans wait for (the stock table's demand, for two game weeks, renewed each day it is still short)."""
+    from fortress_autonomy import lua_string
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': True}
+    output = controller.steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + TRACTION)
+    if 'TRACTION_RESULT:' not in output:
+        raise RuntimeError('No traction receipt')
+    result = json.JSONDecoder().raw_decode(output.split('TRACTION_RESULT:', 1)[1].lstrip())[0]
+    from fortress_stocks import ask
+    now = game_now(snapshot)
+    ask(controller, 'traction_bench', max(0, (result.get('waiting') or 0) - (result.get('items_free') or 0)),
+        now + 14 * DAY, now, replace=True)
     return result
 
 
@@ -87,6 +104,19 @@ def step(controller, snapshot):
                                                  'traction_benches', 'wounded', 'patient_diagnosers')}
     controller.loop.save()
     messages = []
+    if result.get('hospitals'):
+        try:
+            bench = traction(controller, snapshot)
+            memory['traction'] = bench
+            if bench.get('placed'):
+                controller.loop.event('traction_bench_planned', placed=bench['placed'], hospitals=bench.get('hospitals'))
+                messages.append('Hospital: %d traction bench(es) planned in the hospitals; the mechanic makes them from a '
+                                'table, a mechanism and a chain or rope.' % bench['placed'])
+            if bench.get('no_room') and not memory.get('traction_no_room_told'):
+                memory['traction_no_room_told'] = True
+                messages.append('Hospital: no free tile against a wall for a traction bench in %s.' % ', '.join(bench['no_room']))
+        except Exception as exc:
+            controller.loop.event('traction_failed', error=str(exc)[:300])
     if result.get('added'):
         controller.loop.event('medical_staff', added=result['added'])
         doctors = [a['name'].split(',')[0].split(' "')[0] for a in result['added'] if a.get('role') == 'doctor']
