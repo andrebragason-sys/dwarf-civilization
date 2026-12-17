@@ -20,6 +20,7 @@ from fortress_rules import due, game_now, idle
 
 SOURCE = (ROOT / 'memorial.lua').read_text(encoding='utf-8')
 EVERY = 600
+PLACES_MOST = 400  # 0.100.203: 120 were all taken after the dust (112 memorials stood); ghosts waited with their slabs carved.
 
 
 def places(skills):
@@ -78,7 +79,7 @@ def elsewhere(skills):
                 and not any(abs(t['x'] - sx) <= 1 and abs(t['y'] - sy) <= 1 for sx, sy in stairs)]
         edge.sort(key=lambda t: (t['y'], t['x']))
         out += [{'x': t['x'], 'y': t['y'], 'z': t['z']} for t in edge[::2]]
-    return out[:120]
+    return out[:PLACES_MOST]
 
 
 def run(steward, snapshot, act, where):

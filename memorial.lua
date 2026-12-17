@@ -45,6 +45,9 @@ for _,w in ipairs(df.global.world.buildings.other.WORKSHOP_ANY) do
   end
  end
 end
+-- 0.100.203: a memorial already carved and waiting to be set up counts as queued: with no free place left, the masons
+-- carved Feb Duralsibrek's memorial fifteen times over and none was ever set up.
+for _,it in ipairs(ready) do queued[it.topic]=true end
 -- The restless: ghosts of our people.
 local ghosts={}
 for _,u in ipairs(df.global.world.units.all) do

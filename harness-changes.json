@@ -3608,6 +3608,17 @@
       "learned": "A designation mark is not a record of work still to do; the rock still standing is.",
       "change": "stonestore.lua: a quarry is busy while any of its tiles is still rock; fortress_stonestore records when it was planned and, after three game days with rock left and no marks, lets a new one be planned. Also: the fort was reloaded from autosave 1 (15:21) on DF 53.17 after the 16:48 crash and the Steam update to 53.18; saves succeed again (20:04).",
       "during_run": true
+    },
+    {
+      "version": "0.100.203",
+      "date": "2026-12-17",
+      "time": "22:40",
+      "fort": "Brassvessels",
+      "title": "Memorials stop being re-carved, and have room to stand",
+      "what_went_wrong": "Two ghosts walked (Feb Duralsibrek, an animal caretaker lost to the dust, and Milu Satthashebi, a human poet) while their memorials lay carved and never set up: all 120 memorial places were taken (112 memorials stand), and because a carved memorial waiting for a place did not count as 'queued', the masons carved Feb's memorial again and again (241 memorials carved, 112 built), using up blank slabs and stone.",
+      "learned": "A memorial carved and waiting is as good as one in hand: count it before asking for another. The places for memorials must grow with the dead; the great hall, temple, library and tavern walls hold 363 places when not cut off at 120.",
+      "change": "memorial.lua: a memorial already carved and waiting counts as queued for its dead, so no second one is carved. fortress_memorial: up to 400 places (was 120). Also observed with the owner (22:34): the game's own Accept on a residency petition clears petition_not_accepted, takes the petition off the list, makes the visitor a member of our civilization living at the site (unit civ set, CHANGE_HF_STATE settled) and records AGREEMENT_FORMED; Deny leaves petition_not_accepted set and the visitor leaves. The 0.74.0 way only set the resident flag, which is why it never held.",
+      "during_run": true
     }
   ]
 }
