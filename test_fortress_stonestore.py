@@ -25,7 +25,7 @@ class StoneStoreTests(unittest.TestCase):
         c = SimpleNamespace(a={'skills': {'rooms': {'rooms': {}}}}, steward=None,
                             loop=SimpleNamespace(event=lambda k, **d: events.append(k), save=lambda: None))
         calls = []
-        def run(st, snap, act, have, keep):
+        def run(st, snap, act, have, keep, last_quarry=None):
             calls.append(have)
             return {'found': [STORE] if not have else [], 'levels': [140], 'linked': 1 if have else 0}
         with mock.patch.object(fs, 'run', side_effect=run), mock.patch.object(fs, 'idle', return_value=False):
@@ -39,7 +39,7 @@ class StoneStoreTests(unittest.TestCase):
         c = SimpleNamespace(a={'skills': {'rooms': {'stonestores': [STORE], 'rooms': {'stonestore140': {'status': 'flooded'}}}}},
                             steward=None, loop=SimpleNamespace(event=lambda *a, **k: None, save=lambda: None))
         seen = {}
-        def run(st, snap, act, have, keep):
+        def run(st, snap, act, have, keep, last_quarry=None):
             seen['have'], seen['keep'] = have, keep
             return {'found': [], 'levels': [140], 'linked': 0}
         with mock.patch.object(fs, 'run', side_effect=run), mock.patch.object(fs, 'idle', return_value=False):
@@ -55,3 +55,11 @@ class StoneStoreTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class QuarryTests(unittest.TestCase):
+    def test_quarry_when_stone_runs_out(self):
+        import fortress_stonestore as fs
+        self.assertIn('quarry_below', fs.SOURCE)
+        self.assertIn("search(z,shops[z],7)", fs.SOURCE)
+        self.assertEqual(fs.QUARRY_BELOW, 40)

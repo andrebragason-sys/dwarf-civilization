@@ -3564,6 +3564,17 @@
       "learned": "An arrival announcement is the first fair warning: the cavern seal must lock then, not when the beast is seen. A beast whose description warns of dust or gas is not fought hand to hand; its clouds kill the fighters and travel home on them. Locked hatches, traps and archers behind fortifications are the answer, with the civilians in the Refuge.",
       "change": "defence.lua: dust/gas/vapour/smoke beasts (from the creature's description, as the announcement shows it) are left out of every kill order and sound the civilian alarm even inside; the cavern seals (locked-stair hatches with revealed cavern one or two levels below: 119,35,124) are found each run and locked while any great beast is in sight, shut out, or announced in the last two game days. pause_watch.lua locks the cavern seals in the arrival reflex. fortress_deep.entrance_open stays shut while a beast is about.",
       "during_run": true
+    },
+    {
+      "version": "0.100.199",
+      "date": "2026-12-17",
+      "time": "15:40",
+      "fort": "Brassvessels",
+      "title": "A quarry when the masons run out of stone",
+      "what_went_wrong": "No blank slab could be made for the 31 dust victims (one ghost already walks: Ingish Othoserith, axedwarf) and the masons cancelled doors, cabinets, chests, statues and slabs for want of hard boulders. The fort had cut every boulder it could reach into blocks (657 in store) and the twenty-of-everything furniture; the 181 boulders left lay behind the aquifer seals at z131-134, where no mason can go. Nothing in the harness made new stone: the mines are done and the deep shafts idle.",
+      "learned": "Stone is not endless where the mining has stopped. A player opens a quarry room when the boulders run low; digging rock is the fort's only source of stone, and memorials, statues and furniture all wait on it.",
+      "change": "stonestore.lua counts the hard boulders a mason can walk to; below 40, it digs a 7x7 block of solid rock beside the stone workshops (the same rock search as the stores, blind like every room, its way in dug too), one quarry at a time until the last is dug out. First: z143 at 98-104, 98-104. Also checked: the stair at 120,36 beside the cavern seal is no way around it (the sealed stair is the only way up from z124).",
+      "during_run": true
     }
   ]
 }

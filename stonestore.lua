@@ -32,11 +32,9 @@ local function solid(x,y,z)
 end
 local function walk(x,y,z) return dfhack.maps.getWalkableGroup(xyz2pos(x,y,z))~=0 and not dfhack.buildings.findAtTile(x,y,z) end
 local have={} for _,h in ipairs(p.have or {}) do have[h.z]=true end
-local searched=false   -- one level searched a run: the search reads some thousands of tiles
-for z,list in pairs(shops) do
- out.levels[#out.levels+1]=z
- if not have[z] and not searched then
-  searched=true
+-- The nearest N x N block of solid rock (with a ring of rock round it) beside the workshops on level z, with a tile of
+-- walkable floor beyond the ring where the way in goes.
+local function search(z,list,N)
   local cx,cy=0,0 for _,w in ipairs(list) do cx=cx+w.centerx;cy=cy+w.centery end cx,cy=math.floor(cx/#list),math.floor(cy/#list)
   -- A grid of what is solid round the workshops, summed, so any block can be tested at once.
   local R=40 local X0,Y0=cx-R,cy-R local S={}
@@ -62,10 +60,65 @@ for z,list in pairs(shops) do
     end
    end
   end end
+  return best
+end
+local searched=false   -- one level searched a run: the search reads some thousands of tiles
+for z,list in pairs(shops) do
+ out.levels[#out.levels+1]=z
+ if not have[z] and not searched then
+  searched=true
+  local best=search(z,list,N)
   if best then
    local shopsat={} for _,w in ipairs(list) do shopsat[#shopsat+1]={x=w.centerx,y=w.centery,z=w.z} end
    best.shops=shopsat
    out.found[#out.found+1]=best
+  end
+ end
+end
+-- 0.100.199: a quarry when the stone runs out. Brassvessels' masons cut every boulder they could reach into blocks and
+-- furniture; the 181 left lay behind the aquifer seals, so no slab could be made for the 31 dead and their ghosts
+-- walked. While fewer than p.quarry_below hard boulders lie where a mason can walk to them, a 7x7 block of solid rock
+-- beside the stone workshops is dug out (blind, like every room) with its way in; one at a time (p.quarry_busy).
+out.reachable_stone=0
+do
+ local hj=df.job_item:new() hj.item_type=df.item_type.BOULDER hj.flags3.hard=true
+ local from
+ for _,list in pairs(shops) do from=from or list[1] end
+ for _,it in ipairs(df.global.world.items.other.BOULDER) do
+  local f=it.flags
+  if from and not (f.forbid or f.in_job or f.dump or f.trader or f.construction or f.in_building) then
+   local mi=dfhack.matinfo.decode(it)
+   local x,y,z=dfhack.items.getPosition(it)
+   if mi and x and dfhack.job.isSuitableMaterial(hj,mi.type,mi.index,df.item_type.BOULDER)
+     and dfhack.maps.canWalkBetween(xyz2pos(from.centerx,from.centery,from.z),xyz2pos(x,y,z)) then
+    out.reachable_stone=out.reachable_stone+1
+   end
+  end
+ end
+ hj:delete()
+end
+local busy=false
+if p.last_quarry then   -- the last quarry is still being dug while any of its tiles is marked and still rock
+ local q=p.last_quarry
+ for x=q.x,q.x+q.w-1 do for y=q.y,q.y+q.h-1 do
+  local f=dfhack.maps.getTileFlags(x,y,q.z) local a=attrs(x,y,q.z)
+  if f and a and f.dig~=df.tile_dig_designation.No and df.tiletype_shape[a.shape]=='WALL' then busy=true end
+ end end
+end
+out.quarry_busy=busy or nil
+if p.quarry_below and out.reachable_stone<p.quarry_below and not busy and not searched then
+ local zs={} for z in pairs(shops) do zs[#zs+1]=z end table.sort(zs,function(a,b) return a>b end)
+ for _,z in ipairs(zs) do
+  if not out.quarry then
+   local q=search(z,shops[z],7)
+   if q then
+    out.quarry=q
+    if p.act then
+     local function dig(x,y) local f=dfhack.maps.getTileFlags(x,y,z) if f then f.dig=df.tile_dig_designation.Default;dfhack.maps.getTileBlock(x,y,z).flags.designated=true end end
+     for x=q.x,q.x+q.w-1 do for y=q.y,q.y+q.h-1 do dig(x,y) end end
+     dig(q.door.x,q.door.y)
+    end
+   end
   end
  end
 end

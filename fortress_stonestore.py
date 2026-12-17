@@ -18,11 +18,13 @@ SOURCE = (ROOT / 'stonestore.lua').read_text(encoding='utf-8')
 DAY = 1200
 DUMP_ROWS = 3
 DUMP_A_DAY = 150   # Loose boulders sent to the stores' dumps each day.
+QUARRY_BELOW = 40  # 0.100.199: a 7x7 quarry is dug beside the stone workshops while fewer hard boulders than this are in reach.
 
 
-def run(steward, snapshot, act, have, keep):
+def run(steward, snapshot, act, have, keep, last_quarry=None):
     from fortress_autonomy import lua_string
     payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act, 'have': have, 'keep': keep,
+               'quarry_below': QUARRY_BELOW, 'last_quarry': last_quarry,
                'dump_rows': DUMP_ROWS, 'dump_max': DUMP_A_DAY}
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
     if 'STONESTORE_RESULT:' not in output:
@@ -74,7 +76,7 @@ def step(controller, snapshot):
             for i in range(l['w']) for j in range(l['h'])]
     keep += memory.get('keep') or []
     try:
-        result = run(controller.steward, snapshot, True, have, keep)
+        result = run(controller.steward, snapshot, True, have, keep, memory.get('quarry'))
     except Exception as exc:
         controller.loop.event('stonestore_failed', error=str(exc)[:300])
         return None
@@ -84,6 +86,10 @@ def step(controller, snapshot):
                       'dumped': result.get('dumped'), 'loose': result.get('loose'), 'reshaped': result.get('reshaped')}
     if result.get('dumped'):
         controller.loop.event('boulders_to_dump', count=result['dumped'], loose=result.get('loose'))
+    memory['last']['reachable_stone'] = result.get('reachable_stone')
+    if result.get('quarry'):
+        memory['quarry'] = {k: result['quarry'][k] for k in ('x', 'y', 'z', 'w', 'h')}
+        controller.loop.event('stone_quarry_dug', quarry=result['quarry'], reachable=result.get('reachable_stone'))
     controller.loop.save()
     if new:
         controller.loop.event('stone_stores_planned', stores=new)
@@ -91,4 +97,9 @@ def step(controller, snapshot):
             len(new), '' if len(new) == 1 else 's', ', '.join('z%d' % f['z'] for f in new))
     if result.get('linked'):
         controller.loop.event('stone_stores_linked', links=result['linked'])
+    if result.get('unlinked'):  # 0.100.195: links to the workshops are taken off (they starved the masons).
+        controller.loop.event('stone_stores_unlinked', links=result['unlinked'])
+    if result.get('quarry'):
+        return 'Rooms: the masons have run out of stone they can reach (%d boulders); a quarry is dug beside the workshops on z%d.' % (
+            result.get('reachable_stone') or 0, result['quarry']['z'])
     return None
