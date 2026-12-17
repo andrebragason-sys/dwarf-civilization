@@ -54,7 +54,9 @@ local RECIPES={
  stone_cabinet={ws=W.Masons,job='ConstructCabinet',item='BOULDER',hard=true},
  stone_coffin={ws=W.Masons,job='ConstructCoffin',item='BOULDER',hard=true},
  stone_crafts={ws=W.Craftsdwarfs,job='MakeCrafts',item='BOULDER'},  -- Stone trinkets (0.91.0): logs are kept for furniture.
- rope={ws=W.Clothiers,job='MakeChain',item='CLOTH',category='cloth'},
+ -- 0.100.195: clothes, rope and bags of silk. The job's 'cloth' category means plant cloth only, and the fort's cloth
+ -- is silk from the webs: every cloth job was cancelled ("Needs cloth"), 30 to 40 times each; plant cloth is kept for moods.
+ rope={ws=W.Clothiers,job='MakeChain',item='CLOTH',category='silk'},
  charcoal={furnace='WoodFurnace',job='MakeCharcoal',item='WOOD'},
  brew_plants={ws=W.Still,reaction='BREW_DRINK_FROM_PLANT',vary='PLANT'},
  brew_growths={ws=W.Still,reaction='BREW_DRINK_FROM_PLANT_GROWTH',vary='PLANT_GROWTH'},
@@ -62,11 +64,11 @@ local RECIPES={
  -- webs and the looms wove it (7,598 thread, 1,230 silk cloth), but no clothes were made:
  -- 15 worn items tattered and four dwarves lacked a shirt or trousers. Dwarves change into
  -- spare clothes from the stockpiles, so a few of each kind are kept made at the clothier's.
- shirt={ws=W.Clothiers,job='MakeArmor',item='CLOTH',category='cloth',def='armor',defid='ITEM_ARMOR_SHIRT',worn='ARMOR'},
- cloak={ws=W.Clothiers,job='MakeArmor',item='CLOTH',category='cloth',def='armor',defid='ITEM_ARMOR_CLOAK',worn='ARMOR'},
- trousers={ws=W.Clothiers,job='MakePants',item='CLOTH',category='cloth',def='pants',defid='ITEM_PANTS_PANTS',worn='PANTS'},
- socks={ws=W.Clothiers,job='MakeShoes',item='CLOTH',category='cloth',def='shoes',defid='ITEM_SHOES_SOCKS',worn='SHOES'},
- shoes={ws=W.Clothiers,job='MakeShoes',item='CLOTH',category='cloth',def='shoes',defid='ITEM_SHOES_SHOES',worn='SHOES'},
+ shirt={ws=W.Clothiers,job='MakeArmor',item='CLOTH',category='silk',def='armor',defid='ITEM_ARMOR_SHIRT',worn='ARMOR'},
+ cloak={ws=W.Clothiers,job='MakeArmor',item='CLOTH',category='silk',def='armor',defid='ITEM_ARMOR_CLOAK',worn='ARMOR'},
+ trousers={ws=W.Clothiers,job='MakePants',item='CLOTH',category='silk',def='pants',defid='ITEM_PANTS_PANTS',worn='PANTS'},
+ socks={ws=W.Clothiers,job='MakeShoes',item='CLOTH',category='silk',def='shoes',defid='ITEM_SHOES_SOCKS',worn='SHOES'},
+ shoes={ws=W.Clothiers,job='MakeShoes',item='CLOTH',category='silk',def='shoes',defid='ITEM_SHOES_SHOES',worn='SHOES'},
  -- Soap for the hospital (0.100.51; production chain 3): fat rendered to tallow at the kitchen,
  -- then lye and tallow made into soap at the soap maker's (reactions in the raws, checked in play).
  render_fat={ws=W.Kitchen,reaction='RENDER_FAT'},
@@ -97,7 +99,7 @@ local RECIPES={
  jug={ws=W.Carpenters,job='MakeTool',tool='ITEM_TOOL_JUG',item='WOOD',category='wood'},
  minecart={ws=W.Carpenters,job='MakeTool',tool='ITEM_TOOL_MINECART',item='WOOD',category='wood'},
  cage={ws=W.Carpenters,job='MakeCage',item='WOOD',category='wood'},
- bag={ws=W.Clothiers,job='ConstructBag',item='CLOTH',category='cloth'},
+ bag={ws=W.Clothiers,job='ConstructBag',item='CLOTH',category='silk'},
  backpack={ws=W.Leatherworks,job='MakeBackpack',item='SKIN_TANNED',category='leather'},
  quiver={ws=W.Leatherworks,job='MakeQuiver',item='SKIN_TANNED',category='leather'},
  -- A screw pump's corkscrew (0.100.145): an enormous wooden corkscrew at the carpenter's.
@@ -606,6 +608,7 @@ for name,count in pairs(p.want or {}) do
     ji.item_type=df.item_type[r.item];ji.item_subtype=-1;ji.mat_type=-1;ji.mat_index=-1;ji.quantity=1
     ji.vector_id=df.job_item_vector_id[r.item]
     if r.hard then ji.flags3.hard=true end
+    if r.category=='silk' then ji.flags2.silk=true end  -- 0.100.195: silk cloth for the clothier's silk jobs
     job.job_items.elements:insert('#',ji)
    end
    dfhack.job.linkIntoWorld(job,true)

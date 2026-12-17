@@ -3520,6 +3520,17 @@
       "learned": "A shrub tile whose special is DEAD (or a plant with the dead damage flag) is not gatherable even though markPlant accepts it. 60 live rope reed and pig tail stood within reach; marked instead, 17 gathering jobs started within two minutes and the first thread plant was in store.",
       "change": "forage.lua and strangemood.lua skip dead shrubs, take marks off dead ones (20 removed), and mark as the game's screen does (designation priority 4 in the block's priority event, block flagged). Rope reed planted on surface plot 887 for every season (two seeds) so plant thread can also be grown.",
       "during_run": true
+    },
+    {
+      "version": "0.100.195",
+      "date": "2026-12-17",
+      "time": "11:15",
+      "fort": "Brassvessels",
+      "title": "Masons free of the stone stores' links; clothes, rope and bags of silk",
+      "what_went_wrong": "Zuntir Nishken was struck down at 10:08 by the ghost of Logem Oddomum, who had no memorial: no blank slab had been made since the stone stores' piles were linked to the stone workshops (0.100.182), because a workshop with a linked pile takes from nothing else and every pile lacked hard stone. Masons cancelled pedestals, millstones, floodgates, bookcases, querns, hatches, chests, statues and slabs 20 to 36 times each. And every clothier's job (shirts, cloaks, trousers, socks, shoes, rope, bags) was cancelled for want of cloth: the job's cloth category means plant cloth, and the fort's cloth is silk.",
+      "learned": "Never link a stockpile to a workshop unless the pile holds everything the workshop makes things of; nearness alone keeps hauling short. Reading the game's cancel reports (X cancels Y: needs Z) finds stalled chains at once.",
+      "change": "stonestore.lua takes the store-to-workshop links off instead of making them (7 links removed live). direct_jobs.lua: shirt, cloak, trousers, socks, shoes, rope and bag use silk cloth (category and item flag); plant cloth stays for moods.",
+      "during_run": true
     }
   ]
 }

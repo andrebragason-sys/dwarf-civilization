@@ -114,16 +114,22 @@ end
 table.sort(cand,function(a,b) return a.d<b.d end)
 for k=1,math.min(#cand,p.dump_max or 150) do if p.act then cand[k].i.flags.dump=true end out.dumped=out.dumped+1 end
 out.dumps=#dumps
--- Links: each built store's pile gives to the stone workshops on its level.
+-- Links taken off (0.100.195). 0.100.182 linked each store's pile to give to the stone workshops on its level, but a
+-- workshop that takes from a linked pile takes from nothing else: the masons cancelled every pedestal, millstone,
+-- floodgate, bookcase, quern, hatch, statue and slab ("Needs hard boulders in linked stockpile"), and no blank slab
+-- was made for the dead, so Logem Oddomum's ghost walked and struck down Zuntir Nishken. The stores stay beside the
+-- workshops, which is what keeps the hauling short; the links go.
+out.unlinked=0
 for _,h in ipairs(p.have or {}) do
  local b=dfhack.buildings.findAtTile(h.x,h.y,h.z)
  if b and b:getType()==df.building_type.Stockpile then
-  for _,s in ipairs(h.shops or {}) do
-   local w=dfhack.buildings.findAtTile(s.x,s.y,s.z)
-   if w and w:getType()==df.building_type.Workshop then
-    local has=false for _,g in ipairs(b.links.give_to_workshop) do if g.id==w.id then has=true end end
-    if not has and p.act then b.links.give_to_workshop:insert('#',w);w.profile.links.take_from_pile:insert('#',b);out.linked=out.linked+1 end
+  for i=#b.links.give_to_workshop-1,0,-1 do
+   local w=b.links.give_to_workshop[i]
+   if p.act then
+    b.links.give_to_workshop:erase(i)
+    for j=#w.profile.links.take_from_pile-1,0,-1 do if w.profile.links.take_from_pile[j].id==b.id then w.profile.links.take_from_pile:erase(j) end end
    end
+   out.unlinked=out.unlinked+1
   end
  end
 end
