@@ -8,6 +8,7 @@ import fortress_levelplan as lp
 import fortress_floorplans as fp
 import fortress_greatworks as gw
 import fortress_burial as fb
+import fortress_civic as fc
 
 
 class LayoutGridsTest(unittest.TestCase):
@@ -15,6 +16,7 @@ class LayoutGridsTest(unittest.TestCase):
         fp.from_files()
         gw.from_files()
         fb.from_files()
+        fc.from_files()
 
     def write(self, types):
         tmp = tempfile.TemporaryDirectory()
@@ -89,6 +91,18 @@ class LayoutGridsTest(unittest.TestCase):
         self.assertEqual(fb.chosen_shape({}), 'burial7')
         self.assertEqual(fb.NAMES['burial7'], 'a new hall')
         self.assertTrue(fb.shape('burial7')[1])
+
+    def test_civic_halls_read_back_and_bad_extras_are_refused(self):
+        self.assertEqual((fc.JAIL_CHAINS, fc.HALL, fc.CRAFT), (fc.BUILTIN_JAIL, fc.BUILTIN_HALL, fc.BUILTIN_CRAFT))
+        types = json.loads(json.dumps(lb.read_bundle()))
+        for e in types['civichalls']:
+            if e['key'] == 'MASON':
+                e['furniture'] = [['Statue', -3, 4]]          # on the guildhall's own table: refused
+            if e['key'] == 'jail':
+                e['furniture'] = [['Chain', 0, 7]]
+        fc.from_files(self.write(types))
+        self.assertEqual(fc.JAIL_CHAINS, [(0, 7)])
+        self.assertEqual(fc.CRAFT['MASON'], fc.BUILTIN_CRAFT['MASON'])
 
 
 if __name__ == '__main__':

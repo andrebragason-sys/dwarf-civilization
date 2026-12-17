@@ -17,7 +17,7 @@ BUNDLE = FOLDER / 'layouts.js'
 BUNDLE_FORMAT = 'dwarf-civilization-layouts/1'
 BUNDLE_PREFIX = 'window.DC_LAYOUTS = '
 GRID_TYPES = ('levels', 'floors')
-OTHER_TYPES = ('greatworks', 'burial')   # 0.100.211: great works (furniture in a 13x13 hall), burial hall shapes
+OTHER_TYPES = ('greatworks', 'burial', 'civichalls')   # 0.100.212 (civichalls 0.100.213): great works (furniture in a 13x13 hall), burial hall shapes
 LEANINGS = ('splendour', 'arms', 'faith', 'ways', 'depth', 'company', 'learning')
 NEEDS = ('iron', 'fuel', 'dead', 'gods', 'water_works', 'soil', 'glass', 'tame_animals', 'sky_shaft')
 HALL_ACROSS, HALL_DEEP = 6, 13

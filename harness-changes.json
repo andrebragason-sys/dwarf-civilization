@@ -3718,6 +3718,17 @@
       "learned": "A great work is furniture in a 13 by 13 hall (workshops 3 by 3 from their corner) and a burial hall is a shape round its stair; both read back exactly from the file. The sunburst hall's rays join only at corners, which is fine because dwarves walk diagonally, so its reach check counts diagonal steps.",
       "change": "layouts.js gains greatworks (18: title, leanings, gods' spheres, zone, needs, furniture) and burial (7 shapes as grids round the stair: floor, coffins, statues, slabs, with the leaning each answers). fortress_greatworks offers the council only the file's works and fortress_burial chooses only among the file's shapes; edited ones replace the built-ins, new ones join, broken ones are skipped, built-ins stay as builders for halls already begun. The editor has a hall mode (place statues, tables, workshops and more; click a piece to remove it; leanings, spheres, zone and needs) and a shape palette for burial halls, with the same checks. The editor's dining-hall zone was mislabelled as a hospital and is fixed.",
       "during_run": true
+    },
+    {
+      "version": "0.100.213",
+      "date": "2026-12-17",
+      "time": "23:36",
+      "fort": "Brassvessels",
+      "title": "The civic halls join the layout editor",
+      "what_went_wrong": "Stage 3 of bringing every layout into the editor: the jail's chains, the guildhall's furniture and each craft's extras were still lists in fortress_civic.",
+      "learned": "The rest of the 'layouts' are not drawings to edit: the gatehouse is this fort's own courtyard by coordinates, the killbox lane is worked out by rules, the grand city is built from the deep-floor plans already in the editor, and the well house is the owner's water-layer pattern.",
+      "change": "layouts.js gains civichalls (16: the jail, what every guildhall holds, and the extras of 14 crafts), read by fortress_civic in place; a craft's extras that overlap the guildhall's own furniture are refused. The editor shows them in its hall mode, the extras over a faint copy of the guildhall; the civic halls are fixed, so they cannot be added or removed.",
+      "during_run": true
     }
   ]
 }

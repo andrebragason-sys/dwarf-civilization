@@ -117,3 +117,39 @@ def wanted_order(skills):
     to be cleared, 2026-12-07 19:31), then the jail."""
     return ['civic_streets', 'civic_dump', 'civic_jail', 'guild_streets', 'civic_dump2', 'civic_guild1', 'civic_guild2'] + \
         ['civic_guild%d' % n for n in range(3, MAX_GUILDS + 1)]
+
+
+# 0.100.213: the civic halls' furniture is edited in layouts/editor.html (type "civichalls" in layouts/layouts.js): the
+# jail ("jail": its chains), what every guildhall holds ("guildhall") and what each craft adds (keyed by profession).
+# The lists are changed in place, since the floor plans import them by name. A hall whose pieces fall outside it or
+# on top of each other (a craft's extras checked together with the guildhall's own) keeps the built-in furniture.
+BUILTIN_JAIL = list(JAIL_CHAINS)
+BUILTIN_HALL = list(HALL)
+BUILTIN_CRAFT = {k: list(v) for k, v in CRAFT.items()}
+
+
+def from_files(path=None):
+    from fortress_layout_bundle import entries, hall_problems
+    JAIL_CHAINS[:] = BUILTIN_JAIL
+    HALL[:] = BUILTIN_HALL
+    CRAFT.clear()
+    CRAFT.update({k: list(v) for k, v in BUILTIN_CRAFT.items()})
+    found = entries('civichalls', path)
+    if found is None:
+        return
+    by = {str(e.get('key')): [tuple(f) for f in e.get('furniture') or []] for e in found}
+    if 'jail' in by and not hall_problems(by['jail']):
+        JAIL_CHAINS[:] = [(f[1], f[2]) for f in by['jail'] if f[0] == 'Chain']
+    if 'guildhall' in by and not hall_problems(by['guildhall']):
+        HALL[:] = by['guildhall']
+    crafts = {}
+    for k, furniture in by.items():
+        if k in ('jail', 'guildhall'):
+            continue
+        crafts[k.upper()] = furniture if not hall_problems(list(HALL) + furniture) else BUILTIN_CRAFT.get(k.upper(), [])
+    if crafts:
+        CRAFT.clear()
+        CRAFT.update(crafts)
+
+
+from_files()

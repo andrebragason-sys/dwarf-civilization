@@ -7128,6 +7128,360 @@ window.DC_LAYOUTS = {
      "#######################"
     ]
    }
+  ],
+  "civichalls": [
+   {
+    "id": 0,
+    "key": "jail",
+    "name": "the jail on the civic floor",
+    "furniture": [
+     [
+      "Chain",
+      -4,
+      4
+     ],
+     [
+      "Chain",
+      -4,
+      10
+     ],
+     [
+      "Chain",
+      0,
+      4
+     ],
+     [
+      "Chain",
+      0,
+      10
+     ],
+     [
+      "Chain",
+      4,
+      4
+     ],
+     [
+      "Chain",
+      4,
+      10
+     ]
+    ]
+   },
+   {
+    "id": 1,
+    "key": "guildhall",
+    "name": "what every guildhall holds",
+    "furniture": [
+     [
+      "Table",
+      -3,
+      4
+     ],
+     [
+      "Chair",
+      -2,
+      4
+     ],
+     [
+      "Table",
+      3,
+      4
+     ],
+     [
+      "Chair",
+      4,
+      4
+     ],
+     [
+      "Table",
+      -3,
+      9
+     ],
+     [
+      "Chair",
+      -2,
+      9
+     ],
+     [
+      "Table",
+      3,
+      9
+     ],
+     [
+      "Chair",
+      4,
+      9
+     ],
+     [
+      "Statue",
+      -5,
+      2
+     ],
+     [
+      "Statue",
+      5,
+      2
+     ],
+     [
+      "Statue",
+      -5,
+      12
+     ],
+     [
+      "Statue",
+      5,
+      12
+     ],
+     [
+      "Box",
+      0,
+      12
+     ],
+     [
+      "Cabinet",
+      0,
+      2
+     ]
+    ]
+   },
+   {
+    "id": 2,
+    "key": "METALSMITH",
+    "name": "guildhall extras: metalsmith",
+    "furniture": [
+     [
+      "Weaponrack",
+      -5,
+      7
+     ],
+     [
+      "Armorstand",
+      5,
+      7
+     ]
+    ]
+   },
+   {
+    "id": 3,
+    "key": "WEAPONSMITH",
+    "name": "guildhall extras: weaponsmith",
+    "furniture": [
+     [
+      "Weaponrack",
+      -5,
+      7
+     ],
+     [
+      "Weaponrack",
+      5,
+      7
+     ]
+    ]
+   },
+   {
+    "id": 4,
+    "key": "ARMORER",
+    "name": "guildhall extras: armorer",
+    "furniture": [
+     [
+      "Armorstand",
+      -5,
+      7
+     ],
+     [
+      "Armorstand",
+      5,
+      7
+     ]
+    ]
+   },
+   {
+    "id": 5,
+    "key": "BLACKSMITH",
+    "name": "guildhall extras: blacksmith",
+    "furniture": [
+     [
+      "Weaponrack",
+      -5,
+      7
+     ],
+     [
+      "Armorstand",
+      5,
+      7
+     ]
+    ]
+   },
+   {
+    "id": 6,
+    "key": "STONEWORKER",
+    "name": "guildhall extras: stoneworker",
+    "furniture": [
+     [
+      "Statue",
+      -5,
+      7
+     ],
+     [
+      "Statue",
+      5,
+      7
+     ]
+    ]
+   },
+   {
+    "id": 7,
+    "key": "MASON",
+    "name": "guildhall extras: mason",
+    "furniture": [
+     [
+      "Statue",
+      -5,
+      7
+     ],
+     [
+      "Statue",
+      5,
+      7
+     ]
+    ]
+   },
+   {
+    "id": 8,
+    "key": "ENGRAVER",
+    "name": "guildhall extras: engraver",
+    "furniture": [
+     [
+      "Slab",
+      -5,
+      7
+     ],
+     [
+      "Slab",
+      5,
+      7
+     ]
+    ]
+   },
+   {
+    "id": 9,
+    "key": "STONECRAFTER",
+    "name": "guildhall extras: stonecrafter",
+    "furniture": [
+     [
+      "Cabinet",
+      -5,
+      7
+     ],
+     [
+      "Cabinet",
+      5,
+      7
+     ]
+    ]
+   },
+   {
+    "id": 10,
+    "key": "CRAFTSMAN",
+    "name": "guildhall extras: craftsman",
+    "furniture": [
+     [
+      "Cabinet",
+      -5,
+      7
+     ],
+     [
+      "Cabinet",
+      5,
+      7
+     ]
+    ]
+   },
+   {
+    "id": 11,
+    "key": "JEWELER",
+    "name": "guildhall extras: jeweler",
+    "furniture": [
+     [
+      "Cabinet",
+      -5,
+      7
+     ],
+     [
+      "Cabinet",
+      5,
+      7
+     ]
+    ]
+   },
+   {
+    "id": 12,
+    "key": "GEM_CUTTER",
+    "name": "guildhall extras: gem cutter",
+    "furniture": [
+     [
+      "Cabinet",
+      -5,
+      7
+     ],
+     [
+      "Cabinet",
+      5,
+      7
+     ]
+    ]
+   },
+   {
+    "id": 13,
+    "key": "WOODWORKER",
+    "name": "guildhall extras: woodworker",
+    "furniture": [
+     [
+      "Table",
+      -5,
+      7
+     ],
+     [
+      "Table",
+      5,
+      7
+     ]
+    ]
+   },
+   {
+    "id": 14,
+    "key": "CARPENTER",
+    "name": "guildhall extras: carpenter",
+    "furniture": [
+     [
+      "Table",
+      -5,
+      7
+     ],
+     [
+      "Table",
+      5,
+      7
+     ]
+    ]
+   },
+   {
+    "id": 15,
+    "key": "BOWYER",
+    "name": "guildhall extras: bowyer",
+    "furniture": [
+     [
+      "Weaponrack",
+      -5,
+      7
+     ],
+     [
+      "Weaponrack",
+      5,
+      7
+     ]
+    ]
+   }
   ]
  }
 };

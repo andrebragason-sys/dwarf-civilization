@@ -177,7 +177,13 @@ def other_types():
                 rows[v + r][u + r] = ch
         rows[r][r] = 'X'
         shapes.append({'id': i, 'key': k, 'name': fb.BUILTIN_NAMES[k], 'leaning': k, 'grid': [''.join(x) for x in rows]})
-    return {'greatworks': works, 'burial': shapes}
+    import fortress_civic as fc
+    halls = [{'id': 0, 'key': 'jail', 'name': 'the jail on the civic floor', 'furniture': [['Chain', a, b] for a, b in fc.BUILTIN_JAIL]},
+             {'id': 1, 'key': 'guildhall', 'name': 'what every guildhall holds', 'furniture': [list(f) for f in fc.BUILTIN_HALL]}]
+    for k, furniture in fc.BUILTIN_CRAFT.items():
+        halls.append({'id': len(halls), 'key': k, 'name': 'guildhall extras: %s' % k.lower().replace('_', ' '),
+                      'furniture': [list(f) for f in furniture]})
+    return {'greatworks': works, 'burial': shapes, 'civichalls': halls}
 
 
 def as_layout(kind, entry):
