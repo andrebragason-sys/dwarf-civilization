@@ -4,7 +4,8 @@
 --     no longer halt the game; their text is kept for the stories;
 --   * a pause with no allowed reason is undone after 10 seconds: a popup is
 --     acknowledged, a stray panel closed, and time resumes;
---   * the trade screen is the one allowed pause, for up to 90 seconds.
+--   * the trade screen is the one allowed pause, for up to 90 seconds;
+--   * the alert icons down the left edge are closed after a few seconds, their words kept.
 -- Every pause it ends is logged for the overseer, which reads the log.
 -- `_G.claude_pause_hold` (set by the overseer's own deliberate pauses) is respected.
 local s=rawget(_G,'claude_pause')
@@ -78,6 +79,39 @@ if #reps>0 and reps[#reps-1].id>s.last_report then
   end
  end
  s.last_report=reps[#reps-1].id
+end
+
+-- 0.100.211 (owner 2026-12-17: "make it so that ollama can close all the popups on the left side of the screen"):
+-- the alert icons down the left edge (world.status.announcement_alert: "has created a masterpiece", "slipped into
+-- depression", "cancels ...") stack up for ever unless a player clicks each one away. Once an alert has been shown for
+-- ALERT_GRACE ms it is closed, as a player's right-click would, and its words kept for the overseer and the stories
+-- (claude_pause.alerts, read by the maintenance pass). Not while the player hovers over or reads one, and never
+-- while the overseer sets _G.claude_alerts_keep. The same pass shuts the alert list panel if it stood open.
+local ALERT_GRACE=5000
+local nowms=dfhack.getTickCount()
+if not rawget(_G,'claude_alerts_keep') and nowms-(s.alerts_at or 0)>=1000 then
+ s.alerts_at=nowms;s.alerts=s.alerts or {};s.alert_seen=s.alert_seen or {}
+ local mi=df.global.game.main_interface
+ local al=df.global.world.status.announcement_alert
+ local busy=mi.current_hover_alert or mi.hover_announcement_alert or mi.announcement_alert.viewing_alert
+ if not busy and #al>0 then
+  local seen,keep={},{}
+  for i=#al-1,0,-1 do
+   local a=al[i];local key=tostring(a.type)..':'..tostring(#a.announcement_id)..':'..tostring(#a.report_unid)
+   seen[key]=s.alert_seen[key] or nowms
+   if nowms-seen[key]>=ALERT_GRACE then
+    local words={}
+    for j=0,math.min(#a.announcement_id-1,4) do
+     local r=df.report.find(a.announcement_id[j]);if r then words[#words+1]=dfhack.df2utf(r.text) end
+    end
+    if #s.alerts<40 then table.insert(s.alerts,{year=df.global.cur_year,tick=df.global.cur_year_tick,type=a.type,
+     count=#a.announcement_id+#a.report_unid,text=table.concat(words,' / ')}) end
+    al:erase(i);a:delete()
+   else keep[key]=seen[key] end
+  end
+  s.alert_seen=keep
+  if mi.announcement_alert.open and #al==0 then mi.announcement_alert.open=false end
+ elseif #al==0 then s.alert_seen={} end
 end
 
 if rawget(_G,'claude_pause_hold') then s.since=nil return end

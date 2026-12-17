@@ -3696,6 +3696,17 @@
       "learned": "The level and deep-floor plans are already character grids checked by one validator, so they can live in the same file and be drawn in the editor; keeping the built-in plans as builders lets a removed plan stop being chosen without stranding a floor already laid out by it. The owner chose to bring every layout in, in stages.",
       "change": "Stage 1 of 3. layouts.js gains two grid types: levels (the 12 main-fortress level plans) and floors (the 10 deep-floor plans), each with the floors it may serve. fortress_layout_bundle.py reads the file without the rest of the harness; fortress_levelplan and fortress_floorplans take their plans from it as they load (an edited plan replaces the built-in one; a plan removed is no longer chosen, choose() falling back to A, B or C; the pools come from the file's tags, built-in order first; a plan failing the checks, now including corridors cut off from the stair, is skipped). The editor has a grid mode for them: paint rock, corridor, door, stair, garden court and each kind of room, drag to fill a rectangle, resize, tick the floors a plan serves, with the same checks live.",
       "during_run": true
+    },
+    {
+      "version": "0.100.211",
+      "date": "2026-12-17",
+      "time": "23:30",
+      "fort": "Brassvessels",
+      "title": "The alert icons on the left of the screen are closed",
+      "what_went_wrong": "The alert icons down the left edge of the game screen (a masterpiece made, a dwarf slipping into depression, a doctor cancelling traction for want of a bench, a baron visiting) piled up for ever: nine stood there at once, because only a player's click closes them and the overseer never clicked.",
+      "learned": "They live in world.status.announcement_alert; each holds the ids of the reports it stands for. Taking one out of that list and freeing it closes it just as a right-click does, and the game runs on. The PETITIONS / injured citizen lines are DFHack's own notices and go when their cause is dealt with.",
+      "change": " the in-game pause watcher (every 10 frames, whether or not time runs) closes each alert once it has been on screen for 5 seconds, never while the player hovers over or reads one and never while the overseer sets _G.claude_alerts_keep, and shuts the alert list if it stood open. Their words go to the maintenance pass, which logs 'Closed N alert(s) on the left of the screen: ...' and passes them on as announcements for the overseer and the stories.",
+      "during_run": true
     }
   ]
 }

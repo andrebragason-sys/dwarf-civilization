@@ -185,6 +185,8 @@ if watch then
  for _,a in ipairs(watch.megas) do table.insert(announcements,a) end;watch.megas={};
  for _,e in ipairs(watch.log) do table.insert(changes,'Pause watcher: '..e.acted..' after '..e.waited..' s ('..e.focus..')') end;watch.log={};
  for _,e in ipairs(watch.reflexes or {}) do table.insert(changes,'Reflex: '..table.concat(e.acted,', ')..' on "'..e.text..'"') end;watch.reflexes={};
+ if watch.alerts and #watch.alerts>0 then local w={};for _,e in ipairs(watch.alerts) do if e.text~='' then table.insert(announcements,{year=e.year,tick=e.tick,text=e.text}) end;w[#w+1]=e.text~='' and e.text or ('alert type '..e.type) end;
+  table.insert(changes,'Closed '..#watch.alerts..' alert(s) on the left of the screen: '..table.concat(w,' | '):sub(1,300));watch.alerts={} end;
 end;
 print('MAINTENANCE_RESULT:'..require('json').encode({changes=changes,paused=df.global.pause_state,hold_reason=hold_reason,announcements=announcements,
  emergency_hold=blocked,danger=emergency,overridden=emergency and p.override or false,drink=drink,minimum_drink_reserve=reserve,survival_safety=safety,
