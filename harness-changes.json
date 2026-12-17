@@ -3421,6 +3421,17 @@
       "learned": "Every reachable loose boulder in the fort was already stored or used by 04:14 (1,771 at 00:17); what was left lay behind the aquifer seals.",
       "change": "stonestore.lua: a boulder is sent to a dump only when a hauler can walk to that dump from it, and marks on boulders no one can reach are taken off. In play: 182 unmarked; reachable loose boulders 0, 409 in the stone piles.",
       "during_run": true
+    },
+    {
+      "version": "0.100.186",
+      "date": "2026-12-17",
+      "time": "04:35",
+      "fort": "Brassvessels",
+      "title": "Districts: the civic centre grown east from the city's workshop floor",
+      "what_went_wrong": "The fort had no jail and seven petitions waiting, and the civic floor was planned below the cavern, where the owner wants nothing built; the floors above were never extended sideways.",
+      "learned": "A district can stand on its own grid east of a floor and join the floor's street at the stair's row; a mine's gallery running into its street is a passage, not a room, and must not stop it.",
+      "change": "New fortress_districts.py: a 64x31 district grid (main street rows 13-15, feature rooms north, compact 2x2 homes on side streets south), a reachability check (every room reached through its door) and room records for the rooms service. fortress_rooms lays the civic centre east of the city's workshop floor (z129 at Brassvessels, x122-185, y21-51): jail (13x9, six chains, Dungeon zone), sheriff's office, refuse room (refuse pile), two guildhalls, 32 homes; refused (with the rooms it would cut into named) if it would cut into a planned room other than a passage. Barracks, guild halls and temple districts follow, chosen by fortress_architect.",
+      "during_run": true
     }
   ]
 }

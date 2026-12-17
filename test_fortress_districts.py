@@ -1,0 +1,43 @@
+"""0.100.186: districts grown east from the floors; the civic centre first."""
+import unittest
+from unittest import mock
+
+import fortress_districts as fd
+
+
+class DistrictTests(unittest.TestCase):
+    def test_civic_every_room_reached(self):
+        d = fd.civic()
+        self.assertEqual(fd.check(d), [])
+        self.assertEqual(len(d.homes), 32)
+        self.assertEqual({r['name'] for r in d.rooms}, {'jail', 'sheriff', 'refuse', 'guild1', 'guild2'})
+
+    def test_rock_between_rooms(self):
+        d = fd.civic()
+        # No two different rooms' floors touch, even corner to corner.
+        own = {}
+        for k, r in enumerate(d.rooms + d.homes):
+            x, y, w, h = r['box']
+            for i in range(x, x + w):
+                for j in range(y, y + h):
+                    own[(i, j)] = k
+        for (i, j), k in own.items():
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    other = own.get((i + dx, j + dy))
+                    self.assertIn(other, (None, k))
+
+    def test_records_on_the_map(self):
+        recs = fd.records('dcivic', fd.civic(), 122, 21, 129, 'the civic centre')
+        street = recs['dcivic_streets']['tiles']
+        self.assertEqual(min(t['x'] for t in street), 122)
+        self.assertEqual(sorted({t['y'] for t in street if t['x'] == 122}), [34, 35, 36])
+        jail = recs['dcivic_jail']
+        self.assertEqual(jail['zones'][0]['type'], 'Dungeon')
+        self.assertEqual(sum(1 for f in jail['furniture'] if f['type'] == 'Chain'), 6)
+        self.assertEqual(recs['dcivic_refuse']['stockpiles'][0]['code'], 'y')
+        self.assertEqual(len(recs['dcivic_homes']['zones']), 32)
+
+
+if __name__ == '__main__':
+    unittest.main()

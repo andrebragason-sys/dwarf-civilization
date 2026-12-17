@@ -1807,6 +1807,23 @@ def step(controller, snapshot):
         plan[sname] = spec
         if sname not in want:
             want.append(sname)
+    # 0.100.186: districts grown east from the city's floors (the civic centre first), never below the cavern. A
+    # district that would cut into a room of the plan is not laid.
+    from fortress_districts import placed as districts
+    laid = districts(skills)
+    # A mine's gallery or a passage may run into a district's street (Brassvessels' mine10 cross does): it is not a room.
+    taken = {(t['x'], t['y'], t['z']) for n, r in plan.items() for t in (r or {}).get('tiles') or []
+             if not n.startswith(('mine', 'drift', 'widen', 'deep', 'cross', 'prospect'))}
+    if laid and not any((t['x'], t['y'], t['z']) in taken for r in laid.values() for t in r['tiles']):
+        for dname, spec in laid.items():
+            plan[dname] = spec
+            if dname not in want:
+                want.append(dname)
+    elif laid and memory.get('district_refused') != sorted(laid):
+        memory['district_refused'] = sorted(laid)
+        mine = {(t['x'], t['y'], t['z']) for r in laid.values() for t in r['tiles']}
+        hit = sorted(n for n, r in plan.items() if any((t['x'], t['y'], t['z']) in mine for t in (r or {}).get('tiles') or []))
+        controller.loop.event('district_refused', rooms=sorted(laid), cut_into=hit[:10])
     # 0.100.135: workshops with no room on the main fortress's levels go to an overflow room on a mine level.
     if quarry_plan.get('start') and memory.get('quarter_top'):
         from fortress_quarter import SHOPS
