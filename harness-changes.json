@@ -3674,6 +3674,17 @@
       "learned": "A page opened from a folder cannot read a file beside it, but it can run a script beside it; keeping the layouts as a script (JSON after window.DC_LAYOUTS =) lets the page show them at once, while the harness still reads them as JSON.",
       "change": "The layouts file is now layouts/layouts.js; the editor loads it by itself on opening. Save writes back to it (the first time the browser asks where, and the page says to choose layouts.js in the layouts folder; after that it is remembered). fortress_layout_files reads and writes the new form and still reads plain JSON.",
       "during_run": true
+    },
+    {
+      "version": "0.100.209",
+      "date": "2026-12-17",
+      "time": "23:20",
+      "fort": "Brassvessels",
+      "title": "Traits and values picked from a list in the layout editor",
+      "what_went_wrong": "A layout's traits and values had to be typed by hand as JSON, with the game's exact names.",
+      "learned": "The owner wants a plus beside each field that opens the list of the game's personality traits or values and adds the one chosen.",
+      "change": "layouts/editor.html: a + beside Traits lists the 50 personality facets and a + beside Values the 33 values (those not already in the layout); choosing one adds it with a weight of 1, which can be changed in the field.",
+      "during_run": true
     }
   ]
 }

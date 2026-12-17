@@ -36,6 +36,7 @@ ul{margin:4px 0;padding-left:18px}
 #files{max-height:180px;overflow:auto}
 #files button{display:block;width:100%;text-align:left;margin:2px 0}
 small{color:var(--muted)}
+select.plus{flex:none;width:38px;padding:5px 0;text-align:center;font-weight:700;cursor:pointer;appearance:none;-webkit-appearance:none}
 </style>
 </head>
 <body>
@@ -69,8 +70,9 @@ small{color:var(--muted)}
    <div class="row"><label>Type, id</label><span id="lwhere"></span></div>
    <div class="row"><label>Name</label><input id="lname"></div>
    <div class="row"><label>Gives</label><textarea id="lgives" placeholder="what the overseer is told this layout gives"></textarea></div>
-   <div class="row"><label>Traits</label><input id="ltraits" placeholder='{"ORDERLINESS": 2}'></div>
-   <div class="row"><label>Values</label><input id="lvalues" placeholder='{"LAW": 1}'></div>
+   <div class="row"><label>Traits</label><input id="ltraits" placeholder='{"ORDERLINESS": 2}'><select id="addTrait" class="plus" title="Add a trait"></select></div>
+   <div class="row"><label>Values</label><input id="lvalues" placeholder='{"LAW": 1}'><select id="addValue" class="plus" title="Add a value"></select></div>
+   <div class="row"><small>The number is how much it counts when the overseer matches dwarves to layouts; edit it in the field.</small></div>
   </div>
   <div class="card" id="roomCard" hidden>
    <h2>Room</h2>
@@ -185,9 +187,18 @@ document.getElementById('moveDoorBtn').onclick=()=>{if(sel<0)return;const r=L.ro
 function meta(){const on=!!L;for(const id of['lname','lgives','ltraits','lvalues'])document.getElementById(id).disabled=!on;
  document.getElementById('lwhere').textContent=on?kind+' '+L.id+'  (remembered as '+L.key+')':'—';
  document.getElementById('lname').value=on?L.name:'';document.getElementById('lgives').value=on?L.gives||'':'';
- document.getElementById('ltraits').value=on?JSON.stringify(L.traits||{}):'';document.getElementById('lvalues').value=on?JSON.stringify(L.values||{}):''}
+ document.getElementById('ltraits').value=on?JSON.stringify(L.traits||{}):'';document.getElementById('lvalues').value=on?JSON.stringify(L.values||{}):'';if(typeof plusPanel==='function')plusPanel()}
 for(const[id,k]of[['lname','name'],['lgives','gives']])document.getElementById(id).addEventListener('input',e=>{if(!L)return;L[k]=e.target.value;dirty=true;if(k==='name')listPanel()});
-for(const[id,k]of[['ltraits','traits'],['lvalues','values']])document.getElementById(id).addEventListener('change',e=>{if(!L)return;try{L[k]=JSON.parse(e.target.value||'{}');dirty=true;status('')}catch{status(k+' must be JSON, e.g. {"ORDERLINESS": 2}')}});
+for(const[id,k]of[['ltraits','traits'],['lvalues','values']])document.getElementById(id).addEventListener('change',e=>{if(!L)return;try{L[k]=JSON.parse(e.target.value||'{}');dirty=true;status('');plusPanel()}catch{status(k+' must be JSON, e.g. {"ORDERLINESS": 2}')}});
+const TRAITS=['LOVE_PROPENSITY','HATE_PROPENSITY','ENVY_PROPENSITY','CHEER_PROPENSITY','DEPRESSION_PROPENSITY','ANGER_PROPENSITY','ANXIETY_PROPENSITY','LUST_PROPENSITY','STRESS_VULNERABILITY','GREED','IMMODERATION','VIOLENT','PERSEVERANCE','WASTEFULNESS','DISCORD','FRIENDLINESS','POLITENESS','DISDAIN_ADVICE','BRAVERY','CONFIDENCE','VANITY','AMBITION','GRATITUDE','IMMODESTY','HUMOR','VENGEFUL','PRIDE','CRUELTY','SINGLEMINDED','HOPEFUL','CURIOUS','BASHFUL','PRIVACY','PERFECTIONIST','CLOSEMINDED','TOLERANT','EMOTIONALLY_OBSESSIVE','SWAYED_BY_EMOTIONS','ALTRUISM','DUTIFULNESS','THOUGHTLESSNESS','ORDERLINESS','TRUST','GREGARIOUSNESS','ASSERTIVENESS','ACTIVITY_LEVEL','EXCITEMENT_SEEKING','IMAGINATION','ABSTRACT_INCLINED','ART_INCLINED'];
+const VALUES=['LAW','LOYALTY','FAMILY','FRIENDSHIP','POWER','TRUTH','CUNNING','ELOQUENCE','FAIRNESS','DECORUM','TRADITION','ARTWORK','COOPERATION','INDEPENDENCE','STOICISM','INTROSPECTION','SELF_CONTROL','TRANQUILITY','HARMONY','MERRIMENT','CRAFTSMANSHIP','MARTIAL_PROWESS','SKILL','HARD_WORK','SACRIFICE','COMPETITION','PERSEVERANCE','LEISURE_TIME','COMMERCE','ROMANCE','NATURE','PEACE','KNOWLEDGE'];
+const nice=k=>k.charAt(0)+k.slice(1).toLowerCase().replace(/_/g,' ');
+function fillPlus(id,list,field){const sel=document.getElementById(id);const have=L&&L[field]||{};sel.innerHTML='';
+ const o=document.createElement('option');o.value='';o.textContent='+';sel.appendChild(o);
+ for(const k of [...list].sort()){if(k in have)continue;const op=document.createElement('option');op.value=k;op.textContent=nice(k);sel.appendChild(op)}sel.value='';sel.disabled=!L}
+function plusPanel(){fillPlus('addTrait',TRAITS,'traits');fillPlus('addValue',VALUES,'values')}
+for(const[id,field,input]of[['addTrait','traits','ltraits'],['addValue','values','lvalues']])document.getElementById(id).addEventListener('change',e=>{const k=e.target.value;if(!k||!L)return;
+ snap();L[field]=Object.assign({},L[field]||{},{[k]:1});document.getElementById(input).value=JSON.stringify(L[field]);plusPanel();status('Added '+nice(k)+' (counts 1; change the number in the field).')});
 function setTool(t){tool=t;document.querySelectorAll('#tools button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
  document.getElementById('hint').textContent=TOOLS.find(x=>x[0]===t)[2];document.getElementById('furnRow').style.display=t==='furn'?'flex':'none'}
 const tl=document.getElementById('tools');for(const[t,n]of TOOLS){const b=document.createElement('button');b.textContent=n;b.dataset.t=t;b.onclick=()=>{pending=null;setTool(t)};tl.appendChild(b)}
