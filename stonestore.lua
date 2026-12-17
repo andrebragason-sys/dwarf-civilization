@@ -94,10 +94,21 @@ for _,i in ipairs(df.global.world.items.other.BOULDER) do
   if not (b and b:getType()==df.building_type.Stockpile) then
    out.loose=out.loose+1
    if #dumps>0 then
-    local best for _,d in ipairs(dumps) do local dd=math.abs(d.x-i.pos.x)+math.abs(d.y-i.pos.y)+40*math.abs(d.z-i.pos.z) if not best or dd<best then best=dd end end
-    cand[#cand+1]={i=i,d=best}
+    -- 0.100.185: only boulders a hauler can walk to: 182 were marked in the walled-off aquifer galleries (z131-134).
+    local best for _,d in ipairs(dumps) do
+     if dfhack.maps.canWalkBetween(i.pos,xyz2pos(d.x,d.y,d.z)) then
+      local dd=math.abs(d.x-i.pos.x)+math.abs(d.y-i.pos.y)+40*math.abs(d.z-i.pos.z) if not best or dd<best then best=dd end
+     end
+    end
+    if best then cand[#cand+1]={i=i,d=best} else out.unreachable=(out.unreachable or 0)+1 end
    end
   end
+ end
+end
+for _,i in ipairs(df.global.world.items.other.BOULDER) do
+ if i.flags.dump and not i.flags.in_job and #dumps>0 then
+  local ok=false for _,d in ipairs(dumps) do if dfhack.maps.canWalkBetween(i.pos,xyz2pos(d.x,d.y,d.z)) then ok=true break end end
+  if not ok and p.act then i.flags.dump=false;out.unmarked=(out.unmarked or 0)+1 end
  end
 end
 table.sort(cand,function(a,b) return a.d<b.d end)

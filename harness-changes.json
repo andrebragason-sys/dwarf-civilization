@@ -3410,6 +3410,17 @@
       "learned": "An alarm that moves the whole fort must be kept for real danger and must not flicker: sound it for three foes or more, a great beast or invader, or anything near the gate; lift it only when no foe has been seen for half a day.",
       "change": "defence.lua: the alarm sounds only when the danger is serious (as above) and no foe is already inside; one or two foes far from the gate are left to the squads without moving the civilians; the alarm and the gate's hatch are cleared only after 600 ticks with no foe in sight (or at once when a foe is inside, as before, so the squads can go out).",
       "during_run": true
+    },
+    {
+      "version": "0.100.185",
+      "date": "2026-12-17",
+      "time": "04:17",
+      "fort": "Brassvessels",
+      "title": "Only reachable boulders are sent to the dumps",
+      "what_went_wrong": "182 boulders marked for dumping lay in the walled-off aquifer galleries (z131-134), where no hauler can go; they waited for ever.",
+      "learned": "Every reachable loose boulder in the fort was already stored or used by 04:14 (1,771 at 00:17); what was left lay behind the aquifer seals.",
+      "change": "stonestore.lua: a boulder is sent to a dump only when a hauler can walk to that dump from it, and marks on boulders no one can reach are taken off. In play: 182 unmarked; reachable loose boulders 0, 409 in the stone piles.",
+      "during_run": true
     }
   ]
 }
