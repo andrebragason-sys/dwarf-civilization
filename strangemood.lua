@@ -194,8 +194,14 @@ for _,it in ipairs(df.global.world.items.other.PLANT) do
 for _,it in ipairs(df.global.world.items.other.THREAD) do
  local pl=plant_of(it) if pl and not it.flags.forbid and not it.flags.in_job then out.plant_thread=out.plant_thread+1 end end
 local pm=need_plant()
-if pm then
- local u=df.unit.find(pm.id)
+-- 0.100.192 (owner, 2026-12-17: "keep 10 plant and silk cloth on hand"): thread plants are gathered too while the plant
+-- cloth reserve is short (p.keep_plant), walked to from where an ordinary dwarf stands, before any mood asks.
+local keeper
+if not pm and p.keep_plant then
+ for _,c in ipairs(dfhack.units.getCitizens(true)) do if c.military.squad_id<0 then keeper=c break end end
+end
+if pm or keeper then
+ local u=keeper or df.unit.find(pm.id)
  local grp=u and dfhack.maps.getWalkableGroup(u.pos)
  local cands,marked={},0
  for _,pl in ipairs(df.global.world.plants.all) do

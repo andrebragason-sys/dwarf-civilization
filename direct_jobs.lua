@@ -81,6 +81,25 @@ local RECIPES={
  -- Plant thread and cloth for a mood (0.100.190): thread plants made into thread at the farmers' workshop, woven at the loom.
  process_thread={ws=W.Farmers,job='ProcessPlants',items={{item='PLANT',quantity=1,flags1={'processable','unrotten'}}}},
  weave_plant={ws=W.Loom,job='WeaveCloth',category='plant',items={{item='THREAD',quantity=15000,min_dimension=15000,flags2={'plant'}}}},
+ -- Twenty of everything the fort can make (0.100.192; owner 2026-12-17 08:13: "make sure we produce at least 20 of
+ -- every type of thing that can be produced"): stone where stone will do, wood, cloth and leather where it must.
+ stone_table={ws=W.Masons,job='ConstructTable',item='BOULDER',hard=true},
+ stone_chair={ws=W.Masons,job='ConstructThrone',item='BOULDER',hard=true},
+ stone_hatch={ws=W.Masons,job='ConstructHatchCover',item='BOULDER',hard=true},
+ floodgate={ws=W.Masons,job='ConstructFloodgate',item='BOULDER',hard=true},
+ grate={ws=W.Masons,job='ConstructGrate',item='BOULDER',hard=true},
+ millstone={ws=W.Masons,job='ConstructMillstone',item='BOULDER',hard=true},
+ altar={ws=W.Masons,job='MakeTool',tool='ITEM_TOOL_ALTAR',item='BOULDER',hard=true},
+ pedestal={ws=W.Masons,job='MakeTool',tool='ITEM_TOOL_PEDESTAL',item='BOULDER',hard=true},
+ large_pot={ws=W.Craftsdwarfs,job='MakeTool',tool='ITEM_TOOL_LARGE_POT',item='BOULDER'},
+ nest_box={ws=W.Craftsdwarfs,job='MakeTool',tool='ITEM_TOOL_NEST_BOX',item='BOULDER'},
+ scroll_rollers={ws=W.Craftsdwarfs,job='MakeTool',tool='ITEM_TOOL_SCROLL_ROLLERS',item='BOULDER'},
+ jug={ws=W.Carpenters,job='MakeTool',tool='ITEM_TOOL_JUG',item='WOOD',category='wood'},
+ minecart={ws=W.Carpenters,job='MakeTool',tool='ITEM_TOOL_MINECART',item='WOOD',category='wood'},
+ cage={ws=W.Carpenters,job='MakeCage',item='WOOD',category='wood'},
+ bag={ws=W.Clothiers,job='ConstructBag',item='CLOTH',category='cloth'},
+ backpack={ws=W.Leatherworks,job='MakeBackpack',item='SKIN_TANNED',category='leather'},
+ quiver={ws=W.Leatherworks,job='MakeQuiver',item='SKIN_TANNED',category='leather'},
  -- A screw pump's corkscrew (0.100.145): an enormous wooden corkscrew at the carpenter's.
  corkscrew={ws=W.Carpenters,job='MakeTrapComponent',item='WOOD',category='wood',def='trapcomps',defid='ITEM_TRAPCOMP_ENORMOUSCORKSCREW'},
 }

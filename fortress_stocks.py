@@ -57,12 +57,56 @@ STOCKS = (
     # which the game fulfils when they carry trinkets to stores; and 59 wanted to craft.
     # Crafts are kept for every dwarf, not only for the caravans: four for every ten.
     {'key': 'crafts', 'recipe': 'crafts', 'items': CRAFT_TYPES, 'need': 15, 'per_dwarf': 0.4, 'priority': 5, 'when': 'depot'},
+    # Everything else the fort can make, twenty of each (0.100.192; owner 2026-12-17 08:13: "make sure we produce at
+    # least 20 of every type of thing that can be produced (so we have that in stock), for things amounts are not set
+    # specifically to keep amounts of"). The FLOOR below lifts every stock above to twenty as well.
+    {'key': 'splint', 'recipe': 'splint', 'items': ['SPLINT'], 'need': 0, 'priority': 7},
+    {'key': 'crutch', 'recipe': 'crutch', 'items': ['CRUTCH'], 'need': 0, 'priority': 7},
+    {'key': 'cage', 'recipe': 'cage', 'items': ['CAGE'], 'need': 0, 'priority': 7},
+    {'key': 'jug', 'recipe': 'jug', 'items': ['TOOL:ITEM_TOOL_JUG'], 'need': 0, 'priority': 7},
+    {'key': 'minecart', 'recipe': 'minecart', 'items': ['TOOL:ITEM_TOOL_MINECART'], 'need': 0, 'priority': 8},
+    {'key': 'large_pot', 'recipe': 'large_pot', 'items': ['TOOL:ITEM_TOOL_LARGE_POT'], 'need': 0, 'priority': 7, 'when': 'hard_stone'},
+    {'key': 'nest_box', 'recipe': 'nest_box', 'items': ['TOOL:ITEM_TOOL_NEST_BOX'], 'need': 0, 'priority': 8, 'when': 'hard_stone'},
+    {'key': 'scroll_rollers', 'recipe': 'scroll_rollers', 'items': ['TOOL:ITEM_TOOL_SCROLL_ROLLERS'], 'need': 0, 'priority': 8, 'when': 'hard_stone'},
+    {'key': 'altar', 'recipe': 'altar', 'items': ['TOOL:ITEM_TOOL_ALTAR'], 'need': 0, 'priority': 8, 'when': 'hard_stone'},
+    {'key': 'pedestal', 'recipe': 'pedestal', 'items': ['TOOL:ITEM_TOOL_PEDESTAL'], 'need': 0, 'priority': 8, 'when': 'hard_stone'},
+    {'key': 'floodgate', 'recipe': 'floodgate', 'items': ['FLOODGATE'], 'need': 0, 'priority': 8, 'when': 'hard_stone'},
+    {'key': 'grate', 'recipe': 'grate', 'items': ['GRATE'], 'need': 0, 'priority': 8, 'when': 'hard_stone'},
+    {'key': 'millstone', 'recipe': 'millstone', 'items': ['MILLSTONE'], 'need': 0, 'priority': 8, 'when': 'hard_stone'},
+    {'key': 'rope', 'recipe': 'rope', 'items': ['CHAIN@plant', 'CHAIN@silk', 'CHAIN@yarn'], 'need': 0, 'priority': 7, 'when': 'cloth'},
+    {'key': 'bag', 'recipe': 'bag', 'items': ['BOX@plant', 'BOX@silk', 'BOX@yarn'], 'need': 0, 'priority': 7, 'when': 'cloth'},
+    {'key': 'backpack', 'recipe': 'backpack', 'items': ['BACKPACK'], 'need': 0, 'priority': 7, 'when': 'leather'},
+    {'key': 'quiver', 'recipe': 'quiver', 'items': ['QUIVER'], 'need': 0, 'priority': 7, 'when': 'leather'},
+    # A base of ten of every kind of material a strange mood can demand (owner, same message: "keep 10 plant and silk
+    # cloth on hand ... attempt to have at least base amount of 10 of every type of resource"). Those the fort can make
+    # are made; the rest (recipe None) are counted and reported short, for trade and the hunters.
+    {'key': 'silk_cloth', 'recipe': 'weave_silk', 'items': ['CLOTH@silk'], 'need': 10, 'priority': 3, 'when': 'silk_thread', 'resource': True},
+    {'key': 'plant_cloth', 'recipe': 'weave_plant', 'items': ['CLOTH@plant'], 'need': 10, 'priority': 3, 'when': 'plant_thread', 'resource': True},
+    {'key': 'plant_thread', 'recipe': 'process_thread', 'items': ['THREAD@plant'], 'need': 10, 'priority': 3, 'when': 'thread_plants', 'resource': True},
+    {'key': 'yarn_cloth', 'recipe': None, 'items': ['CLOTH@yarn'], 'need': 10, 'priority': 9, 'resource': True},
+    {'key': 'leather', 'recipe': None, 'items': ['SKIN_TANNED'], 'need': 10, 'priority': 9, 'resource': True},
+    {'key': 'rough_gems', 'recipe': None, 'items': ['ROUGH'], 'need': 10, 'priority': 9, 'resource': True},
+    {'key': 'cut_gems', 'recipe': None, 'items': ['SMALLGEM'], 'need': 10, 'priority': 9, 'resource': True},
+    {'key': 'metal_bars', 'recipe': None, 'items': ['BAR@metal'], 'need': 10, 'priority': 9, 'resource': True},
+    {'key': 'logs', 'recipe': None, 'items': ['WOOD'], 'need': 10, 'priority': 9, 'resource': True},
+    # Counted for the base checks above (what the next step is made from), never made here.
+    {'key': 'silk_thread', 'recipe': None, 'items': ['THREAD@silk'], 'need': 0, 'priority': 9, 'count_only': True},
+    {'key': 'thread_plants', 'recipe': None, 'items': ['PLANT@thread'], 'need': 0, 'priority': 9, 'count_only': True},
+    {'key': 'any_cloth', 'recipe': None, 'items': ['CLOTH'], 'need': 0, 'priority': 9, 'count_only': True},
 )
-STONE_MADE = ('door', 'chest', 'cabinet', 'coffin', 'crafts')  # Made of stone at the stoneworker's once the fort has hard stone.
+FLOOR = 20  # Twenty of every made thing whose amount nobody set...
+NO_FLOOR = ('wheelbarrow', 'barrel', 'bin', 'flask', 'goblet', 'chain')  # ...except what the owner set (wheelbarrows, barrels,
+# bins, waterskins, goblets) and iron chains (iron goes to the squads' kit first).
+FLOOR_STEP = 5  # A stock raised only by the floor is queued five at a time, so twenty kinds do not flood the workshops.
+STONE_MADE = ('door', 'chest', 'cabinet', 'coffin', 'crafts', 'table', 'chair', 'hatch')  # Made of stone at the stoneworker's once the fort has hard stone.
 STALL = 2400  # Two game days with jobs queued and nothing made.
 SHOPS = {'mechanism': 'mechanic', 'crafts': 'craftsdwarf', 'goblet': 'craftsdwarf', 'statue': 'mason', 'slab': 'mason', 'iron_chain': 'forge',
          'weaponrack': 'mason', 'armorstand': 'mason', 'quern': 'mason', 'bookcase': 'mason',
-         'stone_crafts': 'craftsdwarf', 'flask': 'leatherworks', 'stone_door': 'mason', 'stone_chest': 'mason', 'stone_cabinet': 'mason', 'stone_coffin': 'mason'}  # Everything else is the carpenter's.
+         'stone_crafts': 'craftsdwarf', 'flask': 'leatherworks', 'stone_door': 'mason', 'stone_chest': 'mason', 'stone_cabinet': 'mason', 'stone_coffin': 'mason',
+         'stone_table': 'mason', 'stone_chair': 'mason', 'stone_hatch': 'mason', 'floodgate': 'mason', 'grate': 'mason',
+         'millstone': 'mason', 'altar': 'mason', 'pedestal': 'mason', 'large_pot': 'stonecrafter', 'nest_box': 'stonecrafter',
+         'scroll_rollers': 'stonecrafter', 'rope': 'clothier', 'bag': 'clothier', 'backpack': 'leatherworks',
+         'quiver': 'leatherworks', 'weave_silk': 'loom', 'weave_plant': 'loom', 'process_thread': 'farmer'}  # Everything else is the carpenter's.
 MIN_LOGS = 5  # Keep a few logs back for walls and the depot.
 
 
@@ -81,12 +125,30 @@ def count_spec():
     return {s['key']: s['items'] for s in STOCKS}
 
 
+def floor_need(stock, need):
+    """0.100.192: at least FLOOR of every made stock, unless the owner set the amount or it is a material."""
+    if stock.get('resource') or stock.get('count_only') or not stock.get('recipe') or stock['key'] in NO_FLOOR:
+        return need, False
+    return (FLOOR, True) if need < FLOOR else (need, False)
+
+
 def conditions(controller, state):
     skills = controller.a.get('skills', {})
     return {
         'hard_stone': state.get('hard_boulders', 0) > 0,
         'depot': bool(((skills.get('trade') or {}).get('depot') or {}).get('built')),
+        # 0.100.192: what the next step is made of (free counts from supply.lua).
+        'cloth': ((state.get('free') or {}).get('any_cloth') or 0) >= 3 if isinstance(state.get('free'), dict) else False,
+        'leather': _free(state, 'leather') >= 2,
+        'silk_thread': _free(state, 'silk_thread') >= 1,
+        'plant_thread': _free(state, 'plant_thread') >= 1,
+        'thread_plants': _free(state, 'thread_plants') >= 1,
     }
+
+
+def _free(state, key):
+    free = state.get('free')
+    return (free.get(key) or 0) if isinstance(free, dict) else 0
 
 
 def wanted(stock, citizens, scale=1.0):
@@ -110,8 +172,17 @@ def wants(controller, state, now):
     want, stalled, short = {}, [], []
     made = memory.setdefault('made', {})  # Workshop -> when it last turned out a new item.
     logs = state.get('logs')
+    lacking = []  # 0.100.192: materials under their base of ten that the fort cannot make.
     for stock in sorted(STOCKS, key=lambda s: s['priority']):
+        if stock.get('count_only'):
+            continue
+        if not stock.get('recipe'):
+            if stock.get('need') and free.get(stock['key'], 0) < stock['need']:
+                lacking.append(stock['key'])
+            continue
         if stock.get('when') and not met.get(stock['when']):
+            if stock.get('resource') and free.get(stock['key'], 0) < stock['need']:
+                lacking.append(stock['key'])
             continue
         if stock['key'] in STONE_MADE and met.get('hard_stone'):
             # Stone where there is stone: the stoneworkers make these, the carpenter keeps to beds.
@@ -122,6 +193,8 @@ def wants(controller, state, now):
             from fortress_charter import factor
             scale *= factor(controller, 'crafts')
         need = wanted(stock, state.get('citizens', 0), scale) + rooms.get(stock['key'], 0)
+        own = need
+        need, floored = floor_need(stock, need)
         if stock['key'] == 'statue':  # Statues the temples wait for (fortress_faith, 0.100.28).
             need += int(((controller.a.get('skills', {}).get('faith') or {}).get('statues_waiting')) or 0)
         have = free.get(stock['key'], 0)
@@ -152,6 +225,9 @@ def wants(controller, state, now):
         record['have'] = have
         if logs is not None and logs < MIN_LOGS and SHOPS.get(stock['recipe'], 'carpenter') in ('carpenter', 'craftsdwarf'):
             continue  # No wood to spare: report, do not queue.
-        want[stock['recipe']] = max(want.get(stock['recipe'], 0), math.ceil(need * 1.5) - have)
-    memory.update(short=short, free=free, low_wood=logs is not None and logs < MIN_LOGS)
+        count = math.ceil(need * 1.5) - have
+        if floored:  # Raised to the floor: five at a time, or the stock's own refill if that is more.
+            count = max(math.ceil(own * 1.5) - have, min(FLOOR_STEP, FLOOR - have))
+        want[stock['recipe']] = max(want.get(stock['recipe'], 0), count)
+    memory.update(short=short, free=free, low_wood=logs is not None and logs < MIN_LOGS, lacking=lacking)
     return want, stalled

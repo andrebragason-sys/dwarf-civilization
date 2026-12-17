@@ -13,11 +13,12 @@ from fortress_rules import due, game_now, idle
 
 SOURCE = (ROOT / 'strangemood.lua').read_text(encoding='utf-8')
 PACE = 600
+KEEP_PLANT_CLOTH = 10  # 0.100.192: thread plants gathered while fewer plant cloths than this are in store.
 
 
-def run(steward, snapshot, act):
+def run(steward, snapshot, act, keep_plant=False):
     from fortress_autonomy import lua_string
-    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act}
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act, 'keep_plant': keep_plant}
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
     if 'MOOD_RESULT:' not in output:
         raise RuntimeError('No mood receipt')
@@ -48,7 +49,9 @@ def step(controller, snapshot):
     if not due(memory, game_now(snapshot), PACE):
         return None
     try:
-        result = run(controller.steward, snapshot, True)
+        stock = ((controller.a.get('skills') or {}).get('stocks') or {}).get('free') or {}
+        keep = isinstance(stock, dict) and 'plant_cloth' in stock and (stock.get('plant_cloth') or 0) < KEEP_PLANT_CLOTH
+        result = run(controller.steward, snapshot, True, keep)
     except Exception as exc:
         controller.loop.event('strangemood_failed', error=str(exc)[:300])
         return None

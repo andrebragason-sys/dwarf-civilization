@@ -16,14 +16,14 @@ class StockTableTests(unittest.TestCase):
         free = self.full()
         free['door'] = 0
         want, stalled = wants(controller(), {'free': free, 'citizens': 10, 'logs': 50}, 0)
-        self.assertEqual(want, {'door': 3})  # need 2, refill to 3.
+        self.assertEqual(want, {'door': 5})  # need 2, refill to 3; 0.100.192: the floor of twenty, five at a time.
         self.assertEqual(stalled, [])
 
     def test_stone_furniture_where_there_is_stone(self):
         free = self.full()
         free['door'] = free['chest'] = free['bed'] = 0
         want, _ = wants(controller(), {'free': free, 'citizens': 10, 'logs': 0, 'hard_boulders': 30}, 0)
-        self.assertEqual(want['stone_door'], 3)   # The stoneworkers make doors and chests, even with no wood...
+        self.assertEqual(want['stone_door'], 5)   # The stoneworkers make doors and chests, even with no wood...
         self.assertIn('stone_chest', want)
         self.assertNotIn('door', want)
         self.assertNotIn('bed', want)             # ...and beds wait for logs.
@@ -40,14 +40,14 @@ class StockTableTests(unittest.TestCase):
         self.assertEqual(wants(controller(), {'free': free, 'citizens': 5, 'logs': 50}, 0)[0], {})
         c = controller({'trade': {'depot': {'built': True}}})
         want = wants(c, {'free': free, 'citizens': 5, 'logs': 50, 'hard_boulders': 2}, 0)[0]
-        self.assertEqual(want, {'stone_crafts': 26, 'mechanism': 3})  # Stone trinkets, four for ten dwarves (0.91.0).
+        self.assertEqual(want, {'stone_crafts': 26, 'mechanism': 5})  # Stone trinkets, four for ten dwarves (0.91.0).
 
     def test_no_counts_no_guesses_and_no_wood_no_wooden_jobs(self):
         self.assertEqual(wants(controller(), {'citizens': 5}, 0), ({}, []))
         free = self.full()
         free['bed'] = free['mechanism'] = 0
         want = wants(controller(), {'free': free, 'citizens': 5, 'logs': 2, 'hard_boulders': 1}, 0)[0]
-        self.assertEqual(want, {'mechanism': 3})
+        self.assertEqual(want, {'mechanism': 5})
 
     def test_a_stock_with_waiting_jobs_and_no_new_items_is_reported_once(self):
         free = self.full()
@@ -66,6 +66,29 @@ class StockTableTests(unittest.TestCase):
         free = dict(free, door=1)  # The carpenter made a door meanwhile: tables are waiting, not stuck.
         self.assertEqual(wants(c, {'free': free, 'citizens': 5, 'logs': 50}, STALL - 10)[1], [])
         self.assertEqual(wants(c, {'free': free, 'citizens': 5, 'logs': 50}, STALL + 10)[1], [])
+
+    def test_floor_of_twenty_and_base_of_ten(self):
+        free = self.full()
+        free.update(jug=0, splint=12, plant_cloth=2, plant_thread=3, thread_plants=0, leather=3, silk_cloth=4)
+        want = wants(controller(), {'free': free, 'citizens': 5, 'logs': 50, 'hard_boulders': 9}, 0)[0]
+        self.assertEqual(want['jug'], 5)          # Nothing set: twenty, five at a time.
+        self.assertEqual(want['splint'], 5)
+        self.assertEqual(want['weave_plant'], 13)  # Plant thread in store: cloth up to fifteen (ten and half again).
+        self.assertEqual(want['weave_silk'], 11)
+        self.assertNotIn('process_thread', want)   # No thread plants: nothing to make thread of.
+        import fortress_stocks as fs
+        c = controller()
+        fs.wants(c, {'free': free, 'citizens': 5, 'logs': 50}, 0)
+        self.assertIn('leather', c.a['skills']['stocks']['lacking'])
+        self.assertIn('plant_thread', c.a['skills']['stocks']['lacking'])
+
+    def test_owner_set_stocks_keep_their_amounts(self):
+        free = self.full()
+        free['wheelbarrow'] = 10
+        free['barrel'] = 12
+        want = wants(controller(), {'free': free, 'citizens': 5, 'logs': 50}, 0)[0]
+        self.assertNotIn('wheelbarrow', want)
+        self.assertNotIn('barrel', want)
 
 
 if __name__ == '__main__':

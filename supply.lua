@@ -98,12 +98,29 @@ for name,types in pairs(p.count or {}) do
   -- them full, so no barrel was made while the brewers and cooks had one empty barrel between them.
   local empty=false
   if spec:sub(1,6)=='EMPTY:' then empty=true;spec=spec:sub(7) end
+  -- '@class' (0.100.192): only items of one kind of material: CLOTH@silk, CLOTH@plant, CLOTH@yarn, THREAD@plant,
+  -- PLANT@thread (thread plants), BAR@metal.
+  local cls
+  spec,cls=spec:match('^([^@]+)@?(.*)$')
+  if cls=='' then cls=nil end
+  local function of_class(i)
+   if not cls then return true end
+   local mi=dfhack.matinfo.decode(i)
+   if not mi then return false end
+   if cls=='silk' then return mi.material.flags.SILK
+   elseif cls=='yarn' then return mi.material.flags.YARN
+   elseif cls=='plant' then return mi.plant~=nil and not mi.material.flags.SILK
+   elseif cls=='thread' then return mi.plant~=nil and mi.plant.flags.THREAD
+   elseif cls=='metal' then return mi.inorganic~=nil
+   end
+   return false
+  end
   local t,sub=spec:match('^([^:]+):?(.*)$')
   local subidx=sub~='' and tool_index(sub) or nil
   local kind=df.items_other_id[t] and t or 'IN_PLAY'
   for _,i in ipairs(df.global.world.items.other[kind]) do
    if df.item_type[i:getType()]==t and (not subidx or i:getSubtype()==subidx) and usable(i) and not i.flags.in_building and not i.flags.construction
-     and not (empty and #dfhack.items.getContainedItems(i)>0) then
+     and not (empty and #dfhack.items.getContainedItems(i)>0) and of_class(i) then
     n=n+i:getStackSize()
    end
   end

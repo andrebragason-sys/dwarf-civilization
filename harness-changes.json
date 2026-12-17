@@ -3487,6 +3487,17 @@
       "learned": "A strange mood's timer is short (about half an hour of play): the materials must already be in store or one step away. A berserk dwarf is announced by the game and attacks anyone; a player sends the squads at once.",
       "change": "defence.lua: a citizen whose mood is Berserk, seen and reachable, is a target (kind berserk), inside if under the roof, so the squads get the kill order and the civilians the alert. Still open: keep a few plant cloth and silk cloth in store ahead of moods.",
       "during_run": true
+    },
+    {
+      "version": "0.100.192",
+      "date": "2026-12-17",
+      "time": "08:35",
+      "fort": "Brassvessels",
+      "title": "Twenty of everything the fort can make, and a base of ten of every material a mood may want",
+      "what_went_wrong": "Two strange moods failed overnight for want of a material (plant cloth). The stock table kept only what had been asked for, a few of each (two doors, two tables, one chest), and many things the fort can make were never made at all: no cages, jugs, large pots, altars, pedestals, floodgates, grates, millstones, minecarts, bags or backpacks, and no plant cloth.",
+      "learned": "One floor in the stock table covers it: every made stock kept at twenty unless the owner set its amount, raised five at a time so the workshops are not flooded; materials kept at ten, each step of a chain (thread plants, plant thread, plant cloth) asked for only once the step before it has something to work with. What cannot be made here (yarn cloth with no sheep, rough gems, leather beyond the hunters) is counted and reported.",
+      "change": "fortress_stocks: FLOOR 20 for every made stock (not wheelbarrows, barrels, bins, waterskins, goblets or iron chains); new stocks splint, crutch, cage, jug, minecart, large pot, nest box, scroll rollers, altar, pedestal, floodgate, grate, millstone, rope, bag, backpack, quiver; tables, chairs and hatch covers of stone where there is stone; base of ten for silk cloth, plant cloth, plant thread (made), yarn cloth, leather, rough and cut gems, metal bars, logs (counted, reported as lacking). supply.lua counts by material class (CLOTH@silk, THREAD@plant, PLANT@thread, BAR@metal). direct_jobs.lua: 17 new recipes. strangemood.lua gathers thread plants while plant cloth is under ten, not only for a mood.",
+      "during_run": true
     }
   ]
 }
