@@ -15,7 +15,8 @@ class KillboxTests(unittest.TestCase):
             return {'planned': 36, 'cages': 8, 'weapon_traps': 5}
         bows = mock.Mock(return_value={'squad': 381, 'changed': True, 'members': 10})
         with mock.patch.object(fk, 'run', side_effect=run), mock.patch.object(fk, 'idle', return_value=False), \
-                mock.patch.object(fk, 'archers', bows):
+                mock.patch.object(fk, 'archers', bows), \
+                mock.patch.object(fk, 'lua', return_value={'zone': 1, 'assigned': True}):
             msg = fk.step(c, {'site': 2192, 'year': 1, 'tick': 1000, 'save': 'x'})
         self.assertEqual(seen[0]['lane']['x'], 91)
         self.assertIn('8 cage traps', msg)
@@ -24,6 +25,11 @@ class KillboxTests(unittest.TestCase):
 
     def test_post_is_the_towers_middle(self):
         self.assertEqual(fk.post(fk.SEEDS[2192]), {'x': 88, 'y': 114, 'z': 151})
+
+    def test_archery_range(self):
+        self.assertIn("ArcheryRange", fk.ARCHERY)
+        self.assertIn("updateRoomAssignments", fk.ARCHERY)
+        self.assertEqual(fk.RANGES[2192]['z'], 143)
 
     def test_archers_lua(self):
         self.assertIn('ITEM_WEAPON_CROSSBOW', fk.ARCHERS)

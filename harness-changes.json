@@ -3575,6 +3575,17 @@
       "learned": "Stone is not endless where the mining has stopped. A player opens a quarry room when the boulders run low; digging rock is the fort's only source of stone, and memorials, statues and furniture all wait on it.",
       "change": "stonestore.lua counts the hard boulders a mason can walk to; below 40, it digs a 7x7 block of solid rock beside the stone workshops (the same rock search as the stores, blind like every room, its way in dug too), one quarry at a time until the last is dug out. First: z143 at 98-104, 98-104. Also checked: the stair at 120,36 beside the cavern seal is no way around it (the sealed stair is the only way up from z124).",
       "during_run": true
+    },
+    {
+      "version": "0.100.200",
+      "date": "2026-12-17",
+      "time": "16:45",
+      "fort": "Brassvessels",
+      "title": "An archery range for the archers",
+      "what_went_wrong": "The Fists of War were given crossbows and a tower (0.100.189) but nowhere to practise: no archery target and no range in the fort, so their crossbow skill could only grow in a real fight (squad level 1.6, the lowest).",
+      "learned": "The first quarry, a 7x7 room beside the masons, is just the room a range needs once its stone is out. A range is a zone with the direction the archers shoot, targets on the far row, and the squad given the zone to train in, as the squad screen does.",
+      "change": "archery.lua (run daily with the archers by the killbox service): an Archery Range zone over the room (shooting from the north), three archery targets on the south row (built by the masons), the zone assigned to the archer squad for training. Brassvessels: z143 98-104, 98-104, zone made, squad 381 assigned, targets planned. Also: the quarry was dug out (49 tiles), new blank slabs and engravings are under way, 39 memorials more set up, Ingish Othoserith's ghost laid to rest.",
+      "during_run": true
     }
   ]
 }

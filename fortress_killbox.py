@@ -12,6 +12,9 @@ from fortress_rules import due, game_now, idle
 
 SOURCE = (ROOT / 'killbox.lua').read_text(encoding='utf-8')
 ARCHERS = (ROOT / 'archers.lua').read_text(encoding='utf-8')  # 0.100.189: one squad with crossbows mans the tower
+ARCHERY = (ROOT / 'archery.lua').read_text(encoding='utf-8')  # 0.100.200: and trains at an archery range
+# The archers' range (0.100.200): Brassvessels' first quarry, a 7x7 room beside the masons on z143, dug out at 16:00.
+RANGES = {2192: {'x': 98, 'y': 98, 'z': 143, 'w': 7, 'h': 7}}
 DAY = 1200
 SEEDS = {2192: {'lane': {'x': 91, 'y1': 112, 'y2': 126, 'z': 151}, 'tower': {'x1': 87, 'y1': 112, 'x2': 89, 'y2': 116},
                 'shut': {'x': 93, 'y': 111}, 'cages': 8}}
@@ -64,6 +67,17 @@ def step(controller, snapshot):
         if bows.get('changed') or memory.get('archers') != bows['squad']:
             controller.loop.event('archers_armed', **bows)
         memory['archers'] = bows['squad']
+        rng = memory.get('range') or RANGES.get(snapshot.get('site'))
+        if rng:
+            try:
+                rr = lua(controller.steward, ARCHERY, {'save': snapshot['save'], 'site': snapshot['site'], 'act': True,
+                                                     'squad': bows['squad'], 'range': rng, 'shoot_from': 'north',
+                                                     'targets': 3}, 'ARCHERY_RESULT:')
+                memory['range'] = rng
+                if rr.get('zone_made') or rr.get('planned'):
+                    controller.loop.event('archery_range', **rr)
+            except Exception as exc:
+                controller.loop.event('archery_failed', error=str(exc)[:300])
     before = memory.get('last') or {}
     memory['last'] = result
     controller.loop.save()
