@@ -3542,6 +3542,17 @@
       "learned": "A word match on report text needs the announcement's own phrase, never a word that is also a profession. The reports module had already learned 'a siege operator is no siege'; the reflex had not.",
       "change": "pause_watch.lua: the reflex answers only 'has come!', 'vile force of darkness', 'an ambush' and 'laying siege', and never a job report (' cancels ') or a name with ', siege' in it. Installed into DFHack on the harness restart.",
       "during_run": true
+    },
+    {
+      "version": "0.100.197",
+      "date": "2026-12-17",
+      "time": "13:20",
+      "fort": "Brassvessels",
+      "title": "Clothes, rope and bags of whichever cloth the fort has more of",
+      "what_went_wrong": "After 0.100.195 moved the clothier's jobs to silk, silk ran short (12 cloth, rope, cloaks, socks, shirts and bags waiting with 'Needs silk cloth') while the looms, plant thread now coming in, wove 272 plant cloth.",
+      "learned": "One fixed cloth for clothing starves one side and wastes the other; the choice belongs to what is in store, keeping the mood reserve of ten plant cloth aside.",
+      "change": "direct_jobs.lua: shirt, cloak, trousers, socks, shoes, rope and bag (flex) use plant cloth while free plant cloth exceeds silk by more than ten, otherwise silk; the choice is reported as cloth_kind. Verified: civilian alarm off and no drawbridge pulls since 0.100.196.",
+      "during_run": true
     }
   ]
 }
