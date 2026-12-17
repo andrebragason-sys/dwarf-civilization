@@ -15,3 +15,14 @@ world-history.json
 *.bundle
 !Claude Job.cmd
 Dwarf Civilization Blog.html
+
+# 2026-12-17: generated or local files, kept on disk but out of the public repository
+config.json
+harness-log.json
+workContribution.md
+Dwarf Civilization Charts.html
+Dwarf Civilization Live.html
+Dwarf Civilization Older Forts.html
+Dwarf Civilization capability audit.html
+retired/
+_claude/

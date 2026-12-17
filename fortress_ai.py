@@ -290,6 +290,11 @@ def main():
     parser.add_argument('--check', action='store_true', help='Read-only connectivity checks')
     parser.add_argument('--smoke-test', action='store_true', help='Generate a proposal without execution')
     args = parser.parse_args()
+    if not (ROOT / 'config.json').exists() and (ROOT / 'config.example.json').exists():
+        # A fresh copy of the repository: start from the example (edit df_directory to your game's folder).
+        import shutil
+        shutil.copyfile(ROOT / 'config.example.json', ROOT / 'config.json')
+        print('config.json created from config.example.json; check df_directory and dfhack_executable')
     config = json.loads((ROOT / 'config.json').read_text(encoding='utf-8-sig'))
     steward = Steward(config, args.allow_orders and not (args.check or args.smoke_test))
     failures = []

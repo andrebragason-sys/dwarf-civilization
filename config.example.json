@@ -2,11 +2,11 @@
   "df_directory": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Dwarf Fortress",
   "dfhack_executable": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Dwarf Fortress\\hack\\dfhack-run.exe",
   "model": "qwen3:8b",
-  "publish_pages": true,
+  "publish_pages": false,
   "publish_pages_minutes": 15,
   "bridge": true,
   "story_writer": "claude",
   "story_fallback_minutes": 100000,
-  "publish_pages_repo": "https://github.com/andrebragason-sys/dwarf-civilization-site.git",
+  "publish_pages_repo": "",
   "publish_pages_branch": "main"
 }
