@@ -25,7 +25,7 @@ class StoneStoreTests(unittest.TestCase):
         c = SimpleNamespace(a={'skills': {'rooms': {'rooms': {}}}}, steward=None,
                             loop=SimpleNamespace(event=lambda k, **d: events.append(k), save=lambda: None))
         calls = []
-        def run(st, snap, act, have, keep, last_quarry=None):
+        def run(st, snap, act, have, keep, last_quarry=None, quarry_stale=False):
             calls.append(have)
             return {'found': [STORE] if not have else [], 'levels': [140], 'linked': 1 if have else 0}
         with mock.patch.object(fs, 'run', side_effect=run), mock.patch.object(fs, 'idle', return_value=False):
@@ -39,7 +39,7 @@ class StoneStoreTests(unittest.TestCase):
         c = SimpleNamespace(a={'skills': {'rooms': {'stonestores': [STORE], 'rooms': {'stonestore140': {'status': 'flooded'}}}}},
                             steward=None, loop=SimpleNamespace(event=lambda *a, **k: None, save=lambda: None))
         seen = {}
-        def run(st, snap, act, have, keep, last_quarry=None):
+        def run(st, snap, act, have, keep, last_quarry=None, quarry_stale=False):
             seen['have'], seen['keep'] = have, keep
             return {'found': [], 'levels': [140], 'linked': 0}
         with mock.patch.object(fs, 'run', side_effect=run), mock.patch.object(fs, 'idle', return_value=False):

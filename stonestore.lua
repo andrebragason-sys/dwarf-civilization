@@ -102,7 +102,7 @@ if p.last_quarry then   -- the last quarry is still being dug while any of its t
  local q=p.last_quarry
  for x=q.x,q.x+q.w-1 do for y=q.y,q.y+q.h-1 do
   local f=dfhack.maps.getTileFlags(x,y,q.z) local a=attrs(x,y,q.z)
-  if f and a and f.dig~=df.tile_dig_designation.No and df.tiletype_shape[a.shape]=='WALL' then busy=true end
+  if f and a and df.tiletype_shape[a.shape]=='WALL' and (f.dig~=df.tile_dig_designation.No or not p.quarry_stale) then busy=true end  -- 0.100.202: rock still standing = still being dug (a dig job clears the mark)
  end end
 end
 out.quarry_busy=busy or nil

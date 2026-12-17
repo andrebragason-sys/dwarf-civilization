@@ -3597,6 +3597,17 @@
       "learned": "A new kind of building or zone assignment is suspect when the next save crashes. The last good save is autosave 1 (15:21).",
       "change": "fortress_killbox: the archery range (archery.lua) is off (RANGE_ENABLED False, no seeded range) until the cause is known; nothing else changes.",
       "during_run": true
+    },
+    {
+      "version": "0.100.202",
+      "date": "2026-12-17",
+      "time": "20:35",
+      "fort": "Brassvessels",
+      "title": "One quarry at a time, really",
+      "what_went_wrong": "After the reload, the stone stores service planned three 7x7 quarries on z143 within three minutes: the 'still being dug' check looked for tiles still marked for digging, but the game clears the mark when a miner takes the job, so a quarry under way looked finished.",
+      "learned": "A designation mark is not a record of work still to do; the rock still standing is.",
+      "change": "stonestore.lua: a quarry is busy while any of its tiles is still rock; fortress_stonestore records when it was planned and, after three game days with rock left and no marks, lets a new one be planned. Also: the fort was reloaded from autosave 1 (15:21) on DF 53.17 after the 16:48 crash and the Steam update to 53.18; saves succeed again (20:04).",
+      "during_run": true
     }
   ]
 }

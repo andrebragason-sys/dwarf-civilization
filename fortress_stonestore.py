@@ -21,10 +21,10 @@ DUMP_A_DAY = 150   # Loose boulders sent to the stores' dumps each day.
 QUARRY_BELOW = 40  # 0.100.199: a 7x7 quarry is dug beside the stone workshops while fewer hard boulders than this are in reach.
 
 
-def run(steward, snapshot, act, have, keep, last_quarry=None):
+def run(steward, snapshot, act, have, keep, last_quarry=None, quarry_stale=False):
     from fortress_autonomy import lua_string
     payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act, 'have': have, 'keep': keep,
-               'quarry_below': QUARRY_BELOW, 'last_quarry': last_quarry,
+               'quarry_below': QUARRY_BELOW, 'last_quarry': last_quarry, 'quarry_stale': quarry_stale,
                'dump_rows': DUMP_ROWS, 'dump_max': DUMP_A_DAY}
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
     if 'STONESTORE_RESULT:' not in output:
@@ -76,7 +76,9 @@ def step(controller, snapshot):
             for i in range(l['w']) for j in range(l['h'])]
     keep += memory.get('keep') or []
     try:
-        result = run(controller.steward, snapshot, True, have, keep, memory.get('quarry'))
+        q = memory.get('quarry')
+        stale = bool(q and q.get('at') is not None and game_now(snapshot) - q['at'] > 3 * DAY)  # 0.100.202: three days, then a new one
+        result = run(controller.steward, snapshot, True, have, keep, q, stale)
     except Exception as exc:
         controller.loop.event('stonestore_failed', error=str(exc)[:300])
         return None
@@ -88,7 +90,7 @@ def step(controller, snapshot):
         controller.loop.event('boulders_to_dump', count=result['dumped'], loose=result.get('loose'))
     memory['last']['reachable_stone'] = result.get('reachable_stone')
     if result.get('quarry'):
-        memory['quarry'] = {k: result['quarry'][k] for k in ('x', 'y', 'z', 'w', 'h')}
+        memory['quarry'] = dict({k: result['quarry'][k] for k in ('x', 'y', 'z', 'w', 'h')}, at=game_now(snapshot))
         controller.loop.event('stone_quarry_dug', quarry=result['quarry'], reachable=result.get('reachable_stone'))
     controller.loop.save()
     if new:
