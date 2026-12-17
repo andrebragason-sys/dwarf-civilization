@@ -617,6 +617,7 @@ local function seen(u)
  return f and not f.hidden
 end
 local targets={}
+local dusty={}  -- 0.100.198
 local near_gate,inside=false,false
 -- Inside the fort means under the roof of the hold, not below the gate's level
 -- (0.88.0): the land around Phantomstandard falls away, and thirty-seven elves on
@@ -643,6 +644,13 @@ for _,u in ipairs(df.global.world.units.active) do
    and not u.flags1.caged and seen(u) then
   local kind
   if dfhack.units.isGreatDanger(u) then kind='great beast'
+   -- 0.100.198: a beast whose arrival warned of dust or gas ("Beware its deadly dust!") is never met in melee: One, a
+   -- forgotten tick, killed 31 at Brassvessels when the axedwarves were sent at it and carried its dust back up.
+   local cr=df.creature_raw.find(u.race)
+   local desc=cr and cr.caste[u.caste] and dfhack.df2utf(cr.caste[u.caste].description or ''):lower() or ''
+   if desc:find('dust',1,true) or desc:find('gas',1,true) or desc:find('vapor',1,true) or desc:find('smoke',1,true) then
+    dusty[u.id]=true;out.dusty=out.dusty or {};table.insert(out.dusty,name(u))
+   end
   elseif dfhack.units.isInvader(u) then kind='invader'
   elseif dfhack.units.isUndead(u) then kind='undead'
   else
@@ -702,6 +710,50 @@ pcall(function()
  end
 end)
 out.threat_count=#targets
+-- 0.100.198: the cavern's seals (locked hatches over stairs far below the gate) stay locked while any great beast is in
+-- sight, beyond them (shut out) or announced in the last two game days (the pause watcher's record of "has come!").
+-- The seal had been opened for the monster slayers and the web gatherers while One was already in the cavern.
+do
+ local seals={}
+ local gz=p.gate and p.gate.z
+ if gz then
+  for _,b in ipairs(df.global.world.buildings.other.HATCH) do
+   if b.z<gz-10 then
+    local tt=dfhack.maps.getTileType(b.centerx,b.centery,b.z)
+    local sh=tt and df.tiletype_shape[df.tiletype.attrs[tt].shape] or ''
+    -- Only a hatch with the cavern (revealed cavern tiles) one or two levels below, within five tiles: the fort's
+    -- other hatches (aquifer and quarry stairs above the city) must never be locked by this.
+    local near=false
+    if sh:find('STAIR') then
+     for dz=1,2 do for dx=-5,5 do for dy=-5,5 do
+      if not near then
+       local f=dfhack.maps.getTileFlags(b.centerx+dx,b.centery+dy,b.z-dz)
+       if f and f.feature_global and not f.hidden then near=true end
+      end
+     end end end
+    end
+    if near then table.insert(seals,{x=b.centerx,y=b.centery,z=b.z}) end
+   end
+  end
+ end
+ rawset(_G,'claude_cavern_seals',seals)
+ local beast=false
+ for _,t in ipairs(out.threats or {}) do if t.kind=='great beast' then beast=true end end
+ for _,t in ipairs(out.shut_out or {}) do if t.kind=='great beast' then beast=true end end
+ local pw=rawget(_G,'claude_pause')
+ local now=df.global.cur_year*403200+df.global.cur_year_tick
+ for _,m in ipairs(pw and pw.megas or {}) do
+  if (m.text or ''):lower():find('has come!',1,true) and now-((m.year or 0)*403200+(m.tick or 0))<2400 then beast=true;out.beast_announced=true end
+ end
+ out.cavern_seals=#seals
+ if beast and p.act then
+  for _,sp in ipairs(seals) do
+   local h=dfhack.buildings.findAtTile(sp.x,sp.y,sp.z)
+   if h and not h.door_flags.forbidden then h.door_flags.forbidden=true;out.seals_locked=(out.seals_locked or 0)+1 end
+  end
+ end
+ out.beast_about=beast or nil
+end
 
 -- 3b. Outnumbered. Soldiers ready to fight (a weapon in hand and iron on the
 -- body) against the enemies in sight. In 259 twenty-four goblins came; the
@@ -790,6 +842,8 @@ if p.gate then
     if p.stance=='fight' then hatch.door_flags.forbidden=false  -- The squads go out through it.
     elseif outside==0 or near_gate then hatch.door_flags.forbidden=true end
    end
+  elseif p.act and next(dusty) then   -- 0.100.198: a dust or gas beast: everyone to the Refuge, inside or out
+   if ok and alert.can_sound_alarm() then alert.sound_alarm();out.alarm='sounded (dust)' end
   elseif p.act and (inside or (#targets==0 and calm)) then   -- a foe inside: the hatch opens for the squads, as before
    hatch.door_flags.forbidden=false
    if ok and alert.can_clear_alarm() then alert.clear_alarm();out.alarm='cleared' end
@@ -914,12 +968,19 @@ for _,squad in ipairs(squads) do if p.act then
   squad.orders:insert('#',o)
   out.archers_posted=true
  elseif #targets>0 and (inside or (not locked and not out.outnumbered)) then
-  local o=df.squad_order_kill_listst:new()
-  o.year=df.global.cur_year;o.year_tick=df.global.cur_year_tick
-  o.title='Overseer: defend the fortress'
-  for _,id in ipairs(targets) do o.units:insert('#',id) end
-  squad.orders:insert('#',o)
-  out.order_given=#targets
+  -- 0.100.198: never a dust or gas beast: no squad is sent into its clouds (they kill and are carried home on the
+  -- soldiers); it is left to the locked hatches, the traps and the archers' fortifications.
+  local fight={}
+  for _,id in ipairs(targets) do if not dusty[id] then table.insert(fight,id) end end
+  if #fight>0 then
+   local o=df.squad_order_kill_listst:new()
+   o.year=df.global.cur_year;o.year_tick=df.global.cur_year_tick
+   o.title='Overseer: defend the fortress'
+   for _,id in ipairs(fight) do o.units:insert('#',id) end
+   squad.orders:insert('#',o)
+   out.order_given=#fight
+  end
+  if #fight<#targets then out.not_fought_dust=#targets-#fight end
  end
 end
 end

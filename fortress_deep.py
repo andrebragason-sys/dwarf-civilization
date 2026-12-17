@@ -162,4 +162,5 @@ def entrance_open(skills):
     shut_out = ((skills.get('defence') or {}).get('last') or {}).get('shut_out') or []
     return (slayers_present(skills) and (skills.get('defence') or {}).get('status') != 'under_threat'
             and not shut_out  # A beast waiting beyond the seal keeps it shut (0.78.0).
+            and not ((skills.get('defence') or {}).get('last') or {}).get('beast_about')  # 0.100.198: or one lately announced
             and choice(skills, 'cavern', 'slayers') == 'slayers')

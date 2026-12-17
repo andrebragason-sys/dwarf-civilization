@@ -3553,6 +3553,17 @@
       "learned": "One fixed cloth for clothing starves one side and wastes the other; the choice belongs to what is in store, keeping the mood reserve of ten plant cloth aside.",
       "change": "direct_jobs.lua: shirt, cloak, trousers, socks, shoes, rope and bag (flex) use plant cloth while free plant cloth exceeds silk by more than ten, otherwise silk; the choice is reported as cloth_kind. Verified: civilian alarm off and no drawbridge pulls since 0.100.196.",
       "during_run": true
+    },
+    {
+      "version": "0.100.198",
+      "date": "2026-12-17",
+      "time": "14:30",
+      "fort": "Brassvessels",
+      "title": "Dust and gas beasts are never met in melee; the cavern seal locks while a beast is about",
+      "what_went_wrong": "31 dwarves suffocated at about 13:25. One, a forgotten beast (a winged tick: 'Beware its deadly dust!'), was announced at 13:00 in the cavern. The seal over the cavern stair (119,35,124) stood open for the monster slayers and web gatherers, as it is while no threat is in sight, and One was not yet in sight. When it was, the defence gave every squad a kill order: the axe lord and axedwarves went down to it at 119,33-35,123, a surgeon, cooks, a butcher and a milker were caught there too, and the dust they carried back killed dwarves across the city floors (z123 to z151).",
+      "learned": "An arrival announcement is the first fair warning: the cavern seal must lock then, not when the beast is seen. A beast whose description warns of dust or gas is not fought hand to hand; its clouds kill the fighters and travel home on them. Locked hatches, traps and archers behind fortifications are the answer, with the civilians in the Refuge.",
+      "change": "defence.lua: dust/gas/vapour/smoke beasts (from the creature's description, as the announcement shows it) are left out of every kill order and sound the civilian alarm even inside; the cavern seals (locked-stair hatches with revealed cavern one or two levels below: 119,35,124) are found each run and locked while any great beast is in sight, shut out, or announced in the last two game days. pause_watch.lua locks the cavern seals in the arrival reflex. fortress_deep.entrance_open stays shut while a beast is about.",
+      "during_run": true
     }
   ]
 }
