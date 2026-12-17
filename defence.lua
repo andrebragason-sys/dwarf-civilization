@@ -418,19 +418,22 @@ for _,squad in ipairs(squads) do if p.act and p.iron then
   {'gloves','GLOVES',sub(defs.gloves,'ITEM_GLOVES_GAUNTLETS')},{'shoes','SHOES',sub(defs.shoes,'ITEM_SHOES_BOOTS')}}
  local issued=0
  for _,pos in ipairs(squad.positions) do
-  if pos.occupant>=0 and pos.equipment.nickname~='Overseer: full iron' then
+  local archer=pos.equipment.nickname=='Overseer: archer'  -- 0.100.189: archers keep their crossbow, take the rest
+  if pos.occupant>=0 and pos.equipment.nickname~='Overseer: full iron' and not (archer and pos.equipment.flags.exact_matches) then
    local ok=pcall(function()
     for _,cat in ipairs({'weapon','shield','head','body','pants','gloves','shoes'}) do
+     if not (archer and cat=='weapon') then
      local v=pos.equipment.uniform[cat]
      for i=#v-1,0,-1 do local old=v[i];v:erase(i);old:delete() end
+     end
     end
-    for _,w in ipairs(IRON_KIT) do
+    for _,w in ipairs(IRON_KIT) do if not (archer and w[1]=='weapon') then
      local spec=df.squad_uniform_spec:new()
      spec.item=-1;spec.item_type=df.item_type[w[2]];spec.item_subtype=w[3];spec.material_class=-1
      spec.mattype=0;spec.matindex=iron;spec.color=-1;spec.indiv_choice.whole=0
      pos.equipment.uniform[w[1]]:insert('#',spec)
-    end
-    pos.equipment.nickname='Overseer: full iron'
+    end end
+    pos.equipment.nickname=archer and 'Overseer: archer' or 'Overseer: full iron'
     pos.equipment.flags.replace_clothing=false;pos.equipment.flags.exact_matches=true
    end)
    if ok then issued=issued+1 end
@@ -887,7 +890,21 @@ for _,squad in ipairs(squads) do if p.act then
    squad.orders:erase(i);o:delete();out.order_withdrawn=true
   end
  end
- if #targets>0 and (inside or (not locked and not out.outnumbered)) then
+ -- 0.100.189: the archers man the killbox tower while foes are outside, and fight like the rest once one is in.
+ local archer=false
+ for _,pos in ipairs(squad.positions) do if pos.equipment.nickname=='Overseer: archer' then archer=true end end
+ local post=_G.claude_archer_post
+ for i=#squad.orders-1,0,-1 do
+  local o=squad.orders[i]
+  if post and df.squad_order_movest:is_instance(o) and o.pos.x==post.x and o.pos.y==post.y and o.pos.z==post.z then squad.orders:erase(i);o:delete() end
+ end
+ if archer and post and #targets>0 and not inside then
+  local o=df.squad_order_movest:new()
+  o.year=df.global.cur_year;o.year_tick=df.global.cur_year_tick  -- known again by its place, the tower
+  o.pos.x=post.x;o.pos.y=post.y;o.pos.z=post.z;o.point_id=-1
+  squad.orders:insert('#',o)
+  out.archers_posted=true
+ elseif #targets>0 and (inside or (not locked and not out.outnumbered)) then
   local o=df.squad_order_kill_listst:new()
   o.year=df.global.cur_year;o.year_tick=df.global.cur_year_tick
   o.title='Overseer: defend the fortress'

@@ -18,7 +18,10 @@ end
 local OPEN={FLOOR=true,PEBBLES=true,SHRUB=true,SAPLING=true,BOULDER=true}
 local function wall(x,y,kind)
  local sh=shape(x,y) local b=dfhack.buildings.findAtTile(x,y,z)
- if sh=='WALL' or sh=='FORTIFICATION' then out.walls=out.walls+1 return end
+ if sh=='FORTIFICATION' then out.forts=out.forts+1 return end
+ if sh=='WALL' and kind==df.construction_type.Fortification and p.act and dfhack.constructions.findAtTile(xyz2pos(x,y,z)) then
+  dfhack.constructions.designateRemove(xyz2pos(x,y,z));out.walls_to_forts=(out.walls_to_forts or 0)+1 return end  -- 0.100.189
+ if sh=='WALL' then out.walls=out.walls+1 return end
  if b then return end
  if OPEN[sh] and p.act and plan({type=df.building_type.Construction,subtype=kind or df.construction_type.Wall,pos=xyz2pos(x,y,z)}) then
   out.planned=out.planned+1 end

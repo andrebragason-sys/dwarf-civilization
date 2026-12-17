@@ -3454,6 +3454,17 @@
       "learned": "A 1-wide lane walled both sides from the foot door, cage traps first (live prisoners) then weapon traps once trap parts exist, gives the marksdwarves one line to shoot down from a tower whose lane wall is fortifications. A door that opens onto a hole is worse than a wall.",
       "change": "killbox.lua and fortress_killbox.py (service killbox, daily): lane x91 y112-126 z151 with walls at x90/x92, 8 cage traps then weapon traps (5 placed), tower x87-89 y112-116 entered from the courtyard at 88,111, fortifications at x90 y113-115; the door at 93,111 deconstructed and walled.",
       "during_run": true
+    },
+    {
+      "version": "0.100.189",
+      "date": "2026-12-17",
+      "time": "06:10",
+      "fort": "Brassvessels",
+      "title": "The archers: a squad with crossbows mans the killbox tower",
+      "what_went_wrong": "The killbox had a tower with fortifications but nobody to shoot from it: every squad carried battle axes, the 19 crossbows and 2,000 bolts sat with the hunters and in store. One of the tower fortifications had been built as a plain wall, and the killbox counted fortifications as walls.",
+      "learned": "A squad is turned to archers by its uniform alone (a crossbow as the weapon, bolts in its ammunition for combat and training), but the iron kit rewrote any weapon it did not set, so archers need their own mark. Marksdwarves told to kill run out to meet the foe; sent to stand in the tower they shoot from behind the fortifications.",
+      "change": "archers.lua (run daily by the killbox service): the squad that knows the crossbow best (The Fists of War, 381) gets crossbows and 50 bolts a member, positions named Overseer: archer. defence.lua: the iron kit leaves an archer's crossbow; while foes are outside, the archer squad gets a move order to the tower (88,114,151) instead of the kill order, and fights like the rest once a foe is inside. killbox.lua: a constructed wall where a fortification belongs is taken down to be rebuilt; fortifications counted.",
+      "during_run": true
     }
   ]
 }

@@ -11,18 +11,36 @@ from fortress_ai import ROOT
 from fortress_rules import due, game_now, idle
 
 SOURCE = (ROOT / 'killbox.lua').read_text(encoding='utf-8')
+ARCHERS = (ROOT / 'archers.lua').read_text(encoding='utf-8')  # 0.100.189: one squad with crossbows mans the tower
 DAY = 1200
 SEEDS = {2192: {'lane': {'x': 91, 'y1': 112, 'y2': 126, 'z': 151}, 'tower': {'x1': 87, 'y1': 112, 'x2': 89, 'y2': 116},
                 'shut': {'x': 93, 'y': 111}, 'cages': 8}}
 
 
-def run(steward, snapshot, layout):
+def lua(steward, source, payload, marker):
     from fortress_autonomy import lua_string
+    output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + source)
+    if marker not in output:
+        raise RuntimeError('No receipt: ' + marker)
+    return json.JSONDecoder().raw_decode(output.split(marker, 1)[1].lstrip())[0]
+
+
+def post(layout):
+    """The tower's middle, where the archers stand."""
+    t = layout.get('tower')
+    if not t:
+        return None
+    return {'x': (t['x1'] + t['x2']) // 2, 'y': (t['y1'] + t['y2']) // 2, 'z': layout['lane']['z']}
+
+
+def run(steward, snapshot, layout):
     payload = dict(layout, save=snapshot['save'], site=snapshot['site'], act=True)
-    output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
-    if 'KILLBOX_RESULT:' not in output:
-        raise RuntimeError('No killbox receipt')
-    return json.JSONDecoder().raw_decode(output.split('KILLBOX_RESULT:', 1)[1].lstrip())[0]
+    return lua(steward, SOURCE, payload, 'KILLBOX_RESULT:')
+
+
+def archers(steward, snapshot, layout, squad):
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': True, 'squad': squad, 'post': post(layout)}
+    return lua(steward, ARCHERS, payload, 'ARCHERS_RESULT:')
 
 
 def step(controller, snapshot):
@@ -37,6 +55,15 @@ def step(controller, snapshot):
         controller.loop.event('killbox_failed', error=str(exc)[:300])
         return None
     memory['layout'] = layout
+    try:
+        bows = archers(controller.steward, snapshot, layout, memory.get('archers'))
+    except Exception as exc:
+        controller.loop.event('archers_failed', error=str(exc)[:300])
+        bows = {}
+    if bows.get('squad') is not None:
+        if bows.get('changed') or memory.get('archers') != bows['squad']:
+            controller.loop.event('archers_armed', **bows)
+        memory['archers'] = bows['squad']
     before = memory.get('last') or {}
     memory['last'] = result
     controller.loop.save()

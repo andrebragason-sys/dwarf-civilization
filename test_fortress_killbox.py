@@ -13,15 +13,33 @@ class KillboxTests(unittest.TestCase):
         def run(st, snap, layout):
             seen.append(layout)
             return {'planned': 36, 'cages': 8, 'weapon_traps': 5}
-        with mock.patch.object(fk, 'run', side_effect=run), mock.patch.object(fk, 'idle', return_value=False):
+        bows = mock.Mock(return_value={'squad': 381, 'changed': True, 'members': 10})
+        with mock.patch.object(fk, 'run', side_effect=run), mock.patch.object(fk, 'idle', return_value=False), \
+                mock.patch.object(fk, 'archers', bows):
             msg = fk.step(c, {'site': 2192, 'year': 1, 'tick': 1000, 'save': 'x'})
         self.assertEqual(seen[0]['lane']['x'], 91)
         self.assertIn('8 cage traps', msg)
+        self.assertEqual(c.a['skills']['killbox']['archers'], 381)
+        self.assertIsNone(bows.call_args[0][3])
+
+    def test_post_is_the_towers_middle(self):
+        self.assertEqual(fk.post(fk.SEEDS[2192]), {'x': 88, 'y': 114, 'z': 151})
+
+    def test_archers_lua(self):
+        self.assertIn('ITEM_WEAPON_CROSSBOW', fk.ARCHERS)
+        self.assertIn("'Overseer: archer'", fk.ARCHERS)
 
     def test_lua(self):
         self.assertIn('CageTrap', fk.SOURCE)
         self.assertIn('Fortification', fk.SOURCE)
         self.assertIn('TRAPCOMP', fk.SOURCE)
+
+
+    def test_defence_sends_archers_to_the_tower(self):
+        src = (fk.ROOT / 'defence.lua').read_text(encoding='utf-8')
+        self.assertIn('claude_archer_post', src)
+        self.assertIn('squad_order_movest:new()', src)
+        self.assertIn("archer and w[1]=='weapon'", src)
 
 
 if __name__ == '__main__':
