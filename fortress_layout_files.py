@@ -1,16 +1,17 @@
 """District layouts as files (0.100.205; owner 2026-12-17 22:47: "create a small program that can be run to load and
 save and edit layouts, worth considering marking squares in a layout as connectors?").
 
-Every district layout can live as a JSON file in `layouts/<district>/<id>.json`, edited in `layouts/editor.html`
-(open it in Chrome or Edge; "Edit Layouts.cmd"). The harness reads the files at start: a file adds a layout to its
-district for the architect to choose from, or replaces the built-in one of the same id. The nine built-in layouts and
-the civic centre are written out as files by `export_all()`, so the editor starts from them.
+0.100.207 (owner 23:03: "give a list of the layouts by type, giving each an id number starting from zero, then on the
+webpage we can save and edit layouts by type and add and remove"): every layout lives in one file, `layouts/layouts.json`
+({"format": "dwarf-civilization-layouts/1", "types": {"barracks": [layout, ...], ...}}), each layout numbered from 0
+within its type ("id") and carrying a "key" the harness remembers it by. It is edited in `layouts/editor.html`
+("Edit Layouts.cmd"). At start the harness makes the file the list the architect chooses from for each type it holds.
 
 A layout is a 64x31 block (W x H), its main street on rows 13-15 running the whole width: that street is how every
 district joins its floor and its neighbours. Connectors (tile 'C') are extra openings marked by hand, on the block's
 edge: a lane to a neighbouring district, a stair, a back way. Each must be on the edge and reach the main street.
 
-The file format ("dwarf-civilization-layout/1"):
+A layout ("dwarf-civilization-layout/1" when read singly):
   tiles       31 strings of 64 characters: R rock, S street or plaza, F room floor, D door, C connector
   rooms       {name, label, x, y, w, h, door [x, y], zone [code, type] or null, pile code or null, shop or null,
                furniture [[kind, x, y], ...]}  (kind: a building type such as Bed, Table, Statue, Weaponrack,
@@ -26,6 +27,8 @@ from fortress_districts import Grid, W, H, STREET, check
 
 FORMAT = 'dwarf-civilization-layout/1'
 FOLDER = ROOT / 'layouts'
+BUNDLE = FOLDER / 'layouts.json'
+BUNDLE_FORMAT = 'dwarf-civilization-layouts/1'
 HOME_FURNITURE = lambda x, y: [('Bed', x, y), ('Cabinet', x + 1, y + 1), ('Box', x, y + 1)]
 
 
@@ -104,38 +107,69 @@ def validate(data):
     return out
 
 
-def export_all(folder=None):
-    """Write the built-in layouts (and the civic centre) as files, where none exists yet."""
-    folder = Path(folder or FOLDER)
+def _entry(data, number):
+    """A layout as kept in the list: numbered, without the per-file fields."""
+    e = {k: v for k, v in data.items() if k not in ('format', 'district')}
+    e['key'] = str(data.get('key') or data['id'])
+    e['id'] = number
+    return e
+
+
+def export_all(path=None):
+    """Write the built-in layouts (and the civic centre) into the one layouts file, if it does not exist yet."""
+    path = Path(path or BUNDLE)
+    if path.exists():
+        return []
     from fortress_architect import DISTRICTS
     from fortress_district_layouts import LAYOUTS
     from fortress_districts import civic
-    written = []
+    types = {}
     items = [('civic', 'civic', civic, {'name': 'Civic centre', 'gives': 'the jail, the sheriff, the refuse room, two guildhalls'})]
     for district, layouts in LAYOUTS.items():
         for key, make in layouts.items():
             items.append((district, key, make, DISTRICTS[district]['layouts'][key]))
     for district, key, make, meta in items:
-        path = folder / district / ('%s.json' % key)
-        if path.exists():
-            continue
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(to_json(make(), district, key, meta), indent=1), encoding='utf-8')
-        written.append(str(path))
-    return written
+        lst = types.setdefault(district, [])
+        lst.append(_entry(to_json(make(), district, key, meta), len(lst)))
+    save_bundle(types, path)
+    return [str(path)]
 
 
-def load_all(folder=None):
-    """{district: {id: data}} for every valid layout file."""
-    folder = Path(folder or FOLDER)
+def save_bundle(types, path=None):
+    path = Path(path or BUNDLE)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({'format': BUNDLE_FORMAT, 'types': types}, indent=1), encoding='utf-8')
+
+
+def read_bundle(path=None):
+    """{type: [layout, ...]} as kept in layouts/layouts.json (empty if there is no such file)."""
+    path = Path(path or BUNDLE)
+    try:
+        data = json.loads(path.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return {}
+    if data.get('format') != BUNDLE_FORMAT:
+        return {}
+    return {t: list(v) for t, v in (data.get('types') or {}).items()}
+
+
+def as_layout(kind, entry):
+    """One list entry as a full layout (the form validate, from_json and install read)."""
+    data = dict(entry, format=FORMAT, district=kind)
+    data['number'] = entry.get('id')
+    data['id'] = str(entry.get('key') or '%s%s' % (kind, entry.get('id')))
+    return data
+
+
+def load_all(path=None):
+    """{district: {key: data}} for every valid layout in the file, in its order."""
     out = {}
-    for path in sorted(folder.glob('*/*.json')):
-        try:
-            data = json.loads(path.read_text(encoding='utf-8'))
-        except Exception:
-            continue
-        if data.get('format') == FORMAT and not validate(data):
-            out.setdefault(data['district'], {})[data['id']] = data
+    for kind, entries in read_bundle(path).items():
+        out[kind] = {}
+        for entry in entries:
+            data = as_layout(kind, entry)
+            if not validate(data):
+                out[kind][data['id']] = data
     return out
 
 
@@ -143,8 +177,9 @@ _installed = False
 
 
 def install(force=False):
-    """Add the layout files to the architect's choices and the districts' builders (once a run; the harness restarts
-    to pick up edits)."""
+    """Make the layouts file the list the architect chooses from, per district type it holds (once a run; the harness
+    restarts to pick up edits). A removed layout stops being offered; a district already built from it keeps its
+    builder, so nothing half-built is lost."""
     global _installed
     if _installed and not force:
         return
@@ -152,19 +187,20 @@ def install(force=False):
     from fortress_architect import DISTRICTS
     from fortress_district_layouts import LAYOUTS
     for district, layouts in load_all().items():
-        if district not in DISTRICTS:
+        if district not in DISTRICTS or not layouts:
             continue
+        choices = {}
         for key, data in layouts.items():
-            meta = dict(data.get('extra') or {}, name=data.get('name', key), gives=data.get('gives', ''),
-                        traits=data.get('traits') or {}, values=data.get('values') or {})
-            DISTRICTS[district]['layouts'][key] = meta
+            choices[key] = dict(data.get('extra') or {}, name=data.get('name', key), gives=data.get('gives', ''),
+                                traits=data.get('traits') or {}, values=data.get('values') or {})
             LAYOUTS.setdefault(district, {})[key] = (lambda data=data: from_json(data))
+        DISTRICTS[district]['layouts'] = choices
 
 
 if __name__ == '__main__':
     import sys
     if sys.argv[1:] == ['export']:
-        print('\n'.join(export_all()) or 'nothing new to write')
+        print('\n'.join(export_all()) or 'layouts.json already exists')
     else:
         for district, layouts in load_all().items():
-            print(district, ', '.join(layouts))
+            print(district + ':', ', '.join('%s %s' % (d['number'], d['name']) for d in layouts.values()))

@@ -1,0 +1,4596 @@
+{
+ "format": "dwarf-civilization-layouts/1",
+ "types": {
+  "civic": [
+   {
+    "id": 0,
+    "name": "Civic centre",
+    "gives": "the jail, the sheriff, the refuse room, two guildhalls",
+    "traits": {},
+    "values": {},
+    "extra": {},
+    "width": 64,
+    "height": 31,
+    "street_row": 13,
+    "tiles": [
+     "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRFFFFFFFFFFFFFRRRRRRRRRRRRRRRRRRRRRRRRRFFFFFFFFFRRRFFFFFFFFFRR",
+     "RRRFFFFFFFFFFFFFRRRRRRRRRRRRRRRRRRRRRRRRRFFFFFFFFFRRRFFFFFFFFFRR",
+     "RRRFFFFFFFFFFFFFRRRRRRRRRRRFFFFFFFFFFFRRRFFFFFFFFFRRRFFFFFFFFFRR",
+     "RRRFFFFFFFFFFFFFRRRRRRRRRRRFFFFFFFFFFFRRRFFFFFFFFFRRRFFFFFFFFFRR",
+     "RRRFFFFFFFFFFFFFRRRFFFFFRRRFFFFFFFFFFFRRRFFFFFFFFFRRRFFFFFFFFFRR",
+     "RRRFFFFFFFFFFFFFRRRFFFFFRRRFFFFFFFFFFFRRRFFFFFFFFFRRRFFFFFFFFFRR",
+     "RRRFFFFFFFFFFFFFRRRFFFFFRRRFFFFFFFFFFFRRRFFFFFFFFFRRRFFFFFFFFFRR",
+     "RRRFFFFFFFFFFFFFRRRFFFFFRRRFFFFFFFFFFFRRRFFFFFFFFFRRRFFFFFFFFFRR",
+     "RRRFFFFFFFFFFFFFRRRFFFFFRRRFFFFFFFFFFFRRRFFFFFFFFFRRRFFFFFFFFFRR",
+     "RRRRRRRRRDRRRRRRRRRRRDRRRRRRRRRRDRRRRRRRRRRRRDRRRRRRRRRRRDRRRRRR",
+     "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+     "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+     "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+     "RRRRRRRRSSSRRRRRRRRRRRRRSSSRRRRRRRRRRRRRSSSRRRRRRRRRRRRRSSSRRRRR",
+     "RRRRRFFDSSSDFFRRRRRRRFFDSSSDFFRRRRRRRFFDSSSDFFRRRRRRRFFDSSSDFFRR",
+     "RRRRRFFRSSSRFFRRRRRRRFFRSSSRFFRRRRRRRFFRSSSRFFRRRRRRRFFRSSSRFFRR",
+     "RRRRRRRRSSSRRRRRRRRRRRRRSSSRRRRRRRRRRRRRSSSRRRRRRRRRRRRRSSSRRRRR",
+     "RRRRRFFDSSSDFFRRRRRRRFFDSSSDFFRRRRRRRFFDSSSDFFRRRRRRRFFDSSSDFFRR",
+     "RRRRRFFRSSSRFFRRRRRRRFFRSSSRFFRRRRRRRFFRSSSRFFRRRRRRRFFRSSSRFFRR",
+     "RRRRRRRRSSSRRRRRRRRRRRRRSSSRRRRRRRRRRRRRSSSRRRRRRRRRRRRRSSSRRRRR",
+     "RRRRRFFDSSSDFFRRRRRRRFFDSSSDFFRRRRRRRFFDSSSDFFRRRRRRRFFDSSSDFFRR",
+     "RRRRRFFRSSSRFFRRRRRRRFFRSSSRFFRRRRRRRFFRSSSRFFRRRRRRRFFRSSSRFFRR",
+     "RRRRRRRRSSSRRRRRRRRRRRRRSSSRRRRRRRRRRRRRSSSRRRRRRRRRRRRRSSSRRRRR",
+     "RRRRRFFDSSSDFFRRRRRRRFFDSSSDFFRRRRRRRFFDSSSDFFRRRRRRRFFDSSSDFFRR",
+     "RRRRRFFRSSSRFFRRRRRRRFFRSSSRFFRRRRRRRFFRSSSRFFRRRRRRRFFRSSSRFFRR",
+     "RRRRRRRRSSSRRRRRRRRRRRRRSSSRRRRRRRRRRRRRSSSRRRRRRRRRRRRRSSSRRRRR",
+     "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR"
+    ],
+    "rooms": [
+     {
+      "name": "jail",
+      "label": "the jail",
+      "x": 3,
+      "y": 3,
+      "w": 13,
+      "h": 9,
+      "door": [
+       9,
+       12
+      ],
+      "zone": [
+       "j",
+       "Dungeon"
+      ],
+      "pile": null,
+      "shop": null,
+      "furniture": [
+       [
+        "Chain",
+        4,
+        3
+       ],
+       [
+        "Chain",
+        6,
+        3
+       ],
+       [
+        "Chain",
+        8,
+        3
+       ],
+       [
+        "Chain",
+        10,
+        3
+       ],
+       [
+        "Chain",
+        12,
+        3
+       ],
+       [
+        "Chain",
+        14,
+        3
+       ]
+      ]
+     },
+     {
+      "name": "sheriff",
+      "label": "the sheriff's office",
+      "x": 19,
+      "y": 7,
+      "w": 5,
+      "h": 5,
+      "door": [
+       21,
+       12
+      ],
+      "zone": [
+       "o",
+       "Office"
+      ],
+      "pile": null,
+      "shop": null,
+      "furniture": [
+       [
+        "Table",
+        20,
+        8
+       ],
+       [
+        "Chair",
+        21,
+        8
+       ],
+       [
+        "Box",
+        23,
+        7
+       ]
+      ]
+     },
+     {
+      "name": "refuse",
+      "label": "the refuse room",
+      "x": 27,
+      "y": 5,
+      "w": 11,
+      "h": 7,
+      "door": [
+       32,
+       12
+      ],
+      "zone": null,
+      "pile": "y",
+      "shop": null,
+      "furniture": []
+     },
+     {
+      "name": "guild1",
+      "label": "a guildhall",
+      "x": 41,
+      "y": 3,
+      "w": 9,
+      "h": 9,
+      "door": [
+       45,
+       12
+      ],
+      "zone": null,
+      "pile": null,
+      "shop": null,
+      "furniture": [
+       [
+        "Table",
+        42,
+        5
+       ],
+       [
+        "Chair",
+        43,
+        5
+       ],
+       [
+        "Table",
+        47,
+        9
+       ],
+       [
+        "Chair",
+        48,
+        9
+       ],
+       [
+        "Statue",
+        45,
+        4
+       ],
+       [
+        "Box",
+        41,
+        3
+       ]
+      ]
+     },
+     {
+      "name": "guild2",
+      "label": "a guildhall",
+      "x": 53,
+      "y": 3,
+      "w": 9,
+      "h": 9,
+      "door": [
+       57,
+       12
+      ],
+      "zone": null,
+      "pile": null,
+      "shop": null,
+      "furniture": [
+       [
+        "Table",
+        54,
+        5
+       ],
+       [
+        "Chair",
+        55,
+        5
+       ],
+       [
+        "Table",
+        59,
+        9
+       ],
+       [
+        "Chair",
+        60,
+        9
+       ],
+       [
+        "Statue",
+        57,
+        4
+       ],
+       [
+        "Box",
+        53,
+        3
+       ]
+      ]
+     }
+    ],
+    "homes": [
+     {
+      "x": 5,
+      "y": 17,
+      "door": [
+       7,
+       17
+      ]
+     },
+     {
+      "x": 12,
+      "y": 17,
+      "door": [
+       11,
+       17
+      ]
+     },
+     {
+      "x": 5,
+      "y": 20,
+      "door": [
+       7,
+       20
+      ]
+     },
+     {
+      "x": 12,
+      "y": 20,
+      "door": [
+       11,
+       20
+      ]
+     },
+     {
+      "x": 5,
+      "y": 23,
+      "door": [
+       7,
+       23
+      ]
+     },
+     {
+      "x": 12,
+      "y": 23,
+      "door": [
+       11,
+       23
+      ]
+     },
+     {
+      "x": 5,
+      "y": 26,
+      "door": [
+       7,
+       26
+      ]
+     },
+     {
+      "x": 12,
+      "y": 26,
+      "door": [
+       11,
+       26
+      ]
+     },
+     {
+      "x": 21,
+      "y": 17,
+      "door": [
+       23,
+       17
+      ]
+     },
+     {
+      "x": 28,
+      "y": 17,
+      "door": [
+       27,
+       17
+      ]
+     },
+     {
+      "x": 21,
+      "y": 20,
+      "door": [
+       23,
+       20
+      ]
+     },
+     {
+      "x": 28,
+      "y": 20,
+      "door": [
+       27,
+       20
+      ]
+     },
+     {
+      "x": 21,
+      "y": 23,
+      "door": [
+       23,
+       23
+      ]
+     },
+     {
+      "x": 28,
+      "y": 23,
+      "door": [
+       27,
+       23
+      ]
+     },
+     {
+      "x": 21,
+      "y": 26,
+      "door": [
+       23,
+       26
+      ]
+     },
+     {
+      "x": 28,
+      "y": 26,
+      "door": [
+       27,
+       26
+      ]
+     },
+     {
+      "x": 37,
+      "y": 17,
+      "door": [
+       39,
+       17
+      ]
+     },
+     {
+      "x": 44,
+      "y": 17,
+      "door": [
+       43,
+       17
+      ]
+     },
+     {
+      "x": 37,
+      "y": 20,
+      "door": [
+       39,
+       20
+      ]
+     },
+     {
+      "x": 44,
+      "y": 20,
+      "door": [
+       43,
+       20
+      ]
+     },
+     {
+      "x": 37,
+      "y": 23,
+      "door": [
+       39,
+       23
+      ]
+     },
+     {
+      "x": 44,
+      "y": 23,
+      "door": [
+       43,
+       23
+      ]
+     },
+     {
+      "x": 37,
+      "y": 26,
+      "door": [
+       39,
+       26
+      ]
+     },
+     {
+      "x": 44,
+      "y": 26,
+      "door": [
+       43,
+       26
+      ]
+     },
+     {
+      "x": 53,
+      "y": 17,
+      "door": [
+       55,
+       17
+      ]
+     },
+     {
+      "x": 60,
+      "y": 17,
+      "door": [
+       59,
+       17
+      ]
+     },
+     {
+      "x": 53,
+      "y": 20,
+      "door": [
+       55,
+       20
+      ]
+     },
+     {
+      "x": 60,
+      "y": 20,
+      "door": [
+       59,
+       20
+      ]
+     },
+     {
+      "x": 53,
+      "y": 23,
+      "door": [
+       55,
+       23
+      ]
+     },
+     {
+      "x": 60,
+      "y": 23,
+      "door": [
+       59,
+       23
+      ]
+     },
+     {
+      "x": 53,
+      "y": 26,
+      "door": [
+       55,
+       26
+      ]
+     },
+     {
+      "x": 60,
+      "y": 26,
+      "door": [
+       59,
+       26
+      ]
+     }
+    ],
+    "key": "civic"
+   }
+  ],
+  "barracks": [
+   {
+    "id": 0,
+    "name": "Drill yard",
+    "gives": "parade barracks with racks in rows, archery range, squad store and captain in one line, homes on mirrored side streets",
+    "traits": {
+     "ORDERLINESS": 2,
+     "DUTIFULNESS": 1
+    },
+    "values": {
+     "LAW": 1,
+     "MARTIAL_PROWESS": 1,
+     "SELF_CONTROL": 1
+    },
+    "extra": {},
+    "width": 64,
+    "height": 31,
+    "street_row": 13,
+    "tiles": [
+     "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRFFFFFFFFFFFFFFFRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRFFFFFFFFFFFFFFFRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRFFFFFFFFFFFFFFFRRRFFFFFFFFFFFFFFFRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRFFFFFFFFFFFFFFFRRRFFFFFFFFFFFFFFFRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRFFFFFFFFFFFFFFFRRRFFFFFFFFFFFFFFFRRRFFFFFRRRRRRRRRRRRRRRRRRR",
+     "RRRRFFFFFFFFFFFFFFFRRRFFFFFFFFFFFFFFFRRRFFFFFRRRRRRRRRRRRRRRRRRR",
+     "RRRRFFFFFFFFFFFFFFFRRRFFFFFFFFFFFFFFFRRRFFFFFRRRFFFRRRRRRRRRRRRR",
+     "RRRRFFFFFFFFFFFFFFFRRRFFFFFFFFFFFFFFFRRRFFFFFRRRFFFRRRRRRRRRRRRR",
+     "RRRRFFFFFFFFFFFFFFFRRRFFFFFFFFFFFFFFFRRRFFFFFRRRFFFRRRRRRRRRRRRR",
+     "RRRRRRRRRRRDRRRRRRRRRRRRRRRRRDRRRRRRRRRRRRDRRRRRRDRRRRRRRRRRRRRR",
+     "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+     "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+     "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+     "RRRRRRRRSSSRRRRRRRRRRRRRSSSRRRRRRRRRRRRRSSSRRRRRRRRRRRRRSSSRRRRR",
+     "RRRRRFFDSSSDFFRRRRRRRFFDSSSDFFRRRRRRRFFDSSSDFFRRRRRRRFFDSSSDFFRR",
+     "RRRRRFFRSSSRFFRRRRRRRFFRSSSRFFRRRRRRRFFRSSSRFFRRRRRRRFFRSSSRFFRR",
+     "RRRRRRRRSSSRRRRRRRRRRRRRSSSRRRRRRRRRRRRRSSSRRRRRRRRRRRRRSSSRRRRR",
+     "RRRRRFFDSSSDFFRRRRRRRFFDSSSDFFRRRRRRRFFDSSSDFFRRRRRRRFFDSSSDFFRR",
+     "RRRRRFFRSSSRFFRRRRRRRFFRSSSRFFRRRRRRRFFRSSSRFFRRRRRRRFFRSSSRFFRR",
+     "RRRRRRRRSSSRRRRRRRRRRRRRSSSRRRRRRRRRRRRRSSSRRRRRRRRRRRRRSSSRRRRR",
+     "RRRRRFFDSSSDFFRRRRRRRFFDSSSDFFRRRRRRRFFDSSSDFFRRRRRRRFFDSSSDFFRR",
+     "RRRRRFFRSSSRFFRRRRRRRFFRSSSRFFRRRRRRRFFRSSSRFFRRRRRRRFFRSSSRFFRR",
+     "RRRRRRRRSSSRRRRRRRRRRRRRSSSRRRRRRRRRRRRRSSSRRRRRRRRRRRRRSSSRRRRR",
+     "RRRRRFFDSSSDFFRRRRRRRFFDSSSDFFRRRRRRRFFDSSSDFFRRRRRRRFFDSSSDFFRR",
+     "RRRRRFFRSSSRFFRRRRRRRFFRSSSRFFRRRRRRRFFRSSSRFFRRRRRRRFFRSSSRFFRR",
+     "RRRRRRRRSSSRRRRRRRRRRRRRSSSRRRRRRRRRRRRRSSSRRRRRRRRRRRRRSSSRRRRR",
+     "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR"
+    ],
+    "rooms": [
+     {
+      "name": "parade_barracks",
+      "label": "Parade barracks",
+      "x": 4,
+      "y": 3,
+      "w": 15,
+      "h": 9,
+      "door": [
+       11,
+       12
+      ],
+      "zone": [
+       "B",
+       "Barracks"
+      ],
+      "pile": null,
+      "shop": null,
+      "furniture": [
+       [
+        "Weaponrack",
+        5,
+        3
+       ],
+       [
+        "Weaponrack",
+        7,
+        3
+       ],
+       [
+        "Weaponrack",
+        9,
+        3
+       ],
+       [
+        "Weaponrack",
+        11,
+        3
+       ],
+       [
+        "Weaponrack",
+        13,
+        3
+       ],
+       [
+        "Weaponrack",
+        15,
+        3
+       ],
+       [
+        "Weaponrack",
+        17,
+        3
+       ],
+       [
+        "Armorstand",
+        5,
+        11
+       ],
+       [
+        "Armorstand",
+        7,
+        11
+       ],
+       [
+        "Armorstand",
+        9,
+        11
+       ],
+       [
+        "Armorstand",
+        13,
+        11
+       ],
+       [
+        "Armorstand",
+        15,
+        11
+       ],
+       [
+        "Armorstand",
+        17,
+        11
+       ]
+      ]
+     },
+     {
+      "name": "archery_range",
+      "label": "Archery range",
+      "x": 22,
+      "y": 5,
+      "w": 15,
+      "h": 7,
+      "door": [
+       29,
+       12
+      ],
+      "zone": [
+       "a",
+       "ArcheryRange"
+      ],
+      "pile": null,
+      "shop": null,
+      "furniture": [
+       [
+        "ArcheryTarget",
+        36,
+        6
+       ],
+       [
+        "ArcheryTarget",
+        36,
+        8
+       ],
+       [
+        "ArcheryTarget",
+        36,
+        10
+       ]
+      ]
+     },
+     {
+      "name": "squad_store",
+      "label": "Squad store",
+      "x": 40,
+      "y": 7,
+      "w": 5,
+      "h": 5,
+      "door": [
+       42,
+       12
+      ],
+      "zone": null,
+      "pile": "p",
+      "shop": null,
+      "furniture": []
+     },
+     {
+      "name": "captain",
+      "label": "Captain",
+      "x": 48,
+      "y": 9,
+      "w": 3,
+      "h": 3,
+      "door": [
+       49,
+       12
+      ],
+      "zone": [
+       "o",
+       "Office"
+      ],
+      "pile": null,
+      "shop": null,
+      "furniture": [
+       [
+        "Table",
+        48,
+        9
+       ],
+       [
+        "Chair",
+        48,
+        10
+       ],
+       [
+        "Box",
+        50,
+        9
+       ]
+      ]
+     }
+    ],
+    "homes": [
+     {
+      "x": 5,
+      "y": 17,
+      "door": [
+       7,
+       17
+      ]
+     },
+     {
+      "x": 12,
+      "y": 17,
+      "door": [
+       11,
+       17
+      ]
+     },
+     {
+      "x": 5,
+      "y": 20,
+      "door": [
+       7,
+       20
+      ]
+     },
+     {
+      "x": 12,
+      "y": 20,
+      "door": [
+       11,
+       20
+      ]
+     },
+     {
+      "x": 5,
+      "y": 23,
+      "door": [
+       7,
+       23
+      ]
+     },
+     {
+      "x": 12,
+      "y": 23,
+      "door": [
+       11,
+       23
+      ]
+     },
+     {
+      "x": 5,
+      "y": 26,
+      "door": [
+       7,
+       26
+      ]
+     },
+     {
+      "x": 12,
+      "y": 26,
+      "door": [
+       11,
+       26
+      ]
+     },
+     {
+      "x": 21,
+      "y": 17,
+      "door": [
+       23,
+       17
+      ]
+     },
+     {
+      "x": 28,
+      "y": 17,
+      "door": [
+       27,
+       17
+      ]
+     },
+     {
+      "x": 21,
+      "y": 20,
+      "door": [
+       23,
+       20
+      ]
+     },
+     {
+      "x": 28,
+      "y": 20,
+      "door": [
+       27,
+       20
+      ]
+     },
+     {
+      "x": 21,
+      "y": 23,
+      "door": [
+       23,
+       23
+      ]
+     },
+     {
+      "x": 28,
+      "y": 23,
+      "door": [
+       27,
+       23
+      ]
+     },
+     {
+      "x": 21,
+      "y": 26,
+      "door": [
+       23,
+       26
+      ]
+     },
+     {
+      "x": 28,
+      "y": 26,
+      "door": [
+       27,
+       26
+      ]
+     },
+     {
+      "x": 37,
+      "y": 17,
+      "door": [
+       39,
+       17
+      ]
+     },
+     {
+      "x": 44,
+      "y": 17,
+      "door": [
+       43,
+       17
+      ]
+     },
+     {
+      "x": 37,
+      "y": 20,
+      "door": [
+       39,
+       20
+      ]
+     },
+     {
+      "x": 44,
+      "y": 20,
+      "door": [
+       43,
+       20
+      ]
+     },
+     {
+      "x": 37,
+      "y": 23,
+      "door": [
+       39,
+       23
+      ]
+     },
+     {
+      "x": 44,
+      "y": 23,
+      "door": [
+       43,
+       23
+      ]
+     },
+     {
+      "x": 37,
+      "y": 26,
+      "door": [
+       39,
+       26
+      ]
+     },
+     {
+      "x": 44,
+      "y": 26,
+      "door": [
+       43,
+       26
+      ]
+     },
+     {
+      "x": 53,
+      "y": 17,
+      "door": [
+       55,
+       17
+      ]
+     },
+     {
+      "x": 60,
+      "y": 17,
+      "door": [
+       59,
+       17
+      ]
+     },
+     {
+      "x": 53,
+      "y": 20,
+      "door": [
+       55,
+       20
+      ]
+     },
+     {
+      "x": 60,
+      "y": 20,
+      "door": [
+       59,
+       20
+      ]
+     },
+     {
+      "x": 53,
+      "y": 23,
+      "door": [
+       55,
+       23
+      ]
+     },
+     {
+      "x": 60,
+      "y": 23,
+      "door": [
+       59,
+       23
+      ]
+     },
+     {
+      "x": 53,
+      "y": 26,
+      "door": [
+       55,
+       26
+      ]
+     },
+     {
+      "x": 60,
+      "y": 26,
+      "door": [
+       59,
+       26
+      ]
+     }
+    ],
+    "key": "drill"
+   },
+   {
+    "id": 1,
+    "name": "Hall of heroes",
+    "gives": "a great barracks with statues of champions, a trophy hall, a muster square the homes face",
+    "traits": {
+     "BRAVERY": 2,
+     "VANITY": 1,
+     "IMMODESTY": 1,
+     "EXCITEMENT_SEEKING": 1
+    },
+    "values": {
+     "MARTIAL_PROWESS": 2,
+     "POWER": 1
+    },
+    "extra": {},
+    "width": 64,
+    "height": 31,
+    "street_row": 13,
+    "tiles": [
+     "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRFFFFFFFFFFFFFFFFFFFFFRRRFFFFFFFFFRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRFFFFFFFFFFFFFFFFFFFFFRRRFFFFFFFFFRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRFFFFFFFFFFFFFFFFFFFFFRRRFFFFFFFFFRRRFFFFFFFFFFFFFFFRRRRRRRRRR",
+     "RRRFFFFFFFFFFFFFFFFFFFFFRRRFFFFFFFFFRRRFFFFFFFFFFFFFFFRRRRRRRRRR",
+     "RRRFFFFFFFFFFFFFFFFFFFFFRRRFFFFFFFFFRRRFFFFFFFFFFFFFFFRRRRRRRRRR",
+     "RRRFFFFFFFFFFFFFFFFFFFFFRRRFFFFFFFFFRRRFFFFFFFFFFFFFFFRRRRRRRRRR",
+     "RRRFFFFFFFFFFFFFFFFFFFFFRRRFFFFFFFFFRRRFFFFFFFFFFFFFFFRRRFFFRRRR",
+     "RRRFFFFFFFFFFFFFFFFFFFFFRRRFFFFFFFFFRRRFFFFFFFFFFFFFFFRRRFFFRRRR",
+     "RRRFFFFFFFFFFFFFFFFFFFFFRRRFFFFFFFFFRRRFFFFFFFFFFFFFFFRRRFFFRRRR",
+     "RRRRRRRRRRRRRDRRRRRRRRRRRRRRRRRDRRRRRRRRRRRRRRDRRRRRRRRRRRDRRRRR",
+     "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+     "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+     "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+     "RRRRRRRRSSSRRRRRRRRRRRSSSSSSSSSSSSSSSSSSSRRRRRRRSSSRRRRRRRSSSRRR",
+     "RRRRRFFDSSSDFFRRRRRRRRSSSSSSSSSSSSSSSSSSSRRRRFFDSSSDFFRFFDSSSRRR",
+     "RRRRRFFRSSSRFFRRRRRRRRSSSSSSSSSSSSSSSSSSSRRRRFFRSSSRFFRFFRSSSRRR",
+     "RRRRRRRRSSSRRRRRRRRRRRSSSSSSSSSSSSSSSSSSSRRRRRRRSSSRRRRRRRSSSRRR",
+     "RRRRRFFDSSSDFFRRRRRRRRSSSSSSSSSSSSSSSSSSSRRRRFFDSSSDFFRFFDSSSRRR",
+     "RRRRRFFRSSSRFFRRRRRRRRSSSSSSSSSSSSSSSSSSSRRRRFFRSSSRFFRFFRSSSRRR",
+     "RRRRRRRRSSSRRRRRRRRRRRRDRRRDRRRDRRRDRRRDRRRRRRRRSSSRRRRRRRSSSRRR",
+     "RRRRRFFDSSSDFFRRRRRRRRRFFRRFFRRFFRRFFRRFFRRRRFFDSSSDFFRFFDSSSRRR",
+     "RRRRRFFRSSSRFFRRRRRRRRRFFRRFFRRFFRRFFRRFFRRRRFFRSSSRFFRFFRSSSRRR",
+     "RRRRRRRRSSSRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRSSSRRRRRRRSSSRRR",
+     "RRRRRFFDSSSDFFRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRFFDSSSDFFRFFDSSSRRR",
+     "RRRRRFFRSSSRFFRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRFFRSSSRFFRFFRSSSRRR",
+     "RRRRRRRRSSSRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRSSSRRRRRRRSSSRRR",
+     "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR"
+    ],
+    "rooms": [
+     {
+      "name": "great_barracks",
+      "label": "Great barracks",
+      "x": 3,
+      "y": 3,
+      "w": 21,
+      "h": 9,
+      "door": [
+       13,
+       12
+      ],
+      "zone": [
+       "B",
+       "Barracks"
+      ],
+      "pile": null,
+      "shop": null,
+      "furniture": [
+       [
+        "Weaponrack",
+        4,
+        3
+       ],
+       [
+        "Weaponrack",
+        7,
+        3
+       ],
+       [
+        "Weaponrack",
+        10,
+        3
+       ],
+       [
+        "Weaponrack",
+        13,
+        3
+       ],
+       [
+        "Weaponrack",
+        16,
+        3
+       ],
+       [
+        "Weaponrack",
+        19,
+        3
+       ],
+       [
+        "Weaponrack",
+        22,
+        3
+       ],
+       [
+        "Statue",
+        5,
+        7
+       ],
+       [
+        "Statue",
+        9,
+        7
+       ],
+       [
+        "Statue",
+        13,
+        7
+       ],
+       [
+        "Statue",
+        17,
+        7
+       ],
+       [
+        "Statue",
+        21,
+        7
+       ],
+       [
+        "Armorstand",
+        4,
+        11
+       ],
+       [
+        "Armorstand",
+        7,
+        11
+       ],
+       [
+        "Armorstand",
+        10,
+        11
+       ],
+       [
+        "Armorstand",
+        16,
+        11
+       ],
+       [
+        "Armorstand",
+        19,
+        11
+       ],
+       [
+        "Armorstand",
+        22,
+        11
+       ]
+      ]
+     },
+     {
+      "name": "trophy_hall",
+      "label": "Trophy hall",
+      "x": 27,
+      "y": 3,
+      "w": 9,
+      "h": 9,
+      "door": [
+       31,
+       12
+      ],
+      "zone": [
+       "m",
+       "MeetingHall"
+      ],
+      "pile": null,
+      "shop": null,
+      "furniture": [
+       [
+        "Statue",
+        28,
+        4
+       ],
+       [
+        "Statue",
+        34,
+        4
+       ],
+       [
+        "Statue",
+        28,
+        10
+       ],
+       [
+        "Statue",
+        34,
+        10
+       ],
+       [
+        "Statue",
+        31,
+        7
+       ],
+       [
+        "Box",
+        29,
+        4
+       ],
+       [
+        "Box",
+        33,
+        4
+       ]
+      ]
+     },
+     {
+      "name": "archery_range",
+      "label": "Archery range",
+      "x": 39,
+      "y": 5,
+      "w": 15,
+      "h": 7,
+      "door": [
+       46,
+       12
+      ],
+      "zone": [
+       "a",
+       "ArcheryRange"
+      ],
+      "pile": null,
+      "shop": null,
+      "furniture": [
+       [
+        "ArcheryTarget",
+        53,
+        6
+       ],
+       [
+        "ArcheryTarget",
+        53,
+        8
+       ],
+       [
+        "ArcheryTarget",
+        53,
+        10
+       ]
+      ]
+     },
+     {
+      "name": "captain",
+      "label": "Captain",
+      "x": 57,
+      "y": 9,
+      "w": 3,
+      "h": 3,
+      "door": [
+       58,
+       12
+      ],
+      "zone": [
+       "o",
+       "Office"
+      ],
+      "pile": null,
+      "shop": null,
+      "furniture": [
+       [
+        "Table",
+        57,
+        9
+       ],
+       [
+        "Chair",
+        57,
+        10
+       ],
+       [
+        "Box",
+        59,
+        9
+       ]
+      ]
+     }
+    ],
+    "homes": [
+     {
+      "x": 23,
+      "y": 23,
+      "door": [
+       23,
+       22
+      ]
+     },
+     {
+      "x": 27,
+      "y": 23,
+      "door": [
+       27,
+       22
+      ]
+     },
+     {
+      "x": 31,
+      "y": 23,
+      "door": [
+       31,
+       22
+      ]
+     },
+     {
+      "x": 35,
+      "y": 23,
+      "door": [
+       35,
+       22
+      ]
+     },
+     {
+      "x": 39,
+      "y": 23,
+      "door": [
+       39,
+       22
+      ]
+     },
+     {
+      "x": 5,
+      "y": 17,
+      "door": [
+       7,
+       17
+      ]
+     },
+     {
+      "x": 12,
+      "y": 17,
+      "door": [
+       11,
+       17
+      ]
+     },
+     {
+      "x": 5,
+      "y": 20,
+      "door": [
+       7,
+       20
+      ]
+     },
+     {
+      "x": 12,
+      "y": 20,
+      "door": [
+       11,
+       20
+      ]
+     },
+     {
+      "x": 5,
+      "y": 23,
+      "door": [
+       7,
+       23
+      ]
+     },
+     {
+      "x": 12,
+      "y": 23,
+      "door": [
+       11,
+       23
+      ]
+     },
+     {
+      "x": 5,
+      "y": 26,
+      "door": [
+       7,
+       26
+      ]
+     },
+     {
+      "x": 12,
+      "y": 26,
+      "door": [
+       11,
+       26
+      ]
+     },
+     {
+      "x": 45,
+      "y": 17,
+      "door": [
+       47,
+       17
+      ]
+     },
+     {
+      "x": 52,
+      "y": 17,
+      "door": [
+       51,
+       17
+      ]
+     },
+     {
+      "x": 45,
+      "y": 20,
+      "door": [
+       47,
+       20
+      ]
+     },
+     {
+      "x": 52,
+      "y": 20,
+      "door": [
+       51,
+       20
+      ]
+     },
+     {
+      "x": 45,
+      "y": 23,
+      "door": [
+       47,
+       23
+      ]
+     },
+     {
+      "x": 52,
+      "y": 23,
+      "door": [
+       51,
+       23
+      ]
+     },
+     {
+      "x": 45,
+      "y": 26,
+      "door": [
+       47,
+       26
+      ]
+     },
+     {
+      "x": 52,
+      "y": 26,
+      "door": [
+       51,
+       26
+      ]
+     },
+     {
+      "x": 55,
+      "y": 17,
+      "door": [
+       57,
+       17
+      ]
+     },
+     {
+      "x": 55,
+      "y": 20,
+      "door": [
+       57,
+       20
+      ]
+     },
+     {
+      "x": 55,
+      "y": 23,
+      "door": [
+       57,
+       23
+      ]
+     },
+     {
+      "x": 55,
+      "y": 26,
+      "door": [
+       57,
+       26
+      ]
+     }
+    ],
+    "key": "heroes"
+   },
+   {
+    "id": 2,
+    "name": "Ready ring",
+    "gives": "a compact barracks and armoury in the middle, homes in rings close round it, a lookout watching the street",
+    "traits": {
+     "ANXIETY_PROPENSITY": 2,
+     "CAUTIOUSNESS": 1,
+     "GREGARIOUSNESS": 1
+    },
+    "values": {
+     "FAMILY": 1,
+     "SELF_CONTROL": 1
+    },
+    "extra": {},
+    "width": 64,
+    "height": 31,
+    "street_row": 13,
+    "tiles": [
+     "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRFFRFFRFFRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRFFRFFRRRRRRR",
+     "RRRRFFRFFRFFRRRRRRRRRRRRRRFFFFFFFFFFFRRRRRRRRRRRRRRRFFRFFRRRRRRR",
+     "RRRRDRRDRRDRRRRRRRRRRRRRRRFFFFFFFFFFFRRRRRRRRRRRRRRRDRRDRRRRRRRR",
+     "RRRSSSSSSSSSSSSSSRRRRRRRRRFFFFFFFFFFFRRRRRRRRRRRRRRSSSSSSSSSSRRR",
+     "RRRSSSSSSSSSSSSSSRRRRRRRRRFFFFFFFFFFFRRRRRRRRRRRRRRSSSSSSSSSSRRR",
+     "RRRSSSSSSSSSSSSSSRRRRRRRRRFFFFFFFFFFFRRRFFFFFRRRRRRSSSSSSSSSSRRR",
+     "RRRRDRRDRRDRRRSSSRRRRRRRRRFFFFFFFFFFFRRRFFFFFRRRRRRRDRRDRRSSSRRR",
+     "RRRRFFRFFRFFRRSSSRFFFFFRRRFFFFFFFFFFFRRRFFFFFRRRFFFRFFRFFRSSSRRR",
+     "RRRRFFRFFRFFRRSSSRFFFFFRRRFFFFFFFFFFFRRRFFFFFRRRFFFRFFRFFRSSSRRR",
+     "RRRRRRRRRRRRRRSSSRFFFFFRRRFFFFFFFFFFFRRRFFFFFRRRFFFRRRRRRRSSSRRR",
+     "RRRRRRRRRRRRRRSSSRRRDRRRRRRRRRRDRRRRRRRRRRDRRRRRRDRRRRRRRRSSSRRR",
+     "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+     "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+     "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+     "RRRRRRRRRRRRSSSRRRRRRRRRRRSSSRRRRRRRSSSRRRRRRRRRRRSSSRRRRRRRRRRR",
+     "RRRRRRRRRFFDSSSDFFRRRRRFFDSSSDFFRFFDSSSDFFRRRRRFFDSSSDFFRRRRRRRR",
+     "RRRRRRRRRFFRSSSRFFRRRRRFFRSSSRFFRFFRSSSRFFRRRRRFFRSSSRFFRRRRRRRR",
+     "RRRRRRRRRRRRSSSRRRRRRRRRRRSSSRRRRRRRSSSRRRRRRRRRRRSSSRRRRRRRRRRR",
+     "RRRRRRRRRFFDSSSDFFRRRRRFFDSSSDFFRFFDSSSDFFRRRRRFFDSSSDFFRRRRRRRR",
+     "RRRRRRRRRFFRSSSRFFRRRRRFFRSSSRFFRFFRSSSRFFRRRRRFFRSSSRFFRRRRRRRR",
+     "RRRRRRRRRRRRSSSRRRRRRRRRRRSSSRRRRRRRSSSRRRRRRRRRRRSSSRRRRRRRRRRR",
+     "RRRRRRRRRFFDSSSDFFRRRRRFFDSSSDFFRFFDSSSDFFRRRRRFFDSSSDFFRRRRRRRR",
+     "RRRRRRRRRFFRSSSRFFRRRRRFFRSSSRFFRFFRSSSRFFRRRRRFFRSSSRFFRRRRRRRR",
+     "RRRRRRRRRRRRSSSRRRRRRRRRRRSSSRRRRRRRSSSRRRRRRRRRRRSSSRRRRRRRRRRR",
+     "RRRRRRRRRFFDSSSDFFRRRRRFFDSSSDFFRFFDSSSDFFRRRRRFFDSSSDFFRRRRRRRR",
+     "RRRRRRRRRFFRSSSRFFRRRRRFFRSSSRFFRFFRSSSRFFRRRRRFFRSSSRFFRRRRRRRR",
+     "RRRRRRRRRRRRSSSRRRRRRRRRRRSSSRRRRRRRSSSRRRRRRRRRRRSSSRRRRRRRRRRR",
+     "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR"
+    ],
+    "rooms": [
+     {
+      "name": "barracks",
+      "label": "Barracks",
+      "x": 26,
+      "y": 3,
+      "w": 11,
+      "h": 9,
+      "door": [
+       31,
+       12
+      ],
+      "zone": [
+       "B",
+       "Barracks"
+      ],
+      "pile": null,
+      "shop": null,
+      "furniture": [
+       [
+        "Weaponrack",
+        27,
+        3
+       ],
+       [
+        "Weaponrack",
+        29,
+        3
+       ],
+       [
+        "Weaponrack",
+        31,
+        3
+       ],
+       [
+        "Weaponrack",
+        33,
+        3
+       ],
+       [
+        "Weaponrack",
+        35,
+        3
+       ],
+       [
+        "Armorstand",
+        27,
+        11
+       ],
+       [
+        "Armorstand",
+        29,
+        11
+       ],
+       [
+        "Armorstand",
+        33,
+        11
+       ],
+       [
+        "Armorstand",
+        35,
+        11
+       ]
+      ]
+     },
+     {
+      "name": "armoury",
+      "label": "Armoury",
+      "x": 40,
+      "y": 7,
+      "w": 5,
+      "h": 5,
+      "door": [
+       42,
+       12
+      ],
+      "zone": null,
+      "pile": "d",
+      "shop": null,
+      "furniture": []
+     },
+     {
+      "name": "lookout",
+      "label": "Lookout",
+      "x": 18,
+      "y": 9,
+      "w": 5,
+      "h": 3,
+      "door": [
+       20,
+       12
+      ],
+      "zone": null,
+      "pile": null,
+      "shop": null,
+      "furniture": []
+     },
+     {
+      "name": "captain",
+      "label": "Captain",
+      "x": 48,
+      "y": 9,
+      "w": 3,
+      "h": 3,
+      "door": [
+       49,
+       12
+      ],
+      "zone": [
+       "o",
+       "Office"
+      ],
+      "pile": null,
+      "shop": null,
+      "furniture": [
+       [
+        "Table",
+        48,
+        9
+       ],
+       [
+        "Chair",
+        48,
+        10
+       ],
+       [
+        "Box",
+        50,
+        9
+       ]
+      ]
+     }
+    ],
+    "homes": [
+     {
+      "x": 4,
+      "y": 2,
+      "door": [
+       4,
+       4
+      ]
+     },
+     {
+      "x": 4,
+      "y": 9,
+      "door": [
+       4,
+       8
+      ]
+     },
+     {
+      "x": 7,
+      "y": 2,
+      "door": [
+       7,
+       4
+      ]
+     },
+     {
+      "x": 7,
+      "y": 9,
+      "door": [
+       7,
+       8
+      ]
+     },
+     {
+      "x": 10,
+      "y": 2,
+      "door": [
+       10,
+       4
+      ]
+     },
+     {
+      "x": 10,
+      "y": 9,
+      "door": [
+       10,
+       8
+      ]
+     },
+     {
+      "x": 52,
+      "y": 2,
+      "door": [
+       52,
+       4
+      ]
+     },
+     {
+      "x": 52,
+      "y": 9,
+      "door": [
+       52,
+       8
+      ]
+     },
+     {
+      "x": 55,
+      "y": 2,
+      "door": [
+       55,
+       4
+      ]
+     },
+     {
+      "x": 55,
+      "y": 9,
+      "door": [
+       55,
+       8
+      ]
+     },
+     {
+      "x": 9,
+      "y": 17,
+      "door": [
+       11,
+       17
+      ]
+     },
+     {
+      "x": 16,
+      "y": 17,
+      "door": [
+       15,
+       17
+      ]
+     },
+     {
+      "x": 9,
+      "y": 20,
+      "door": [
+       11,
+       20
+      ]
+     },
+     {
+      "x": 16,
+      "y": 20,
+      "door": [
+       15,
+       20
+      ]
+     },
+     {
+      "x": 9,
+      "y": 23,
+      "door": [
+       11,
+       23
+      ]
+     },
+     {
+      "x": 16,
+      "y": 23,
+      "door": [
+       15,
+       23
+      ]
+     },
+     {
+      "x": 9,
+      "y": 26,
+      "door": [
+       11,
+       26
+      ]
+     },
+     {
+      "x": 16,
+      "y": 26,
+      "door": [
+       15,
+       26
+      ]
+     },
+     {
+      "x": 23,
+      "y": 17,
+      "door": [
+       25,
+       17
+      ]
+     },
+     {
+      "x": 30,
+      "y": 17,
+      "door": [
+       29,
+       17
+      ]
+     },
+     {
+      "x": 23,
+      "y": 20,
+      "door": [
+       25,
+       20
+      ]
+     },
+     {
+      "x": 30,
+      "y": 20,
+      "door": [
+       29,
+       20
+      ]
+     },
+     {
+      "x": 23,
+      "y": 23,
+      "door": [
+       25,
+       23
+      ]
+     },
+     {
+      "x": 30,
+      "y": 23,
+      "door": [
+       29,
+       23
+      ]
+     },
+     {
+      "x": 23,
+      "y": 26,
+      "door": [
+       25,
+       26
+      ]
+     },
+     {
+      "x": 30,
+      "y": 26,
+      "door": [
+       29,
+       26
+      ]
+     },
+     {
+      "x": 33,
+      "y": 17,
+      "door": [
+       35,
+       17
+      ]
+     },
+     {
+      "x": 40,
+      "y": 17,
+      "door": [
+       39,
+       17
+      ]
+     },
+     {
+      "x": 33,
+      "y": 20,
+      "door": [
+       35,
+       20
+      ]
+     },
+     {
+      "x": 40,
+      "y": 20,
+      "door": [
+       39,
+       20
+      ]
+     },
+     {
+      "x": 33,
+      "y": 23,
+      "door": [
+       35,
+       23
+      ]
+     },
+     {
+      "x": 40,
+      "y": 23,
+      "door": [
+       39,
+       23
+      ]
+     },
+     {
+      "x": 33,
+      "y": 26,
+      "door": [
+       35,
+       26
+      ]
+     },
+     {
+      "x": 40,
+      "y": 26,
+      "door": [
+       39,
+       26
+      ]
+     },
+     {
+      "x": 47,
+      "y": 17,
+      "door": [
+       49,
+       17
+      ]
+     },
+     {
+      "x": 54,
+      "y": 17,
+      "door": [
+       53,
+       17
+      ]
+     },
+     {
+      "x": 47,
+      "y": 20,
+      "door": [
+       49,
+       20
+      ]
+     },
+     {
+      "x": 54,
+      "y": 20,
+      "door": [
+       53,
+       20
+      ]
+     },
+     {
+      "x": 47,
+      "y": 23,
+      "door": [
+       49,
+       23
+      ]
+     },
+     {
+      "x": 54,
+      "y": 23,
+      "door": [
+       53,
+       23
+      ]
+     },
+     {
+      "x": 47,
+      "y": 26,
+      "door": [
+       49,
+       26
+      ]
+     },
+     {
+      "x": 54,
+      "y": 26,
+      "door": [
+       53,
+       26
+      ]
+     }
+    ],
+    "key": "ready"
+   }
+  ],
+  "guilds": [
+   {
+    "id": 0,
+    "name": "Guild row",
+    "gives": "four guildhalls each with its own workshop beside it, a market hall, homes on side streets",
+    "traits": {
+     "PERSEVERANCE": 1,
+     "ACTIVITY_LEVEL": 1
+    },
+    "values": {
+     "CRAFTSMANSHIP": 2,
+     "HARD_WORK": 1,
+     "SKILL": 1
+    },
+    "extra": {},
+    "width": 64,
+    "height": 31,
+    "street_row": 13,
+    "tiles": [
+     "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRFFFFFFFFFRRRRRRFFFFFFFFFRRRRRRFFFFFFFFFRRRRRRFFFFFFFFFRRRRRRR",
+     "RRRFFFFFFFFFRRRRRRFFFFFFFFFRRRRRRFFFFFFFFFRRRRRRFFFFFFFFFRRRRRRR",
+     "RRRFFFFFFFFFRRRRRRFFFFFFFFFRRRRRRFFFFFFFFFRRRRRRFFFFFFFFFRRRRRRR",
+     "RRRFFFFFFFFFRRRRRRFFFFFFFFFRRRRRRFFFFFFFFFRRRRRRFFFFFFFFFRRRRRRR",
+     "RRRFFFFFFFFFRFFFFRFFFFFFFFFRFFFFRFFFFFFFFFRFFFFRFFFFFFFFFRFFFFRR",
+     "RRRFFFFFFFFFRFFFFRFFFFFFFFFRFFFFRFFFFFFFFFRFFFFRFFFFFFFFFRFFFFRR",
+     "RRRFFFFFFFFFRFFFFRFFFFFFFFFRFFFFRFFFFFFFFFRFFFFRFFFFFFFFFRFFFFRR",
+     "RRRFFFFFFFFFRFFFFRFFFFFFFFFRFFFFRFFFFFFFFFRFFFFRFFFFFFFFFRFFFFRR",
+     "RRRFFFFFFFFFRFFFFRFFFFFFFFFRFFFFRFFFFFFFFFRFFFFRFFFFFFFFFRFFFFRR",
+     "RRRRRRRDRRRRRRDRRRRRRRDRRRRRRDRRRRRRRDRRRRRRDRRRRRRRDRRRRRRDRRRR",
+     "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+     "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+     "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+     "RRRRRRRRSSSRRRRRRRRRRRRSSSRRRRRRRRRRRRSSSRRRRRRRRRRRRRSSSRRRRRRR",
+     "RRRRRFFDSSSDFFRRRRRRRRRRDRRRRRRRRRRFFDSSSDFFRRRRRRRFFDSSSRRRRRRR",
+     "RRRRRFFRSSSRFFRRRRFFFFFFFFFFFFFRRRRFFRSSSRFFRRRRRRRFFRSSSRRRRRRR",
+     "RRRRRRRRSSSRRRRRRRFFFFFFFFFFFFFRRRRRRRSSSRRRRRRRRRRRRRSSSRRRRRRR",
+     "RRRRRFFDSSSDFFRRRRFFFFFFFFFFFFFRRRRFFDSSSDFFRRRRRRRFFDSSSRRRRRRR",
+     "RRRRRFFRSSSRFFRRRRFFFFFFFFFFFFFRRRRFFRSSSRFFRRRRRRRFFRSSSRRRRRRR",
+     "RRRRRRRRSSSRRRRRRRFFFFFFFFFFFFFRRRRRRRSSSRRRRRRRRRRRRRSSSRRRRRRR",
+     "RRRRRFFDSSSDFFRRRRFFFFFFFFFFFFFRRRRFFDSSSDFFRRRRRRRFFDSSSRRRRRRR",
+     "RRRRRFFRSSSRFFRRRRFFFFFFFFFFFFFRRRRFFRSSSRFFRRRRRRRFFRSSSRRRRRRR",
+     "RRRRRRRRSSSRRRRRRRFFFFFFFFFFFFFRRRRRRRSSSRRRRRRRRRRRRRSSSRRRRRRR",
+     "RRRRRFFDSSSDFFRRRRFFFFFFFFFFFFFRRRRFFDSSSDFFRRRRRRRFFDSSSRRRRRRR",
+     "RRRRRFFRSSSRFFRRRRRRRRRRRRRRRRRRRRRFFRSSSRFFRRRRRRRFFRSSSRRRRRRR",
+     "RRRRRRRRSSSRRRRRRRRRRRRRRRRRRRRRRRRRRRSSSRRRRRRRRRRRRRSSSRRRRRRR",
+     "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR"
+    ],
+    "rooms": [
+     {
+      "name": "masons_hall",
+      "label": "Masons hall",
+      "x": 3,
+      "y": 3,
+      "w": 9,
+      "h": 9,
+      "door": [
+       7,
+       12
+      ],
+      "zone": [
+       "m",
+       "MeetingHall"
+      ],
+      "pile": null,
+      "shop": null,
+      "furniture": [
+       [
+        "Table",
+        4,
+        5
+       ],
+       [
+        "Chair",
+        5,
+        5
+       ],
+       [
+        "Table",
+        9,
+        8
+       ],
+       [
+        "Chair",
+        10,
+        8
+       ],
+       [
+        "Statue",
+        7,
+        4
+       ],
+       [
+        "Box",
+        3,
+        3
+       ]
+      ]
+     },
+     {
+      "name": "masons_workshop",
+      "label": "Masons workshop",
+      "x": 13,
+      "y": 7,
+      "w": 4,
+      "h": 5,
+      "door": [
+       14,
+       12
+      ],
+      "zone": null,
+      "pile": null,
+      "shop": "Masons",
+      "furniture": []
+     },
+     {
+      "name": "smiths_hall",
+      "label": "Smiths hall",
+      "x": 18,
+      "y": 3,
+      "w": 9,
+      "h": 9,
+      "door": [
+       22,
+       12
+      ],
+      "zone": [
+       "m",
+       "MeetingHall"
+      ],
+      "pile": null,
+      "shop": null,
+      "furniture": [
+       [
+        "Table",
+        19,
+        5
+       ],
+       [
+        "Chair",
+        20,
+        5
+       ],
+       [
+        "Table",
+        24,
+        8
+       ],
+       [
+        "Chair",
+        25,
+        8
+       ],
+       [
+        "Statue",
+        22,
+        4
+       ],
+       [
+        "Box",
+        18,
+        3
+       ]
+      ]
+     },
+     {
+      "name": "smiths_workshop",
+      "label": "Smiths workshop",
+      "x": 28,
+      "y": 7,
+      "w": 4,
+      "h": 5,
+      "door": [
+       29,
+       12
+      ],
+      "zone": null,
+      "pile": null,
+      "shop": "MetalsmithsForge",
+      "furniture": []
+     },
+     {
+      "name": "crafts_hall",
+      "label": "Crafts hall",
+      "x": 33,
+      "y": 3,
+      "w": 9,
+      "h": 9,
+      "door": [
+       37,
+       12
+      ],
+      "zone": [
+       "m",
+       "MeetingHall"
+      ],
+      "pile": null,
+      "shop": null,
+      "furniture": [
+       [
+        "Table",
+        34,
+        5
+       ],
+       [
+        "Chair",
+        35,
+        5
+       ],
+       [
+        "Table",
+        39,
+        8
+       ],
+       [
+        "Chair",
+        40,
+        8
+       ],
+       [
+        "Statue",
+        37,
+        4
+       ],
+       [
+        "Box",
+        33,
+        3
+       ]
+      ]
+     },
+     {
+      "name": "crafts_workshop",
+      "label": "Crafts workshop",
+      "x": 43,
+      "y": 7,
+      "w": 4,
+      "h": 5,
+      "door": [
+       44,
+       12
+      ],
+      "zone": null,
+      "pile": null,
+      "shop": "Craftsdwarfs",
+      "furniture": []
+     },
+     {
+      "name": "weavers_hall",
+      "label": "Weavers hall",
+      "x": 48,
+      "y": 3,
+      "w": 9,
+      "h": 9,
+      "door": [
+       52,
+       12
+      ],
+      "zone": [
+       "m",
+       "MeetingHall"
+      ],
+      "pile": null,
+      "shop": null,
+      "furniture": [
+       [
+        "Table",
+        49,
+        5
+       ],
+       [
+        "Chair",
+        50,
+        5
+       ],
+       [
+        "Table",
+        54,
+        8
+       ],
+       [
+        "Chair",
+        55,
+        8
+       ],
+       [
+        "Statue",
+        52,
+        4
+       ],
+       [
+        "Box",
+        48,
+        3
+       ]
+      ]
+     },
+     {
+      "name": "weavers_workshop",
+      "label": "Weavers workshop",
+      "x": 58,
+      "y": 7,
+      "w": 4,
+      "h": 5,
+      "door": [
+       59,
+       12
+      ],
+      "zone": null,
+      "pile": null,
+      "shop": "Loom",
+      "furniture": []
+     },
+     {
+      "name": "market_hall",
+      "label": "Market hall",
+      "x": 18,
+      "y": 18,
+      "w": 13,
+      "h": 9,
+      "door": [
+       24,
+       17
+      ],
+      "zone": [
+       "m",
+       "MeetingHall"
+      ],
+      "pile": null,
+      "shop": null,
+      "furniture": [
+       [
+        "Statue",
+        19,
+        20
+       ],
+       [
+        "Statue",
+        19,
+        24
+       ],
+       [
+        "Statue",
+        29,
+        20
+       ],
+       [
+        "Statue",
+        29,
+        24
+       ],
+       [
+        "Table",
+        22,
+        21
+       ],
+       [
+        "Chair",
+        23,
+        21
+       ],
+       [
+        "Table",
+        26,
+        21
+       ],
+       [
+        "Chair",
+        27,
+        21
+       ],
+       [
+        "Table",
+        22,
+        24
+       ],
+       [
+        "Chair",
+        23,
+        24
+       ],
+       [
+        "Table",
+        26,
+        24
+       ],
+       [
+        "Chair",
+        27,
+        24
+       ]
+      ]
+     }
+    ],
+    "homes": [
+     {
+      "x": 5,
+      "y": 17,
+      "door": [
+       7,
+       17
+      ]
+     },
+     {
+      "x": 12,
+      "y": 17,
+      "door": [
+       11,
+       17
+      ]
+     },
+     {
+      "x": 5,
+      "y": 20,
+      "door": [
+       7,
+       20
+      ]
+     },
+     {
+      "x": 12,
+      "y": 20,
+      "door": [
+       11,
+       20
+      ]
+     },
+     {
+      "x": 5,
+      "y": 23,
+      "door": [
+       7,
+       23
+      ]
+     },
+     {
+      "x": 12,
+      "y": 23,
+      "door": [
+       11,
+       23
+      ]
+     },
+     {
+      "x": 5,
+      "y": 26,
+      "door": [
+       7,
+       26
+      ]
+     },
+     {
+      "x": 12,
+      "y": 26,
+      "door": [
+       11,
+       26
+      ]
+     },
+     {
+      "x": 35,
+      "y": 17,
+      "door": [
+       37,
+       17
+      ]
+     },
+     {
+      "x": 42,
+      "y": 17,
+      "door": [
+       41,
+       17
+      ]
+     },
+     {
+      "x": 35,
+      "y": 20,
+      "door": [
+       37,
+       20
+      ]
+     },
+     {
+      "x": 42,
+      "y": 20,
+      "door": [
+       41,
+       20
+      ]
+     },
+     {
+      "x": 35,
+      "y": 23,
+      "door": [
+       37,
+       23
+      ]
+     },
+     {
+      "x": 42,
+      "y": 23,
+      "door": [
+       41,
+       23
+      ]
+     },
+     {
+      "x": 35,
+      "y": 26,
+      "door": [
+       37,
+       26
+      ]
+     },
+     {
+      "x": 42,
+      "y": 26,
+      "door": [
+       41,
+       26
+      ]
+     },
+     {
+      "x": 51,
+      "y": 17,
+      "door": [
+       53,
+       17
+      ]
+     },
+     {
+      "x": 51,
+      "y": 20,
+      "door": [
+       53,
+       20
+      ]
+     },
+     {
+      "x": 51,
+      "y": 23,
+      "door": [
+       53,
+       23
+      ]
+     },
+     {
+      "x": 51,
+      "y": 26,
+      "door": [
+       53,
+       26
+      ]
+     }
+    ],
+    "key": "row"
+   },
+   {
+    "id": 1,
+    "name": "Merchant square",
+    "gives": "the guildhalls face a market square with trade tables, a loop of street round it",
+    "traits": {
+     "GREGARIOUSNESS": 2,
+     "FRIENDLINESS": 1,
+     "GREED": 1
+    },
+    "values": {
+     "COMMERCE": 2,
+     "FRIENDSHIP": 1
+    },
+    "extra": {},
+    "width": 64,
+    "height": 31,
+    "street_row": 13,
+    "tiles": [
+     "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRRRRRRRRRRRSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSRRRRRRRRRRRRRRR",
+     "RRRRRRRRRRRRRRSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSRRRRRRRRRRRRRRR",
+     "RRRRFFFFFFFFFRSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSRFFFFFFFFFRRRRR",
+     "RRRRFFFFFFFFFRSSSRRRRRRRRRRRRRSSSRRRRRRRRRRRRRSSSRFFFFFFFFFRRRRR",
+     "RRRRFFFFFFFFFRSSSRRRSSSSSSSSSSSSSSSSSSSSSSSRRRSSSRFFFFFFFFFRRRRR",
+     "RRRRFFFFFFFFFRSSSRRRSSSSSSSSSSSSSSSSSSSSSSSRRRSSSRFFFFFFFFFRRRRR",
+     "RRRRFFFFFFFFFDSSSRRRSSSSSSSSSSSSSSSSSSSSSSSRRRSSSDFFFFFFFFFRRRRR",
+     "RRRRFFFFFFFFFRSSSRRRSSSSSSSSSSSSSSSSSSSSSSSRRRSSSRFFFFFFFFFRRRRR",
+     "RRRRFFFFFFFFFRSSSRRRSSSSSSSSSSSSSSSSSSSSSSSRRRSSSRFFFFFFFFFRRRRR",
+     "RRRRFFFFFFFFFRSSSRRRSSSSSSSSSSSSSSSSSSSSSSSRRRSSSRFFFFFFFFFRRRRR",
+     "RRRRFFFFFFFFFRSSSRRRSSSSSSSSSSSSSSSSSSSSSSSRRRSSSRFFFFFFFFFRRRRR",
+     "RRRRRRRRRRRRRRSSSRRRRRRRRRRRRRSSSRRRRRRRRRRRRRSSSRRRRRRRRRRRRRRR",
+     "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+     "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+     "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+     "RRRRRRRRSSSRRRRRRRRRRRDRRRRRRRRRRRRRRRRRDRRRRRRRRRRRSSSRRRRRRRRR",
+     "RRRRRFFDSSSDFFRRRRFFFFFFFFFRRRRRRRRRFFFFFFFFFRRRRFFDSSSDFFRRRRRR",
+     "RRRRRFFRSSSRFFRRRRFFFFFFFFFRRRRRRRRRFFFFFFFFFRRRRFFRSSSRFFRRRRRR",
+     "RRRRRRRRSSSRRRRRRRFFFFFFFFFRRRRRRRRRFFFFFFFFFRRRRRRRSSSRRRRRRRRR",
+     "RRRRRFFDSSSDFFRRRRFFFFFFFFFRRRRRRRRRFFFFFFFFFRRRRFFDSSSDFFRRRRRR",
+     "RRRRRFFRSSSRFFRRRRFFFFFFFFFRRRRRRRRRFFFFFFFFFRRRRFFRSSSRFFRRRRRR",
+     "RRRRRRRRSSSRRRRRRRFFFFFFFFFRRRRRRRRRFFFFFFFFFRRRRRRRSSSRRRRRRRRR",
+     "RRRRRFFDSSSDFFRRRRFFFFFFFFFRRRRRRRRRFFFFFFFFFRRRRFFDSSSDFFRRRRRR",
+     "RRRRRFFRSSSRFFRRRRFFFFFFFFFRRRRRRRRRFFFFFFFFFRRRRFFRSSSRFFRRRRRR",
+     "RRRRRRRRSSSRRRRRRRFFFFFFFFFRRRRRRRRRFFFFFFFFFRRRRRRRSSSRRRRRRRRR",
+     "RRRRRFFDSSSDFFRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRFFDSSSDFFRRRRRR",
+     "RRRRRFFRSSSRFFRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRFFRSSSRFFRRRRRR",
+     "RRRRRRRRSSSRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRSSSRRRRRRRRR",
+     "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR"
+    ],
+    "rooms": [
+     {
+      "name": "masons_hall",
+      "label": "Masons hall",
+      "x": 4,
+      "y": 3,
+      "w": 9,
+      "h": 9,
+      "door": [
+       13,
+       7
+      ],
+      "zone": [
+       "m",
+       "MeetingHall"
+      ],
+      "pile": null,
+      "shop": null,
+      "furniture": [
+       [
+        "Table",
+        5,
+        5
+       ],
+       [
+        "Chair",
+        6,
+        5
+       ],
+       [
+        "Statue",
+        8,
+        4
+       ],
+       [
+        "Box",
+        11,
+        10
+       ]
+      ]
+     },
+     {
+      "name": "smiths_hall",
+      "label": "Smiths hall",
+      "x": 50,
+      "y": 3,
+      "w": 9,
+      "h": 9,
+      "door": [
+       49,
+       7
+      ],
+      "zone": [
+       "m",
+       "MeetingHall"
+      ],
+      "pile": null,
+      "shop": null,
+      "furniture": [
+       [
+        "Table",
+        51,
+        5
+       ],
+       [
+        "Chair",
+        52,
+        5
+       ],
+       [
+        "Statue",
+        54,
+        4
+       ],
+       [
+        "Box",
+        57,
+        10
+       ]
+      ]
+     },
+     {
+      "name": "crafts_hall",
+      "label": "Crafts hall",
+      "x": 18,
+      "y": 17,
+      "w": 9,
+      "h": 9,
+      "door": [
+       22,
+       16
+      ],
+      "zone": [
+       "m",
+       "MeetingHall"
+      ],
+      "pile": null,
+      "shop": null,
+      "furniture": [
+       [
+        "Table",
+        19,
+        19
+       ],
+       [
+        "Chair",
+        20,
+        19
+       ],
+       [
+        "Statue",
+        22,
+        18
+       ],
+       [
+        "Box",
+        25,
+        24
+       ]
+      ]
+     },
+     {
+      "name": "weavers_hall",
+      "label": "Weavers hall",
+      "x": 36,
+      "y": 17,
+      "w": 9,
+      "h": 9,
+      "door": [
+       40,
+       16
+      ],
+      "zone": [
+       "m",
+       "MeetingHall"
+      ],
+      "pile": null,
+      "shop": null,
+      "furniture": [
+       [
+        "Table",
+        37,
+        19
+       ],
+       [
+        "Chair",
+        38,
+        19
+       ],
+       [
+        "Statue",
+        40,
+        18
+       ],
+       [
+        "Box",
+        43,
+        24
+       ]
+      ]
+     }
+    ],
+    "homes": [
+     {
+      "x": 5,
+      "y": 17,
+      "door": [
+       7,
+       17
+      ]
+     },
+     {
+      "x": 12,
+      "y": 17,
+      "door": [
+       11,
+       17
+      ]
+     },
+     {
+      "x": 5,
+      "y": 20,
+      "door": [
+       7,
+       20
+      ]
+     },
+     {
+      "x": 12,
+      "y": 20,
+      "door": [
+       11,
+       20
+      ]
+     },
+     {
+      "x": 5,
+      "y": 23,
+      "door": [
+       7,
+       23
+      ]
+     },
+     {
+      "x": 12,
+      "y": 23,
+      "door": [
+       11,
+       23
+      ]
+     },
+     {
+      "x": 5,
+      "y": 26,
+      "door": [
+       7,
+       26
+      ]
+     },
+     {
+      "x": 12,
+      "y": 26,
+      "door": [
+       11,
+       26
+      ]
+     },
+     {
+      "x": 49,
+      "y": 17,
+      "door": [
+       51,
+       17
+      ]
+     },
+     {
+      "x": 56,
+      "y": 17,
+      "door": [
+       55,
+       17
+      ]
+     },
+     {
+      "x": 49,
+      "y": 20,
+      "door": [
+       51,
+       20
+      ]
+     },
+     {
+      "x": 56,
+      "y": 20,
+      "door": [
+       55,
+       20
+      ]
+     },
+     {
+      "x": 49,
+      "y": 23,
+      "door": [
+       51,
+       23
+      ]
+     },
+     {
+      "x": 56,
+      "y": 23,
+      "door": [
+       55,
+       23
+      ]
+     },
+     {
+      "x": 49,
+      "y": 26,
+      "door": [
+       51,
+       26
+      ]
+     },
+     {
+      "x": 56,
+      "y": 26,
+      "door": [
+       55,
+       26
+      ]
+     }
+    ],
+    "key": "square"
+   },
+   {
+    "id": 2,
+    "name": "Cloisters",
+    "gives": "each guildhall behind its own court with its masters' homes, entered from a quiet lane; a records room",
+    "traits": {
+     "GREGARIOUSNESS": -2,
+     "BASHFUL": 1,
+     "INTROSPECTION": 1
+    },
+    "values": {
+     "TRADITION": 1,
+     "INDEPENDENCE": 1
+    },
+    "extra": {},
+    "width": 64,
+    "height": 31,
+    "street_row": 13,
+    "tiles": [
+     "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRRRRRRRRRRSSSRRRRRRRRRRRRRRRRRRRRRRRRRRRRSSSRRRRRRRRRRRRRRRRR",
+     "RRRFFFFFFFFFRSSSDFFRRRRRRRRRRRRRRRFFFFFFFFFRSSSDFFRRRRRRRRRRRRRR",
+     "RRRFFFFFFFFFRSSSRFFRRRRRRRRRRRRRRRFFFFFFFFFRSSSRFFRRRRRRRRRRRRRR",
+     "RRRFFFFFFFFFRSSSRRRRRRRRRRRRRRRRRRFFFFFFFFFRSSSRRRRRRRRRRRRRRRRR",
+     "RRRFFFFFFFFFRSSSDFFRRRRRRRRRRRRRRRFFFFFFFFFRSSSDFFRRRRRRRRRRRRRR",
+     "RRRFFFFFFFFFDSSSRFFRRRRRRRRRRRRRRRFFFFFFFFFDSSSRFFRRRRRRRRRRRRRR",
+     "RRRFFFFFFFFFRSSSRRRRRRRRRRRRRRRRRRFFFFFFFFFRSSSRRRRRRRRRRRRRRRRR",
+     "RRRFFFFFFFFFRSSSDFFRRRRRRRRRRRRRRRFFFFFFFFFRSSSDFFRRRRRRRRRRRRRR",
+     "RRRFFFFFFFFFRSSSRFFRRRRRRRRRRRRRRRFFFFFFFFFRSSSRFFRRRRRRRRRRRRRR",
+     "RRRFFFFFFFFFRSSSRRRRRRRRRRRRRRRRRRFFFFFFFFFRSSSRRRRRRRRRRRRRRRRR",
+     "RRRRRRRRRRRRRSSSRRRRRRRRRRRRRRRRRRRRRRRRRRRRSSSRRRRRRRRRRRRRRRRR",
+     "RRRRRRRRRRRRRSSSRRRRRRRRRRRRRRRRRRRRRRRRRRRRSSSRRRRRRRRRRRRRRRRR",
+     "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+     "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+     "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+     "RRRRRRRRRRRRRSSSRRRRRRRRRRRRRRDRRRRRRRRRRRRRSSSRRRRRRRRRRRRRRRRR",
+     "RRRRRRRRRRRRRSSSRRRRRRRRRRRRRFFFRRRRRRRRRRRRSSSRRRRRRRRRRRRRRRRR",
+     "RRRFFFFFFFFFRSSSDFFRRRRRRRRRRFFFRRFFFFFFFFFRSSSDFFRRRRRRRRRRRRRR",
+     "RRRFFFFFFFFFRSSSRFFRRRRRRRRRRFFFRRFFFFFFFFFRSSSRFFRRRRRRRRRRRRRR",
+     "RRRFFFFFFFFFRSSSRRRRRRRRRRRRRRRRRRFFFFFFFFFRSSSRRRRRRRRRRRRRRRRR",
+     "RRRFFFFFFFFFRSSSDFFRRRRRRRRRRRRRRRFFFFFFFFFRSSSDFFRRRRRRRRRRRRRR",
+     "RRRFFFFFFFFFDSSSRFFRRRRRRRRRRRRRRRFFFFFFFFFDSSSRFFRRRRRRRRRRRRRR",
+     "RRRFFFFFFFFFRSSSRRRRRRRRRRRRRRRRRRFFFFFFFFFRSSSRRRRRRRRRRRRRRRRR",
+     "RRRFFFFFFFFFRSSSDFFRRRRRRRRRRRRRRRFFFFFFFFFRSSSDFFRRRRRRRRRRRRRR",
+     "RRRFFFFFFFFFRSSSRFFRRRRRRRRRRRRRRRFFFFFFFFFRSSSRFFRRRRRRRRRRRRRR",
+     "RRRFFFFFFFFFRSSSRRRRRRRRRRRRRRRRRRFFFFFFFFFRSSSRRRRRRRRRRRRRRRRR",
+     "RRRRRRRRRRRRRSSSRRRRRRRRRRRRRRRRRRRRRRRRRRRRSSSRRRRRRRRRRRRRRRRR",
+     "RRRRRRRRRRRRRSSSRRRRRRRRRRRRRRRRRRRRRRRRRRRRSSSRRRRRRRRRRRRRRRRR",
+     "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR"
+    ],
+    "rooms": [
+     {
+      "name": "masons_hall",
+      "label": "Masons hall",
+      "x": 3,
+      "y": 2,
+      "w": 9,
+      "h": 9,
+      "door": [
+       12,
+       6
+      ],
+      "zone": [
+       "m",
+       "MeetingHall"
+      ],
+      "pile": null,
+      "shop": null,
+      "furniture": [
+       [
+        "Table",
+        4,
+        4
+       ],
+       [
+        "Chair",
+        5,
+        4
+       ],
+       [
+        "Statue",
+        7,
+        3
+       ],
+       [
+        "Box",
+        3,
+        2
+       ]
+      ]
+     },
+     {
+      "name": "smiths_hall",
+      "label": "Smiths hall",
+      "x": 34,
+      "y": 2,
+      "w": 9,
+      "h": 9,
+      "door": [
+       43,
+       6
+      ],
+      "zone": [
+       "m",
+       "MeetingHall"
+      ],
+      "pile": null,
+      "shop": null,
+      "furniture": [
+       [
+        "Table",
+        35,
+        4
+       ],
+       [
+        "Chair",
+        36,
+        4
+       ],
+       [
+        "Statue",
+        38,
+        3
+       ],
+       [
+        "Box",
+        34,
+        2
+       ]
+      ]
+     },
+     {
+      "name": "crafts_hall",
+      "label": "Crafts hall",
+      "x": 3,
+      "y": 18,
+      "w": 9,
+      "h": 9,
+      "door": [
+       12,
+       22
+      ],
+      "zone": [
+       "m",
+       "MeetingHall"
+      ],
+      "pile": null,
+      "shop": null,
+      "furniture": [
+       [
+        "Table",
+        4,
+        20
+       ],
+       [
+        "Chair",
+        5,
+        20
+       ],
+       [
+        "Statue",
+        7,
+        19
+       ],
+       [
+        "Box",
+        3,
+        18
+       ]
+      ]
+     },
+     {
+      "name": "weavers_hall",
+      "label": "Weavers hall",
+      "x": 34,
+      "y": 18,
+      "w": 9,
+      "h": 9,
+      "door": [
+       43,
+       22
+      ],
+      "zone": [
+       "m",
+       "MeetingHall"
+      ],
+      "pile": null,
+      "shop": null,
+      "furniture": [
+       [
+        "Table",
+        35,
+        20
+       ],
+       [
+        "Chair",
+        36,
+        20
+       ],
+       [
+        "Statue",
+        38,
+        19
+       ],
+       [
+        "Box",
+        34,
+        18
+       ]
+      ]
+     },
+     {
+      "name": "records",
+      "label": "Records",
+      "x": 29,
+      "y": 17,
+      "w": 3,
+      "h": 3,
+      "door": [
+       30,
+       16
+      ],
+      "zone": [
+       "o",
+       "Office"
+      ],
+      "pile": null,
+      "shop": null,
+      "furniture": [
+       [
+        "Table",
+        29,
+        17
+       ],
+       [
+        "Chair",
+        30,
+        17
+       ],
+       [
+        "Box",
+        31,
+        19
+       ]
+      ]
+     }
+    ],
+    "homes": [
+     {
+      "x": 17,
+      "y": 2,
+      "door": [
+       16,
+       2
+      ]
+     },
+     {
+      "x": 17,
+      "y": 5,
+      "door": [
+       16,
+       5
+      ]
+     },
+     {
+      "x": 17,
+      "y": 8,
+      "door": [
+       16,
+       8
+      ]
+     },
+     {
+      "x": 48,
+      "y": 2,
+      "door": [
+       47,
+       2
+      ]
+     },
+     {
+      "x": 48,
+      "y": 5,
+      "door": [
+       47,
+       5
+      ]
+     },
+     {
+      "x": 48,
+      "y": 8,
+      "door": [
+       47,
+       8
+      ]
+     },
+     {
+      "x": 17,
+      "y": 18,
+      "door": [
+       16,
+       18
+      ]
+     },
+     {
+      "x": 17,
+      "y": 21,
+      "door": [
+       16,
+       21
+      ]
+     },
+     {
+      "x": 17,
+      "y": 24,
+      "door": [
+       16,
+       24
+      ]
+     },
+     {
+      "x": 48,
+      "y": 18,
+      "door": [
+       47,
+       18
+      ]
+     },
+     {
+      "x": 48,
+      "y": 21,
+      "door": [
+       47,
+       21
+      ]
+     },
+     {
+      "x": 48,
+      "y": 24,
+      "door": [
+       47,
+       24
+      ]
+     }
+    ],
+    "key": "cloister"
+   }
+  ],
+  "temple": [
+   {
+    "id": 0,
+    "name": "Pantheon",
+    "gives": "a grand temple for every god, a shrine for each god of the fort, priests' rooms, a cave garden",
+    "traits": {
+     "FRIENDLINESS": 1
+    },
+    "values": {
+     "TRADITION": 1,
+     "HARMONY": 1
+    },
+    "extra": {
+     "many_gods": 3
+    },
+    "width": 64,
+    "height": 31,
+    "street_row": 13,
+    "tiles": [
+     "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRRRRRRRRRRRRRRRRRFFFFFFFFFFFFFRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRRRRRRRRRRRRRRRRRFFFFFFFFFFFFFRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRRRRRRRRRRRRRRRRRFFFFFFFFFFFFFRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRRRRRRRRRRRRRRRRRFFFFFFFFFFFFFRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRRRRRRRRRRRRRRRRRFFFFFFFFFFFFFRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRRRRRRRRRRRRRRRRRFFFFFFFFFFFFFRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRFFFFFRRFFFFFRRRRFFFFFFFFFFFFFRRRRFFFFFRRFFFFFRRRRRRRRRRRRRRR",
+     "RRRRFFFFFRRFFFFFRRRRFFFFFFFFFFFFFRRRRFFFFFRRFFFFFRRRRRRRRRRRRRRR",
+     "RRRRFFFFFRRFFFFFRRRRFFFFFFFFFFFFFRRRRFFFFFRRFFFFFRRFFFRFFFRRRRRR",
+     "RRRRFFFFFRRFFFFFRRRRFFFFFFFFFFFFFRRRRFFFFFRRFFFFFRRFFFRFFFRRRRRR",
+     "RRRRFFFFFRRFFFFFRRRRFFFFFFFFFFFFFRRRRFFFFFRRFFFFFRRFFFRFFFRRRRRR",
+     "RRRRRRDRRRRRRDRRRRRRRRRRRRDRRRRRRRRRRRRDRRRRRRDRRRRRDRRRDRRRRRRR",
+     "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+     "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+     "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+     "RRRRRRRRSSSRRRRRRRRRRRRRRSSSRRRRRRRRRRRRSSSRRRRRRRRRRRSSSRRRRRRR",
+     "RRRRRFFDSSSDFFRRRRRRRRRRRRDRRRRRRRRRRFFDSSSDFFRRRRRFFDSSSRRRRRRR",
+     "RRRRRFFRSSSRFFRRRRRRRFFFFFFFFFFFRRRRRFFRSSSRFFRRRRRFFRSSSRRRRRRR",
+     "RRRRRRRRSSSRRRRRRRRRRFFFFFFFFFFFRRRRRRRRSSSRRRRRRRRRRRSSSRRRRRRR",
+     "RRRRRFFDSSSDFFRRRRRRRFFFFFFFFFFFRRRRRFFDSSSDFFRRRRRFFDSSSRRRRRRR",
+     "RRRRRFFRSSSRFFRRRRRRRFFFFFFFFFFFRRRRRFFRSSSRFFRRRRRFFRSSSRRRRRRR",
+     "RRRRRRRRSSSRRRRRRRRRRFFFFFFFFFFFRRRRRRRRSSSRRRRRRRRRRRSSSRRRRRRR",
+     "RRRRRFFDSSSDFFRRRRRRRFFFFFFFFFFFRRRRRFFDSSSDFFRRRRRRRRRRRRRRRRRR",
+     "RRRRRFFRSSSRFFRRRRRRRFFFFFFFFFFFRRRRRFFRSSSRFFRRRRRRRRRRRRRRRRRR",
+     "RRRRRRRRSSSRRRRRRRRRRRRRRRRRRRRRRRRRRRRRSSSRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRRFFDSSSDFFRRRRRRRRRRRRRRRRRRRRRRRFFDSSSDFFRRRRRRRRRRRRRRRRRR",
+     "RRRRRFFRSSSRFFRRRRRRRRRRRRRRRRRRRRRRRFFRSSSRFFRRRRRRRRRRRRRRRRRR",
+     "RRRRRRRRSSSRRRRRRRRRRRRRRRRRRRRRRRRRRRRRSSSRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR"
+    ],
+    "rooms": [
+     {
+      "name": "grand_temple",
+      "label": "Grand temple",
+      "x": 20,
+      "y": 1,
+      "w": 13,
+      "h": 11,
+      "door": [
+       26,
+       12
+      ],
+      "zone": [
+       "m{location=temple}",
+       "MeetingHall"
+      ],
+      "pile": null,
+      "shop": null,
+      "furniture": [
+       [
+        "Statue",
+        21,
+        2
+       ],
+       [
+        "Statue",
+        31,
+        2
+       ],
+       [
+        "Statue",
+        21,
+        10
+       ],
+       [
+        "Statue",
+        31,
+        10
+       ],
+       [
+        "Statue",
+        26,
+        2
+       ],
+       [
+        "Statue",
+        21,
+        6
+       ],
+       [
+        "Statue",
+        31,
+        6
+       ],
+       [
+        "Box",
+        24,
+        9
+       ],
+       [
+        "Box",
+        28,
+        9
+       ]
+      ]
+     },
+     {
+      "name": "shrine",
+      "label": "Shrine",
+      "x": 4,
+      "y": 7,
+      "w": 5,
+      "h": 5,
+      "door": [
+       6,
+       12
+      ],
+      "zone": [
+       "m{location=temple}",
+       "MeetingHall"
+      ],
+      "pile": null,
+      "shop": null,
+      "furniture": [
+       [
+        "Statue",
+        6,
+        8
+       ],
+       [
+        "Box",
+        4,
+        7
+       ]
+      ]
+     },
+     {
+      "name": "shrine2",
+      "label": "Shrine",
+      "x": 11,
+      "y": 7,
+      "w": 5,
+      "h": 5,
+      "door": [
+       13,
+       12
+      ],
+      "zone": [
+       "m{location=temple}",
+       "MeetingHall"
+      ],
+      "pile": null,
+      "shop": null,
+      "furniture": [
+       [
+        "Statue",
+        13,
+        8
+       ],
+       [
+        "Box",
+        11,
+        7
+       ]
+      ]
+     },
+     {
+      "name": "shrine3",
+      "label": "Shrine",
+      "x": 37,
+      "y": 7,
+      "w": 5,
+      "h": 5,
+      "door": [
+       39,
+       12
+      ],
+      "zone": [
+       "m{location=temple}",
+       "MeetingHall"
+      ],
+      "pile": null,
+      "shop": null,
+      "furniture": [
+       [
+        "Statue",
+        39,
+        8
+       ],
+       [
+        "Box",
+        37,
+        7
+       ]
+      ]
+     },
+     {
+      "name": "shrine4",
+      "label": "Shrine",
+      "x": 44,
+      "y": 7,
+      "w": 5,
+      "h": 5,
+      "door": [
+       46,
+       12
+      ],
+      "zone": [
+       "m{location=temple}",
+       "MeetingHall"
+      ],
+      "pile": null,
+      "shop": null,
+      "furniture": [
+       [
+        "Statue",
+        46,
+        8
+       ],
+       [
+        "Box",
+        44,
+        7
+       ]
+      ]
+     },
+     {
+      "name": "priest",
+      "label": "Priest",
+      "x": 51,
+      "y": 9,
+      "w": 3,
+      "h": 3,
+      "door": [
+       52,
+       12
+      ],
+      "zone": [
+       "b",
+       "Bedroom"
+      ],
+      "pile": null,
+      "shop": null,
+      "furniture": [
+       [
+        "Bed",
+        51,
+        9
+       ],
+       [
+        "Box",
+        53,
+        9
+       ],
+       [
+        "Cabinet",
+        53,
+        11
+       ]
+      ]
+     },
+     {
+      "name": "priest2",
+      "label": "Priest",
+      "x": 55,
+      "y": 9,
+      "w": 3,
+      "h": 3,
+      "door": [
+       56,
+       12
+      ],
+      "zone": [
+       "b",
+       "Bedroom"
+      ],
+      "pile": null,
+      "shop": null,
+      "furniture": [
+       [
+        "Bed",
+        55,
+        9
+       ],
+       [
+        "Box",
+        57,
+        9
+       ],
+       [
+        "Cabinet",
+        57,
+        11
+       ]
+      ]
+     },
+     {
+      "name": "cave_garden",
+      "label": "Cave garden",
+      "x": 21,
+      "y": 18,
+      "w": 11,
+      "h": 7,
+      "door": [
+       26,
+       17
+      ],
+      "zone": [
+       "m",
+       "MeetingHall"
+      ],
+      "pile": null,
+      "shop": null,
+      "furniture": [
+       [
+        "Statue",
+        26,
+        21
+       ]
+      ]
+     }
+    ],
+    "homes": [
+     {
+      "x": 5,
+      "y": 17,
+      "door": [
+       7,
+       17
+      ]
+     },
+     {
+      "x": 12,
+      "y": 17,
+      "door": [
+       11,
+       17
+      ]
+     },
+     {
+      "x": 5,
+      "y": 20,
+      "door": [
+       7,
+       20
+      ]
+     },
+     {
+      "x": 12,
+      "y": 20,
+      "door": [
+       11,
+       20
+      ]
+     },
+     {
+      "x": 5,
+      "y": 23,
+      "door": [
+       7,
+       23
+      ]
+     },
+     {
+      "x": 12,
+      "y": 23,
+      "door": [
+       11,
+       23
+      ]
+     },
+     {
+      "x": 5,
+      "y": 26,
+      "door": [
+       7,
+       26
+      ]
+     },
+     {
+      "x": 12,
+      "y": 26,
+      "door": [
+       11,
+       26
+      ]
+     },
+     {
+      "x": 37,
+      "y": 17,
+      "door": [
+       39,
+       17
+      ]
+     },
+     {
+      "x": 44,
+      "y": 17,
+      "door": [
+       43,
+       17
+      ]
+     },
+     {
+      "x": 37,
+      "y": 20,
+      "door": [
+       39,
+       20
+      ]
+     },
+     {
+      "x": 44,
+      "y": 20,
+      "door": [
+       43,
+       20
+      ]
+     },
+     {
+      "x": 37,
+      "y": 23,
+      "door": [
+       39,
+       23
+      ]
+     },
+     {
+      "x": 44,
+      "y": 23,
+      "door": [
+       43,
+       23
+      ]
+     },
+     {
+      "x": 37,
+      "y": 26,
+      "door": [
+       39,
+       26
+      ]
+     },
+     {
+      "x": 44,
+      "y": 26,
+      "door": [
+       43,
+       26
+      ]
+     },
+     {
+      "x": 51,
+      "y": 17,
+      "door": [
+       53,
+       17
+      ]
+     },
+     {
+      "x": 51,
+      "y": 20,
+      "door": [
+       53,
+       20
+      ]
+     }
+    ],
+    "key": "pantheon"
+   },
+   {
+    "id": 1,
+    "name": "High temple",
+    "gives": "one great temple of the chief god with a processional nave, two side chapels for the rest",
+    "traits": {
+     "DUTIFULNESS": 1
+    },
+    "values": {
+     "TRADITION": 1,
+     "LOYALTY": 1
+    },
+    "extra": {
+     "one_god": 3
+    },
+    "width": 64,
+    "height": 31,
+    "street_row": 13,
+    "tiles": [
+     "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRRRRRRRRRRRFFFFFFFFFFFFFFFFFFFFFFFFFRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRRRRRRRRRRRFFFFFFFFFFFFFFFFFFFFFFFFFRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRRRRRRRRRRRFFFFFFFFFFFFFFFFFFFFFFFFFRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRRRRRRRRRRRFFFFFFFFFFFFFFFFFFFFFFFFFRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRRRRRRRRRRRFFFFFFFFFFFFFFFFFFFFFFFFFRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRRRRRRRRRRRFFFFFFFFFFFFFFFFFFFFFFFFFRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRRFFFFFRRRRFFFFFFFFFFFFFFFFFFFFFFFFFRRRRFFFFFRRRRRRRRRRRRRRRR",
+     "RRRRRFFFFFRRRRFFFFFFFFFFFFFFFFFFFFFFFFFRRRRFFFFFRRRRRRRRRRRRRRRR",
+     "RRRRRFFFFFRRRRFFFFFFFFFFFFFFFFFFFFFFFFFRRRRFFFFFRRRFFFRFFFRRRRRR",
+     "RRRRRFFFFFRRRRFFFFFFFFFFFFFFFFFFFFFFFFFRRRRFFFFFRRRFFFRFFFRRRRRR",
+     "RRRRRFFFFFRRRRFFFFFFFFFFFFFFFFFFFFFFFFFRRRRFFFFFRRRFFFRFFFRRRRRR",
+     "RRRRRRRDRRRRRRRRRRRRRRRRRRDRRRRRRRRRRRRRRRRRRDRRRRRRDRRRDRRRRRRR",
+     "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+     "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+     "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+     "RRRRRRRRSSSRRRRRRRSSSSSSSSSSSSSSSSSRRRRRSSSRRRRRRRRRRRSSSRRRRRRR",
+     "RRRRRFFDSSSDFFRRRRSSSSSSSSSSSSSSSSSRRFFDSSSDFFRRRRRFFDSSSRRRRRRR",
+     "RRRRRFFRSSSRFFRRRRSSSSSSSSSSSSSSSSSRRFFRSSSRFFRRRRRFFRSSSRRRRRRR",
+     "RRRRRRRRSSSRRRRRRRRDRRRDRRRDRRRDRRRRRRRRSSSRRRRRRRRRRRSSSRRRRRRR",
+     "RRRRRFFDSSSDFFRRRRRFFRRFFRRFFRRFFRRRRFFDSSSDFFRRRRRFFDSSSRRRRRRR",
+     "RRRRRFFRSSSRFFRRRRRFFRRFFRRFFRRFFRRRRFFRSSSRFFRRRRRFFRSSSRRRRRRR",
+     "RRRRRRRRSSSRRRRRRRRRRRRRRRRRRRRRRRRRRRRRSSSRRRRRRRRRRRSSSRRRRRRR",
+     "RRRRRFFDSSSDFFRRRRRRRRRRRRRRRRRRRRRRRFFDSSSDFFRRRRRFFDSSSRRRRRRR",
+     "RRRRRFFRSSSRFFRRRRRRRRRRRRRRRRRRRRRRRFFRSSSRFFRRRRRFFRSSSRRRRRRR",
+     "RRRRRRRRSSSRRRRRRRRRRRRRRRRRRRRRRRRRRRRRSSSRRRRRRRRRRRSSSRRRRRRR",
+     "RRRRRFFDSSSDFFRRRRRRRRRRRRRRRRRRRRRRRFFDSSSDFFRRRRRFFDSSSRRRRRRR",
+     "RRRRRFFRSSSRFFRRRRRRRRRRRRRRRRRRRRRRRFFRSSSRFFRRRRRFFRSSSRRRRRRR",
+     "RRRRRRRRSSSRRRRRRRRRRRRRRRRRRRRRRRRRRRRRSSSRRRRRRRRRRRSSSRRRRRRR",
+     "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR"
+    ],
+    "rooms": [
+     {
+      "name": "high_temple_of_the_chief_god",
+      "label": "High temple of the chief god",
+      "x": 14,
+      "y": 1,
+      "w": 25,
+      "h": 11,
+      "door": [
+       26,
+       12
+      ],
+      "zone": [
+       "m{location=temple}",
+       "MeetingHall"
+      ],
+      "pile": null,
+      "shop": null,
+      "furniture": [
+       [
+        "Statue",
+        16,
+        3
+       ],
+       [
+        "Statue",
+        16,
+        9
+       ],
+       [
+        "Statue",
+        19,
+        3
+       ],
+       [
+        "Statue",
+        19,
+        9
+       ],
+       [
+        "Statue",
+        22,
+        3
+       ],
+       [
+        "Statue",
+        22,
+        9
+       ],
+       [
+        "Statue",
+        25,
+        3
+       ],
+       [
+        "Statue",
+        25,
+        9
+       ],
+       [
+        "Statue",
+        28,
+        3
+       ],
+       [
+        "Statue",
+        28,
+        9
+       ],
+       [
+        "Statue",
+        31,
+        3
+       ],
+       [
+        "Statue",
+        31,
+        9
+       ],
+       [
+        "Statue",
+        34,
+        3
+       ],
+       [
+        "Statue",
+        34,
+        9
+       ],
+       [
+        "Statue",
+        37,
+        3
+       ],
+       [
+        "Statue",
+        37,
+        9
+       ],
+       [
+        "Statue",
+        26,
+        6
+       ],
+       [
+        "Box",
+        15,
+        2
+       ],
+       [
+        "Box",
+        37,
+        2
+       ]
+      ]
+     },
+     {
+      "name": "chapel",
+      "label": "Chapel",
+      "x": 5,
+      "y": 7,
+      "w": 5,
+      "h": 5,
+      "door": [
+       7,
+       12
+      ],
+      "zone": [
+       "m{location=temple}",
+       "MeetingHall"
+      ],
+      "pile": null,
+      "shop": null,
+      "furniture": [
+       [
+        "Statue",
+        7,
+        8
+       ]
+      ]
+     },
+     {
+      "name": "chapel2",
+      "label": "Chapel",
+      "x": 43,
+      "y": 7,
+      "w": 5,
+      "h": 5,
+      "door": [
+       45,
+       12
+      ],
+      "zone": [
+       "m{location=temple}",
+       "MeetingHall"
+      ],
+      "pile": null,
+      "shop": null,
+      "furniture": [
+       [
+        "Statue",
+        45,
+        8
+       ]
+      ]
+     },
+     {
+      "name": "priest",
+      "label": "Priest",
+      "x": 51,
+      "y": 9,
+      "w": 3,
+      "h": 3,
+      "door": [
+       52,
+       12
+      ],
+      "zone": [
+       "b",
+       "Bedroom"
+      ],
+      "pile": null,
+      "shop": null,
+      "furniture": [
+       [
+        "Bed",
+        51,
+        9
+       ],
+       [
+        "Box",
+        53,
+        9
+       ],
+       [
+        "Cabinet",
+        53,
+        11
+       ]
+      ]
+     },
+     {
+      "name": "priest2",
+      "label": "Priest",
+      "x": 55,
+      "y": 9,
+      "w": 3,
+      "h": 3,
+      "door": [
+       56,
+       12
+      ],
+      "zone": [
+       "b",
+       "Bedroom"
+      ],
+      "pile": null,
+      "shop": null,
+      "furniture": [
+       [
+        "Bed",
+        55,
+        9
+       ],
+       [
+        "Box",
+        57,
+        9
+       ],
+       [
+        "Cabinet",
+        57,
+        11
+       ]
+      ]
+     }
+    ],
+    "homes": [
+     {
+      "x": 5,
+      "y": 17,
+      "door": [
+       7,
+       17
+      ]
+     },
+     {
+      "x": 12,
+      "y": 17,
+      "door": [
+       11,
+       17
+      ]
+     },
+     {
+      "x": 5,
+      "y": 20,
+      "door": [
+       7,
+       20
+      ]
+     },
+     {
+      "x": 12,
+      "y": 20,
+      "door": [
+       11,
+       20
+      ]
+     },
+     {
+      "x": 5,
+      "y": 23,
+      "door": [
+       7,
+       23
+      ]
+     },
+     {
+      "x": 12,
+      "y": 23,
+      "door": [
+       11,
+       23
+      ]
+     },
+     {
+      "x": 5,
+      "y": 26,
+      "door": [
+       7,
+       26
+      ]
+     },
+     {
+      "x": 12,
+      "y": 26,
+      "door": [
+       11,
+       26
+      ]
+     },
+     {
+      "x": 37,
+      "y": 17,
+      "door": [
+       39,
+       17
+      ]
+     },
+     {
+      "x": 44,
+      "y": 17,
+      "door": [
+       43,
+       17
+      ]
+     },
+     {
+      "x": 37,
+      "y": 20,
+      "door": [
+       39,
+       20
+      ]
+     },
+     {
+      "x": 44,
+      "y": 20,
+      "door": [
+       43,
+       20
+      ]
+     },
+     {
+      "x": 37,
+      "y": 23,
+      "door": [
+       39,
+       23
+      ]
+     },
+     {
+      "x": 44,
+      "y": 23,
+      "door": [
+       43,
+       23
+      ]
+     },
+     {
+      "x": 37,
+      "y": 26,
+      "door": [
+       39,
+       26
+      ]
+     },
+     {
+      "x": 44,
+      "y": 26,
+      "door": [
+       43,
+       26
+      ]
+     },
+     {
+      "x": 51,
+      "y": 17,
+      "door": [
+       53,
+       17
+      ]
+     },
+     {
+      "x": 51,
+      "y": 20,
+      "door": [
+       53,
+       20
+      ]
+     },
+     {
+      "x": 51,
+      "y": 23,
+      "door": [
+       53,
+       23
+      ]
+     },
+     {
+      "x": 51,
+      "y": 26,
+      "door": [
+       53,
+       26
+      ]
+     },
+     {
+      "x": 19,
+      "y": 20,
+      "door": [
+       19,
+       19
+      ]
+     },
+     {
+      "x": 23,
+      "y": 20,
+      "door": [
+       23,
+       19
+      ]
+     },
+     {
+      "x": 27,
+      "y": 20,
+      "door": [
+       27,
+       19
+      ]
+     },
+     {
+      "x": 31,
+      "y": 20,
+      "door": [
+       31,
+       19
+      ]
+     }
+    ],
+    "key": "high"
+   },
+   {
+    "id": 2,
+    "name": "Garden sanctuary",
+    "gives": "a large cave garden court with small chapels round it and a meditation room",
+    "traits": {
+     "EXCITEMENT_SEEKING": -1,
+     "INTROSPECTION": 1
+    },
+    "values": {
+     "NATURE": 2,
+     "TRANQUILITY": 2
+    },
+    "extra": {},
+    "width": 64,
+    "height": 31,
+    "street_row": 13,
+    "tiles": [
+     "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRRRRRRRRRRRRRRFFFFFFFRRRRRFFFFFFFRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRRRRRRRRRRRRRRFFFFFFFRRRRRFFFFFFFRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRRRRRRRRRRRRRRFFFFFFFRRRRRFFFFFFFRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRRRRRRRRRRRRRRFFFFFFFRRRRRFFFFFFFRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRRRRRRRRRRRRRRFFFFFFFRRRRRFFFFFFFRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRRRRRRRRRRRRRRFFFFFFFRRRRRFFFFFFFRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRRFFFFFRRRRRRRFFFFFFFRRRRRFFFFFFFRRRRRRRFFFFFRRRRRRRRRRRRRRRR",
+     "RRRRRFFFFFRRRRRRRRRRDRRRRRRRRRRRDRRRRRRRRRRFFFFFRRRFFFFFRRRRRRRR",
+     "RRRRRFFFFFRRRRRRRRRSSSSSSSSSSSSSSSRRRRRRRRRFFFFFRRRFFFFFRRRRRRRR",
+     "RRRRRFFFFFRRRRRRRRRSSSSSSSSSSSSSSSRRRRRRRRRFFFFFRRRFFFFFRRRRRRRR",
+     "RRRRRFFFFFRRRRRRRRRSSSSSSSSSSSSSSSRRRRRRRRRFFFFFRRRFFFFFRRRRRRRR",
+     "RRRRRRRDRRRRRRRRRRRRRRRRRSSSRRRRRRRRRRRRRRRRRDRRRRRRRDRRRRRRRRRR",
+     "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+     "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+     "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+     "RRRRRRRRSSSRRRRRRRRRRRRRRRDRRRRRRRRRRRRRRRRRSSSRRRRRRRRRSSSRRRRR",
+     "RRRRRFFDSSSDFFRRRRFFFFFFFFFFFFFFFFFRRRRRRFFDSSSDFFRRRFFDSSSRRRRR",
+     "RRRRRFFRSSSRFFRRRRFFFFFFFFFFFFFFFFFRRRRRRFFRSSSRFFRRRFFRSSSRRRRR",
+     "RRRRRRRRSSSRRRRRRRFFFFFFFFFFFFFFFFFRRRRRRRRRSSSRRRRRRRRRSSSRRRRR",
+     "RRRRRFFDSSSDFFRRRRFFFFFFFFFFFFFFFFFRRRRRRFFDSSSDFFRRRFFDSSSRRRRR",
+     "RRRRRFFRSSSRFFRRRRFFFFFFFFFFFFFFFFFRRRRRRFFRSSSRFFRRRFFRSSSRRRRR",
+     "RRRRRRRRSSSRRRRRRRFFFFFFFFFFFFFFFFFRRRRRRRRRSSSRRRRRRRRRSSSRRRRR",
+     "RRRRRFFDSSSDFFRRRRFFFFFFFFFFFFFFFFFRRRRRRFFDSSSDFFRRRFFDSSSRRRRR",
+     "RRRRRFFRSSSRFFRRRRFFFFFFFFFFFFFFFFFRRRRRRFFRSSSRFFRRRFFRSSSRRRRR",
+     "RRRRRRRRSSSRRRRRRRFFFFFFFFFFFFFFFFFRRRRRRRRRSSSRRRRRRRRRSSSRRRRR",
+     "RRRRRFFDSSSDFFRRRRFFFFFFFFFFFFFFFFFRRRRRRFFDSSSDFFRRRFFDSSSRRRRR",
+     "RRRRRFFRSSSRFFRRRRFFFFFFFFFFFFFFFFFRRRRRRFFRSSSRFFRRRFFRSSSRRRRR",
+     "RRRRRRRRSSSRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRSSSRRRRRRRRRSSSRRRRR",
+     "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+     "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR"
+    ],
+    "rooms": [
+     {
+      "name": "cave_garden",
+      "label": "Cave garden",
+      "x": 18,
+      "y": 17,
+      "w": 17,
+      "h": 11,
+      "door": [
+       26,
+       16
+      ],
+      "zone": [
+       "m",
+       "MeetingHall"
+      ],
+      "pile": null,
+      "shop": null,
+      "furniture": [
+       [
+        "Statue",
+        26,
+        22
+       ]
+      ]
+     },
+     {
+      "name": "chapel",
+      "label": "Chapel",
+      "x": 17,
+      "y": 1,
+      "w": 7,
+      "h": 7,
+      "door": [
+       20,
+       8
+      ],
+      "zone": [
+       "m{location=temple}",
+       "MeetingHall"
+      ],
+      "pile": null,
+      "shop": null,
+      "furniture": [
+       [
+        "Statue",
+        20,
+        3
+       ]
+      ]
+     },
+     {
+      "name": "chapel2",
+      "label": "Chapel",
+      "x": 29,
+      "y": 1,
+      "w": 7,
+      "h": 7,
+      "door": [
+       32,
+       8
+      ],
+      "zone": [
+       "m{location=temple}",
+       "MeetingHall"
+      ],
+      "pile": null,
+      "shop": null,
+      "furniture": [
+       [
+        "Statue",
+        32,
+        3
+       ]
+      ]
+     },
+     {
+      "name": "chapel3",
+      "label": "Chapel",
+      "x": 5,
+      "y": 7,
+      "w": 5,
+      "h": 5,
+      "door": [
+       7,
+       12
+      ],
+      "zone": [
+       "m{location=temple}",
+       "MeetingHall"
+      ],
+      "pile": null,
+      "shop": null,
+      "furniture": [
+       [
+        "Statue",
+        7,
+        8
+       ]
+      ]
+     },
+     {
+      "name": "chapel4",
+      "label": "Chapel",
+      "x": 43,
+      "y": 7,
+      "w": 5,
+      "h": 5,
+      "door": [
+       45,
+       12
+      ],
+      "zone": [
+       "m{location=temple}",
+       "MeetingHall"
+      ],
+      "pile": null,
+      "shop": null,
+      "furniture": [
+       [
+        "Statue",
+        45,
+        8
+       ]
+      ]
+     },
+     {
+      "name": "meditation",
+      "label": "Meditation",
+      "x": 51,
+      "y": 8,
+      "w": 5,
+      "h": 4,
+      "door": [
+       53,
+       12
+      ],
+      "zone": [
+       "m",
+       "MeetingHall"
+      ],
+      "pile": null,
+      "shop": null,
+      "furniture": [
+       [
+        "Chair",
+        52,
+        9
+       ],
+       [
+        "Chair",
+        54,
+        9
+       ]
+      ]
+     }
+    ],
+    "homes": [
+     {
+      "x": 5,
+      "y": 17,
+      "door": [
+       7,
+       17
+      ]
+     },
+     {
+      "x": 12,
+      "y": 17,
+      "door": [
+       11,
+       17
+      ]
+     },
+     {
+      "x": 5,
+      "y": 20,
+      "door": [
+       7,
+       20
+      ]
+     },
+     {
+      "x": 12,
+      "y": 20,
+      "door": [
+       11,
+       20
+      ]
+     },
+     {
+      "x": 5,
+      "y": 23,
+      "door": [
+       7,
+       23
+      ]
+     },
+     {
+      "x": 12,
+      "y": 23,
+      "door": [
+       11,
+       23
+      ]
+     },
+     {
+      "x": 5,
+      "y": 26,
+      "door": [
+       7,
+       26
+      ]
+     },
+     {
+      "x": 12,
+      "y": 26,
+      "door": [
+       11,
+       26
+      ]
+     },
+     {
+      "x": 41,
+      "y": 17,
+      "door": [
+       43,
+       17
+      ]
+     },
+     {
+      "x": 48,
+      "y": 17,
+      "door": [
+       47,
+       17
+      ]
+     },
+     {
+      "x": 41,
+      "y": 20,
+      "door": [
+       43,
+       20
+      ]
+     },
+     {
+      "x": 48,
+      "y": 20,
+      "door": [
+       47,
+       20
+      ]
+     },
+     {
+      "x": 41,
+      "y": 23,
+      "door": [
+       43,
+       23
+      ]
+     },
+     {
+      "x": 48,
+      "y": 23,
+      "door": [
+       47,
+       23
+      ]
+     },
+     {
+      "x": 41,
+      "y": 26,
+      "door": [
+       43,
+       26
+      ]
+     },
+     {
+      "x": 48,
+      "y": 26,
+      "door": [
+       47,
+       26
+      ]
+     },
+     {
+      "x": 53,
+      "y": 17,
+      "door": [
+       55,
+       17
+      ]
+     },
+     {
+      "x": 53,
+      "y": 20,
+      "door": [
+       55,
+       20
+      ]
+     },
+     {
+      "x": 53,
+      "y": 23,
+      "door": [
+       55,
+       23
+      ]
+     },
+     {
+      "x": 53,
+      "y": 26,
+      "door": [
+       55,
+       26
+      ]
+     }
+    ],
+    "key": "garden"
+   }
+  ]
+ }
+}

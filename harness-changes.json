@@ -3652,6 +3652,17 @@
       "learned": "For a tool kept beside the harness, a small local program that serves the page and reads and saves the folder directly is simpler and surer than browser file pickers, and the same checks can answer every save.",
       "change": "layout_editor.py (started by Edit Layouts.cmd) serves layouts/editor.html on 127.0.0.1:8765 and lists, opens and saves layouts/<district>/<id>.json, checking each save with fortress_layout_files.validate and refusing names that would leave the folder. In the editor the Layouts button lists every layout with its problem count; Save writes straight into the folder. Opened as a plain file, the pickers now remember the layouts folder.",
       "during_run": true
+    },
+    {
+      "version": "0.100.207",
+      "date": "2026-12-17",
+      "time": "23:20",
+      "fort": "Brassvessels",
+      "title": "One list of layouts, by type, numbered from 0",
+      "what_went_wrong": "The helper program that served the editor did not work for the owner, and one file per layout made adding and removing layouts awkward.",
+      "learned": "The owner wants the layouts as one list, grouped by type and numbered from zero, edited, added and removed on one page; a page opened from the folder can keep the file it was given (Chrome and Edge remember it), so no program needs to run beside it.",
+      "change": "All layouts now live in layouts/layouts.json, grouped by type (civic, barracks, guilds, temple), numbered from 0 within each type, each with the key the harness remembers it by. layouts/editor.html (Edit Layouts.cmd) lists them by type, with Add, Duplicate and Remove, and saves the whole file; it remembers the file after the first time. At start the harness makes the file the list the architect chooses from for each type; a removed layout is no longer offered, but a district already built from a built-in one keeps its builder. layout_editor.py and the per-layout files are gone.",
+      "during_run": true
     }
   ]
 }

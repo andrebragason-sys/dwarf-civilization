@@ -1,6 +1,7 @@
 import json
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 import fortress_layout_files as lf
@@ -49,6 +50,34 @@ class LayoutFilesTest(unittest.TestCase):
             for key in items:
                 self.assertIn(key, fortress_architect.DISTRICTS[district]['layouts'])
                 self.assertIn(key, fortress_district_layouts.LAYOUTS[district])
+
+    def test_the_file_is_numbered_by_type(self):
+        types = lf.read_bundle()
+        for kind, entries in types.items():
+            self.assertEqual([e['id'] for e in entries], list(range(len(entries))), kind)
+        self.assertEqual([e['key'] for e in types['barracks']], ['drill', 'heroes', 'ready'])
+
+    def test_the_file_decides_the_choices(self):
+        import fortress_architect, fortress_district_layouts
+        types = json.loads(json.dumps(lf.read_bundle()))
+        types['guilds'] = [e for e in types['guilds'] if e['key'] != 'square']
+        extra = json.loads(json.dumps(types['guilds'][0]))
+        extra.update(key='guilds2', name='Copy')
+        types['guilds'].append(extra)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'layouts.json'
+            lf.save_bundle(types, path)
+            saved = dict(fortress_architect.DISTRICTS['guilds']['layouts'])
+            try:
+                with unittest.mock.patch.object(lf, 'BUNDLE', path):
+                    lf.install(force=True)
+                choices = fortress_architect.DISTRICTS['guilds']['layouts']
+                self.assertNotIn('square', choices)
+                self.assertIn('guilds2', choices)
+                self.assertIn('square', fortress_district_layouts.LAYOUTS['guilds'])  # a district built from it still builds
+            finally:
+                fortress_architect.DISTRICTS['guilds']['layouts'] = saved
+                lf.install(force=True)
 
 
 if __name__ == '__main__':
