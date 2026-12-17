@@ -3443,6 +3443,17 @@
       "learned": "A district that does not fit east goes west of its floor, turned, and needs its own way to the floor's street: a straight connector through rock on three rows the floor's street reaches, never through or beside a room. The civic centre was built complete within half an hour of being planned (37 doors, 32 beds, six chains).",
       "change": "New fortress_district_layouts.py: the nine layouts of the districts page (drill yard, hall of heroes, ready ring; guild row, merchant square, cloisters; pantheon, high temple, garden sanctuary), each passing the reachability check with rock between rooms; zones by room (barracks, archery range, offices, temple and meeting halls, priests' bedrooms), store piles, guild workshops. fortress_districts: districts east of their floor or west (mirrored) with a connector to the floor's street; after the civic centre, one at a time once the one before is built and its layout chosen: guild halls (z128), temple (z127), barracks (z126). New service 'architect' asks fortress_architect.choose (Ollama, with the dwarves' numbers) for the next district's layout. Surveyed: the three western boxes are solid, unseen rock.",
       "during_run": true
+    },
+    {
+      "version": "0.100.188",
+      "date": "2026-12-17",
+      "time": "05:30",
+      "fort": "Brassvessels",
+      "title": "The killbox lane south of the courtyard: cage traps, weapon traps and an archers' tower",
+      "what_went_wrong": "The courtyard wall had two foot doors, one onto a drop, and nothing slowed a foe walking in on foot: defence plan step 4 was unbuilt.",
+      "learned": "A 1-wide lane walled both sides from the foot door, cage traps first (live prisoners) then weapon traps once trap parts exist, gives the marksdwarves one line to shoot down from a tower whose lane wall is fortifications. A door that opens onto a hole is worse than a wall.",
+      "change": "killbox.lua and fortress_killbox.py (service killbox, daily): lane x91 y112-126 z151 with walls at x90/x92, 8 cage traps then weapon traps (5 placed), tower x87-89 y112-116 entered from the courtyard at 88,111, fortifications at x90 y113-115; the door at 93,111 deconstructed and walled.",
+      "during_run": true
     }
   ]
 }

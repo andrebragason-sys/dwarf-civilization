@@ -751,6 +751,8 @@ class AutonomousController:
         service('stonestore', lambda: stonestore_step(self, s))  # 0.100.182: stone stores beside the stone workshops.
         from fortress_architect import step as architect_step
         service('architect', lambda: architect_step(self, s))  # 0.100.187: each district's layout chosen for its dwarves.
+        from fortress_killbox import step as killbox_step
+        service('killbox', lambda: killbox_step(self, s))  # 0.100.188: the killbox lane, its traps and tower.
         from fortress_runner import step as runner_step
         service('runner', lambda: runner_step(self))  # Claude's job runner, started again if it stops answering.
         from fortress_faith import step as faith_step
