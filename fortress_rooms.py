@@ -1792,6 +1792,21 @@ def step(controller, snapshot):
         plan['ocrypt2'] = overflow_crypt(quarry_plan, 2, memory['quarter_top'])
         if 'ocrypt2' not in want:
             want.append('ocrypt2')
+    # 0.100.182: stone stores beside the stone workshops (fortress_stonestore finds the rock). One that would cut into a
+    # room of the plan is refused, and its tiles kept out of the next search.
+    from fortress_stonestore import rooms_of
+    planned = {(t['x'], t['y'], t['z']) for r in plan.values() for t in (r or {}).get('tiles') or []}
+    for sname, spec in rooms_of(memory.get('stonestores') or []).items():
+        if (records.get(sname) or {}).get('status') is None and any((t['x'], t['y'], t['z']) in planned for t in spec['tiles']):
+            bad = memory.setdefault('stonestores', [])
+            memory['stonestores'] = [x for x in bad if 'stonestore%d' % x['z'] != sname]
+            skills.setdefault('stonestore', {}).setdefault('keep', []).extend(
+                {'x': t['x'], 'y': t['y'], 'z': t['z']} for t in spec['tiles'] if (t['x'], t['y'], t['z']) in planned)
+            controller.loop.event('stone_store_refused', room=sname)
+            continue
+        plan[sname] = spec
+        if sname not in want:
+            want.append(sname)
     # 0.100.135: workshops with no room on the main fortress's levels go to an overflow room on a mine level.
     if quarry_plan.get('start') and memory.get('quarter_top'):
         from fortress_quarter import SHOPS

@@ -1,0 +1,85 @@
+-- Stone stores beside the stone workshops (0.100.182; owner 2026-12-17 00:13: "we should always be making storage rooms
+-- close to the stone workshops that can hold these extra boulders"). `p`: save, site, act, size (inside, default 11),
+-- have (levels that already have a store: their names and places), keep (tiles never to dig into).
+-- For each level with a mason's or craftsdwarf's workshop and no store yet: the nearest block of solid, undug rock
+-- (the store's inside and a ring of rock round it: natural wall, or rock not yet seen, dug blind like every room) whose ring
+-- touches open floor that a dwarf walks on (a corridor or a room) where the door goes. The rooms service digs it,
+-- hangs the door and lays a stone pile over the whole floor (with three wheelbarrows: rooms.lua).
+-- Built stores' piles are linked to give stone to the stone workshops on their level.
+if not dfhack.isMapLoaded() or not dfhack.world.isFortressMode() then error('No fortress loaded') end
+if df.global.world.cur_savegame.save_dir~=p.save or df.global.plotinfo.site_id~=p.site then
+ error('Different fortress loaded') end
+local json=require('json')
+local N=p.size or 11
+local out={levels={},found={},linked=0}
+local shops={}
+for _,w in ipairs(df.global.world.buildings.other.WORKSHOP_ANY) do
+ local t=w:getSubtype()
+ if (t==df.workshop_type.Masons or t==df.workshop_type.Craftsdwarfs) and w:getBuildStage()==w:getMaxBuildStage() then
+  shops[w.z]=shops[w.z] or {} table.insert(shops[w.z],w)
+ end
+end
+local KEEP={} for _,t in ipairs(p.keep or {}) do KEEP[t.x..','..t.y..','..t.z]=true end
+local function attrs(x,y,z) local tt=dfhack.maps.getTileType(x,y,z) return tt and df.tiletype.attrs[tt] end
+local function solid(x,y,z)
+ local a=attrs(x,y,z) local f=dfhack.maps.getTileFlags(x,y,z)
+ if not (a and f) or KEEP[x..','..y..','..z] then return false end
+ -- Unseen rock is dug blind, as every room is (a player cannot see into it either); what it hides stops the room.
+ if f.hidden then return true end
+ if f.flow_size>0 then return false end
+ local m=df.tiletype_material[a.material]
+ return df.tiletype_shape[a.shape]=='WALL' and m~='CONSTRUCTION' and m~='TREE' and m~='MUSHROOM' and m~='ROOT'
+end
+local function walk(x,y,z) return dfhack.maps.getWalkableGroup(xyz2pos(x,y,z))~=0 and not dfhack.buildings.findAtTile(x,y,z) end
+local have={} for _,h in ipairs(p.have or {}) do have[h.z]=true end
+local searched=false   -- one level searched a run: the search reads some thousands of tiles
+for z,list in pairs(shops) do
+ out.levels[#out.levels+1]=z
+ if not have[z] and not searched then
+  searched=true
+  local cx,cy=0,0 for _,w in ipairs(list) do cx=cx+w.centerx;cy=cy+w.centery end cx,cy=math.floor(cx/#list),math.floor(cy/#list)
+  -- A grid of what is solid round the workshops, summed, so any block can be tested at once.
+  local R=40 local X0,Y0=cx-R,cy-R local S={}
+  for i=0,2*R+1 do S[i]={} for j=0,2*R+1 do S[i][j]=0 end end
+  for i=1,2*R+1 do for j=1,2*R+1 do
+   local v=solid(X0+i-1,Y0+j-1,z) and 1 or 0
+   S[i][j]=v+S[i-1][j]+S[i][j-1]-S[i-1][j-1]
+  end end
+  local function all(x1,y1,x2,y2)   -- every tile solid in [x1..x2]x[y1..y2]
+   local i1,j1,i2,j2=x1-X0+1,y1-Y0+1,x2-X0+1,y2-Y0+1
+   if i1<1 or j1<1 or i2>2*R+1 or j2>2*R+1 then return false end
+   return S[i2][j2]-S[i1-1][j2]-S[i2][j1-1]+S[i1-1][j1-1]==(i2-i1+1)*(j2-j1+1)
+  end
+  local best,bd
+  for x0=X0+2,X0+2*R-N-1 do for y0=Y0+2,Y0+2*R-N-1 do
+   if all(x0-1,y0-1,x0+N,y0+N) then
+    local d=math.abs(x0+N/2-cx)+math.abs(y0+N/2-cy)
+    if not bd or d<bd then
+     local mx,my=x0+math.floor(N/2),y0+math.floor(N/2)
+     for _,dd in ipairs({{mx,y0-1,mx,y0-2},{mx,y0+N,mx,y0+N+1},{x0-1,my,x0-2,my},{x0+N,my,x0+N+1,my}}) do
+      if (not bd or d<bd) and walk(dd[3],dd[4],z) then best={x=x0,y=y0,z=z,w=N,h=N,door={x=dd[1],y=dd[2],z=z}};bd=d end
+     end
+    end
+   end
+  end end
+  if best then
+   local shopsat={} for _,w in ipairs(list) do shopsat[#shopsat+1]={x=w.centerx,y=w.centery,z=w.z} end
+   best.shops=shopsat
+   out.found[#out.found+1]=best
+  end
+ end
+end
+-- Links: each built store's pile gives to the stone workshops on its level.
+for _,h in ipairs(p.have or {}) do
+ local b=dfhack.buildings.findAtTile(h.x,h.y,h.z)
+ if b and b:getType()==df.building_type.Stockpile then
+  for _,s in ipairs(h.shops or {}) do
+   local w=dfhack.buildings.findAtTile(s.x,s.y,s.z)
+   if w and w:getType()==df.building_type.Workshop then
+    local has=false for _,g in ipairs(b.links.give_to_workshop) do if g.id==w.id then has=true end end
+    if not has and p.act then b.links.give_to_workshop:insert('#',w);w.profile.links.take_from_pile:insert('#',b);out.linked=out.linked+1 end
+   end
+  end
+ end
+end
+print('STONESTORE_RESULT:'..json.encode(out))

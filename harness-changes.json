@@ -3377,6 +3377,17 @@
       "learned": "A lever is not a workshop: a job is tied to it by a holder reference and its own job list, not by assignToWorkshop; one link takes two mechanisms. Tested in play: linked, raised by a pulled lever, lowered again.",
       "change": "gatehouse.lua: a lever in the fort just under the gate (89,93,150 at Brassvessels), linked to the drawbridge by a link job; a PullLever job when the bridge should change, never under a citizen, tame animal or merchant on it. fortress_gatehouse: the bridge goes up while a threat is in sight and comes down half a day after it has gone (the threat flickered). The watcher's reflex sends a dwarf to raise it at once on a siege, ambush or beast. In game: lever built, linked, raised and lowered; the bridge stands open.",
       "during_run": true
+    },
+    {
+      "version": "0.100.182",
+      "date": "2026-12-17",
+      "time": "02:35",
+      "fort": "Brassvessels",
+      "title": "Stone stores beside the stone workshops",
+      "what_went_wrong": "1,771 boulders lay loose about the fort, most on the city floors, and the only stone pile was one 5x5 square; a boulder takes a whole tile, so there was nowhere to put them.",
+      "learned": "A store is best found in the rock itself: the nearest solid block for an 11x11 room with a ring of rock round it and a door onto a corridor, searched with a summed grid so a whole level is tested at once; unseen rock is dug blind, as any room.",
+      "change": "New service 'stonestore' (fortress_stonestore.py, stonestore.lua), once a game day: for one level a run with a mason's or craftsdwarf's workshop and no store, the nearest such block of rock; fortress_rooms plans it as a room (dug, door, a stone pile over the whole floor with three wheelbarrows) unless it would cut into a planned room; built stores' piles give stone to the stone workshops on their level; a store lost to water is given up and its level searched again. Found in play: z140 (x64-74), z141, z129 (x91-101, by the city mason) and z143.",
+      "during_run": true
     }
   ]
 }
