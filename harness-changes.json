@@ -3531,6 +3531,17 @@
       "learned": "Never link a stockpile to a workshop unless the pile holds everything the workshop makes things of; nearness alone keeps hauling short. Reading the game's cancel reports (X cancels Y: needs Z) finds stalled chains at once.",
       "change": "stonestore.lua takes the store-to-workshop links off instead of making them (7 links removed live). direct_jobs.lua: shirt, cloak, trousers, socks, shoes, rope and bag use silk cloth (category and item flag); plant cloth stays for moods.",
       "during_run": true
+    },
+    {
+      "version": "0.100.196",
+      "date": "2026-12-17",
+      "time": "12:15",
+      "fort": "Brassvessels",
+      "title": "The pause watcher's alarm reflex no longer fires on siege operators' job reports",
+      "what_went_wrong": "The civilian alarm kept sounding with no foe in sight and the wagon drawbridge kept going up (lowered 13 times since 09:30 with no raise ever ordered). The pause watcher's reflex (0.100.167) answered any report containing 'siege', and the fort's siege operators and engineers fill the reports with their cancelled jobs ('..., siege operator cancels make chest: needs hard boulders'): 62 such reports, each locking the gate, raising the drawbridge, locking the surface hatches and sending every civilian to the Refuge. Dwarves were cut off from food, drink and beds ('Drink/Eat/Sleep: Forbidden area'), stranded on the gate wall, and merchants' goods could not reach the depot; likely part of Geshud Zegolon's death of thirst.",
+      "learned": "A word match on report text needs the announcement's own phrase, never a word that is also a profession. The reports module had already learned 'a siege operator is no siege'; the reflex had not.",
+      "change": "pause_watch.lua: the reflex answers only 'has come!', 'vile force of darkness', 'an ambush' and 'laying siege', and never a job report (' cancels ') or a name with ', siege' in it. Installed into DFHack on the harness restart.",
+      "during_run": true
     }
   ]
 }

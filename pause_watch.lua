@@ -36,8 +36,13 @@ if #reps>0 and reps[#reps-1].id>s.last_report then
   -- watcher locks the entrance hatch (where the defence pass last said it is: claude_gate) and sounds the civilian
   -- alarm at once; the defence pass opens the hatch again when no enemy is in sight.
   local text=dfhack.df2utf(r.text):lower()
-  if text:find('has come!',1,true) or text:find('vile force of darkness',1,true) or text:find('ambush',1,true)
-    or text:find('siege',1,true) then
+  -- 0.100.196: only the arrival announcements themselves. 'siege' alone matched every job report of the fort's siege
+  -- operators and engineers ("..., siege operator cancels make chest: needs hard boulders"): 62 such reports in a day
+  -- each locked the gate, raised the wagon drawbridge and sounded the civilian alarm. Dwarves were sent from their
+  -- food, drink and beds ("Forbidden area"), stranded on the gate wall, and the bridge was lowered again and again.
+  local job_report=text:find(' cancels ',1,true) or text:find(', siege',1,true)
+  if not job_report and (text:find('has come!',1,true) or text:find('vile force of darkness',1,true)
+    or text:find('an ambush',1,true) or text:find('laying siege',1,true)) then
    local acted={}
    local g=rawget(_G,'claude_gate')
    if g then
