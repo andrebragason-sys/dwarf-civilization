@@ -3355,6 +3355,17 @@
       "learned": "Containers must be counted by what is free in them, not by how many exist; boulders are moved one at a time by hand unless a stone pile has wheelbarrows.",
       "change": "supply.lua counts 'EMPTY:' containers; stocks: empty barrels 10 + a tenth of the fort, empty bins 10 + a twentieth, wheelbarrows 10 (new wood recipe at the carpenter's); rooms.lua gives every stone pile 3 wheelbarrows. Stone store rooms beside the stone workshops are planned with the districts (claude/districts-plan.md).",
       "during_run": true
+    },
+    {
+      "version": "0.100.180",
+      "date": "2026-12-17",
+      "time": "01:14",
+      "fort": "Brassvessels",
+      "title": "Defence step 3: the surface courtyard wall, wagon drawbridge and foot gate",
+      "what_went_wrong": "The depot, the farm plots and every way down stood in the open on the surface with no wall at all; the hatches could shut the stairs but not keep raiders off the depot and the fields.",
+      "learned": "The game lets a wall be planned over shrubs, saplings and loose boulders (the builder clears them), so a wall on rough ground needs no clearing first; where the ground drops away the wall goes down to it, and a drop of more than three levels shuts itself.",
+      "change": "New service 'gatehouse' (fortress_gatehouse.py, gatehouse.lua), once a game day: a wall of built walls round the courtyard (x83-107, y88-111, z151 at Brassvessels; worked out from the depot, farm plots and hatches elsewhere), a 1x3 raising drawbridge in the west wall for wagons (lowered by default, as the owner asked: with no lever it stays down), a door in the south wall where the killbox lane will begin; it finishes what is left each day. In game: 85 walls, the bridge and the door placed; 19 walls built within a minute.",
+      "during_run": true
     }
   ]
 }
