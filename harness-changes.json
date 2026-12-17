@@ -3619,6 +3619,17 @@
       "learned": "A memorial carved and waiting is as good as one in hand: count it before asking for another. The places for memorials must grow with the dead; the great hall, temple, library and tavern walls hold 363 places when not cut off at 120.",
       "change": "memorial.lua: a memorial already carved and waiting counts as queued for its dead, so no second one is carved. fortress_memorial: up to 400 places (was 120). Also observed with the owner (22:34): the game's own Accept on a residency petition clears petition_not_accepted, takes the petition off the list, makes the visitor a member of our civilization living at the site (unit civ set, CHANGE_HF_STATE settled) and records AGREEMENT_FORMED; Deny leaves petition_not_accepted set and the visitor leaves. The 0.74.0 way only set the resident flag, which is why it never held.",
       "during_run": true
+    },
+    {
+      "version": "0.100.204",
+      "date": "2026-12-17",
+      "time": "22:50",
+      "fort": "Brassvessels",
+      "title": "The council decides the petitions",
+      "what_went_wrong": "No petition had been answered by the harness since 0.75.1 (7 December): they were read and left to expire, so guilds and temples were refused by silence (41 to 70 dwarves at a time carried an 'ignored petition' bad thought) and visitors were never taken in.",
+      "learned": "The owner's rules settle some petitions outright; the rest are judgement, and the local model judges them well when given the hold's needs and character (in a live test it granted the miners' guildhall for forty miners, a bard for the tavern, a monster slayer with beasts about). The game's own Accept does more than any data edit (the visitor joins our civilization and settles; the agreement goes into history), so answers must go through its Petitions screen.",
+      "change": "petitions.lua reads every petition with what a council needs (who and why; followers of the trade or god; whether such a hall stands) and how earlier ones ended. fortress_petitions: the owner's rules first (dwarves welcome under the cap of 200, the visitor share a hard limit, known agents and threats keep people out), then the local model as the hold's officers (accept or deny, a reason in an officer's voice), then a fallback; every decision kept, a yearly tally in <fort>/petitions.json for the chronicler. Carrying the answers out on the game's Petitions screen (ANSWER_UI) waits until the screen work is verified on a live petition.",
+      "during_run": true
     }
   ]
 }

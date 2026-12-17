@@ -1,12 +1,26 @@
-"""Answering petitions (0.74.0; the institutions council's 'petitions' project).
+"""Petitions, decided by the overseer's council (0.100.204; owner 2026-12-17 22:39: "make it so that ollama can handle
+the petitions, our goal is that it can run the civilization independently"; the logic approved at 22:43).
 
-Owner's policy (2026-12-07): immigrants are always welcome (population cap
-1000); performers and monster slayers asking to live here are admitted while
-they stay within the visitor share (10% of citizens, the council may move it
-5 points); other residency petitions are welcome like any immigrant; guildhall
-and temple petitions are accepted, and a guildhall is built for each guild in
-the civic floor's spare wings (fortress_civic). Once a game day, never while
-the game's petitions screen is open.
+Once a game day `petitions.lua` reads every petition waiting, with what a council needs to judge it. Each is decided:
+
+  1. The owner's standing rules first (no question asked):
+     - dwarves asking to live here are welcome while the fort is under the population cap (200);
+     - performers, mercenaries and monster slayers count against the visitor share; with the share full, denied;
+     - a known agent or criminal (found out by the fort's justice) is denied;
+     - no newcomer is let in while a threat is in sight.
+  2. Everything else goes to the local model as the hold's officers: the petition (who, why; for a guildhall how many
+     of our dwarves work that trade, for a temple how many worship that god, whether such a hall stands), the fort's
+     needs (visitor share left, food and drink, citizens, unhappy dwarves, threats) and its character. The answer is
+     accept or deny, with a short reason in the voice of the officer who argued for it.
+  3. No answer, or one that does not parse: a fallback rule decides (guildhalls and temples with followers accepted,
+     visitors accepted while the share has room, otherwise denied). No petition is left to expire.
+
+The answers are carried out through the game's own Petitions screen (petitions_answer.lua, as a player clicks Accept
+or Deny), checked afterwards (the petition gone, the agreement recorded), and retried a day later if not. Until that
+screen work is verified in play (ANSWER_UI), the decisions are recorded and reported only.
+
+Every decision and how it ended is kept, and a tally by year goes to `<fort>/petitions.json` for the chronicler (the
+council's yearly minutes) and for reviewing the model's choices.
 """
 import json
 
@@ -15,19 +29,154 @@ from fortress_rules import due, game_now, idle
 
 SOURCE = (ROOT / 'petitions.lua').read_text(encoding='utf-8')
 DAY = 1200
-ACT = False  # See step(): answering is off until it is known to hold.
+POP_CAP = 200
+ANSWER_UI = False   # The game's Petitions screen is driven once it has been verified on a live petition.
+ASK_MOST = 6        # Petitions put to the council in one question.
+VISITOR_REASONS = ('entertain_people', 'make_a_living_as_a_warrior', 'eradicate_beasts')
+
+PROMPT = """You are the officers of a dwarven hold in Dwarf Fortress, meeting to answer petitions. For each petition
+decide "accept" or "deny" and give one short reason in the voice of the officer who argued for it (the mayor, the
+broker, the priest, the militia commander, the bookkeeper...). Weigh: guildhalls and temples are worth granting when
+enough of our dwarves work that trade or worship that god and the hold can give them a hall (refusing leaves many
+dwarves unhappy); scholars and performers are worth admitting when the hold has a library or tavern for them and the
+visitor share has room; monster slayers are worth admitting when beasts trouble the hold; deny when beds, food or
+drink are short, or when a wary hold is already crowded with strangers. Let the hold's character sway you. Answer
+only with JSON."""
 
 
-def run(steward, snapshot, act, room, reasons):
+def run(steward, snapshot, watch=()):
     from fortress_autonomy import lua_string
-    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act, 'room': room, 'reasons': list(reasons)}
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'watch': list(watch)}
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
     if 'PETITIONS_RESULT:' not in output:
         raise RuntimeError('No petitions receipt')
     result = json.JSONDecoder().raw_decode(output.split('PETITIONS_RESULT:', 1)[1].lstrip())[0]
-    if result.get('accepted') == {}:
-        result['accepted'] = []
+    if result.get('petitions') == {}:
+        result['petitions'] = []
+    if result.get('gone') == []:
+        result['gone'] = {}
     return result
+
+
+def context(skills, snapshot):
+    from fortress_institutions import visitor_room
+    citizens = snapshot.get('citizens') or (skills.get('justice') or {}).get('citizens') or 0
+    inst = skills.get('institutions') or {}
+    room = inst.get('visitor_room')
+    if room is None:
+        room = 0
+    from fortress_seasoncouncil import choice
+    room = int(room * {'full': 1.0, 'half': 0.5, 'none': 0.0}.get(choice(skills, 'visitors', 'full'), 1.0))
+    food = (skills.get('food') or {}).get('food')
+    supply = (skills.get('supply') or {}).get('last') or {}
+    moods = ((skills.get('moods') or {}).get('last') or {})
+    ignored = sum(n for k, n in (moods.get('bad_thoughts') or []) if 'Petition' in str(k)) if isinstance(moods.get('bad_thoughts'), list) else 0
+    return {
+        'citizens': citizens,
+        'visitor_room': room,
+        'threat': (skills.get('defence') or {}).get('status') == 'under_threat',
+        'known_agents': list((skills.get('justice') or {}).get('agents') or []),
+        'food_per_dwarf': round(food / citizens, 1) if food and citizens else None,
+        'drink_per_dwarf': round(supply.get('drink', 0) / citizens, 1) if supply.get('drink') and citizens else None,
+        'dwarves_upset_by_ignored_petitions': ignored,
+        'beasts_about': bool(((skills.get('defence') or {}).get('last') or {}).get('beast_about')),
+        'character': ((skills.get('character') or {}).get('profile') or {}).get('leanings'),
+    }
+
+
+def hard_rule(p, ctx, room_left):
+    """(answer, reason) when the owner's rules settle it, else None."""
+    if p.get('kind') == 'Residency':
+        name = p.get('name') or ''
+        if name and any(name.split(' ')[0] in a for a in ctx['known_agents']):
+            return 'deny', 'a known agent of an enemy'
+        if ctx['threat']:
+            return 'deny', 'no newcomers while enemies are in sight'
+        if ctx['citizens'] >= POP_CAP:
+            return 'deny', 'the hold is at its population cap'
+        if p.get('reason') in VISITOR_REASONS and room_left <= 0:
+            return 'deny', 'the share of performers and fighters is full'
+        if p.get('race') == 'dwarf' and p.get('reason') not in VISITOR_REASONS:
+            return 'accept', 'dwarves are always welcome'
+    return None
+
+
+def fallback(p, room_left):
+    if p.get('kind') == 'Location':
+        followers = p.get('our_dwarves_in_trade') if p.get('location') == 'GUILDHALL' else p.get('our_worshippers')
+        if (followers or 0) >= 3:
+            return 'accept', 'enough of our own share that trade or faith'
+        return 'deny', 'too few of our dwarves share that trade or faith'
+    if p.get('reason') in VISITOR_REASONS:
+        return ('accept', 'there is room in the visitor share') if room_left > 0 else ('deny', 'the visitor share is full')
+    return 'accept', 'welcome, like any immigrant'
+
+
+def ask(controller, pending, ctx):
+    """The council's answers: {id: (answer, reason, officer)}; {} if there is no usable answer."""
+    if not pending:
+        return {}
+    schema = {'type': 'object', 'properties': {'answers': {'type': 'array', 'items': {
+        'type': 'object', 'properties': {'id': {'type': 'integer'}, 'answer': {'type': 'string', 'enum': ['accept', 'deny']},
+                                         'officer': {'type': 'string'}, 'reason': {'type': 'string'}},
+        'required': ['id', 'answer', 'reason']}}}, 'required': ['answers']}
+    payload = {'the_hold': ctx, 'petitions': pending}
+    try:
+        response = controller.steward.client().chat(
+            model=controller.steward.model, think=False, format=schema, options={'temperature': 0.3, 'num_predict': 600},
+            messages=[{'role': 'system', 'content': PROMPT}, {'role': 'user', 'content': json.dumps(payload)}])
+        answer = json.loads(response.message.content)
+    except Exception as exc:
+        controller.loop.event('petitions_council_failed', error=str(exc)[:200])
+        return {}
+    ids = {p['id'] for p in pending}
+    out = {}
+    for a in answer.get('answers') or []:
+        if a.get('id') in ids and a.get('answer') in ('accept', 'deny'):
+            officer = str(a.get('officer') or '')[:40]
+            if not officer:  # The model often names the speaker in the reason ("The mayor argues ...").
+                import re
+                m = re.match(r'\s*the (\w+(?: \w+)?) (?:argues|says|notes|insists|points|warns|holds|feels|thinks)', str(a.get('reason') or ''), re.I)
+                officer = m.group(1).lower() if m else ''
+            out[a['id']] = (a['answer'], str(a.get('reason') or '')[:200], officer)
+    return out
+
+
+def label(p):
+    if p.get('kind') == 'Location':
+        what = (p.get('location') or 'hall').lower()
+        if p.get('guild'):
+            return 'guildhall for the %ss' % p['guild'].lower().replace('_', ' ')
+        if p.get('god'):
+            return 'temple to %s' % p['god'].split(',')[0]
+        return what
+    return '%s (%s)' % ((p.get('name') or 'a visitor').split(',')[0], (p.get('reason') or 'to live here').replace('_', ' '))
+
+
+def tally(memory, year, record, outcome):
+    years = memory.setdefault('years', {})
+    y = years.setdefault(str(year), {'asked': 0, 'by_kind': {}, 'notable': []})
+    kind = record.get('what_kind') or 'other'
+    k = y['by_kind'].setdefault(kind, {'accepted': 0, 'denied': 0, 'expired': 0, 'owner': 0})
+    k[outcome] = k.get(outcome, 0) + 1
+    if len(y['notable']) < 12:
+        y['notable'].append({'what': record.get('label'), 'answer': record.get('answer'), 'outcome': outcome,
+                             'reason': record.get('reason'), 'by': record.get('by'), 'officer': record.get('officer')})
+
+
+def kind_of(p):
+    if p.get('kind') == 'Location':
+        return (p.get('location') or 'hall').lower()
+    return 'residency:' + (p.get('reason') or 'other')
+
+
+def write_file(controller, memory):
+    try:
+        path = controller.loop.directory / 'petitions.json'
+        path.write_text(json.dumps({'about': 'Petitions to the hold and how they were answered, by year (fortress_petitions).',
+                                    'years': memory.get('years') or {}}, indent=1, ensure_ascii=False), encoding='utf-8')
+    except Exception:
+        pass
 
 
 def step(controller, snapshot):
@@ -37,50 +186,80 @@ def step(controller, snapshot):
         return None
     if not due(memory, game_now(snapshot), DAY):
         return None
-    from fortress_institutions import VISITOR_REASONS
-    room = ((skills.get('institutions') or {}).get('visitor_room'))
-    if room is None:
-        return None  # The institutions record comes first: it knows the share.
-    from fortress_seasoncouncil import choice  # How much of the share the season's council uses (0.75.0).
-    room = int(room * {'full': 1.0, 'half': 0.5, 'none': 0.0}.get(choice(skills, 'visitors', 'full'), 1.0))
+    decided = memory.setdefault('decided', {})
+    watch = [int(k) for k, v in decided.items() if not v.get('ended')]
     try:
-        # 0.75.1: answering through the game's data did not hold (the same visitors and the
-        # same guild petitioned again under new numbers), so petitions are only read
-        # and reported until the game's own way of accepting is found.
-        result = run(controller.steward, snapshot, ACT, room, VISITOR_REASONS)
+        result = run(controller.steward, snapshot, watch)
     except Exception as exc:
-        controller.loop.event('petitions_failed', error=str(exc))
+        controller.loop.event('petitions_failed', error=str(exc)[:300])
         return None
-    memory['last'] = result
-    accepted = result.get('accepted') or []
-    guilds = memory.setdefault('guilds', [])
-    # 0.77.0: every guild that asks for a hall gets one built (fortress_civic), whether or
-    # not its petition can be answered yet: the hall is ready when the answer comes.
-    new_guilds = []
-    for a in accepted:
-        if a.get('location') == 'GUILDHALL' and a.get('profession') and a['profession'] not in guilds:
-            guilds.append(a['profession'])
-            new_guilds.append(a['profession'])
-    if new_guilds:
-        controller.loop.event('guildhall_planned', guilds=new_guilds)
-    if accepted and ACT:
-        memory['accepted_total'] = memory.get('accepted_total', 0) + len(accepted)
-        controller.loop.event('petitions_accepted', accepted=accepted, skipped=result.get('skipped'))
-    controller.loop.save()
-    if not accepted or not ACT:
-        if new_guilds:
-            return 'Guilds: a guildhall is planned for the %s, who asked for one.' % ', '.join(
-                g.lower().replace('_', ' ') for g in new_guilds)
-        return None
-    words = []
-    for a in accepted:
-        if a.get('kind') == 'Residency':
-            words.append('%s may live here (%s)' % ((a.get('name') or 'a visitor').split(' ')[0],
-                                                   (a.get('reason') or '').replace('_', ' ')))
+    year = snapshot.get('year')
+    messages = []
+    # How earlier petitions ended.
+    for sid, state in (result.get('gone') or {}).items():
+        rec = decided.get(sid)
+        if not rec or rec.get('ended'):
+            continue
+        if rec.get('answered_by_ui'):
+            outcome = 'accepted' if state == 'accepted' else 'denied'
+        elif state == 'accepted':
+            outcome = 'owner' if not ANSWER_UI else 'accepted'
         else:
-            words.append('a %s for the %s' % ((a.get('location') or 'hall').lower().replace('_', ' '),
-                                              (a.get('profession') or 'petitioners').lower().replace('_', ' ')))
-    text = 'Petitions: ' + '; '.join(words[:6]) + ('; and %d more' % (len(words) - 6) if len(words) > 6 else '') + '.'
-    if result.get('skipped'):
-        text += ' %d wait: the share of performers and monster slayers is full.' % result['skipped']
-    return text
+            outcome = 'expired' if not ANSWER_UI else 'denied'
+        rec['ended'] = outcome
+        tally(memory, rec.get('year', year), rec, outcome)
+        controller.loop.event('petition_ended', id=int(sid), what=rec.get('label'), answer=rec.get('answer'), outcome=outcome)
+    # New petitions: the owner's rules, then the council, then the fallback.
+    ctx = context(skills, snapshot)
+    room_left = ctx['visitor_room']
+    new, pending = [], []
+    for p in result.get('petitions') or []:
+        sid = str(p['id'])
+        if sid in decided:
+            continue
+        rule = hard_rule(p, ctx, room_left)
+        if rule:
+            decided[sid] = dict(p, answer=rule[0], reason=rule[1], by='rule')
+            if rule[0] == 'accept' and p.get('reason') in VISITOR_REASONS:
+                room_left -= 1
+            new.append(sid)
+        else:
+            pending.append(p)
+    answers = ask(controller, pending[:ASK_MOST], ctx)
+    for p in pending:
+        sid = str(p['id'])
+        if p['id'] in answers:
+            ans, reason, officer = answers[p['id']]
+            if ans == 'accept' and p.get('reason') in VISITOR_REASONS and room_left <= 0:
+                ans, reason, officer, by = 'deny', 'the visitor share is full', '', 'rule'  # The share is the owner's limit.
+            else:
+                by = 'council'
+        else:
+            ans, reason = fallback(p, room_left)
+            officer, by = '', 'fallback'
+        if ans == 'accept' and p.get('reason') in VISITOR_REASONS:
+            room_left -= 1
+        decided[sid] = dict(p, answer=ans, reason=reason, officer=officer, by=by)
+        new.append(sid)
+    guilds = memory.setdefault('guilds', [])
+    for sid in new:
+        rec = decided[sid]
+        rec.update(year=year, tick=snapshot.get('tick'), label=label(rec), what_kind=kind_of(rec))
+        y = memory.setdefault('years', {}).setdefault(str(year), {'asked': 0, 'by_kind': {}, 'notable': []})
+        y['asked'] = y.get('asked', 0) + 1
+        if rec['answer'] == 'accept' and rec.get('guild') and rec['guild'] not in guilds:
+            guilds.append(rec['guild'])   # A guildhall is built for every guild granted one (fortress_civic).
+            controller.loop.event('guildhall_planned', guilds=[rec['guild']])
+        controller.loop.event('petition_decided', id=int(sid), what=rec['label'], answer=rec['answer'], reason=rec['reason'],
+                              by=rec['by'], officer=rec.get('officer'))
+        messages.append('%s: %s (%s%s)' % (rec['label'], 'granted' if rec['answer'] == 'accept' else 'refused', rec['reason'],
+                                           ', said the %s' % rec['officer'] if rec.get('officer') else ''))
+    # Keep the record small: ended petitions older than two years go.
+    for sid in [k for k, v in decided.items() if v.get('ended') and (year or 0) - (v.get('year') or 0) > 2]:
+        decided.pop(sid)
+    memory['last'] = {'waiting': len(result.get('petitions') or []), 'ui_open': result.get('ui_open'), 'new': len(new)}
+    write_file(controller, memory)
+    controller.loop.save()
+    if messages:
+        return 'Petitions: ' + '; '.join(messages[:5]) + ('; and %d more' % (len(messages) - 5) if len(messages) > 5 else '') + '.'
+    return None

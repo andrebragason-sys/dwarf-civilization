@@ -1,35 +1,70 @@
+"""0.100.204: petitions decided by the owner's rules, then the council (local model), then a fallback; a yearly tally."""
 import json
 import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest import mock
 
 import fortress_petitions as fp
 
+GUILD = {'id': 1, 'kind': 'Location', 'location': 'GUILDHALL', 'guild': 'MINER', 'our_dwarves_in_trade': 40, 'hall_stands': False}
+BARD = {'id': 2, 'kind': 'Residency', 'reason': 'entertain_people', 'name': 'Ases Kelashcir', 'race': 'HUMAN'}
+DWARF = {'id': 3, 'kind': 'Residency', 'reason': 'seek_refuge', 'name': 'Urist McDwarf', 'race': 'dwarf'}
+AGENT = {'id': 4, 'kind': 'Residency', 'reason': 'study', 'name': 'Domas Galleysoldier', 'race': 'HUMAN'}
+
+
+def controller(skills):
+    loop = SimpleNamespace(directory=Path(tempfile.mkdtemp()), events=[], save=lambda: None)
+    loop.event = lambda k, **d: loop.events.append((k, d))
+    return SimpleNamespace(a={'skills': skills}, dry_run=False, loop=loop, steward=None)
+
+
+def skills(room=1, threat=False):
+    return {'institutions': {'visitor_room': room}, 'justice': {'citizens': 160, 'agents': ['Domas Galleysoldier']},
+            'defence': {'status': 'under_threat' if threat else 'ready'}}
+
 
 class PetitionTests(unittest.TestCase):
-    def test_guilds_are_remembered_and_nothing_without_the_share(self):
-        original, act = fp.run, fp.ACT
-        fp.ACT = True
-        fp.run = lambda steward, snapshot, act, room, reasons: {
-            'accepted': [{'kind': 'Location', 'location': 'GUILDHALL', 'profession': 'WOODWORKER'},
-                         {'kind': 'Residency', 'reason': 'entertain_people', 'name': 'Tun Orrunzulban'}],
-            'skipped': 2, 'waiting': 4}
-        try:
-            with tempfile.TemporaryDirectory() as d:
-                loop = SimpleNamespace(directory=Path(d), events=[], save=lambda: None)
-                loop.event = lambda k, **data: loop.events.append(k)
-                c = SimpleNamespace(a={'skills': {}}, dry_run=False, loop=loop, steward=None)
-                snap = {'year': 260, 'tick': 1200, 'save': 's', 'site': 1}
-                self.assertIsNone(fp.step(c, snap))  # No institutions record yet.
-                c.a['skills']['institutions'] = {'visitor_room': 1}
-                message = fp.step(c, dict(snap, tick=2500))
-                self.assertIn('guildhall for the woodworker', message)
-                self.assertIn('Tun may live here', message)
-                self.assertIn('2 wait', message)
-                self.assertEqual(c.a['skills']['petitions']['guilds'], ['WOODWORKER'])
-        finally:
-            fp.run, fp.ACT = original, act
+    def run_step(self, c, petitions, answers=None, gone=None, tick=2500):
+        result = {'petitions': petitions, 'gone': gone or {}, 'ui_open': False}
+        with mock.patch.object(fp, 'run', return_value=result), mock.patch.object(fp, 'idle', return_value=False), \
+                mock.patch.object(fp, 'ask', return_value=answers or {}):
+            return fp.step(c, {'year': 270, 'tick': tick, 'save': 's', 'site': 1})
+
+    def test_rules_council_and_fallback(self):
+        c = controller(skills())
+        msg = self.run_step(c, [GUILD, BARD, DWARF, AGENT], answers={2: ('deny', 'the tavern is full', 'broker')})
+        d = c.a['skills']['petitions']['decided']
+        self.assertEqual((d['3']['answer'], d['3']['by']), ('accept', 'rule'))      # Dwarves always welcome.
+        self.assertEqual((d['4']['answer'], d['4']['by']), ('deny', 'rule'))        # A known agent.
+        self.assertEqual((d['2']['answer'], d['2']['by']), ('deny', 'council'))     # The council's answer.
+        self.assertEqual((d['1']['answer'], d['1']['by']), ('accept', 'fallback'))  # No answer: 40 miners, a hall.
+        self.assertIn('MINER', c.a['skills']['petitions']['guilds'])
+        self.assertIn('said the broker', msg)
+
+    def test_share_is_a_hard_limit(self):
+        c = controller(skills(room=0))
+        self.run_step(c, [BARD], answers={2: ('accept', 'we love songs', 'mayor')})
+        self.assertEqual(c.a['skills']['petitions']['decided']['2']['answer'], 'deny')
+
+    def test_threat_keeps_newcomers_out(self):
+        c = controller(skills(threat=True))
+        self.run_step(c, [DWARF])
+        self.assertEqual(c.a['skills']['petitions']['decided']['3']['reason'], 'no newcomers while enemies are in sight')
+
+    def test_tally_and_file(self):
+        c = controller(skills())
+        self.run_step(c, [GUILD])
+        self.run_step(c, [], gone={'1': 'accepted'}, tick=4000)
+        years = json.loads((c.loop.directory / 'petitions.json').read_text(encoding='utf-8'))['years']
+        self.assertEqual(years['270']['asked'], 1)
+        self.assertEqual(years['270']['by_kind']['guildhall']['owner'], 1)  # Answered in the game before the screen work.
+        self.assertTrue(any(k == 'petition_ended' for k, _ in c.loop.events))
+
+    def test_lua_reads_what_the_council_needs(self):
+        for word in ('our_dwarves_in_trade', 'our_worshippers', 'hall_stands', 'petition_not_accepted', 'watch'):
+            self.assertIn(word, fp.SOURCE)
 
 
 if __name__ == '__main__':
