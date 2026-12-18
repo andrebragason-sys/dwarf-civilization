@@ -109,11 +109,11 @@ def section(directory, fort_name=None):
     return ('<section id="fort3d" class="fort3d"><h2>The fort in 3D</h2>'
             '<p class="note">%s as the map stood %s: one layer for each floor, %d floors from level %s to %s. '
             'Drag to turn it. It opens on the halls below the surface; slide the top floor up to lay the land back on, or down to look inside. Open air and rock not yet dug are left clear.</p>'
-            '<div class="stackwrap"><canvas id="stack3d" width="900" height="720" aria-label="A turnable 3D view of the fort, one layer per floor"></canvas></div>'
+            '<div class="stackrow"><div class="stackwrap"><canvas id="stack3d" width="900" height="720" aria-label="A turnable 3D view of the fort, one layer per floor"></canvas></div>'
             '<div class="stackctl"><label>Turn <input type="range" id="st-rot" min="0" max="359" value="35"></label>'
             '<label>Top floor <input type="range" id="st-top" min="1" max="%d" value="%d"> <span id="st-topz"></span></label>'
             '<label>Floor height <input type="range" id="st-gap" min="1" max="14" value="%d"></label>'
-            '<label><input type="checkbox" id="st-spin"> Spin</label></div>'
+            '<label><input type="checkbox" id="st-spin"> Spin</label></div></div>'
             '<p class="legend">%s</p><script>var STACK=%s;</script><script>%s</script></section>') % (
         esc(fort_name or 'The hold'), esc(data.get('label') or ''), len(keep), keep[0]['z'], keep[-1]['z'],
         len(keep), start, max(2, min(7, round(260 / max(1, len(keep))))), legend, json.dumps(payload, separators=(',', ':')), SCRIPT)
@@ -128,6 +128,12 @@ STYLE = ('.fort3d .stackwrap{max-width:900px;border:1px solid var(--line);border
          '.fort3d canvas:active{cursor:grabbing}'
          '.fort3d input{accent-color:var(--accent)}'
          '.fort3d .stackctl{display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;margin:.6rem 0;font-size:.9rem;align-items:center}'
+         '@media (min-width:900px){.fort3d .stackrow{display:flex;gap:1.2rem;align-items:flex-start}'
+         '.fort3d .stackrow .stackwrap{flex:1;min-width:0}'
+         '.fort3d .stackctl{flex-direction:column;flex-wrap:nowrap;align-items:stretch;width:190px;margin:0;gap:1rem}'
+         '.fort3d .stackctl label{display:flex;flex-direction:column;gap:.3rem}'
+         '.fort3d .stackctl label:last-child{flex-direction:row;align-items:center}}'
+         '.fort3d .legend{margin-top:.8rem}'
          '.fort3d .legend span{display:inline-block;margin:0 .8rem .3rem 0;font-size:.85rem}'
          '.fort3d .legend i{display:inline-block;width:.9rem;height:.9rem;border-radius:2px;vertical-align:-2px;margin-right:.3rem}')
 
