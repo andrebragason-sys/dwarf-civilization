@@ -26,5 +26,12 @@ class DustTests(unittest.TestCase):
 
 import unittest.mock  # noqa: E402
 
+    def test_a_shut_out_dust_beast_sounds_no_alarm(self):
+        # 0.100.218: Nitig Kekimoggez, a dusty forgotten beast behind the locked cavern seal, kept 189 dwarves inside.
+        src = (Path(__file__).resolve().parent / 'defence.lua').read_text(encoding='utf-8')
+        block = src.split('if kind and not reachable(u) then', 1)[1].split('end', 1)[0]
+        self.assertIn('dusty[u.id]=nil', block)
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -661,6 +661,7 @@ for _,u in ipairs(df.global.world.units.active) do
   end
   if kind and not reachable(u) then
    if #out.shut_out<10 then table.insert(out.shut_out,{name=name(u),kind=kind}) end
+   dusty[u.id]=nil  -- 0.100.218: a dust beast shut out (behind the locked cavern seal) sounds no alarm
    kind=nil
   end
   if kind then

@@ -3773,6 +3773,17 @@
       "learned": "The Petitions screen can be driven in the background: its list must be filled from the petitions waiting (the game keeps the list from the last time it opened the screen), the selected petition set, and Approve or Deny clicked with a simulated mouse click read from the screen's own text. Verified at 00:45 on a live petition: Deny took the rangers' guildhall off the list and the screen moved to the next.",
       "change": "petitions_answer.lua clicks each decided answer on the game's Petitions screen, only on the plain fortress view, one petition after another over the next frames, then closes the screen; fortress_petitions hands it every decided petition still waiting once a day (up to 3 tries each; ANSWER_UI on). A petition granted or refused without our click counts as the owner's. The petition's own reason is kept (asked) for the label and the yearly tally; the officer is read from 'Mayor: ...' replies too.",
       "during_run": true
+    },
+    {
+      "version": "0.100.218",
+      "date": "2026-12-18",
+      "time": "01:53",
+      "fort": "Brassvessels",
+      "title": "A dust beast behind the cavern seal sounds no alarm",
+      "what_went_wrong": "The alarm stayed on with no threat in reach: Nitig Kekimoggez, a dusty forgotten beast in the cavern, was shut out behind the locked seal, but the dust rule (0.100.198) sounded the alarm for any dust beast in sight, keeping 189 dwarves indoors. Meanwhile the cyclops Katdir, which had killed a bookbinder and four animals, was already caught in a cage trap in the killbox lane.",
+      "learned": "A beast that cannot reach the fort is no reason to send everyone to the Refuge, dust or not; the shut-out test already made for the threat list is the right one for the dust alarm too. The killbox's cage traps work: the cyclops was taken alive.",
+      "change": "defence.lua: a dust beast that is not reachable is taken off the dust list, so the alarm sounds for dust only when such a beast can reach the fort; with nothing in reach the alarm clears as before.",
+      "during_run": true
     }
   ]
 }
