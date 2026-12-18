@@ -1,6 +1,5 @@
 """0.100.198: dust and gas beasts are never met in melee; the cavern seals lock while a beast is about."""
 import unittest
-from pathlib import Path
 
 import fortress_deep
 
@@ -24,13 +23,12 @@ class DustTests(unittest.TestCase):
             self.assertFalse(fortress_deep.entrance_open(skills))
 
 
-import unittest.mock  # noqa: E402
-
     def test_a_shut_out_dust_beast_sounds_no_alarm(self):
         # 0.100.218: Nitig Kekimoggez, a dusty forgotten beast behind the locked cavern seal, kept 189 dwarves inside.
-        src = (Path(__file__).resolve().parent / 'defence.lua').read_text(encoding='utf-8')
-        block = src.split('if kind and not reachable(u) then', 1)[1].split('end', 1)[0]
+        block = DEF.split('if kind and not reachable(u) then', 1)[1].split('end', 1)[0]
         self.assertIn('dusty[u.id]=nil', block)
+
+import unittest.mock  # noqa: E402
 
 
 if __name__ == '__main__':
