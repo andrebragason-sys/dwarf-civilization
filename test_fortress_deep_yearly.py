@@ -52,6 +52,16 @@ class YearlyDescentTests(unittest.TestCase):
         self.assertIsNone(delve.yearly_check(skills, records, QUARRY, 103, 1000 + delve.YEAR + 20))   # Deeper: noted.
         self.assertEqual(skills['delve']['progress']['z'], 103)
 
+    def test_a_breach_judged_again_on_the_same_stair_keeps_the_shafts(self):
+        skills, records = brassvessels()
+        skills['rooms']['deep']['basis'] = [16, 119, 35]
+        skills['quarry']['plan'] = dict(QUARRY, start={'x': 119, 'y': 35, 'z': 141})
+        self.assertEqual(fd.refresh(skills, records, skills['quarry']['plan'], 8), [])
+        self.assertEqual(len(fd.attempts(skills)), 8)
+        self.assertEqual(skills['rooms']['deep']['basis'], [8, 119, 35])
+        skills['rooms']['deep']['basis'] = [8, 95, 86]   # Another stair: begun again.
+        self.assertTrue(fd.refresh(skills, records, skills['quarry']['plan'], 8))
+
 
 if __name__ == '__main__':
     unittest.main()

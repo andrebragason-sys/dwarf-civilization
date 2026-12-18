@@ -97,6 +97,12 @@ def refresh(skills, records, quarry_plan, met):
     basis = [met, s['x'], s['y']]
     if memory.get('basis') == basis:
         return []
+    old = memory.get('basis')
+    if old and old[1:] == basis[1:] and deepest_point(skills, records):
+        # 0.100.232: the same stair, only the breach's level judged again (Brassvessels: 16, then 8 after 0.100.172):
+        # shafts already dug sound below it are kept; dropping them would forget shaft D's twenty levels.
+        memory['basis'] = basis
+        return []
     dropped = []
     if memory.get('attempts') or any(n.startswith('deep') and n != 'deep_hall' for n in records):
         for n in [n for n in records if n.startswith('deep') and n != 'deep_hall' and n[4:5] in LETTERS]:

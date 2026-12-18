@@ -3927,6 +3927,17 @@
       "learned": "Progress downward has to be measured, not assumed. Keep the deepest sound level of any shaft and build on it. A shaft that met trouble near its top can still be sound far below. A year without a deeper level is the sign that the plan is stuck, whatever the reason.",
       "change": "fortress_deep: 26 attempts instead of 8. deepest_point() finds the deepest dug, sound level of any shaft, and every new attempt starts from it when it is deeper. A shaft dug sound all 30 levels goes on from its foot. restart() begins a new attempt on demand. fortress_delve: campaign floors are set from the deepest level dug. yearly_check() notes the deepest level and when it was reached; after a whole year with nothing deeper it begins a new shaft from the deepest sound level and lets the floor go below it. Brassvessels: shaft I now starts from D's foot at z104 (95,35), tunnelling to (95,75) and down.",
       "during_run": true
+    },
+    {
+      "version": "0.100.232",
+      "date": "2026-12-18",
+      "time": "18:44",
+      "fort": "Brassvessels",
+      "title": "The new shaft is laid out from the shaft that holds",
+      "what_went_wrong": "After 0.100.231 started shaft I from the foot of shaft D (z104), an hour later shaft I had still not been planned. A guard from 0.100.137 leaves the deep shafts out of the dig plan whenever the mine level above the breach is an aquifer level (Brassvessels' mine7), because no gallery leads from there. That held even though D's stair already goes down sound to z104 and new attempts now start there. The same block also starts the shafts over whenever the breach's level is judged again. The stored level (16) no longer matched the current one (8), so letting the block run would have dropped every shaft record, D's twenty levels included.",
+      "learned": "A rule written for the first shaft (no shafts from a drowned gallery) has to step aside once a later shaft has made its own way down. Whether a record should be dropped depends on what was actually dug, not on a number that has since been re-judged.",
+      "change": "fortress_rooms: the deep shafts are planned whenever any shaft has a sound level (deepest_point), whatever the aquifer level above the breach. fortress_deep.refresh: when only the breach's level changed, on the same stair, and shafts are already dug sound below it, the basis is updated and nothing is dropped. Test added.",
+      "during_run": true
     }
   ]
 }

@@ -1703,7 +1703,10 @@ def step(controller, snapshot):
             plan['mine_seal'].update(lock=False, unlock=True)
         # 0.100.137: no side shafts from an aquifer level: its gallery is dropped, so nothing leads to them (Brassvessels'
         # deepB1-3 waited, unreachable, at z132).
-        if not (records.get(MINES[met - 2]) or {}).get('aquifer_level') if met >= 2 else True:
+        # 0.100.232: unless a shaft already goes down sound from there: new attempts begin at the deepest of them
+        # (Brassvessels' shaft I from D's foot at z104, reached down D's own stair), never at the aquifer level.
+        from fortress_deep import deepest_point
+        if deepest_point(skills, records) or (not (records.get(MINES[met - 2]) or {}).get('aquifer_level') if met >= 2 else True):
             from fortress_deep import refresh as deep_refresh, layout as deep_old
             qplan = (skills.get('quarry') or {}).get('plan') or {}
             before = deep_old(skills, records, qplan, met)   # The attempts as they stood, for their marks.
