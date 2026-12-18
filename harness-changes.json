@@ -3949,6 +3949,17 @@
       "learned": "Going back to an older save of the same fort is part of normal play after a crash. The game's own identity (world, civilization, site) shows it is the same fort; a calendar that runs backwards only says it is a rollback.",
       "change": "fortress_autonomy.verified_autosave returns 'rollback' for an earlier save when the world identity matches exactly (otherwise it still refuses). The overseer then continues, records a 'fort_rolled_back' event with both dates, and takes the new save's name. Test: test_fortress_rollback.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.234",
+      "date": "2026-12-18",
+      "time": "22:13",
+      "fort": "Brassvessels",
+      "title": "Criminals are tried on the game's Justice screen",
+      "what_went_wrong": "The vampire Iteb Zoniton was named by dozens of witnesses in about 50 cases, murders among them, and never convicted. The justice record read 14 sentenced, 0 punishments, 0 in prison. The overseer tried only confessed cases, and only by marking the game's crime record 'sentenced' (justice.lua 'convict'): the game never set a punishment, so none was ever carried out. Cases named by witnesses were never tried. A first try at the Justice screen, setting its fields directly, crashed Dwarf Fortress (18:07).",
+      "learned": "The game's conviction is more than a flag: Justice > a case > Convict > the suspect > Confirm makes the sentence, and the guard carries it out. The screen opens safely by the game's own key (D_JUSTICE), not by setting interface fields. It lists the suspects for a case most-named first, shortens long names by dropping vowels, and closes entirely when the suspect list is left.",
+      "change": "justice_ui.lua: once a game day, from the plain fortress view, opens Justice with D_JUSTICE and walks the cases from the top. For each it presses Convict and convicts the top suspect when he is a living suspect named by at least 2 different witnesses for a murder or 3 for any other crime (or by his own confession), matched by his name's consonants and the witness count shown; it answers 'Confirm conviction' with Enter. One conviction a run; the outcome (name, crime, witnesses, sentence) comes back with the next run. fortress_justice: CONVICT (the data flag) off, CONVICT_UI on, conviction_line() for the chronicle, event 'justice_screen' and 'convicted'. Verified live: Sigun Musarathel convicted of disorderly conduct (25 witnesses; prison) and vandalism (21). Test: test_fortress_justice_ui.py.",
+      "during_run": true
     }
   ]
 }

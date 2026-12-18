@@ -31,6 +31,7 @@ from fortress_ai import ROOT
 from fortress_rules import due, game_now, idle
 
 SOURCE = (ROOT / 'justice.lua').read_text(encoding='utf-8')
+UI_SOURCE = (ROOT / 'justice_ui.lua').read_text(encoding='utf-8')
 DAY = 1200
 WATCH = 300                 # Ticks between looks at who eats, drinks and sleeps.
 RADIUS = 22                 # Nothing else open this near the stair on the jail's floor.
@@ -216,7 +217,37 @@ def agents_named(details):
     return names
 
 
-CONVICT = True  # 0.100.18: confessed cases are tried by the overseer, one a game day.
+# 0.100.18 convicted confessed cases by marking the game's crime record 'sentenced': no punishment ever followed
+# (Brassvessels 2026-12-18: 14 sentenced, 0 punished). 0.100.234: convictions go through the game's own Justice
+# screen instead (justice_ui.lua), where the game sets the sentence, and witness-named cases are tried too.
+CONVICT = False
+CONVICT_UI = True
+MIN_MURDER, MIN_OTHER = 2, 3   # Different witnesses naming the same living suspect (or his own confession).
+
+
+def convict_ui(steward, snapshot):
+    """One conviction on the Justice screen; returns the receipt, with the previous run's outcome in 'previous'."""
+    from fortress_autonomy import lua_string
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'min_murder': MIN_MURDER, 'min_other': MIN_OTHER}
+    output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + UI_SOURCE)
+    if 'JUSTICE_UI:' not in output:
+        raise RuntimeError('No justice screen receipt: ' + output[:300])
+    return json.JSONDecoder().raw_decode(output.split('JUSTICE_UI:', 1)[1].lstrip())[0]
+
+
+def conviction_line(previous):
+    """The chronicle's line for a conviction made on the Justice screen, or ''."""
+    if (previous or {}).get('result') != 'convicted':
+        return ''
+    sentence = ', '.join(x for x in (
+        'death' if previous.get('death') else '',
+        '%d hammerstrikes' % previous['hammer'] if previous.get('hammer') else '',
+        'a beating' if previous.get('beating') else '',
+        'prison (%s)' % previous['prison'] if previous.get('prison') else '') if x)
+    return 'Justice: %s is convicted of %s on the word of %d witness%s%s.' % (
+        previous.get('name') or 'a dwarf', (previous.get('title') or 'a crime').lower(), previous.get('witnesses') or 0,
+        '' if previous.get('witnesses') == 1 else 'es',
+        '; the sentence: %s' % sentence if sentence else '; the sentence is the law\'s to set and the guard\'s to carry out')
 
 
 def conviction_next(memory, now):
@@ -398,6 +429,20 @@ def step(controller, snapshot):
     if fresh_cases:
         controller.loop.event('cases_ready', cases=fresh_cases[:12])
         messages.append(line)
+    # Trial on the Justice screen (0.100.234): a case a game day, the game sets the sentence.
+    if CONVICT_UI and now - memory.get('ui_convicted_at', -10 ** 9) >= DAY:
+        memory['ui_convicted_at'] = now
+        try:
+            receipt = convict_ui(controller.steward, snapshot)
+        except Exception as exc:
+            receipt = {'error': str(exc)[:200]}
+        previous = receipt.get('previous') or {}
+        controller.loop.event('justice_screen', receipt=receipt)
+        line = conviction_line(previous)
+        if line:
+            memory['ui_convictions'] = (memory.get('ui_convictions') or []) + [previous]
+            controller.loop.event('convicted', crime_id=previous.get('crime'), unit=previous.get('unit'), verdict=previous)
+            messages.append(line)
     # Trial (0.100.18): a confessed case a game day, convicted as the justice screen does it.
     pick = conviction_next(memory, now) if CONVICT else None
     if pick:
