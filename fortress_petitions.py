@@ -111,7 +111,12 @@ def keep_guildhalls(controller, snapshot, memory, owed, located=()):
         taken = set(located or ())   # 0.100.220: halls that already carry a location (another guild's, a temple...)
         free = [n for n in rooms if n not in given and '%d,%d,%d' % rooms[n][:3] not in taken]
         if not free:
-            break
+            # 0.100.224: no finished hall free: a guild waits for one of the civic floor's guild wings.
+            civic = memory.setdefault('civic_guilds', [])
+            if not prof.startswith('TEMPLE:') and prof not in civic:
+                civic.append(prof)
+                controller.loop.event('guildhall_waits', guild=prof, where='civic floor')
+            continue
         given[free[0]] = prof
         new.append((prof, free[0]))
     halls = [dict(profession=prof, x=rooms[n][0], y=rooms[n][1], z=rooms[n][2], w=rooms[n][3], h=rooms[n][4])
@@ -349,6 +354,7 @@ def step(controller, snapshot):
             controller.loop.event('petitions_answering', count=len(todo), receipt=receipt)
     # 0.100.219: the guildhalls the fort granted are kept: each owed guild is given a finished hall.
     memory['owed'] = result.get('owed') or []
+    memory.setdefault('civic_guilds', [])   # 0.100.224: from now on the civic floor builds halls only for these
     try:
         for prof, room in keep_guildhalls(controller, snapshot, memory, memory['owed'], result.get('located') or []):
             where = room.split('_', 1)[1].replace('_', ' ')

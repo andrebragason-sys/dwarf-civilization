@@ -45,8 +45,13 @@ def guild_z(skills):
 
 
 def guilds(skills):
-    """The guilds a hall is built for: every guild that has asked, in the order they asked."""
-    return list(dict.fromkeys(((skills.get('petitions') or {}).get('guilds') or [])))[:MAX_GUILDS]
+    """The guilds the civic floor builds a guildhall for (0.100.224): those granted a hall that found no finished hall
+    free (fortress_petitions keeps them in 'civic_guilds', in order, never removed, so a wing keeps its guild). Before,
+    every guild that had ever asked was listed, refused ones too, and four of the five already had halls."""
+    p = skills.get('petitions') or {}
+    if 'civic_guilds' in p:
+        return list(dict.fromkeys(p['civic_guilds']))[:MAX_GUILDS]
+    return list(dict.fromkeys(p.get('guilds') or []))[:MAX_GUILDS]
 
 
 def layout(skills):

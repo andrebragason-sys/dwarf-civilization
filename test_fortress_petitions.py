@@ -130,5 +130,18 @@ class PetitionTests(unittest.TestCase):
         self.assertEqual((d['9']['answer'], d['9']['members']), ('accept', 74))
 
 
+    def test_a_guild_with_no_free_hall_waits_for_the_civic_floor(self):
+        import fortress_civic
+        c = controller(skills())
+        c.steward = mock.MagicMock()
+        c.steward._run.return_value = 'GUILDHALLS_RESULT:{"halls": []}'
+        memory = {'hall_rooms': {'dcivic_guild1': 'MINER'}, 'guilds': ['FARMER', 'RANGER', 'STONEWORKER']}
+        with mock.patch.object(fp, 'hall_candidates', return_value={'dcivic_guild1': (1, 1, 129, 9, 9)}):
+            new = fp.keep_guildhalls(c, {'save': 's', 'site': 1}, memory, ['STONEWORKER', 'TEMPLE:1:9'])
+        self.assertEqual(new, [])
+        self.assertEqual(memory['civic_guilds'], ['STONEWORKER'])
+        self.assertEqual(fortress_civic.guilds({'petitions': memory}), ['STONEWORKER'])
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -3839,6 +3839,17 @@
       "learned": "A zone can stop being valid without anyone touching it: grass spreads over soil floors. Counting a zone means checking its ground, not only that it exists and is active.",
       "change": "direct_jobs.lua counts a sand-collection zone only when one of its tiles is a bare soil floor of a sand layer; a zone with none is removed (out.sand_zone_removed), and the existing search lays a new one on bare sand reachable from the glass furnace, or none, and then no sand jobs are set.",
       "during_run": true
+    },
+    {
+      "version": "0.100.224",
+      "date": "2026-12-18",
+      "time": "07:21",
+      "fort": "Brassvessels",
+      "title": "The civic floor builds guildhalls only for guilds still waiting",
+      "what_went_wrong": "The first Approve on the game screen worked (Domas Zonlushon, a sage, became a citizen; the stoneworkers' guild, The Company of Copper, 16 members, was granted a hall), but all six finished halls were taken, and the civic floor now being dug would have built guildhalls for its old list (farmers, rangers, stoneworkers, craftsdwarves, miners), four of which already had halls and one of which had been refused.",
+      "learned": "The civic floor's guild wings are where a granted guild goes when no finished hall is free; its list must be the guilds still waiting, kept in order and never shortened, so a wing keeps its guild once laid.",
+      "change": "fortress_petitions: a granted guild with no free finished hall is added to civic_guilds (event guildhall_waits); fortress_civic.guilds() is that list once it exists, so the civic floor lays guild wings only for waiting guilds (now the stoneworkers).",
+      "during_run": true
     }
   ]
 }
