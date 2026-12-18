@@ -3762,6 +3762,17 @@
       "learned": "The choice must count only the cloth beyond the ten of each the owner keeps for moods, and set no clothier job when neither kind has any to spare.",
       "change": "direct_jobs.lua cloth_kind(): plant and silk each count above ten; the kind with more to spare is used; with none to spare it is none, and flexible clothier jobs are not set (out.no_cloth lists them; out.cloth_spare shows the spare).",
       "during_run": true
+    },
+    {
+      "version": "0.100.217",
+      "date": "2026-12-18",
+      "time": "00:50",
+      "fort": "Brassvessels",
+      "title": "Petitions answered on the game's own screen",
+      "what_went_wrong": "The council decided every petition but nothing reached the game: last year's two granted citizenships simply expired. The record also filed each petition under the council's reason instead of what was asked, and never found the officer in replies like 'Mayor: ...'.",
+      "learned": "The Petitions screen can be driven in the background: its list must be filled from the petitions waiting (the game keeps the list from the last time it opened the screen), the selected petition set, and Approve or Deny clicked with a simulated mouse click read from the screen's own text. Verified at 00:45 on a live petition: Deny took the rangers' guildhall off the list and the screen moved to the next.",
+      "change": "petitions_answer.lua clicks each decided answer on the game's Petitions screen, only on the plain fortress view, one petition after another over the next frames, then closes the screen; fortress_petitions hands it every decided petition still waiting once a day (up to 3 tries each; ANSWER_UI on). A petition granted or refused without our click counts as the owner's. The petition's own reason is kept (asked) for the label and the yearly tally; the officer is read from 'Mayor: ...' replies too.",
+      "during_run": true
     }
   ]
 }

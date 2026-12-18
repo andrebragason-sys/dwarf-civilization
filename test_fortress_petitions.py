@@ -67,5 +67,30 @@ class PetitionTests(unittest.TestCase):
             self.assertIn(word, fp.SOURCE)
 
 
+    def test_answers_go_to_the_game_screen(self):
+        c = controller(skills())
+        seen = []
+        with mock.patch.object(fp, 'answer', side_effect=lambda st, snap, todo: seen.append(sorted(todo)) or {'started': True}):
+            self.run_step(c, [GUILD, BARD, DWARF, AGENT], answers={2: ('deny', 'Broker: the tavern is full', '')})
+        self.assertEqual(seen, [[('1', 'accept'), ('2', 'deny'), ('3', 'accept'), ('4', 'deny')]])
+        d = c.a['skills']['petitions']['decided']
+        self.assertTrue(all(r['answered_by_ui'] and r['ui_tries'] == 1 for r in d.values()))
+        self.assertEqual(d['2']['what_kind'], 'residency:' + BARD['reason'])   # what was asked, not the council's words
+        # Ended after our click: counted as the answer we gave.
+        with mock.patch.object(fp, 'answer', return_value={'started': True}):
+            self.run_step(c, [], gone={'2': 'not_accepted', '3': 'accepted'}, tick=4000)
+        self.assertEqual((d['2']['ended'], d['3']['ended']), ('denied', 'accepted'))
+
+    def test_the_officer_is_read_from_a_named_reply(self):
+        reply = mock.MagicMock()
+        reply.message.content = json.dumps({'answers': [{'id': 2, 'answer': 'deny', 'reason': 'Militia commander: no room'}]})
+        steward = mock.MagicMock()
+        steward.client.return_value.chat.return_value = reply
+        c = controller(skills())
+        c.steward = steward
+        got = fp.ask(c, [BARD], {})
+        self.assertEqual(got[2][2], 'militia commander')
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -28,9 +28,11 @@ from fortress_ai import ROOT
 from fortress_rules import due, game_now, idle
 
 SOURCE = (ROOT / 'petitions.lua').read_text(encoding='utf-8')
+ANSWER_SOURCE = (ROOT / 'petitions_answer.lua').read_text(encoding='utf-8')
 DAY = 1200
 POP_CAP = 200
-ANSWER_UI = False   # The game's Petitions screen is driven once it has been verified on a live petition.
+ANSWER_UI = True    # 0.100.217: answered on the game's Petitions screen (verified on a live petition 2026-12-18 00:45).
+UI_TRIES = 3        # Tries a day apart before a petition is left to the owner (or to expire).
 ASK_MOST = 6        # Petitions put to the council in one question.
 VISITOR_REASONS = ('entertain_people', 'make_a_living_as_a_warrior', 'eradicate_beasts')
 
@@ -56,6 +58,17 @@ def run(steward, snapshot, watch=()):
     if result.get('gone') == []:
         result['gone'] = {}
     return result
+
+
+def answer(steward, snapshot, answers):
+    """Hand the decided answers to the game's Petitions screen; the clicks happen over the next frames."""
+    from fortress_autonomy import lua_string
+    payload = {'save': snapshot['save'], 'site': snapshot['site'],
+               'answers': [{'id': int(i), 'answer': a} for i, a in answers]}
+    output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + ANSWER_SOURCE)
+    if 'PETITIONS_ANSWER:' not in output:
+        raise RuntimeError('No answer receipt')
+    return json.JSONDecoder().raw_decode(output.split('PETITIONS_ANSWER:', 1)[1].lstrip())[0]
 
 
 def context(skills, snapshot):
@@ -136,7 +149,9 @@ def ask(controller, pending, ctx):
             officer = str(a.get('officer') or '')[:40]
             if not officer:  # The model often names the speaker in the reason ("The mayor argues ...").
                 import re
-                m = re.match(r'\s*the (\w+(?: \w+)?) (?:argues|says|notes|insists|points|warns|holds|feels|thinks)', str(a.get('reason') or ''), re.I)
+                text = str(a.get('reason') or '')
+                m = re.match(r'\s*the (\w+(?: \w+)?) (?:argues|says|notes|insists|points|warns|holds|feels|thinks)', text, re.I) or \
+                    re.match(r'\s*(?:the )?([A-Za-z][A-Za-z ]{2,28}):', text)  # 0.100.217: "Mayor: We have ..."
                 officer = m.group(1).lower() if m else ''
             out[a['id']] = (a['answer'], str(a.get('reason') or '')[:200], officer)
     return out
@@ -150,7 +165,8 @@ def label(p):
         if p.get('god'):
             return 'temple to %s' % p['god'].split(',')[0]
         return what
-    return '%s (%s)' % ((p.get('name') or 'a visitor').split(',')[0], (p.get('reason') or 'to live here').replace('_', ' '))
+    asked = p.get('asked', p.get('reason'))  # 0.100.217: the petition's own reason; 'reason' becomes the council's
+    return '%s (%s)' % ((p.get('name') or 'a visitor').split(',')[0], (asked or 'to live here').replace('_', ' '))
 
 
 def tally(memory, year, record, outcome):
@@ -167,7 +183,7 @@ def tally(memory, year, record, outcome):
 def kind_of(p):
     if p.get('kind') == 'Location':
         return (p.get('location') or 'hall').lower()
-    return 'residency:' + (p.get('reason') or 'other')
+    return 'residency:' + (p.get('asked', p.get('reason')) or 'other')
 
 
 def write_file(controller, memory):
@@ -203,9 +219,9 @@ def step(controller, snapshot):
         if rec.get('answered_by_ui'):
             outcome = 'accepted' if state == 'accepted' else 'denied'
         elif state == 'accepted':
-            outcome = 'owner' if not ANSWER_UI else 'accepted'
+            outcome = 'owner'      # Granted in the game without our clicks: the owner answered it.
         else:
-            outcome = 'expired' if not ANSWER_UI else 'denied'
+            outcome = 'expired'    # Refused or left to lapse without our clicks.
         rec['ended'] = outcome
         tally(memory, rec.get('year', year), rec, outcome)
         controller.loop.event('petition_ended', id=int(sid), what=rec.get('label'), answer=rec.get('answer'), outcome=outcome)
@@ -219,7 +235,7 @@ def step(controller, snapshot):
             continue
         rule = hard_rule(p, ctx, room_left)
         if rule:
-            decided[sid] = dict(p, answer=rule[0], reason=rule[1], by='rule')
+            decided[sid] = dict(p, asked=p.get('reason'), answer=rule[0], reason=rule[1], by='rule')
             if rule[0] == 'accept' and p.get('reason') in VISITOR_REASONS:
                 room_left -= 1
             new.append(sid)
@@ -239,7 +255,7 @@ def step(controller, snapshot):
             officer, by = '', 'fallback'
         if ans == 'accept' and p.get('reason') in VISITOR_REASONS:
             room_left -= 1
-        decided[sid] = dict(p, answer=ans, reason=reason, officer=officer, by=by)
+        decided[sid] = dict(p, asked=p.get('reason'), answer=ans, reason=reason, officer=officer, by=by)
         new.append(sid)
     guilds = memory.setdefault('guilds', [])
     for sid in new:
@@ -254,6 +270,21 @@ def step(controller, snapshot):
                               by=rec['by'], officer=rec.get('officer'))
         messages.append('%s: %s (%s%s)' % (rec['label'], 'granted' if rec['answer'] == 'accept' else 'refused', rec['reason'],
                                            ', said the %s' % rec['officer'] if rec.get('officer') else ''))
+    # 0.100.217: carry the answers out on the game's Petitions screen, for every decided petition still waiting.
+    if ANSWER_UI:
+        waiting = {str(p['id']) for p in result.get('petitions') or []}
+        todo = [(sid, rec['answer']) for sid, rec in decided.items()
+                if sid in waiting and not rec.get('ended') and rec.get('ui_tries', 0) < UI_TRIES]
+        if todo:
+            try:
+                receipt = answer(controller.steward, snapshot, todo)
+            except Exception as exc:
+                receipt = {'error': str(exc)[:200]}
+            if receipt.get('started'):
+                for sid, _ in todo:
+                    decided[sid]['ui_tries'] = decided[sid].get('ui_tries', 0) + 1
+                    decided[sid]['answered_by_ui'] = True
+            controller.loop.event('petitions_answering', count=len(todo), receipt=receipt)
     # Keep the record small: ended petitions older than two years go.
     for sid in [k for k, v in decided.items() if v.get('ended') and (year or 0) - (v.get('year') or 0) > 2]:
         decided.pop(sid)
