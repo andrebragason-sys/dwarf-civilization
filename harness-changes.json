@@ -3828,6 +3828,17 @@
       "learned": "Quickfort makes a temple but cannot say to whom; the dedication is the location's deity type and deity (a religion or a god), which the player chooses in the location's menu, and the agreement names it.",
       "change": "petitions.lua also lists granted temples with no temple to that religion or god (TEMPLE:<type>:<id>); the guildhall step gives each a finished hall, guildhalls.lua zones it as a temple and dedicates it to the one that asked; the chronicle hears it.",
       "during_run": true
+    },
+    {
+      "version": "0.100.223",
+      "date": "2026-12-18",
+      "time": "06:17",
+      "fort": "Brassvessels",
+      "title": "A sand zone grown over with grass is laid again on bare sand",
+      "what_went_wrong": "Sand collection still failed after 0.100.220 (five cancels an hour, 'Need valid, active sand collection zone'): the one zone, at 93,94,149, was active, but grass had grown over its tile (loamy sand under a grass floor), and the game takes sand only from bare sand.",
+      "learned": "A zone can stop being valid without anyone touching it: grass spreads over soil floors. Counting a zone means checking its ground, not only that it exists and is active.",
+      "change": "direct_jobs.lua counts a sand-collection zone only when one of its tiles is a bare soil floor of a sand layer; a zone with none is removed (out.sand_zone_removed), and the existing search lays a new one on bare sand reachable from the glass furnace, or none, and then no sand jobs are set.",
+      "during_run": true
     }
   ]
 }

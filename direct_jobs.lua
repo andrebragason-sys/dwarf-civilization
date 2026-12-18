@@ -473,11 +473,38 @@ do
  for _,i in ipairs(df.global.world.items.other.WINDOW) do if free(i) and not i.flags.in_building then windows=windows+1 end end
  -- 0.100.220: only an active zone serves ("Need valid, active sand collection zone", 30 cancels an hour): one gone
  -- inactive is set active again.
+ -- 0.100.223: and only a zone on bare sand: grass grew over the one at 93,94,149 (loamy sand under a grass floor) and
+ -- every CollectSand job failed. Such a zone is removed, so a new one is laid on bare sand below.
+ local function bare_sand(b)
+  for x=b.x1,b.x2 do for y=b.y1,b.y2 do
+   local pos=xyz2pos(x,y,b.z)
+   local tt=dfhack.maps.getTileType(pos)
+   local a=tt and df.tiletype.attrs[tt]
+   if a and a.shape==df.tiletype_shape.FLOOR and a.material==df.tiletype_material.SOIL then
+    local blk=dfhack.maps.getTileBlock(pos)
+    local d=blk.designation[x%16][y%16]
+    local ok,id=pcall(function()
+     local biome=dfhack.maps.getRegionBiome(dfhack.maps.getTileBiomeRgn(pos))
+     return df.inorganic_raw.find(df.world_geo_biome.find(biome.geo_index).layers[d.geolayer_index].mat_index).id end)
+    if ok and id and id:find('SAND') then return true end
+   end
+  end end
+  return false
+ end
+ local stale={}
  for _,b in ipairs(df.global.world.buildings.other.ACTIVITY_ZONE) do
   if b.type==df.civzone_type.SandCollection then
-   if not b.spec_sub_flag.active then b.spec_sub_flag.active=true;out.sand_zone_activated=(out.sand_zone_activated or 0)+1 end
-   zones=zones+1
+   if not bare_sand(b) then table.insert(stale,b)
+   else
+    if not b.spec_sub_flag.active then b.spec_sub_flag.active=true;out.sand_zone_activated=(out.sand_zone_activated or 0)+1 end
+    zones=zones+1
+   end
   end
+ end
+ for _,b in ipairs(stale) do
+  out.sand_zone_removed=out.sand_zone_removed or {}
+  table.insert(out.sand_zone_removed,{b.x1,b.y1,b.z})
+  dfhack.buildings.deconstruct(b)
  end
  if zones==0 and (p.want or {}).collect_sand then
   local gf
