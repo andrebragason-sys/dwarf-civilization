@@ -471,7 +471,14 @@ do
   if free(i) and #dfhack.items.getContainedItems(i)==0 then bags=bags+1 end
  end
  for _,i in ipairs(df.global.world.items.other.WINDOW) do if free(i) and not i.flags.in_building then windows=windows+1 end end
- for _,b in ipairs(df.global.world.buildings.other.ACTIVITY_ZONE) do if b.type==df.civzone_type.SandCollection then zones=zones+1 end end
+ -- 0.100.220: only an active zone serves ("Need valid, active sand collection zone", 30 cancels an hour): one gone
+ -- inactive is set active again.
+ for _,b in ipairs(df.global.world.buildings.other.ACTIVITY_ZONE) do
+  if b.type==df.civzone_type.SandCollection then
+   if not b.spec_sub_flag.active then b.spec_sub_flag.active=true;out.sand_zone_activated=(out.sand_zone_activated or 0)+1 end
+   zones=zones+1
+  end
+ end
  if zones==0 and (p.want or {}).collect_sand then
   local gf
   for _,f in ipairs(df.global.world.buildings.other.FURNACE_ANY) do
@@ -572,6 +579,7 @@ for name,count in pairs(p.want or {}) do
   local shops=complete(r)
   local cap=r.reaction and 3*shops or math.max(5,3*shops)
   local add=math.max(0,math.min(cap,count,r.max or cap)-out.jobs[name])
+  if name=='collect_sand' and not (out.glass and out.glass.zones>0) then add=0;out.no_sand_zone=true end  -- 0.100.220
   if r.flex and cloth_kind()=='none' then add=0;out.no_cloth=out.no_cloth or {};table.insert(out.no_cloth,name) end
   for _=1,add do
    ws=workshop(r) or ws

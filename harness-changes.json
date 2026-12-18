@@ -3795,6 +3795,17 @@
       "learned": "The game's own agreements say which guilds are owed a hall; a finished hall becomes a guildhall when its meeting-hall zone carries the location (quickfort m{location=guildhall profession=...}). Done live at 03:02: the Miners' and Rangers' guildhalls in the civic centre, the Farmers' in the guild district's first hall; all four agreements now have a hall.",
       "change": "petitions.lua reports the guilds owed a hall (accepted guildhall agreements with no guildhall of that trade). fortress_petitions gives each owed guild a finished hall (the civic centre's two, then the guild district's halls), keeps the choice (hall_rooms), and guildhalls.lua zones each as that guild's guildhall, replacing a plain meeting-hall zone; a hall already right is left alone. The chronicle hears which guild was given which hall.",
       "during_run": true
+    },
+    {
+      "version": "0.100.220",
+      "date": "2026-12-18",
+      "time": "04:07",
+      "fort": "Brassvessels",
+      "title": "No sand gathering without an active sand zone; a guild's hall is never offered to another",
+      "what_went_wrong": "Miners were set to collect sand again and again with no usable sand-collection zone (cancels: 'Need valid, active sand collection zone'): the jobs were set whenever bags of sand ran short, and any zone counted, active or not. Separately, once the guildhalls stood nothing was owed, so the record of which hall went to which guild stayed empty and a later guild could have been offered the Miners' hall.",
+      "learned": "A job that needs a zone must wait for one; and the game itself (a zone's location) is the surest record of which halls are already given.",
+      "change": "direct_jobs.lua: a sand-collection zone gone inactive is set active again, and no CollectSand job is set while no zone exists (out.no_sand_zone). petitions.lua reports the corners of zones that carry a location; fortress_petitions never offers such a hall to a guild.",
+      "during_run": true
     }
   ]
 }

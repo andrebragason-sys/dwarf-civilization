@@ -98,7 +98,7 @@ def hall_candidates(skills):
     return out
 
 
-def keep_guildhalls(controller, snapshot, memory, owed):
+def keep_guildhalls(controller, snapshot, memory, owed, located=()):
     """0.100.219: every guild granted a hall is given one of the finished halls (kept once given), zoned as its
     guildhall. Returns what was newly given, for the messages."""
     skills = controller.a.setdefault('skills', {})
@@ -108,7 +108,8 @@ def keep_guildhalls(controller, snapshot, memory, owed):
     for prof in owed or []:
         if prof in given.values():
             continue
-        free = [n for n in rooms if n not in given]
+        taken = set(located or ())   # 0.100.220: halls that already carry a location (another guild's, a temple...)
+        free = [n for n in rooms if n not in given and '%d,%d,%d' % rooms[n][:3] not in taken]
         if not free:
             break
         given[free[0]] = prof
@@ -346,7 +347,7 @@ def step(controller, snapshot):
     # 0.100.219: the guildhalls the fort granted are kept: each owed guild is given a finished hall.
     memory['owed'] = result.get('owed') or []
     try:
-        for prof, room in keep_guildhalls(controller, snapshot, memory, memory['owed']):
+        for prof, room in keep_guildhalls(controller, snapshot, memory, memory['owed'], result.get('located') or []):
             messages.append('the %s guild is given %s as its guildhall' % (prof.lower().replace('_', ' '),
                                                                            room.split('_', 1)[1].replace('_', ' ')))
     except Exception as exc:

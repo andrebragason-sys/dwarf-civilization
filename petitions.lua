@@ -80,6 +80,11 @@ for _,id in ipairs(p.watch or {}) do
   out.gone[tostring(id)]=a and (a.flags.petition_not_accepted and 'not_accepted' or 'accepted') or 'unknown'
  end
 end
+-- Halls that already carry a location (0.100.220): their corners, so a hall given to one guild is never offered to another.
+out.located={}
+for _,b in ipairs(df.global.world.buildings.other.ACTIVITY_ZONE) do
+ if b.location_id>=0 then table.insert(out.located,('%d,%d,%d'):format(b.x1,b.y1,b.z)) end
+end
 -- Guildhalls owed (0.100.219): accepted guildhall agreements for this site whose trade has no guildhall standing.
 out.owed={}
 do

@@ -109,5 +109,15 @@ class PetitionTests(unittest.TestCase):
         self.assertIn(''.join('\\%03d' % ord(ch) for ch in 'FARMER'), sent)   # sent escaped for Lua
 
 
+    def test_a_hall_already_located_is_not_offered(self):
+        c = controller(skills())
+        c.steward = mock.MagicMock()
+        c.steward._run.return_value = 'GUILDHALLS_RESULT:{"halls": []}'
+        rooms = {'dcivic_guild1': (1, 1, 129, 9, 9), 'dcivic_guild2': (11, 1, 129, 9, 9)}
+        with mock.patch.object(fp, 'hall_candidates', return_value=rooms):
+            new = fp.keep_guildhalls(c, {'save': 's', 'site': 1}, {}, ['MASON'], located=['1,1,129'])
+        self.assertEqual(new, [('MASON', 'dcivic_guild2')])
+
+
 if __name__ == '__main__':
     unittest.main()
