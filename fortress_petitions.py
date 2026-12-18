@@ -29,6 +29,7 @@ from fortress_rules import due, game_now, idle
 
 SOURCE = (ROOT / 'petitions.lua').read_text(encoding='utf-8')
 ANSWER_SOURCE = (ROOT / 'petitions_answer.lua').read_text(encoding='utf-8')
+HALLS_SOURCE = (ROOT / 'guildhalls.lua').read_text(encoding='utf-8')
 DAY = 1200
 POP_CAP = 200
 ANSWER_UI = True    # 0.100.217: answered on the game's Petitions screen (verified on a live petition 2026-12-18 00:45).
@@ -69,6 +70,63 @@ def answer(steward, snapshot, answers):
     if 'PETITIONS_ANSWER:' not in output:
         raise RuntimeError('No answer receipt')
     return json.JSONDecoder().raw_decode(output.split('PETITIONS_ANSWER:', 1)[1].lstrip())[0]
+
+
+def hall_candidates(skills):
+    """The finished halls a guild may be given, in order: the civic centre's two guildhalls, then the guild district's
+    halls. {name: (x, y, z, w, h)} of each room's inside."""
+    try:
+        from fortress_districts import placed
+        recs = placed(skills)
+    except Exception:
+        return {}
+    status = ((skills.get('rooms') or {}).get('rooms') or {})
+    out = {}
+    names = [n for n in recs if n.startswith('dcivic_guild')] + \
+            [n for n in recs if n.startswith('dguilds_') and n.endswith('_hall')]
+    for n in names:
+        if (status.get(n) or {}).get('status') != 'done':
+            continue
+        zones = recs[n].get('zones') or []
+        if zones:
+            z = zones[0]
+            out[n] = (z['x'], z['y'], z['z'], z['w'], z['h'])
+        else:
+            inside = recs[n]['tiles'][:-1]   # the last tile is the door
+            xs, ys = [t['x'] for t in inside], [t['y'] for t in inside]
+            out[n] = (min(xs), min(ys), inside[0]['z'], max(xs) - min(xs) + 1, max(ys) - min(ys) + 1)
+    return out
+
+
+def keep_guildhalls(controller, snapshot, memory, owed):
+    """0.100.219: every guild granted a hall is given one of the finished halls (kept once given), zoned as its
+    guildhall. Returns what was newly given, for the messages."""
+    skills = controller.a.setdefault('skills', {})
+    given = memory.setdefault('hall_rooms', {})          # room name -> profession
+    rooms = hall_candidates(skills)
+    new = []
+    for prof in owed or []:
+        if prof in given.values():
+            continue
+        free = [n for n in rooms if n not in given]
+        if not free:
+            break
+        given[free[0]] = prof
+        new.append((prof, free[0]))
+    halls = [dict(profession=prof, x=rooms[n][0], y=rooms[n][1], z=rooms[n][2], w=rooms[n][3], h=rooms[n][4])
+             for n, prof in given.items() if n in rooms]
+    if halls:
+        from fortress_autonomy import lua_string
+        payload = {'save': snapshot['save'], 'site': snapshot['site'], 'halls': halls}
+        try:
+            output = controller.steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + HALLS_SOURCE)
+            result = json.JSONDecoder().raw_decode(output.split('GUILDHALLS_RESULT:', 1)[1].lstrip())[0]
+            memory['halls_last'] = result.get('halls')
+        except Exception as exc:
+            controller.loop.event('guildhalls_failed', error=str(exc)[:200])
+    for prof, room in new:
+        controller.loop.event('guildhall_given', guild=prof, room=room)
+    return new
 
 
 def context(skills, snapshot):
@@ -285,6 +343,14 @@ def step(controller, snapshot):
                     decided[sid]['ui_tries'] = decided[sid].get('ui_tries', 0) + 1
                     decided[sid]['answered_by_ui'] = True
             controller.loop.event('petitions_answering', count=len(todo), receipt=receipt)
+    # 0.100.219: the guildhalls the fort granted are kept: each owed guild is given a finished hall.
+    memory['owed'] = result.get('owed') or []
+    try:
+        for prof, room in keep_guildhalls(controller, snapshot, memory, memory['owed']):
+            messages.append('the %s guild is given %s as its guildhall' % (prof.lower().replace('_', ' '),
+                                                                           room.split('_', 1)[1].replace('_', ' ')))
+    except Exception as exc:
+        controller.loop.event('guildhalls_failed', error=str(exc)[:200])
     # Keep the record small: ended petitions older than two years go.
     for sid in [k for k, v in decided.items() if v.get('ended') and (year or 0) - (v.get('year') or 0) > 2]:
         decided.pop(sid)

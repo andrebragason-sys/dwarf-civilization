@@ -92,5 +92,22 @@ class PetitionTests(unittest.TestCase):
         self.assertEqual(got[2][2], 'militia commander')
 
 
+    def test_owed_guilds_are_given_finished_halls_and_keep_them(self):
+        c = controller(skills())
+        c.steward = mock.MagicMock()
+        c.steward._run.return_value = 'GUILDHALLS_RESULT:{"halls": []}'
+        memory = {}
+        rooms = {'dcivic_guild1': (1, 1, 129, 9, 9), 'dcivic_guild2': (11, 1, 129, 9, 9), 'dguilds_masons_hall': (5, 5, 128, 9, 9)}
+        with mock.patch.object(fp, 'hall_candidates', return_value=rooms):
+            new = fp.keep_guildhalls(c, {'save': 's', 'site': 1}, memory, ['MINER', 'RANGER'])
+            self.assertEqual(new, [('MINER', 'dcivic_guild1'), ('RANGER', 'dcivic_guild2')])
+            # Once a hall stands the guild is no longer owed, but keeps its hall; a new guild takes the next one.
+            new = fp.keep_guildhalls(c, {'save': 's', 'site': 1}, memory, ['FARMER'])
+        self.assertEqual(new, [('FARMER', 'dguilds_masons_hall')])
+        self.assertEqual(memory['hall_rooms'], {'dcivic_guild1': 'MINER', 'dcivic_guild2': 'RANGER', 'dguilds_masons_hall': 'FARMER'})
+        sent = c.steward._run.call_args[0][1]
+        self.assertIn(''.join('\\%03d' % ord(ch) for ch in 'FARMER'), sent)   # sent escaped for Lua
+
+
 if __name__ == '__main__':
     unittest.main()

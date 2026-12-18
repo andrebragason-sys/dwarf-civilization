@@ -80,4 +80,22 @@ for _,id in ipairs(p.watch or {}) do
   out.gone[tostring(id)]=a and (a.flags.petition_not_accepted and 'not_accepted' or 'accepted') or 'unknown'
  end
 end
+-- Guildhalls owed (0.100.219): accepted guildhall agreements for this site whose trade has no guildhall standing.
+out.owed={}
+do
+ local seen={}
+ for _,a in ipairs(df.global.world.agreements.all) do
+  if not a.flags.petition_not_accepted then
+   for _,d in ipairs(a.details) do
+    if d.type==df.agreement_details_type.Location then
+     local L=d.data.Location
+     if L.site==df.global.plotinfo.site_id and df.abstract_building_type[L.type]=='GUILDHALL' then
+      local pr='?' pcall(function() pr=df.profession[L.profession] end)
+      if not halls.GUILDHALL[pr] and not seen[pr] then seen[pr]=true table.insert(out.owed,pr) end
+     end
+    end
+   end
+  end
+ end
+end
 print('PETITIONS_RESULT:'..json.encode(out))

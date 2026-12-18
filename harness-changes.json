@@ -3784,6 +3784,17 @@
       "learned": "A beast that cannot reach the fort is no reason to send everyone to the Refuge, dust or not; the shut-out test already made for the threat list is the right one for the dust alarm too. The killbox's cage traps work: the cyclops was taken alive.",
       "change": "defence.lua: a dust beast that is not reachable is taken off the dust list, so the alarm sounds for dust only when such a beast can reach the fort; with nothing in reach the alarm clears as before.",
       "during_run": true
+    },
+    {
+      "version": "0.100.219",
+      "date": "2026-12-18",
+      "time": "03:03",
+      "fort": "Brassvessels",
+      "title": "The guildhalls the fort granted are built",
+      "what_went_wrong": "The fort had granted four guildhalls (the miners twice, the rangers, the farmers; years 267 and 270) and none stood, while six finished halls in the civic centre and the guild district stood as plain meeting halls or with no zone at all: the civic floor that was to hold guildhalls waits for the grand city, and its guild list kept guilds that were refused (rangers once) and stopped at five. 52 other guildhall and temple petitions had been refused or left to lapse over the years.",
+      "learned": "The game's own agreements say which guilds are owed a hall; a finished hall becomes a guildhall when its meeting-hall zone carries the location (quickfort m{location=guildhall profession=...}). Done live at 03:02: the Miners' and Rangers' guildhalls in the civic centre, the Farmers' in the guild district's first hall; all four agreements now have a hall.",
+      "change": "petitions.lua reports the guilds owed a hall (accepted guildhall agreements with no guildhall of that trade). fortress_petitions gives each owed guild a finished hall (the civic centre's two, then the guild district's halls), keeps the choice (hall_rooms), and guildhalls.lua zones each as that guild's guildhall, replacing a plain meeting-hall zone; a hall already right is left alone. The chronicle hears which guild was given which hall.",
+      "during_run": true
     }
   ]
 }
