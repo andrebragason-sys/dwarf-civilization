@@ -73,11 +73,21 @@ class Quarter:
         self.m.setdefault('given', {})
         self._grids = {}
 
+    def base(self, k):
+        """0.100.225: a level laid from now on takes its plan with the northwest stair; one laid before keeps the plan
+        as it was (the built-in, or the file's without its stair room)."""
+        import fortress_levelplan as lp
+        level = self.m['levels'][k]
+        if level.get('nw'):
+            return lp.PLANS[level['plan']]()
+        built = lp.BUILTIN.get(level['plan'])
+        return built() if built else lp.strip_nw(lp.PLANS[level['plan']]())
+
     def grid(self, k):
         """The level's grid with its wings (0.100.140)."""
-        from fortress_levelplan import PLANS, compose
+        from fortress_levelplan import compose
         if k not in self._grids:
-            base = PLANS[self.m['levels'][k]['plan']]()
+            base = self.base(k)
             wings = self.m['levels'][k].get('wings') or []
             self._grids[k] = compose(base, wings) if wings else (base, [])
         return self._grids[k][0]
@@ -91,7 +101,7 @@ class Quarter:
         wings = self.m['levels'][k].get('wings') or []
         if not wings:
             return out
-        base = PLANS[self.m['levels'][k]['plan']]()
+        base = self.base(k)
         starts = self._grids[k][1]
         # Where the base lies in the composed grid: after every west wing and its connector.
         from fortress_levelplan import CONNECTOR
@@ -126,7 +136,7 @@ class Quarter:
             wings = level.get('wings') or []
             if len(wings) >= 2:
                 continue
-            base = PLANS[level['plan']]()
+            base = self.base(k)
             sides = [d for d in ('E', 'W') if d not in {w['side'] for w in wings} and exit_band(base, d)]
             if not sides:
                 continue
@@ -150,7 +160,7 @@ class Quarter:
         if k >= LEVELS:
             return None
         key, why, who = choose_plan(k)
-        self.m['levels'].append({'plan': key, 'why': why, 'leader': who})
+        self.m['levels'].append({'plan': key, 'why': why, 'leader': who, 'nw': True})   # 0.100.225: the NW stair
         return k
 
     def give(self, name, choose_plan):
@@ -221,8 +231,14 @@ class Quarter:
                 out[name] = self.prospect(name, g, at, stairs)
                 continue
             if not given['rooms']:  # A level's corridors.
-                out[name] = {'name': name, 'tiles': stairs + [at(x, y) for x, y in streets(g) if g[y][x] != 'X'],
-                             'finish': True}
+                tiles = stairs + [at(x, y) for x, y in streets(g) if g[y][x] != 'X']
+                if self.m['levels'][k].get('nw'):   # 0.100.225: the northwest stair, its room and door
+                    from fortress_levelplan import nw_tiles
+                    got = nw_tiles(g)
+                    if got:
+                        way = set(streets(g))
+                        tiles += [dict(at(*got[0]), dig='UpDownStair')] + [at(x, y) for x, y in got[1] + got[2] if (x, y) not in way]
+                out[name] = {'name': name, 'tiles': tiles, 'finish': True}
                 continue
             by_id = {s['id']: s for s in self.slots(k)}
             rooms = [by_id[sid] for _, sid in given['rooms'] if sid in by_id]

@@ -200,6 +200,19 @@ def make(key):
     return (NEW.get(key) or PLANS[key])()
 
 
+def old_plan(key):
+    """0.100.225: the plan as it was for a floor laid before the northwest stair: the built-in plan, or the file's
+    plan without its stair room."""
+    import fortress_levelplan as lp
+    built = (globals().get('BUILTIN') or {}).get(key) or lp.BUILTIN.get(key)
+    return built() if built else lp.strip_nw(make(key))
+
+
+def nw_for(skills, floor):
+    """0.100.225: a floor whose plan was chosen after the northwest stair came gets it."""
+    return bool((((skills.get('floors') or {}).get('plans') or {}).get(floor) or {}).get('nw'))
+
+
 def name_of(key):
     from fortress_levelplan import NAMES
     return NEW_NAMES.get(key) or NAMES.get(key) or key
@@ -237,9 +250,9 @@ def pick(floor, leader_key, salt=0):
 class Floor:
     """One plan laid on one level: the stair on `anchor` (the shaft), z its level."""
 
-    def __init__(self, key, anchor, z, g=None):
-        self.key, self.z = key, z
-        self.g = g if g is not None else make(key)
+    def __init__(self, key, anchor, z, g=None, nw=False):
+        self.key, self.z, self.nw = key, z, nw
+        self.g = g if g is not None else (make(key) if nw else old_plan(key))
         self.at = to_map(self.g, anchor, z)
         self.slots = slots(self.g)
         self.used = set()
@@ -253,7 +266,14 @@ class Floor:
 
     def street_tiles(self):
         sx, sy = stair_of(self.g)
-        return [self.at(x, y) for x, y in streets(self.g) if (x, y) != (sx, sy)]
+        tiles = [(x, y) for x, y in streets(self.g) if (x, y) != (sx, sy)]
+        if self.nw:   # 0.100.225: the northwest stair's room and door (its passage is a corridor already)
+            from fortress_levelplan import nw_tiles
+            got = nw_tiles(self.g)
+            if got:
+                seen = set(tiles)
+                tiles += [t for t in got[1] + got[2] if t not in seen]
+        return [self.at(x, y) for x, y in tiles]
 
     def stairs(self, stack):
         """The main stair (on the shaft, UpDownStair as the mine dug it) and the second stair, its column
@@ -261,8 +281,14 @@ class Floor:
         sx, sy = stair_of(self.g)
         top, bottom = stack
         dig = 'DownStair' if self.z == top else 'UpStair' if self.z == bottom else 'UpDownStair'
-        return [dict(self.at(sx, sy), dig='UpDownStair'),
-                dict(self.at(sx + SECOND_STAIR[0], sy + SECOND_STAIR[1]), dig=dig)]
+        out = [dict(self.at(sx, sy), dig='UpDownStair'),
+               dict(self.at(sx + SECOND_STAIR[0], sy + SECOND_STAIR[1]), dig=dig)]
+        if self.nw:   # 0.100.225: the northwest stair, its column through the same floors as the second stair
+            from fortress_levelplan import nw_tiles
+            got = nw_tiles(self.g)
+            if got:
+                out.append(dict(self.at(*got[0]), dig=dig))
+        return out
 
     def way(self, s):
         return [self.at(x, y) for x, y in s['way'][1:]] + [self.at(*s['door'])]
@@ -401,7 +427,7 @@ def plan_for(skills, floor):
     if floor not in plans:
         site = ((skills.get('city') or {}).get('site') or {}).get('top_z') or 0
         key, why = pick(floor, leader_key(skills), salt=site)
-        plans[floor] = {'plan': key, 'why': why}
+        plans[floor] = {'plan': key, 'why': why, 'nw': True}   # 0.100.225: laid from now on: the northwest stair
     return plans[floor]['plan']
 
 
@@ -427,7 +453,7 @@ def centre(skills):
 
 def wing_floor(skills, floor, z):
     c = centre(skills)
-    return Floor(plan_for(skills, floor), c, z) if c else None
+    return Floor(plan_for(skills, floor), c, z, nw=nw_for(skills, floor)) if c else None
 
 
 def wings(f):
@@ -514,7 +540,7 @@ def city_v2(skills, found, chosen, centre_):
     rooms = {}
     tag = {'city': True}
     # Floor 1: the public halls.
-    f = Floor(plan_for(skills, 'public'), centre_, zs[0])
+    f = Floor(plan_for(skills, 'public'), centre_, zs[0], nw=nw_for(skills, 'public'))
     rooms['city_streets1'] = streets_record(f, skills, 'city_streets1', 'the streets of the grand city\'s public floor (%s)'
                                             % name_of(f.key), **tag)
     public, order = public_halls(chosen)
@@ -526,7 +552,7 @@ def city_v2(skills, found, chosen, centre_):
         rooms['city_streets1'].setdefault('furniture', []).append(dict(f.at(sx, sy), z=zs[0] + 1, type='Hatch'))
         rooms['city_streets1']['label'] += ', with a hatch over the city stair'
     # Floor 2: workshops, six to a room-set, and the soap maker's.
-    f = Floor(plan_for(skills, 'shops'), centre_, zs[1])
+    f = Floor(plan_for(skills, 'shops'), centre_, zs[1], nw=nw_for(skills, 'shops'))
     rooms['city_streets2'] = streets_record(f, skills, 'city_streets2', 'the streets of the grand city\'s workshop floor (%s)'
                                             % name_of(f.key), **tag)
     for i in range(4):
@@ -539,7 +565,7 @@ def city_v2(skills, found, chosen, centre_):
         rooms['city_soap'] = f.shops_record(got, [('Workshop', 'Custom', 'SOAP_MAKER')], 'city_soap',
                                             'a soap maker\'s workshop', **tag)
     # Floor 3: storage beneath the workshops, and the storeroom for crafts and trinkets.
-    f = Floor(plan_for(skills, 'stores'), centre_, zs[2])
+    f = Floor(plan_for(skills, 'stores'), centre_, zs[2], nw=nw_for(skills, 'stores'))
     rooms['city_streets3'] = streets_record(f, skills, 'city_streets3', 'the streets of the grand city\'s storage floor (%s)'
                                             % name_of(f.key), **tag)
     for i, codes in enumerate(STORES):
@@ -561,7 +587,7 @@ def city_v2(skills, found, chosen, centre_):
                                'stockpiles': [dict(f.area(s), code='g')],
                                'label': 'a storeroom for crafts and trinkets', **tag}
     # Floor 4: homes, twelve bedrooms a set.
-    f = Floor(plan_for(skills, 'homes'), centre_, zs[3])
+    f = Floor(plan_for(skills, 'homes'), centre_, zs[3], nw=nw_for(skills, 'homes'))
     rooms['city_streets4'] = streets_record(f, skills, 'city_streets4', 'the streets of the grand city\'s homes floor (%s)'
                                             % name_of(f.key), **tag)
     for i in range(4):
@@ -572,7 +598,7 @@ def city_v2(skills, found, chosen, centre_):
         rooms['city_homes%d' % (i + 1)] = {'name': 'city_homes%d' % (i + 1), 'tiles': ways, 'cells': f.bedroom_cells(got),
                                            'finish': True, 'label': 'twelve private bedrooms in the grand city', **tag}
     # Floor 5: the rulers' fine rooms, two a set, floored in block.
-    f = Floor(plan_for(skills, 'rulers'), centre_, zs[4])
+    f = Floor(plan_for(skills, 'rulers'), centre_, zs[4], nw=nw_for(skills, 'rulers'))
     rooms['city_streets5'] = streets_record(f, skills, 'city_streets5', 'the streets of the rulers\' floor (%s)'
                                             % name_of(f.key), **tag)
     for i in range(4):

@@ -3850,6 +3850,17 @@
       "learned": "The civic floor's guild wings are where a granted guild goes when no finished hall is free; its list must be the guilds still waiting, kept in order and never shortened, so a wing keeps its guild once laid.",
       "change": "fortress_petitions: a granted guild with no free finished hall is added to civic_guilds (event guildhall_waits); fortress_civic.guilds() is that list once it exists, so the civic floor lays guild wings only for waiting guilds (now the stoneworkers).",
       "during_run": true
+    },
+    {
+      "version": "0.100.225",
+      "date": "2026-12-18",
+      "time": "09:05",
+      "fort": "Brassvessels",
+      "title": "A northwest stair in every layout, lined up on every floor laid from now on",
+      "what_went_wrong": "The floors were joined by the main shaft (and its second stair beside it) alone. The owner asked for one more staircase in every layout, in the north-west, in the centre of a 3x3 room 3 tiles from the main hallway, lined up through the floors, for future builds only (four stairs would crowd the corners and sit beside other layouts' stairs).",
+      "learned": "A stair that lines up must sit at one offset from the main stair on every plan; no offset is 3 tiles from the widest street of all 22 differently drawn plans, so the room sits at (-28,-7) in the plan (laid turned, 28 north and 7 west in the game), just outside most plans' west edge, with a passage to each plan's nearest street (0 to 30 tiles). Districts take it at their own north-west end, 3 tiles off the main street. Floors and districts already laid must keep the plans they were built from, not only lose the stair: the crossing plan's west hall moved, and several district rooms gave up columns.",
+      "change": "All 22 level and deep-floor plans carry a 3x3 stair room (N, stair at its centre) at (-28,-7) from the main stair and its passage (n), added automatically (crossing's west hall moved three rows, one of nature's offices taken out); all 10 district layouts carry a nw_stair room at x1-3 y6-8 with a 3-tile passage to the main street (seven first rooms gave up one or two columns; ready ring lost a side-street end and two homes). The stair room is part of the stair standard the checks enforce. The builders dig it (an up/down stair at the centre, through the same floors as the second stair) only for floors, quarter levels and districts laid from now on (marked nw); everything laid before is built from the original plans in the code, verified identical for Brassvessels' 27 floor and 29 district records. The editor paints N and n, outlines the spot, and new plans start with the room.",
+      "during_run": true
     }
   ]
 }

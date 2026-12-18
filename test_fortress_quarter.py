@@ -42,7 +42,7 @@ class Quarter(unittest.TestCase):
         for name in ('deep_hall', 'homes1', 'hall2', 'hospital', 'tavern', 'works', 'offices'):
             self.assertTrue(q.give(name, pick), name)
         self.assertEqual(len(memory['quarter']['levels']), 1)            # Plan A holds them all.
-        kinds = {n: [lp.slots(lp.plan_a())[sid]['kind'] for _, sid in memory['quarter']['given'][n]['rooms']]
+        kinds = {n: [lp.slots(q.grid(0))[sid]['kind'] for _, sid in memory['quarter']['given'][n]['rooms']]   # the level's own plan
                  for n in ('homes1', 'hall2', 'hospital', 'tavern', 'works', 'offices')}
         self.assertEqual(kinds['homes1'], ['B'] * 8)
         self.assertEqual((kinds['hall2'], kinds['hospital'], kinds['tavern'], kinds['works']), (['H'], ['M'], ['D'], ['W']))
@@ -71,7 +71,9 @@ class Quarter(unittest.TestCase):
         # A room on the second level is reached by the stair on the quarry shaft (rule 5).
         level1 = recs['hall3']['tiles']
         stair = [t for t in level1 if t.get('dig')]
-        self.assertEqual([(t['x'], t['y'], t['z'], t['dig']) for t in stair], [(50, 37, 123, 'DownStair'), (50, 37, 122, 'UpStair')])
+        # 0.100.225: a level laid from now on also has the northwest stair, 28 north and 7 west of the main one.
+        self.assertEqual([(t['x'], t['y'], t['z'], t['dig']) for t in stair],
+                         [(50, 37, 123, 'DownStair'), (50, 37, 122, 'UpStair'), (50 + lp.NW_STAIR[1], 37 + lp.NW_STAIR[0], 122, 'UpDownStair')])
         shops = [f for f in recs['smithy']['furniture'] if f['type'] in ('Workshop', 'Furnace')]
         self.assertEqual([f['subtype'] for f in shops], ['MetalsmithsForge', 'Jewelers'])
 
@@ -107,7 +109,7 @@ class Quarter(unittest.TestCase):
         q.give('hall3', chooser(['B']))
         self.assertEqual(q.m['given']['hall3']['level'], 0)     # The workshop street on the first new level.
         stair = [(t['z'], t['dig']) for t in q.records(START, 122, 123)['hall3']['tiles'] if t.get('dig')]
-        self.assertEqual(stair, [(123, 'DownStair'), (122, 'UpStair')])  # Reached from the old stone level.
+        self.assertEqual(stair, [(123, 'DownStair'), (122, 'UpStair'), (122, 'UpDownStair')])  # Reached from the old stone level; NW stair
 
 
 if __name__ == '__main__':

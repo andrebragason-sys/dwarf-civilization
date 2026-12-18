@@ -53,7 +53,7 @@ def grid_of(entry):
         return None
     if len({len(r) for r in rows}) != 1 or len(rows[0]) < 5:
         return None
-    if any(not (c in '#=+X' or (c.isalpha() and c.isupper())) for r in rows for c in r):
+    if any(not (c in '#=+Xn' or (c.isalpha() and c.isupper())) for r in rows for c in r):  # n: the NW stair's passage
         return None
     return [list(r) for r in rows]
 

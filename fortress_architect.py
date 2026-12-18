@@ -148,7 +148,8 @@ def choose(controller, snapshot, district):
                                                  for k, v in sorted(scores.items(), key=lambda kv: -kv[1]))
     memory[district] = {'layout': layout, 'name': DISTRICTS[district]['layouts'][layout]['name'], 'by': by,
                         'reason': reason, 'rule_would': rule, 'scores': scores, 'facts': facts,
-                        'year': snapshot.get('year'), 'tick': snapshot.get('tick')}
+                        'year': snapshot.get('year'), 'tick': snapshot.get('tick'),
+                        'nw': True}   # 0.100.225: laid from now on: the northwest stair
     controller.loop.event('district_layout_chosen', district=district, layout=layout, by=by, reason=reason,
                           dwarves=facts.get('dwarves'))
     controller.loop.save()

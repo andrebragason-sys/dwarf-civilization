@@ -20,6 +20,8 @@ button,select,input,textarea{font:inherit;color:var(--ink);background:var(--bg);
 button{cursor:pointer}button:hover{border-color:var(--accent)}
 button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 main{display:flex;gap:16px;padding:16px;align-items:flex-start;flex-wrap:wrap}
+#left{display:flex;flex-direction:column;gap:12px;max-width:100%}
+#layoutCard{max-width:1100px}
 #wrap{overflow:auto;max-width:100%;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:8px}
 canvas{display:block;cursor:crosshair;image-rendering:pixelated}
 aside{flex:1 1 320px;min-width:300px;max-height:calc(100vh - 90px);overflow:auto;display:flex;flex-direction:column;gap:12px}
@@ -51,24 +53,8 @@ select.plus{flex:none;width:38px;padding:5px 0;text-align:center;font-weight:700
  <input type="file" id="fileInput" accept=".js,.json" hidden>
 </header>
 <main>
- <div id="wrap"><canvas id="cv"></canvas></div>
- <aside>
-  <div class="card"><h2>Layouts by type</h2><div id="list"><small>No layouts found: layouts.js should be in the same folder as this page.</small></div>
-   <div class="tools" style="margin-top:8px"><button id="dupBtn">Duplicate</button><button id="delBtn">Remove</button></div></div>
-  <div class="card">
-   <h2>Tool</h2>
-   <div class="tools" id="tools"></div>
-   <div class="row" id="furnRow" style="display:none"><label>Piece</label><select id="furnKind"></select></div>
-   <p style="margin:8px 0 0"><small id="hint"></small></p>
-   <div class="row" id="rectRow" hidden><label></label><span><input type="checkbox" id="rectMode"> drag fills a rectangle</span></div>
-   <div class="legend" id="gridLegend" style="margin-top:8px" hidden></div>
-   <div class="legend" id="legend" style="margin-top:8px">
-    <span><i class="sw" style="background:var(--R)"></i>Rock</span><span><i class="sw" style="background:var(--S)"></i>Street</span>
-    <span><i class="sw" style="background:var(--F)"></i>Floor</span><span><i class="sw" style="background:var(--D)"></i>Door</span>
-    <span><i class="sw" style="background:var(--C)"></i>Connector</span><span><i class="sw" style="background:var(--unreach)"></i>Cut off</span>
-   </div>
-  </div>
-  <div class="card">
+ <div id="left"><div id="wrap"><canvas id="cv"></canvas></div>
+  <div class="card" id="layoutCard">
    <h2>Layout</h2>
    <div class="row"><label>Type, id</label><span id="lwhere"></span></div>
    <div class="row"><label>Name</label><input id="lname"></div>
@@ -96,6 +82,23 @@ select.plus{flex:none;width:38px;padding:5px 0;text-align:center;font-weight:700
    <div class="row"><small>The number is how much it counts when the overseer matches dwarves to layouts; edit it in the field.</small></div>
    </div>
   </div>
+ </div>
+ <aside>
+  <div class="card"><h2>Layouts by type</h2><div id="list"><small>No layouts found: layouts.js should be in the same folder as this page.</small></div>
+   <div class="tools" style="margin-top:8px"><button id="dupBtn">Duplicate</button><button id="delBtn">Remove</button></div></div>
+  <div class="card">
+   <h2>Tool</h2>
+   <div class="tools" id="tools"></div>
+   <div class="row" id="furnRow" style="display:none"><label>Piece</label><select id="furnKind"></select></div>
+   <p style="margin:8px 0 0"><small id="hint"></small></p>
+   <div class="row" id="rectRow" hidden><label></label><span><input type="checkbox" id="rectMode"> drag fills a rectangle</span></div>
+   <div class="legend" id="gridLegend" style="margin-top:8px" hidden></div>
+   <div class="legend" id="legend" style="margin-top:8px">
+    <span><i class="sw" style="background:var(--R)"></i>Rock</span><span><i class="sw" style="background:var(--S)"></i>Street</span>
+    <span><i class="sw" style="background:var(--F)"></i>Floor</span><span><i class="sw" style="background:var(--D)"></i>Door</span>
+    <span><i class="sw" style="background:var(--C)"></i>Connector</span><span><i class="sw" style="background:var(--unreach)"></i>Cut off</span>
+   </div>
+  </div>
   <div class="card" id="roomCard" hidden>
    <h2>Room</h2>
    <div class="row"><label>Name</label><input id="rname"></div>
@@ -118,13 +121,15 @@ const isHall=()=>!!(L&&Array.isArray(L.furniture)&&!L.tiles&&!L.grid);const pal=
 const walk=c=>L&&L.leaning!==undefined?c!=='#':(gOpen(c)||c==='+');
 const GRID_TILES=[['#','Rock','#5f574f'],['=','Corridor','#d8c9a3'],['+','Door','#8a5a2b'],['X','Main stair','#2f7fb8'],['F','Garden court','#8fbf7a'],
  ['H','Hall or temple','#e8c77a'],['D','Dining hall or tavern','#e0a96d'],['M','Hospital','#e6a1a1'],['B','Bedroom','#c9d7ea'],['O','Office','#c8b7e0'],
- ['W','Workshop','#d7b59a'],['S','Stockpile or vault','#bfc8b0'],['A','Barracks','#d99090'],['R','Rulers\' room','#f0d98c']];
+ ['W','Workshop','#d7b59a'],['S','Stockpile or vault','#bfc8b0'],['A','Barracks','#d99090'],['R','Rulers\' room','#f0d98c'],
+ ['N','Northwest stair room','#7fb3d5'],['n','Stair passage','#cfe3f0']];
+const NW_STAIR=[-28,-7];  // the northwest stair: always this far from the main stair, so it lines up on every floor
 const GCOL=Object.fromEntries(GRID_TILES.map(t=>[t[0],t[2]]));const FLOOR_KINDS=['public','great','civic','guild','shops','stores','homes','rulers','drill'];
-const isGrid=()=>!!(L&&Array.isArray(L.grid));const gOpen=c=>c==='='||c==='F'||c==='X';const gRoom=c=>/[A-Z]/.test(c)&&c!=='X'&&c!=='F';
+const isGrid=()=>!!(L&&Array.isArray(L.grid));const gOpen=c=>c==='='||c==='F'||c==='X'||c==='n';const gRoom=c=>/[A-Z]/.test(c)&&c!=='X'&&c!=='F';
 const ZONES=[['','none'],['B|Barracks','barracks'],['a|ArcheryRange','archery range'],['o|Office','office'],['m|MeetingHall','meeting hall'],
  ['m{location=temple}|MeetingHall','temple'],['m{location=tavern}|MeetingHall','tavern'],['m{location=library}|MeetingHall','library'],
  ['b|Bedroom','bedroom'],['j|Dungeon','dungeon'],['h|DiningHall','dining hall'],['d|Dump','dump']];
-const FURN=['Bed','Table','Chair','Box','Cabinet','Statue','Weaponrack','Armorstand','ArcheryTarget','Chain','Coffin','Slab','Well','Bookcase','Cage'];
+const FURN=['Bed','Table','Chair','Box','Cabinet','Statue','Weaponrack','Armorstand','ArcheryTarget','Chain','Coffin','Slab','Well','Bookcase','Cage','UpDownStair'];
 const TOOLS=[['R','Rock','Paint rock (drag).'],['S','Street','Paint street or plaza (drag).'],['F','Floor','Paint bare room floor (drag).'],
  ['D','Door','Click a tile to put a door.'],['C','Connector','Click an edge tile: an extra way in from a neighbour (street tile).'],
  ['room','Room','Drag a rectangle, then click a tile on its wall for the door.'],['home','Home','Click the top-left of a 2x2 home, then its door.'],
@@ -134,7 +139,8 @@ const cv=document.getElementById('cv'),ctx=cv.getContext('2d');let CS=14;
 function blankTiles(){const t=[];for(let y=0;y<H;y++){let r='';for(let x=0;x<W;x++)r+=(y>=STREET&&y<STREET+3)?'S':'R';t.push(r)}return t}
 function blank(k,n){if(k==='greatworks')return {id:n,key:newKey(k),name:'a new great work',leanings:[],spheres:[],zone:['m','MeetingHall'],furniture:[],needs:[]};
  if(k==='burial'){const a=[];for(let y=0;y<21;y++)a.push(Array(21).fill('#'));for(const[x,y]of[[10,9],[10,11],[9,10],[11,10]])a[y][x]='.';a[10][10]='X';return {id:n,key:newKey(k),name:'a new hall of the dead',leaning:'ways',grid:a.map(r=>r.join(''))}}
- if(GRID_TYPES.includes(k)){const g=[];for(let y=0;y<41;y++)g.push('#'.repeat(41));const a=g.map(r=>r.split(''));for(let y=19;y<22;y++)for(let x=19;x<22;x++)a[y][x]='=';a[20][20]='X';
+ if(GRID_TYPES.includes(k)){const g=[];for(let y=0;y<41;y++)g.push('#'.repeat(53));const a=g.map(r=>r.split(''));for(let y=19;y<22;y++)for(let x=31;x<34;x++)a[y][x]='=';a[20][32]='X';
+  for(let y=12;y<15;y++)for(let x=3;x<6;x++)a[y][x]='N';  // the northwest stair room, 28 west and 7 north of the stair
   return {id:n,key:newKey(k),name:'New plan',grid:a.map(r=>r.join('')),pools:[]}}
  return {id:n,key:newKey(k),name:'New layout',gives:'',traits:{},values:{},extra:{},width:W,height:H,street_row:STREET,tiles:blankTiles(),rooms:[],homes:[]}}
 function newKey(k){const used=new Set(Object.values(B.types).flat().map(e=>e.key));let n=(B.types[k]||[]).length;while(used.has(k+n))n++;return k+n}
@@ -160,6 +166,9 @@ function gridProblems(){const out=[],g=grid();const comp=g.map(r=>r.map(()=>-1))
  out.push(...bad);rooms.forEach(r=>{if(!r.doors)out.push('A room ('+r.k+') at '+r.bx[0]+','+r.bx[1]+' has no door to a corridor.')});
  const xs=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(g[y][x]==='X')xs.push([x,y]);
  const seen=new Set();
+ if(xs.length===1){const cx=xs[0][0]+NW_STAIR[0],cy=xs[0][1]+NW_STAIR[1];let ok=true,n=0;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(g[y][x]==='N'){n++;if(Math.abs(x-cx)>1||Math.abs(y-cy)>1)ok=false}
+  if(!ok||n!==9)out.push('The northwest stair room must be the 3x3 of N centred at '+cx+','+cy+' (28 west, 7 north of the main stair'+(cx<0||cy<0?'; resize the plan to reach it':'')+').')}
  if(xs.length!==1)out.push('The plan needs exactly one main stair X (it has '+xs.length+').');
  else{const[sx,sy]=xs[0];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=sx+dx,y=sy+dy;if(!(x>=0&&x<W&&y>=0&&y<H)||!gOpen(g[y][x]))out.push('The stair needs open floor all round it: closed at '+x+','+y+'.')}
   {const st=[[sx,sy]];seen.add(sx+','+sy);while(st.length){const[a,b]=st.pop();for(const[p,q]of nb(a,b)){const c=g[q][p],k=p+','+q;if(!seen.has(k)&&(gOpen(c)||c==='+')){seen.add(k);st.push([p,q])}}}
@@ -227,7 +236,9 @@ function drawGrid(){const r=problems(),g=grid();
  ctx.strokeStyle='rgba(0,0,0,.08)';for(let x=0;x<=W;x++){ctx.beginPath();ctx.moveTo(x*CS,0);ctx.lineTo(x*CS,H*CS);ctx.stroke()}
  for(let y=0;y<=H;y++){ctx.beginPath();ctx.moveTo(0,y*CS);ctx.lineTo(W*CS,y*CS);ctx.stroke()}
  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#2a2622';ctx.font=`700 ${Math.max(8,CS-2)}px system-ui`;
- for(const rm of r.rooms){const[x0,y0,x1,y1]=rm.bx;ctx.fillText(rm.k,(x0+x1+1)/2*CS,(y0+y1+1)/2*CS)}
+ for(const rm of r.rooms){const[x0,y0,x1,y1]=rm.bx;ctx.fillText(rm.k==='N'?'⇅':rm.k,(x0+x1+1)/2*CS,(y0+y1+1)/2*CS)}
+ if(L.leaning===undefined){const xs=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(g[y][x]==='X')xs.push([x,y]);
+  if(xs.length===1){const cx=xs[0][0]+NW_STAIR[0],cy=xs[0][1]+NW_STAIR[1];ctx.strokeStyle=css('--C');ctx.setLineDash([3,3]);ctx.lineWidth=2;ctx.strokeRect((cx-1)*CS,(cy-1)*CS,3*CS,3*CS);ctx.setLineDash([]);ctx.lineWidth=1}}
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=g[y][x];if(c==='X'){ctx.fillStyle='#fff';ctx.fillText('X',(x+.5)*CS,(y+.5)*CS)}else if(kind==='burial'&&'CSL'.includes(c)){ctx.fillStyle='#fff';ctx.fillText(c,(x+.5)*CS,(y+.5)*CS)}}
  if(drag&&document.getElementById('rectMode').checked){const[x0,y0,x1,y1]=box(drag);ctx.strokeStyle=css('--sel');ctx.lineWidth=2;ctx.strokeRect(x0*CS,y0*CS,(x1-x0+1)*CS,(y1-y0+1)*CS);ctx.lineWidth=1}
  const ul=document.getElementById('problems');ul.innerHTML='';ul.className=r.out.length?'':'ok';

@@ -46,6 +46,8 @@ def to_json(d, district, layout_id, meta=None):
         rooms.append({'name': r['name'], 'label': r['label'], 'x': x, 'y': y, 'w': w, 'h': h, 'door': list(r['door']),
                       'zone': list(r['zone']) if r.get('zone') else None, 'pile': r.get('pile'), 'shop': r.get('shop'),
                       'furniture': [[k, fx, fy] for k, fx, fy in r['furniture'] if not (r.get('shop') and k.startswith('Workshop:'))]})
+        if r.get('way'):
+            rooms[-1]['way'] = [list(t) for t in r['way']]
     homes = [{'x': hm['box'][0], 'y': hm['box'][1], 'door': list(hm['door'])} for hm in d.homes]
     extra = {k: v for k, v in meta.items() if k not in ('name', 'gives', 'traits', 'values')}
     return {'format': FORMAT, 'id': layout_id, 'district': district, 'name': meta.get('name', layout_id),
@@ -65,7 +67,8 @@ def from_json(data):
             furniture.append(('Workshop:' + r['shop'], r['x'], r['y'] + 1))
         d.rooms.append({'name': r['name'], 'box': (r['x'], r['y'], r['w'], r['h']), 'door': tuple(r['door']),
                         'label': r.get('label') or r['name'], 'furniture': furniture,
-                        'zone': tuple(r['zone']) if r.get('zone') else None, 'pile': r.get('pile'), 'shop': r.get('shop')})
+                        'zone': tuple(r['zone']) if r.get('zone') else None, 'pile': r.get('pile'), 'shop': r.get('shop'),
+                        'way': [tuple(t) for t in r.get('way') or []]})   # 0.100.225: the NW stair's passage
     for hm in data.get('homes') or []:
         d.homes.append({'box': (hm['x'], hm['y'], 2, 2), 'door': tuple(hm['door']), 'furniture': HOME_FURNITURE(hm['x'], hm['y'])})
     return d

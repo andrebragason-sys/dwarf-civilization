@@ -371,7 +371,66 @@ def is_room(c):
 
 
 def is_open(c):
-    return c in ('=', 'F', 'X')
+    return c in ('=', 'F', 'X', 'n')
+
+
+# The northwest stair (0.100.225; owner 2026-12-18 08:29: "include one staircase always in the north west end in the
+# center of a 3x3 room 3 tiles away from the main hallway"; the stairs line up on every floor, for future builds only).
+# 'N' is the 3x3 stair room, its stair at the centre, which is always NW_STAIR from the main stair 'X', so the stair
+# lines up through every floor laid from now on; 'n' is its passage to the plan's streets (dug like a corridor), a door
+# '+' between. Floors laid before keep their plans as they were: strip_nw() takes the room and its passage away.
+# to_map turns a plan as it lays it (plan x runs north-south, plan y east-west), so (-28, -7) in the plan is 28 north and
+# 7 west of the main stair in the game: up and left in the plan are the northwest either way.
+NW_STAIR = (-28, -7)
+
+
+def nw_centre(g):
+    sx, sy = stair_of(g)
+    return sx + NW_STAIR[0], sy + NW_STAIR[1]
+
+
+def strip_nw(g):
+    """The plan as it was before the northwest stair: its room, door and passage turned back to rock."""
+    H, W = len(g), len(g[0])
+    out = [list(r) for r in g]
+    for y in range(H):
+        for x in range(W):
+            if out[y][x] in 'Nn':
+                out[y][x] = '#'
+    for y in range(H):
+        for x in range(W):
+            if out[y][x] == '+' and any(0 <= x + a < W and 0 <= y + b < H and g[y + b][x + a] == 'N'
+                                        for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                out[y][x] = '#'
+    return out
+
+
+def nw_tiles(g):
+    """(stair centre, the room's other tiles, its door and passage) of a plan, or None without a stair room."""
+    H, W = len(g), len(g[0])
+    room = [(x, y) for y in range(H) for x in range(W) if g[y][x] == 'N']
+    if not room:
+        return None
+    cx, cy = nw_centre(g)
+    way = [(x, y) for y in range(H) for x in range(W) if g[y][x] == 'n']
+    doors = [(x, y) for y in range(H) for x in range(W) if g[y][x] == '+' and
+             any(0 <= x + a < W and 0 <= y + b < H and g[y + b][x + a] == 'N' for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)))]
+    return (cx, cy), [t for t in room if t != (cx, cy)], doors + way
+
+
+def nw_problems(g):
+    """The northwest stair standard: one 3x3 room of 'N' centred NW_STAIR from the main stair, with a door."""
+    H, W = len(g), len(g[0])
+    room = {(x, y) for y in range(H) for x in range(W) if g[y][x] == 'N'}
+    try:
+        cx, cy = nw_centre(g)
+    except ValueError:
+        return []
+    want = {(cx + a, cy + b) for a in (-1, 0, 1) for b in (-1, 0, 1)}
+    if room != want:
+        return ['the northwest stair room must be the 3x3 of N centred at %d,%d in the plan (%d left and %d up from the main '
+                'stair; laid on the map that is %d north and %d west)' % (cx, cy, -NW_STAIR[0], -NW_STAIR[1], -NW_STAIR[0], -NW_STAIR[1])]
+    return []
 
 
 def components(g):
@@ -580,7 +639,7 @@ def unjoined(g):
 def grid_problems(g):
     """Everything that keeps a plan from the file out of use: the layout page's checks, the stair standard, and
     corridors cut off from the stair."""
-    bad = check(g)
+    bad = check(g) + nw_problems(g)
     if not bad and unjoined(g):
         bad.append('%d corridor tiles are not joined to the stair' % len(unjoined(g)))
     return bad

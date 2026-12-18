@@ -104,7 +104,14 @@ def records(name, d, x0, y0, z, label, mirror=False):
         x, y, w, h = r['box']
         rec = {'name': '%s_%s' % (name, r['name']), 'finish': True, 'district': name, 'label': '%s, in %s' % (r['label'], label),
                'tiles': [at(i, j) for j in range(y, y + h) for i in range(x, x + w)] + [at(*r['door'])],
-               'furniture': [dict(at(*r['door']), type='Door')] + [furn(at, k, fx, fy) for k, fx, fy in r['furniture']]}
+               'furniture': [dict(at(*r['door']), type='Door')] + [furn(at, k, fx, fy) for k, fx, fy in r['furniture']
+                                                                     if k != 'UpDownStair']}
+        for k, fx, fy in r['furniture']:   # 0.100.225: the northwest stair is dug, not built
+            if k == 'UpDownStair':
+                spot = at(fx, fy)
+                for t in rec['tiles']:
+                    if t == spot:
+                        t['dig'] = 'UpDownStair'
         corner = at(x + w - 1, y) if mirror else at(x, y)
         area = dict(corner, w=w, h=h)
         if r['zone']:
@@ -121,6 +128,20 @@ def records(name, d, x0, y0, z, label, mirror=False):
         homes['zones'].append(dict(at(x + 1, y) if mirror else at(x, y), w=2, h=2, code='b', type='Bedroom'))
     out[homes['name']] = homes
     return out
+
+
+def strip_nw(d):
+    """0.100.225: a district laid before the northwest stair keeps its layout as laid: the stair room, its door and
+    its passage go back to rock."""
+    for r in [r for r in d.rooms if r['name'] == 'nw_stair']:
+        x, y, w, h = r['box']
+        for j in range(y, y + h):
+            for i in range(x, x + w):
+                d.g[j][i] = 'R'
+        for i, j in [r['door']] + list(r.get('way') or []):
+            d.g[j][i] = 'R'
+        d.rooms.remove(r)
+    return d
 
 
 ORDER = (('guilds', 2, 'the guild halls'), ('temple', 3, 'the temple district'), ('barracks', 4, 'the barracks'))
@@ -192,6 +213,18 @@ def placed(skills, map_w=192):
     if not xs:
         return {}
     d = civic()
+    records_ = ((skills.get('rooms') or {}).get('rooms') or {})
+    nw = skills.setdefault('district_nw', {})   # 0.100.225: which districts are laid with the northwest stair
+    if 'civic' not in nw:
+        nw['civic'] = not any(n.startswith('dcivic_') for n in records_)
+    if nw['civic']:   # laid from now on: the civic centre as the layouts file has it, with its northwest stair
+        try:
+            from fortress_layout_files import load_all, from_json
+            data = (load_all().get('civic') or {}).get('civic')
+            if data:
+                d = from_json(data)
+        except Exception:
+            pass
     if check(d):
         return {}
     # 'dcivic': apart from the old deep civic floor's records (civic_streets, civic_jail ...), never laid here.
@@ -208,7 +241,12 @@ def placed(skills, map_w=192):
         from fortress_district_layouts import LAYOUTS
         from fortress_layout_files import install  # 0.100.205: layouts edited as files
         install()
-        d = LAYOUTS[kind][layout]()
+        if (chosen.get(kind) or {}).get('nw'):
+            d = LAYOUTS[kind][layout]()
+        else:   # laid before the northwest stair: the layout as it was built
+            from fortress_district_layouts import BUILTIN
+            make = (BUILTIN.get(kind) or {}).get(layout)
+            d = make() if make else strip_nw(LAYOUTS[kind][layout]())
         w = where(skills, top - down, map_w, start['y'])
         if check(d) or not w:
             break

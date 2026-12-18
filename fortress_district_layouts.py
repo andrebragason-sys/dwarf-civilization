@@ -209,3 +209,7 @@ def garden():
 LAYOUTS = {'barracks': {'drill': drill, 'heroes': heroes, 'ready': ready},
            'guilds': {'row': row, 'square': square, 'cloister': cloister},
            'temple': {'pantheon': pantheon, 'high': high, 'garden': garden}}
+
+# 0.100.225: the layouts as written here, kept apart from the file's (fortress_layout_files.install replaces LAYOUTS'
+# entries): a district laid before the northwest stair is always rebuilt from these.
+BUILTIN = {k: dict(v) for k, v in LAYOUTS.items()}

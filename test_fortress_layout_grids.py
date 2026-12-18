@@ -38,7 +38,7 @@ class LayoutGridsTest(unittest.TestCase):
         plan = types['floors'][[e['key'] for e in types['floors']].index('parade')]
         plan['grid'] = [r + '#' for r in plan['grid']]
         fp.from_files(self.write(types))
-        self.assertEqual(len(fp.make('parade')[0]), len(fp.BUILTIN['parade']()[0]) + 1)
+        self.assertEqual(len(fp.make('parade')[0]), len(lb.grid_of([e for e in lb.read_bundle()['floors'] if e['key'] == 'parade'][0])[0]) + 1)
 
     def test_a_removed_level_plan_is_not_chosen(self):
         types = json.loads(json.dumps(lb.read_bundle()))
