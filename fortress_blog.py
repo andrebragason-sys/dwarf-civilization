@@ -636,6 +636,14 @@ def render():
                 new = fortress_legends.add_nav(text)
                 if name == 'Dwarf Civilization Year in Review.html':
                     new = fortress_legends.linkify(new, directories)
+                if name == 'Dwarf Civilization Charts.html':
+                    try:  # The fort in 3D, one sprite per floor (fortress_stack, owner 2026-12-18).
+                        import fortress_stack
+                        current = (ROOT / 'autonomy-runtime' / 'current-fort.txt').read_text(encoding='utf-8').strip()
+                        about = json.loads((ROOT / 'autonomy-runtime' / 'current-fort.json').read_text(encoding='utf-8'))
+                        new = fortress_stack.inject(new, ROOT / current, about.get('name'))
+                    except Exception as exc:
+                        print('fort in 3D skipped: %s' % exc)
                 if new != text:
                     other.write_text(new, encoding='utf-8')
     except Exception as exc:
