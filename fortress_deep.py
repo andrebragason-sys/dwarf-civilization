@@ -23,7 +23,10 @@ slayer occupation) and no threat is in sight.
 """
 # Columns beyond the old mine's cross gallery (it reached 30 tiles along y and 8 along x).
 OFFSETS = [(0, 40), (0, -40), (24, 0), (-24, 0), (0, 56), (0, -56), (40, 0), (-40, 0)]
-LETTERS = 'ABCDEFGH'
+# 0.100.231: twenty-six attempts, not eight. Brassvessels spent its eight by year 273 (the last, H, began inside the
+# cavern's open levels and met open ground on every level), and the fort dug no deeper for a year though shaft D stood
+# sound twenty levels below the cavern.
+LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
 DEPTH = 30  # Levels a shaft may go down.
 REACH = 4   # The cross of tunnels around each level's stair.
 
@@ -118,9 +121,42 @@ def current(skills, quarry_plan, met):
     return (attempts(skills) or [start(skills, {}, quarry_plan, met)])[-1]
 
 
+def deepest_point(skills, records):
+    """0.100.231: the deepest dug, sound level of any shaft: {'x','y','z','depth','letter'}, or None. A shaft that met
+    something on one level and went on sound below it (Brassvessels' D: hot rock beside D1-D3, sound D4-D20) counts by
+    its deepest sound level: the level's floor is reached down its own stair, or it would not be 'done'."""
+    best = None
+    for att in attempts(skills):
+        c = column(att)
+        for k in range(DEPTH, 0, -1):
+            if (records.get('deep%s%d' % (att['letter'], k)) or {}).get('status') in ('done', 'furnishing'):
+                z = att['origin']['z'] - k
+                if best is None or z < best['z']:
+                    best = {'x': c['x'], 'y': c['y'], 'z': z, 'depth': att.get('depth_before', 0) + k,
+                            'letter': att['letter']}
+                break
+    return best
+
+
+def _begin(memory, att, origin, before, records=None, skills=None):
+    """The next attempt from `origin`, at the next column; from the deepest sound level of any shaft when that is
+    deeper (0.100.231: a new shaft never begins above ground already won)."""
+    if len(memory['attempts']) >= len(LETTERS):
+        return None
+    if records is not None and skills is not None:
+        best = deepest_point(skills, records)
+        if best and best['z'] < origin['z']:
+            origin, before = {'x': best['x'], 'y': best['y'], 'z': best['z']}, best['depth']
+    new = {'letter': LETTERS[len(memory['attempts'])], 'origin': origin, 'offset': att['offset'] + 1,
+           'depth_before': before}
+    memory['attempts'].append(new)
+    return new
+
+
 def advance(skills, records, quarry_plan, met):
-    """After a breach in the current attempt, begin the next one from its deepest
-    sound level, at the next column. Returns the new attempt or None."""
+    """After a breach in the current attempt, begin the next one from the deepest
+    sound level, at the next column; and after a shaft dug all its DEPTH levels
+    sound, the next one goes on down from its foot (0.100.231). Returns the new attempt or None."""
     memory = skills.setdefault('rooms', {}).setdefault('deep', {})
     if not memory.get('attempts'):
         memory['attempts'] = [start(skills, records, quarry_plan, met)]
@@ -130,10 +166,12 @@ def advance(skills, records, quarry_plan, met):
     # Water stops a level as open ground does (0.99.0: E6 met water and the shaft never moved again).
     breached = [n for n in names if (records.get(n) or {}).get('status') in ('breached', 'flooded')]
     if not breached:
+        if (records.get(names[-1]) or {}).get('status') in ('done', 'furnishing'):
+            c = column(att)   # The whole shaft is sound: the next goes on from its foot.
+            return _begin(memory, att, {'x': c['x'], 'y': c['y'], 'z': att['origin']['z'] - DEPTH},
+                          att.get('depth_before', 0) + DEPTH, records, skills)
         return None
     level = int(breached[0][len('deep' + letter):])
-    if len(memory['attempts']) >= len(LETTERS):
-        return None
     if level <= 1:
         # The tunnel or the first level met it: try the next column from the same origin.
         origin, before = att['origin'], att.get('depth_before', 0)
@@ -141,10 +179,18 @@ def advance(skills, records, quarry_plan, met):
         c = column(att)
         origin = {'x': c['x'], 'y': c['y'], 'z': att['origin']['z'] - (level - 1)}
         before = att.get('depth_before', 0) + level - 1
-    new = {'letter': LETTERS[len(memory['attempts'])], 'origin': origin, 'offset': att['offset'] + 1,
-           'depth_before': before}
-    memory['attempts'].append(new)
-    return new
+    return _begin(memory, att, origin, before, records, skills)
+
+
+def restart(skills, records, quarry_plan, met):
+    """0.100.231 (the owner, 2026-12-18: "fix it so progress towards the bottom is always being made on a yearly
+    basis"): a year without a new deepest level begins a new attempt from the deepest sound level, whatever holds the
+    current one back (a breach not seen, a level nobody can reach, a shaft stalled). Returns the new attempt or None."""
+    memory = skills.setdefault('rooms', {}).setdefault('deep', {})
+    if not memory.get('attempts'):
+        return None
+    att = memory['attempts'][-1]
+    return _begin(memory, att, dict(att['origin']), att.get('depth_before', 0), records, skills)
 
 
 def slayers_present(skills):

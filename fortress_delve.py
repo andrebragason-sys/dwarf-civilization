@@ -27,6 +27,7 @@ from fortress_rules import game_now, idle
 
 SOURCE = (ROOT / 'cavern.lua').read_text(encoding='utf-8')
 SEASON = 403200 // 4
+YEAR = 403200
 FIRST, MOST = 2, 6   # Levels a campaign asks for: two the first year of delving, one more a year, six at most.
 
 
@@ -158,12 +159,46 @@ def step(controller, snapshot):
     if index % 2 == 0:
         years = snapshot['year'] - memory['since_year']
         levels = campaign_levels(years)
-        base = min(memory['floor_z'], deepest if deepest is not None else memory['floor_z'])
+        # 0.100.231: from the deepest level dug, not from the last floor: Brassvessels' floor had run down to z-6
+        # campaign by campaign while the shafts stood still, and the campaigns no longer meant anything.
+        base = deepest if deepest is not None else min(memory['floor_z'], top)
         memory['floor_z'] = base - levels
         memory['campaigns'] = memory.get('campaigns', 0) + 1
         controller.loop.event('delve_campaign', levels=levels, floor_z=memory['floor_z'], campaign=memory['campaigns'])
         messages.append('Delving: the dwarves are called to go deeper: the shaft may go %d level%s further down this '
                         'season and the next, after gems and ore (campaign %d).' % (
                             levels, '' if levels == 1 else 's', memory['campaigns']))
+    stalled = yearly_check(skills, records, quarry_plan, deepest, now)
+    if stalled:
+        controller.loop.event('delve_stalled', **stalled)
+        messages.append(stalled['message'])
     controller.loop.save()
     return ' '.join(messages) or None
+
+
+def yearly_check(skills, records, quarry_plan, deepest, now):
+    """0.100.231 (the owner, 2026-12-18: "the fort has not continued digging downward for quite some time ... fix it so
+    progress towards the bottom is always being made on a yearly basis"): the deepest level dug is noted with the time
+    it was reached; a whole year without a deeper one begins a new shaft from the deepest sound level and lets the
+    campaign's floor go below it. Returns what was done, or None."""
+    from fortress_deep import restart
+    from fortress_rooms import breached_level
+    memory = memory_of(skills)
+    prog = memory.setdefault('progress', {})
+    if deepest is not None and (prog.get('z') is None or deepest < prog['z']):
+        prog.update(z=deepest, at=now)
+        return None
+    prog.setdefault('at', now)
+    if now - prog['at'] < YEAR:
+        return None
+    prog['at'] = now   # Once a year at most.
+    new = restart(skills, records, quarry_plan, breached_level(records))
+    floor = (deepest if deepest is not None else memory.get('floor_z') or 0) - FIRST
+    memory['floor_z'] = min(memory.get('floor_z', floor), floor)
+    memory['stalls'] = memory.get('stalls', 0) + 1
+    if new:
+        msg = ('Delving: a year has gone by without the shafts going any deeper; a new shaft (%s) is begun from the '
+               'deepest sound level (%d levels down), further off.' % (new['letter'], new.get('depth_before', 0)))
+    else:
+        msg = 'Delving: a year has gone by without the shafts going any deeper, and every planned shaft is spent.'
+    return {'letter': (new or {}).get('letter'), 'deepest': deepest, 'floor_z': memory['floor_z'], 'message': msg}

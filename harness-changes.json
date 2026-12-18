@@ -3916,6 +3916,17 @@
       "learned": "Each post says what it needs (required office, bedroom, dining room, chests, cabinets, racks, stands); one fine room zoned bedroom, office and dining room over the same tiles, all owned by the noble and furnished to the post, meets every need at once.",
       "change": "autonomy_observe.lua reports each post's room demands. fortress_rooms.assign_suites gives each officer whose post asks for rooms one of the rulers' eight 7x7 rooms (most demanding first, kept once given, freed when the post is lost). rulers_v2 zones a given room bedroom, office and dining room, all owned by the noble, and adds the chests, cabinets, weapon racks and armour stands the post asks for.",
       "during_run": true
+    },
+    {
+      "version": "0.100.231",
+      "date": "2026-12-18",
+      "time": "17:02",
+      "fort": "Brassvessels",
+      "title": "The shafts always go deeper, every year",
+      "what_went_wrong": "The owner (16:50) saw the fort had not dug downward for a long time. The shafts beside the cavern had a cap of eight attempts, A to H. Each new attempt started from the shaft that had just failed, never from the deepest ground already won: shaft D stood sound twenty levels below the cavern (z124 down to z104), yet attempts E-H started again at z122-124. The last, H, started inside the cavern's open levels and met open ground on every level. With the eighth attempt spent, nothing was dug deeper for over a year. The delving campaigns also lowered their floor from the last floor, not from the deepest level dug, and it had run down to z-6, so it meant nothing.",
+      "learned": "Progress downward has to be measured, not assumed. Keep the deepest sound level of any shaft and build on it. A shaft that met trouble near its top can still be sound far below. A year without a deeper level is the sign that the plan is stuck, whatever the reason.",
+      "change": "fortress_deep: 26 attempts instead of 8. deepest_point() finds the deepest dug, sound level of any shaft, and every new attempt starts from it when it is deeper. A shaft dug sound all 30 levels goes on from its foot. restart() begins a new attempt on demand. fortress_delve: campaign floors are set from the deepest level dug. yearly_check() notes the deepest level and when it was reached; after a whole year with nothing deeper it begins a new shaft from the deepest sound level and lets the floor go below it. Brassvessels: shaft I now starts from D's foot at z104 (95,35), tunnelling to (95,75) and down.",
+      "during_run": true
     }
   ]
 }

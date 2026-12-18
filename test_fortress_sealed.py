@@ -9,12 +9,13 @@ class SealedShaftTests(unittest.TestCase):
         return {'rooms': {'deep': {'attempts': att}}}
 
     def test_only_once_every_shaft_is_spent_and_the_last_flooded(self):
+        from fortress_deep import LETTERS
         from fortress_sealed import spent
         skills = self.skills()
-        self.assertTrue(spent(skills, {'deepH0': {'status': 'flooded'}}))
-        self.assertFalse(spent(skills, {'deepH0': {'status': 'breached'}}))
+        self.assertTrue(spent(skills, {'deep%s0' % LETTERS[-1]: {'status': 'flooded'}}))
+        self.assertFalse(spent(skills, {'deep%s0' % LETTERS[-1]: {'status': 'breached'}}))
         skills['rooms']['deep']['attempts'].pop()
-        self.assertFalse(spent(skills, {'deepG0': {'status': 'flooded'}}))
+        self.assertFalse(spent(skills, {'deep%s0' % LETTERS[-2]: {'status': 'flooded'}}))
 
     def test_starts_beside_the_deepest_sound_level_away_from_its_column(self):
         from fortress_deep import column
@@ -53,7 +54,7 @@ class SealedShaftTests(unittest.TestCase):
             skills = self.skills()
             records = {'deepE%d' % k: {'status': 'done'} for k in range(1, 6)}
             records['deepE6'] = {'status': 'flooded'}
-            records['deepH0'] = {'status': 'flooded'}   # Every deep shaft spent.
+            records['deep%s0' % __import__('fortress_deep').LETTERS[-1]] = {'status': 'flooded'}   # Every deep shaft spent.
             skills['rooms']['rooms'] = records
             lost = {'start': {'x': 158, 'y': 181, 'z': 117}, 'reason': 'flooded at level 115', 'bottom': 115}
             skills['sealed_shaft'] = {'status': 'blocked', 'plan': lost, 'dry_tunnels_fix': True}
