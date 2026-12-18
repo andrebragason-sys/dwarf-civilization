@@ -77,10 +77,15 @@ def same_fort(s, bound):
 def verified_autosave(previous, current, aliases=()):
     if not previous or previous.get('site') != current.get('site'):
         return False
+    same_world = bool(previous.get('world_identity') and current.get('world_identity')
+                      and previous['world_identity'] == current['world_identity'])
     if (current['year'], current['tick']) < (previous['year'], previous['tick']):
-        return False
+        # 0.100.233: an older save of the very same fort (same world, civilization and site) is a rollback, as after a
+        # crash: Brassvessels' autosave 3 would not load (18:16-18:57, 2026-12-18) and autosave 2 was loaded, a season
+        # earlier. The overseer stopped on every start, "Different fortress loaded", and the fort ran unattended.
+        return 'rollback' if same_world else False
     if previous.get('world_identity') and current.get('world_identity'):
-        return previous['world_identity']==current['world_identity']
+        return same_world
     old_ids = {p['id'] for p in previous.get('people', [])}
     if not old_ids or old_ids != {p['id'] for p in current.get('people', [])}:
         return False
@@ -301,8 +306,13 @@ class AutonomousController:
             self.loop.memory['fortress'] = [s['save'], s['site']]
         elif not same_fort(s, bound):
             aliases = self.a.setdefault('save_aliases', [bound[0]])
-            if not verified_autosave(self.a.get('observation'), s, aliases):
+            verdict = verified_autosave(self.a.get('observation'), s, aliases)
+            if not verdict:
                 raise RuntimeError('Different fortress loaded; mutations blocked for this saved goal.')
+            if verdict == 'rollback':
+                prev = self.a.get('observation') or {}
+                self.loop.event('fort_rolled_back', previous=bound, current=[s['save'], s['site']],
+                                from_date=[prev.get('year'), prev.get('tick')], to_date=[s.get('year'), s.get('tick')])
             self.loop.event('verified_autosave_rollover', previous=bound, current=[s['save'], s['site']],
                             evidence='Matching world/civilization/site identity, or legacy citizen/report check; calendar did not move backward')
             if s['save'] not in aliases:

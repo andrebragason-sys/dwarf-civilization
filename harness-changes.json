@@ -3938,6 +3938,17 @@
       "learned": "A rule written for the first shaft (no shafts from a drowned gallery) has to step aside once a later shaft has made its own way down. Whether a record should be dropped depends on what was actually dug, not on a number that has since been re-judged.",
       "change": "fortress_rooms: the deep shafts are planned whenever any shaft has a sound level (deepest_point), whatever the aquifer level above the breach. fortress_deep.refresh: when only the breach's level changed, on the same stair, and shafts are already dug sound below it, the basis is updated and nothing is dropped. Test added.",
       "during_run": true
+    },
+    {
+      "version": "0.100.233",
+      "date": "2026-12-18",
+      "time": "19:53",
+      "fort": "Brassvessels",
+      "title": "The overseer follows the fort back to an older save",
+      "what_went_wrong": "After Dwarf Fortress crashed (18:07), Brassvessels' newest save (autosave 3) aborted on every load, and the fort was brought back from autosave 2, a season earlier. The overseer then stopped on every start for 45 minutes: 'Different fortress loaded; mutations blocked for this saved goal'. Its autosave check refuses any save whose calendar is earlier than the last one seen, even one of the very same world, civilization and site. The keeper restarted it every 18 seconds and the fort ran unattended.",
+      "learned": "Going back to an older save of the same fort is part of normal play after a crash. The game's own identity (world, civilization, site) shows it is the same fort; a calendar that runs backwards only says it is a rollback.",
+      "change": "fortress_autonomy.verified_autosave returns 'rollback' for an earlier save when the world identity matches exactly (otherwise it still refuses). The overseer then continues, records a 'fort_rolled_back' event with both dates, and takes the new save's name. Test: test_fortress_rollback.py.",
+      "during_run": true
     }
   ]
 }
