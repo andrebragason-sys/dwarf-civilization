@@ -1425,6 +1425,12 @@ def watch(interval=2.0, idle_exit=6 * 3600):
                 stamps['world_error'] = None
             except Exception as exc:
                 stamps['world_error'] = ('%s: %s' % (type(exc).__name__, exc))[-300:]
+            try:  # The whole fort, floor by floor, for the charts page's 3D view (fortress_stack).
+                import fortress_stack
+                fortress_stack.refresh(active)
+                stamps['stack_error'] = None
+            except Exception as exc:
+                stamps['stack_error'] = ('%s: %s' % (type(exc).__name__, exc))[-300:]
         if active and not active.info.get('fallen') and os.name == 'nt' and now - stamps.get('people_at', 0) > 1800:
             stamps['people_at'] = now
             try:  # Who goes by a name not their own (fortress_grave.masked uses it everywhere).

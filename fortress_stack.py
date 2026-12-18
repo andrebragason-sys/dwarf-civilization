@@ -23,6 +23,50 @@ LEGEND = [('#e9dfcc', 'Dug floor'), ('#7a6d5c', 'Rock wall'), ('#3d3a36', 'Built
           ('#c9b48a', 'Stockpile'), ('#3d8bd0', 'Water'), ('#e0561f', 'Magma'), ('#4f7a3a', 'Trees'), ('#b9d49a', 'Grass')]
 
 
+def rle(row):
+    """'????..#' -> '?4.2#': each tile letter, then how many (no number for one). No tile letter is a digit."""
+    return ''.join(m.group(0)[0] + (str(len(m.group(0))) if len(m.group(0)) > 1 else '') for m in re.finditer(r'(.)\1*', row))
+
+
+def store(directory, found):
+    """<fort>/stack.json from one stack_observe.lua reading: the whole embark, every floor with
+    something dug, built or uncovered on it, rows run-length packed."""
+    if not found or not found.get('levels'):
+        return None
+    import time
+    out = {'taken': time.time(), 'year': found.get('year'), 'tick': found.get('tick'), 'gate': found.get('gate'),
+           'levels': [{'z': l['z'], 'rows': [rle(r) for r in l['rows']]} for l in found['levels']]}
+    path = Path(directory) / 'stack.json'
+    temp = path.with_suffix('.tmp')
+    temp.write_text(json.dumps(out, separators=(',', ':')), encoding='utf-8')
+    temp.replace(path)
+    return path
+
+
+def refresh(fort, gate_z=None):
+    """Read the whole fort (the syncer, every three hours): from just above the gate to 100 floors down."""
+    snap = newest_snapshot(fort.dir)
+    top = max([l['z'] for l in (snap or {}).get('levels') or []] or [gate_z or 0]) or None
+    found = fort.observe_script(fort.info, 'stack_observe.lua', 'STACK_RESULT:', {'z': top, 'depth': 100}, timeout=150)
+    found['gate'] = (snap or {}).get('z')
+    return store(fort.dir, found)
+
+
+def unrle(row):
+    return ''.join(m.group(1) * int(m.group(2) or 1) for m in re.finditer(r'(\D)(\d*)', row))
+
+
+def newest_whole(directory):
+    data = None
+    try:
+        data = json.loads(Path(directory, 'stack.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return None
+    for l in data.get('levels') or []:
+        l['rows'] = [unrle(r) for r in l['rows']]
+    return data
+
+
 def newest_snapshot(directory):
     maps = sorted(Path(directory, 'maps').glob('*.js'), key=lambda p: p.stat().st_mtime)
     if not maps:
@@ -36,12 +80,28 @@ def newest_snapshot(directory):
 
 def section(directory, fort_name=None):
     """The 3D preview's HTML, or '' when the fort has no map snapshot yet."""
-    data = newest_snapshot(directory)
+    data = newest_whole(directory) or newest_snapshot(directory)
     if not data or not data.get('levels'):
         return ''
+    if data.get('gate') and not data.get('z'):
+        data['z'] = data['gate']
+    if not data.get('label') and data.get('year'):
+        data['label'] = 'in year %s' % data['year']
     levels = sorted(data['levels'], key=lambda l: l['z'])  # Bottom first.
     keep = [l for l in levels if any(PALETTE.get(ch) for row in l['rows'] for ch in row)]
-    payload = {'levels': [{'z': l['z'], 'rows': l['rows']} for l in keep], 'gate': data.get('z'),
+    if not keep:
+        return ''
+    # Crop to what is there on any floor, so the fort turns about its own middle.
+    xs, ys = [], []
+    for l in keep:
+        for y, row in enumerate(l['rows']):
+            hits = [x for x, ch in enumerate(row) if PALETTE.get(ch)]
+            if hits:
+                xs += [hits[0], hits[-1]]
+                ys.append(y)
+    x0, x1, y0, y1 = max(0, min(xs) - 1), max(xs) + 2, max(0, min(ys) - 1), max(ys) + 2
+    keep = [{'z': l['z'], 'rows': [row[x0:x1] for row in l['rows'][y0:y1]]} for l in keep]
+    payload = {'levels': [{'z': l['z'], 'rows': [rle(r) for r in l['rows']]} for l in keep], 'gate': data.get('z'),
                'palette': {k: v for k, v in PALETTE.items() if v}}
     legend = ''.join('<span><i style="background:%s"></i>%s</span>' % c for c in LEGEND)
     gate = data.get('z')  # Open on the halls: the floors below the surface, the surface a slide away.
@@ -49,14 +109,14 @@ def section(directory, fort_name=None):
     return ('<section id="fort3d" class="fort3d"><h2>The fort in 3D</h2>'
             '<p class="note">%s as the map stood %s: one layer for each floor, %d floors from level %s to %s. '
             'Drag to turn it. It opens on the halls below the surface; slide the top floor up to lay the land back on, or down to look inside. Open air and rock not yet dug are left clear.</p>'
-            '<div class="stackwrap"><canvas id="stack3d" width="900" height="620" aria-label="A turnable 3D view of the fort, one layer per floor"></canvas></div>'
+            '<div class="stackwrap"><canvas id="stack3d" width="900" height="720" aria-label="A turnable 3D view of the fort, one layer per floor"></canvas></div>'
             '<div class="stackctl"><label>Turn <input type="range" id="st-rot" min="0" max="359" value="35"></label>'
             '<label>Top floor <input type="range" id="st-top" min="1" max="%d" value="%d"> <span id="st-topz"></span></label>'
-            '<label>Floor height <input type="range" id="st-gap" min="2" max="14" value="7"></label>'
+            '<label>Floor height <input type="range" id="st-gap" min="1" max="14" value="%d"></label>'
             '<label><input type="checkbox" id="st-spin"> Spin</label></div>'
             '<p class="legend">%s</p><script>var STACK=%s;</script><script>%s</script></section>') % (
         esc(fort_name or 'The hold'), esc(data.get('label') or ''), len(keep), keep[0]['z'], keep[-1]['z'],
-        len(keep), start, legend, json.dumps(payload, separators=(',', ':')), SCRIPT)
+        len(keep), start, max(2, min(7, round(260 / max(1, len(keep))))), legend, json.dumps(payload, separators=(',', ':')), SCRIPT)
 
 
 def esc(text):
@@ -75,6 +135,8 @@ SCRIPT = r'''
 (function(){
 var cv=document.getElementById('stack3d'); if(!cv||!window.STACK) return;
 var ctx=cv.getContext('2d'), L=STACK.levels, P=STACK.palette;
+function unrle(r){ return r.replace(/(\D)(\d*)/g,function(m,c,n){ return c.repeat(n?+n:1); }); }
+L.forEach(function(l){ l.rows=l.rows.map(unrle); });
 var W=L[0].rows[0].length, H=L[0].rows.length;
 function hex(h){return [parseInt(h.substr(1,2),16),parseInt(h.substr(3,2),16),parseInt(h.substr(5,2),16)];}
 var cache={}; function col(ch){ if(!(ch in cache)) cache[ch]=P[ch]?hex(P[ch]):null; return cache[ch]; }
@@ -84,19 +146,24 @@ var sprites=L.map(function(l){
   var s=document.createElement('canvas'); s.width=W; s.height=H; var y=s.getContext('2d'), jm=y.createImageData(W,H), e=jm.data;
   for(var j=0;j<H;j++){ var row=l.rows[j]||''; for(var i=0;i<W;i++){ var k=col(row[i]); if(!k) continue; var o=(j*W+i)*4;
     d[o]=k[0];d[o+1]=k[1];d[o+2]=k[2];d[o+3]=255; e[o]=k[0]*.62;e[o+1]=k[1]*.62;e[o+2]=k[2]*.62;e[o+3]=255; } }
-  x.putImageData(im,0,0); y.putImageData(jm,0,0); return {top:c, side:s, z:l.z}; });
+  var bx0=W,bx1=-1,by0=H,by1=-1;
+  for(var jj=0;jj<H;jj++){ var rr=l.rows[jj]||''; for(var ii=0;ii<W;ii++){ if(col(rr[ii])){ if(ii<bx0)bx0=ii; if(ii>bx1)bx1=ii; if(jj<by0)by0=jj; if(jj>by1)by1=jj; } } }
+  x.putImageData(im,0,0); y.putImageData(jm,0,0); return {top:c, side:s, z:l.z, box:[bx0,by0,bx1,by1]}; });
 var rot=document.getElementById('st-rot'), top=document.getElementById('st-top'), gap=document.getElementById('st-gap'),
     spin=document.getElementById('st-spin'), topz=document.getElementById('st-topz');
 var angle=+rot.value*Math.PI/180;
 function draw(){
-  var n=+top.value, g=+gap.value, scale=Math.min(cv.width/(W*1.5), (cv.height-n*g)/(H*0.9));
+  var n=+top.value, g=+gap.value, scale=Math.min(cv.width/(W*1.45), (cv.height-40-n*g)/(H*0.75));
   scale=Math.max(2,scale);
   ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,cv.width,cv.height); ctx.imageSmoothingEnabled=false;
-  var base=cv.height/2+n*g/2;
+  var base=cv.height/2+n*g/2, b0=W,b1=H,b2=0,b3=0;  // Turn about the middle of the floors shown.
+  for(var q=0;q<n;q++){ var bx=sprites[q].box; if(bx[2]<0) continue; b0=Math.min(b0,bx[0]); b1=Math.min(b1,bx[1]); b2=Math.max(b2,bx[2]); b3=Math.max(b3,bx[3]); }
+  var mx=(b0+b2+1)/2, my=(b1+b3+1)/2, span=Math.max(b2-b0+1,b3-b1+1,8);
+  scale=Math.max(2,Math.min(cv.width/(span*1.45),(cv.height-40-n*g)/(span*0.75)));
   for(var i=0;i<n;i++){ var sp=sprites[i], slices=Math.max(1,g-1);
     for(var t=0;t<slices;t++){ var lift=i*g+t, img=(t===slices-1)?sp.top:sp.side;
       ctx.setTransform(1,0,0,1,cv.width/2,base-lift); ctx.scale(scale,scale*0.5); ctx.rotate(angle);
-      ctx.drawImage(img,-W/2,-H/2); } }
+      ctx.drawImage(img,-mx,-my); } }
   topz.textContent='level '+sprites[n-1].z+(STACK.gate&&sprites[n-1].z==STACK.gate?' (the gate)':'');
 }
 var dragging=false, lastX=0;
