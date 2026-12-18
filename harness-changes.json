@@ -3894,6 +3894,17 @@
       "learned": "Grass spreads fast over the sand floors near the courtyard; a zone needs several bare sand tiles to last, and a new one belongs only where there are several.",
       "change": "direct_jobs.lua: a sand-collection zone counts only with at least five bare sand tiles (else it is removed), and a new zone is laid only where a 5x5 patch holds five or more; with none, no sand jobs are set.",
       "during_run": true
+    },
+    {
+      "version": "0.100.229",
+      "date": "2026-12-18",
+      "time": "15:49",
+      "fort": "Brassvessels",
+      "title": "No clothes are made while a strange mood waits for cloth",
+      "what_went_wrong": "The fey mood of the administrator Fikod Avedasmel (stonecraft) failed and left them raving: it wanted two silk or yarn cloths, and while it gathered the fort's free cloth fell from 88 to 17 as it was made into bags, shoes and the like; the fort had no yarn cloth and only a few silk.",
+      "learned": "A player stops cloth goods while a moody dwarf still needs cloth; the mood helper already sees each demand the game makes, so it can say so.",
+      "change": "strangemood.lua marks when a mood still waits for cloth or thread (_G.claude_mood_cloth); direct_jobs.lua then sets no clothier jobs from cloth until the mood holds what it needs.",
+      "during_run": true
     }
   ]
 }

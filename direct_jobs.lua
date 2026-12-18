@@ -380,6 +380,8 @@ local out={jobs={},added={},missing={},metal=metal,meals=0,brewed={},unplaced={}
 local cloth_choice
 local function cloth_kind()
  if cloth_choice then return cloth_choice end
+ -- 0.100.229: a strange mood still waits for cloth: none is spent on clothes until it has it (strangemood.lua).
+ if rawget(_G,'claude_mood_cloth') then cloth_choice='none';out.cloth_kind='none (a mood waits for cloth)';return cloth_choice end
  local plant,silk=0,0
  for _,it in ipairs(df.global.world.items.other.CLOTH) do
   if not (it.flags.forbid or it.flags.in_job or it.flags.trader) then

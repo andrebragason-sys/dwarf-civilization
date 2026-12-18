@@ -62,6 +62,11 @@ for _,u in ipairs(dfhack.units.getCitizens(true)) do
      end
     end
     rec.demands[#rec.demands+1]=d
+    -- 0.100.229: while a mood still waits for cloth (or thread), the fort makes nothing of it: Fikod Avedasmel's fey mood
+    -- wanted two silk or yarn cloths, and the clothiers used some 70 pieces while it gathered; it ended raving.
+    if d.held<ji.quantity and (ji.item_type==df.item_type.CLOTH or ji.item_type==df.item_type.THREAD) then
+     out.mood_cloth=true
+    end
    end
   end
   out.moods[#out.moods+1]=rec
@@ -108,6 +113,7 @@ for _,m in ipairs(out.moods) do
  end
 end
 if p.act then _G.claude_mood_reserved=reserved end
+if p.act then _G.claude_mood_cloth=out.mood_cloth and df.global.cur_year_tick or nil end  -- 0.100.229, read by direct_jobs.lua
 -- 0.100.164: the demands no item in the fort can meet, for the trade screen to buy first.
 local needs={}
 for _,m in ipairs(out.moods) do for _,d in ipairs(m.demands) do
