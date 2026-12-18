@@ -122,6 +122,12 @@ do
       local pr='?' pcall(function() pr=df.profession[L.profession] end)
       if not halls.GUILDHALL[pr] and not seen[pr] then seen[pr]=true table.insert(out.owed,pr) end
      end
+     -- 0.100.222: a temple granted is owed too, keyed 'TEMPLE:<deity_type>:<id>' (a religion or a god).
+     if L.site==df.global.plotinfo.site_id and df.abstract_building_type[L.type]=='TEMPLE' then
+      local dt,id=-1,-1 pcall(function() dt=L.deity_type id=L.deity_data.Deity end)
+      local key=('TEMPLE:%d:%d'):format(dt,id)
+      if id>=0 and not halls.TEMPLE[tostring(id)] and not seen[key] then seen[key]=true table.insert(out.owed,key) end
+     end
     end
    end
   end

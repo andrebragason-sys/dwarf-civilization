@@ -351,8 +351,11 @@ def step(controller, snapshot):
     memory['owed'] = result.get('owed') or []
     try:
         for prof, room in keep_guildhalls(controller, snapshot, memory, memory['owed'], result.get('located') or []):
-            messages.append('the %s guild is given %s as its guildhall' % (prof.lower().replace('_', ' '),
-                                                                           room.split('_', 1)[1].replace('_', ' ')))
+            where = room.split('_', 1)[1].replace('_', ' ')
+            if prof.startswith('TEMPLE:'):
+                messages.append('%s is made a temple, as was granted' % where)
+            else:
+                messages.append('the %s guild is given %s as its guildhall' % (prof.lower().replace('_', ' '), where))
     except Exception as exc:
         controller.loop.event('guildhalls_failed', error=str(exc)[:200])
     # Keep the record small: ended petitions older than two years go.

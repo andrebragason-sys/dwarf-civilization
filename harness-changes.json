@@ -3817,6 +3817,17 @@
       "learned": "The game only sends a guildhall or temple petition when that guild or religion has many members here; the party to the agreement is the guild or religion itself, and its members among our citizens are the true count.",
       "change": "petitions.lua counts the citizens who belong to the guild or religion that asks (asked_by, members) and uses it for the followers the council weighs; a petition still waiting that was judged without that count is judged again.",
       "during_run": true
+    },
+    {
+      "version": "0.100.222",
+      "date": "2026-12-18",
+      "time": "05:14",
+      "fort": "Brassvessels",
+      "title": "Granted temples are built too",
+      "what_went_wrong": "Only granted guildhalls were kept; with the council now judging temples on the faith's real membership (74 of ours in The Doctrine of Swamps), a temple it grants would have been owed with nothing to build it.",
+      "learned": "Quickfort makes a temple but cannot say to whom; the dedication is the location's deity type and deity (a religion or a god), which the player chooses in the location's menu, and the agreement names it.",
+      "change": "petitions.lua also lists granted temples with no temple to that religion or god (TEMPLE:<type>:<id>); the guildhall step gives each a finished hall, guildhalls.lua zones it as a temple and dedicates it to the one that asked; the chronicle hears it.",
+      "during_run": true
     }
   ]
 }

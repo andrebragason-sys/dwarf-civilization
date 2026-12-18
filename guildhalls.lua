@@ -1,4 +1,4 @@
--- Guildhalls for the guilds the fort granted one (0.100.219). An accepted guildhall petition is an agreement the
+-- Guildhalls (0.100.219) and temples (0.100.222) for the guilds and faiths the fort granted one. An accepted guildhall petition is an agreement the
 -- fort must keep: a hall zoned as a guildhall of that trade. At Brassvessels four were granted (miners twice, rangers,
 -- farmers) and none stood, while six finished halls stood zoned as plain meeting halls or not at all. `p.halls`:
 -- [{profession, x, y, z, w, h}] (a room's inside). A meeting-hall zone there without the location is replaced by one
@@ -19,11 +19,24 @@ for _,h in ipairs(p.halls or {}) do
  end
  if zone and zone.location_id>=0 then
   local loc=location(zone.location_id)
-  rec.result=(loc and profession_of(loc)==h.profession) and 'stands' or 'another location'
+  local dt,did=h.profession:match('^TEMPLE:(%-?%d+):(%-?%d+)$')
+  local right=loc and (dt and (function() local d=-1 pcall(function() d=loc.deity_data.Deity end) return d==tonumber(did) end)()
+                           or profession_of(loc)==h.profession)
+  rec.result=right and 'stands' or 'another location'
  else
   if zone then dfhack.buildings.deconstruct(zone) rec.replaced=true end
-  local ok,err=pcall(quickfort.apply_blueprint,{mode='zone',data=('m{location=guildhall profession=%s}(%dx%d)'):format(h.profession,h.w,h.h),
-                                                 pos=xyz2pos(h.x,h.y,h.z)})
+  local dt,did=h.profession:match('^TEMPLE:(%-?%d+):(%-?%d+)$')
+  local code=dt and 'm{location=temple}' or ('m{location=guildhall profession=%s}'):format(h.profession)
+  local ok,err=pcall(quickfort.apply_blueprint,{mode='zone',data=('%s(%dx%d)'):format(code,h.w,h.h),pos=xyz2pos(h.x,h.y,h.z)})
+  -- 0.100.222: a temple is dedicated to the religion or god that asked, as a player chooses in the location's menu.
+  if ok and dt then
+   for _,b in ipairs(df.global.world.buildings.other.ACTIVITY_ZONE) do
+    if b.z==h.z and b.x1==h.x and b.y1==h.y and b:getSubtype()==df.civzone_type.MeetingHall and b.location_id>=0 then
+     local loc=location(b.location_id)
+     if loc then pcall(function() loc.deity_type=tonumber(dt) loc.deity_data.Deity=tonumber(did) end) rec.dedicated=tonumber(did) end
+    end
+   end
+  end
   rec.result=ok and 'zoned' or ('failed: '..tostring(err):sub(1,120))
   for _,b in ipairs(df.global.world.buildings.other.ACTIVITY_ZONE) do
    if b.z==h.z and b.x1==h.x and b.y1==h.y and b:getSubtype()==df.civzone_type.MeetingHall then
