@@ -290,6 +290,9 @@ def step(controller, snapshot):
     new, pending = [], []
     for p in result.get('petitions') or []:
         sid = str(p['id'])
+        old = decided.get(sid)
+        if old and not old.get('ended') and old.get('members') is None and p.get('members') is not None:
+            decided.pop(sid)   # 0.100.221: judged on job titles (0 members); judged again on the guild's or faith's own count
         if sid in decided:
             continue
         rule = hard_rule(p, ctx, room_left)

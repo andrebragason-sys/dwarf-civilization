@@ -3806,6 +3806,17 @@
       "learned": "A job that needs a zone must wait for one; and the game itself (a zone's location) is the surest record of which halls are already given.",
       "change": "direct_jobs.lua: a sand-collection zone gone inactive is set active again, and no CollectSand job is set while no zone exists (out.no_sand_zone). petitions.lua reports the corners of zones that carry a location; fortress_petitions never offers such a hall to a guild.",
       "during_run": true
+    },
+    {
+      "version": "0.100.221",
+      "date": "2026-12-18",
+      "time": "05:12",
+      "fort": "Brassvessels",
+      "title": "Petitions judged on the guild's and the faith's own members",
+      "what_went_wrong": "As year 272 began the council refused some thirty petitions in an hour: a temple for Vicu asked by The Doctrine of Swamps (74 of our citizens are members) and a guildhall asked by The Lacy Hall, the craftsdwarves' guild (21 members). The reader counted followers by job title and by direct deity links, so both counted 0, and the council said no again and again.",
+      "learned": "The game only sends a guildhall or temple petition when that guild or religion has many members here; the party to the agreement is the guild or religion itself, and its members among our citizens are the true count.",
+      "change": "petitions.lua counts the citizens who belong to the guild or religion that asks (asked_by, members) and uses it for the followers the council weighs; a petition still waiting that was judged without that count is judged again.",
+      "during_run": true
     }
   ]
 }

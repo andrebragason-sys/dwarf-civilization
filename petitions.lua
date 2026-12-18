@@ -67,6 +67,30 @@ for _,id in ipairs(df.global.plotinfo.petitions) do
    rec.our_worshippers=deity>=0 and (faith[deity] or 0) or #citizens
    rec.hall_stands=halls.TEMPLE[tostring(deity)] or false
   end
+  -- 0.100.221: the members of the guild or religion that asks, counted from its own membership: by job title the
+  -- craftsdwarves' guild (The Lacy Hall, 21 of our citizens) counted 0, and Vicu's religion (The Doctrine of Swamps,
+  -- 74 of our citizens) counted 0, so the council refused them some thirty times.
+  for _,party in ipairs(a.parties) do
+   for _,eid in ipairs(party.entity_ids) do
+    local e=df.historical_entity.find(eid)
+    local t=e and df.historical_entity_type[e.type]
+    if t=='Guild' or t=='Religion' then
+     local n=0
+     for _,u in ipairs(citizens) do
+      local hf=df.historical_figure.find(u.hist_figure_id)
+      if hf then for _,l in ipairs(hf.entity_links) do if l.entity_id==eid then n=n+1 break end end end
+     end
+     rec.asked_by=dfhack.df2utf(dfhack.translation.translateName(e.name,true))
+     rec.asked_by_kind=t:lower()
+     rec.members=n
+     if rec.location=='GUILDHALL' then rec.our_dwarves_in_trade=math.max(rec.our_dwarves_in_trade or 0,n)
+     elseif rec.location=='TEMPLE' then
+      rec.our_worshippers=math.max(rec.our_worshippers or 0,n)
+      if not rec.god then rec.god=rec.asked_by end
+     end
+    end
+   end
+  end
  end
  table.insert(out.petitions,rec)
 end

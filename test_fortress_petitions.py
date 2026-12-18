@@ -119,5 +119,16 @@ class PetitionTests(unittest.TestCase):
         self.assertEqual(new, [('MASON', 'dcivic_guild2')])
 
 
+    def test_a_petition_judged_without_members_is_judged_again(self):
+        c = controller(skills())
+        temple = {'id': 9, 'kind': 'Location', 'location': 'TEMPLE', 'god': 'Vicu', 'our_worshippers': 0}
+        self.run_step(c, [temple], answers={9: ('deny', 'Priest: too few', 'priest')})
+        d = c.a['skills']['petitions']['decided']
+        self.assertEqual(d['9']['answer'], 'deny')
+        counted = dict(temple, our_worshippers=74, members=74, asked_by='The Doctrine of Swamps')
+        self.run_step(c, [counted], answers={9: ('accept', 'Priest: 74 of ours pray there', 'priest')}, tick=4000)
+        self.assertEqual((d['9']['answer'], d['9']['members']), ('accept', 74))
+
+
 if __name__ == '__main__':
     unittest.main()
