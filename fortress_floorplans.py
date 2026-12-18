@@ -616,10 +616,24 @@ def city_v2(skills, found, chosen, centre_):
             chair = next(t for t in inside if abs(t['x'] - mid['x']) + abs(t['y'] - mid['y']) == 1)
             rec['tiles'] += f.way(s) + inside
             rec['blocks'] += inside
-            rec['zones'].append(dict(f.area(s), code='b', type='Bedroom'))
             rec['furniture'] += [dict(door, type='Door'), dict(far[0], type='Bed'), dict(far[1], type='Cabinet'),
                                  dict(far[2], type='Box'), dict(mid, type='Table'), dict(chair, type='Chair')]
             rec['for'].append(RULERS[(i * 2 + n) % len(RULERS)])
+            # 0.100.230: a room given to an officer is their suite: bedroom, office and dining room over the same room,
+            # all theirs, with the chests, cabinets, weapon racks and armour stands the post asks for.
+            suite = (((skills.get('rooms') or {}).get('noble_suites') or {}).get('city_rulers%d:%d' % (i + 1, n)))
+            area = f.area(s)
+            if suite:
+                owner = suite['unit']
+                rec['zones'] += [dict(area, code='b', type='Bedroom', owner=owner), dict(area, code='o', type='Office', owner=owner),
+                                 dict(area, code='h', type='DiningHall', owner=owner)]
+                spare = [t for t in far[3:] if t != mid and t != chair]
+                extra = (['Box'] * max(0, (suite.get('boxes') or 0) - 1) + ['Cabinet'] * max(0, (suite.get('cabinets') or 0) - 1) +
+                         ['Weaponrack'] * (suite.get('racks') or 0) + ['Armorstand'] * (suite.get('stands') or 0))
+                rec['furniture'] += [dict(t, type=k) for t, k in zip(spare, extra)]
+                rec['for'][-1] = suite.get('code') or rec['for'][-1]
+            else:
+                rec['zones'].append(dict(area, code='b', type='Bedroom'))
         rooms[rec['name']] = rec
     return rooms
 

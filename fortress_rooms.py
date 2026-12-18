@@ -1113,6 +1113,48 @@ def office_layout_v2(plan, holders):
     return rooms
 
 
+def assign_suites(memory, snapshot):
+    """0.100.230 (owner 2026-12-18: the nobles screen showed the mayor without an office, a dining room or the chests,
+    cabinet, weapon rack and armour stand the post asks for, and the bookkeeper without an office; their offices had
+    been laid in the old quarter, now flooded): each officer whose post asks for rooms is given one of the rulers' fine
+    rooms as a suite (bedroom, office and dining room over the same room, all theirs), the most demanding post first.
+    A unit holding several posts takes the largest of each demand. Kept once given; freed when the post is lost.
+    Returns {suite: {'unit': id, 'code': post, demands...}}."""
+    if 'officers' not in snapshot:
+        return memory.get('noble_suites') or {}
+    need = {}
+    for o in snapshot.get('officers') or []:
+        uid = o.get('id')
+        if uid is None or not any((o.get(k) or 0) > 0 for k in ('office', 'bedroom', 'dining')):
+            continue
+        cur = need.setdefault(uid, {'unit': uid, 'code': o.get('code')})
+        for k in ('office', 'bedroom', 'dining', 'boxes', 'cabinets', 'racks', 'stands'):
+            if (o.get(k) or 0) > (cur.get(k) or 0):
+                cur[k] = o.get(k) or 0
+                if k in ('office', 'bedroom', 'dining'):
+                    cur['code'] = o.get('code') if (o.get(k) or 0) >= max(cur.get('office', 0), cur.get('dining', 0)) else cur['code']
+    suites = memory.setdefault('noble_suites', {})
+    for name in list(suites):
+        if suites[name]['unit'] not in need:
+            suites.pop(name)          # the post was lost: the suite is free again
+        else:
+            suites[name].update(need[suites[name]['unit']])
+    given = {v['unit'] for v in suites.values()}
+    order = sorted(need.values(), key=lambda v: -(v.get('office', 0) + v.get('dining', 0) + v.get('bedroom', 0)))
+    for v in order:
+        if v['unit'] in given:
+            continue
+        free = next((n for n in SUITES if n not in suites), None)
+        if free is None:
+            break
+        suites[free] = dict(v)
+        given.add(v['unit'])
+    return suites
+
+
+SUITES = tuple('city_rulers%d:%d' % (i, n) for i in range(1, 5) for n in (0, 1))   # the rulers' eight fine rooms
+
+
 def assign_offices(memory, snapshot):
     """Give every officer without an office one of the office slots, as soon as they hold the post.
     An officer who already owns an office (the manager's in the core) needs none. A slot whose
@@ -1562,6 +1604,7 @@ def step(controller, snapshot):
         return None
     if wing_version(memory) == 2:  # 0.100.90: the shallow wing by the owner's rules.
         plan = layout_v2(core['plan'])
+        assign_suites(memory, snapshot)   # 0.100.230: the rulers' rooms as the nobles' suites
         plan.update(office_layout_v2(core['plan'], assign_offices(memory, snapshot)))
     else:
         plan = layout(core['plan'])

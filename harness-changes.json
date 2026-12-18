@@ -3905,6 +3905,17 @@
       "learned": "A player stops cloth goods while a moody dwarf still needs cloth; the mood helper already sees each demand the game makes, so it can say so.",
       "change": "strangemood.lua marks when a mood still waits for cloth or thread (_G.claude_mood_cloth); direct_jobs.lua then sets no clothier jobs from cloth until the mood holds what it needs.",
       "during_run": true
+    },
+    {
+      "version": "0.100.230",
+      "date": "2026-12-18",
+      "time": "16:58",
+      "fort": "Brassvessels",
+      "title": "The rulers' rooms become the nobles' suites",
+      "what_went_wrong": "The nobles screen (owner, 16:48) showed the mayor (also captain of the guard and sheriff) without an office, a dining room or the storage the post asks for (2 chests, a cabinet, a weapon rack, an armour stand; rooms of value 500), and the bookkeeper without an office. Their offices had been laid in the old quarter, now flooded, and the rulers' eight fine rooms on the rulers' floor were zoned as plain bedrooms and never given to anyone: their 'for' list was read by nothing.",
+      "learned": "Each post says what it needs (required office, bedroom, dining room, chests, cabinets, racks, stands); one fine room zoned bedroom, office and dining room over the same tiles, all owned by the noble and furnished to the post, meets every need at once.",
+      "change": "autonomy_observe.lua reports each post's room demands. fortress_rooms.assign_suites gives each officer whose post asks for rooms one of the rulers' eight 7x7 rooms (most demanding first, kept once given, freed when the post is lost). rulers_v2 zones a given room bedroom, office and dining room, all owned by the noble, and adds the chests, cabinets, weapon racks and armour stands the post asks for.",
+      "during_run": true
     }
   ]
 }

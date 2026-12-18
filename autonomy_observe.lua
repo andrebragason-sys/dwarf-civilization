@@ -25,7 +25,10 @@ local function snapshot()
     s.officers={}
     for _,u in ipairs(dfhack.units.getCitizens(true,true)) do
         for _,np in ipairs(dfhack.units.getNoblePositions(u) or {}) do
-            table.insert(s.officers,{id=u.id,code=np.position.code})
+            local P=np.position   -- 0.100.230: what the post asks of its rooms (the nobles screen)
+            table.insert(s.officers,{id=u.id,code=P.code,office=P.required_office,bedroom=P.required_bedroom,
+                dining=P.required_dining,tomb=P.required_tomb,boxes=P.required_boxes,cabinets=P.required_cabinets,
+                racks=P.required_racks,stands=P.required_stands})
         end
     end
     -- Ownership only: an existing office is not proof of room value or job execution.
