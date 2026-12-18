@@ -374,7 +374,11 @@ local function cloth_kind()
    if mi and mi.material.flags.SILK then silk=silk+1 elseif mi and mi.plant then plant=plant+1 end
   end
  end
- cloth_choice=(plant-10>silk) and 'cloth' or 'silk'
+ -- 0.100.215: ten of each kept for moods (owner 07:45); with neither to spare, no clothier job is set (silk jobs
+ -- with no silk at all were cancelled and set again, 53 cancels in an hour).
+ local pf,sf=plant-10,silk-10
+ if pf<=0 and sf<=0 then cloth_choice='none' elseif pf>sf then cloth_choice='cloth' else cloth_choice='silk' end
+ out.cloth_spare={plant=math.max(0,pf),silk=math.max(0,sf)}
  out.cloth_kind=cloth_choice
  return cloth_choice
 end
@@ -568,6 +572,7 @@ for name,count in pairs(p.want or {}) do
   local shops=complete(r)
   local cap=r.reaction and 3*shops or math.max(5,3*shops)
   local add=math.max(0,math.min(cap,count,r.max or cap)-out.jobs[name])
+  if r.flex and cloth_kind()=='none' then add=0;out.no_cloth=out.no_cloth or {};table.insert(out.no_cloth,name) end
   for _=1,add do
    ws=workshop(r) or ws
    local job=df.job:new()

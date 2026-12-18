@@ -3751,6 +3751,17 @@
       "learned": "A traction bench is an item made at the mechanic's from a table, a mechanism and a chain or rope, then built in the hospital. The game's reports already name every cancelled job and its reason, and every breakdown, so they can be read and routed to the rules the harness already has.",
       "change": "new alerts service (fortress_alerts.py with cancels.lua), four times a game day: 'no traction bench' runs the medical pass at once; a cancelled job that names a thing the fort makes (silk cloth, splints, buckets, rope, tables...) asks the stock table for three more for a game week (fortress_stocks demand); a breakdown has the moods read that day and lets the mood council sit at once (at most weekly) however content the rest are; any other reason seen five times in one read is told to the overseer. The medical pass now plans a traction bench in every hospital without one (traction.lua, against a wall, away from doors and stairs) and asks the mechanic for the benches the plans wait for (new stock traction_bench, recipe at the Mechanic's). Brassvessels: two benches planned and two bench jobs queued by hand.",
       "during_run": true
+    },
+    {
+      "version": "0.100.215",
+      "date": "2026-12-18",
+      "time": "00:42",
+      "fort": "Brassvessels",
+      "title": "No clothier jobs without cloth to spare",
+      "what_went_wrong": "The clothier cancelled silk shoes, cloaks, bags and socks again and again (53 cancels in the last 400 reports): the cloth choice took silk whenever plant cloth was not ten ahead of it, even with no silk to use, and it spent the ten of each kept for moods.",
+      "learned": "The choice must count only the cloth beyond the ten of each the owner keeps for moods, and set no clothier job when neither kind has any to spare.",
+      "change": "direct_jobs.lua cloth_kind(): plant and silk each count above ten; the kind with more to spare is used; with none to spare it is none, and flexible clothier jobs are not set (out.no_cloth lists them; out.cloth_spare shows the spare).",
+      "during_run": true
     }
   ]
 }
