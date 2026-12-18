@@ -167,8 +167,21 @@ if p.favourite_stone then
 end
 -- What the metal trade has to work with: ore by kind, fuel, bars, rough gems, the kit in hand.
 local metal={ores={},fuel=0,iron_bars=0,rough_gems=0,anvils=0,kit={}}
+-- 0.100.227: only ore a smelter can walk to: platinum and tetrahedrite lying out of reach were set to be smelted
+-- again and again ("Needs platinum nuggets").
+local smelt_group
+for _,f in ipairs(df.global.world.buildings.other.FURNACE_ANY) do
+ if f:getSubtype()==df.furnace_type.Smelter and f:getBuildStage()==f:getMaxBuildStage() then
+  smelt_group=smelt_group or dfhack.maps.getWalkableGroup(xyz2pos(f.centerx,f.centery,f.z))
+ end
+end
+local function reachable_ore(i)
+ if not smelt_group or smelt_group==0 then return true end
+ local x,y,z=dfhack.items.getPosition(i)
+ return x~=nil and dfhack.maps.getWalkableGroup(xyz2pos(x,y,z))==smelt_group
+end
 for _,i in ipairs(df.global.world.items.other.BOULDER) do
- if free(i) and not i.flags.in_building then
+ if free(i) and not i.flags.in_building and reachable_ore(i) then
   local mi=dfhack.matinfo.decode(i)
   if mi and mi.inorganic and #mi.inorganic.metal_ore.mat_index>0 then metal.ores[mi.inorganic.id]=(metal.ores[mi.inorganic.id] or 0)+1 end
  end
@@ -614,6 +627,21 @@ for name,count in pairs(p.want or {}) do
   local cap=r.reaction and 3*shops or math.max(5,3*shops)
   local add=math.max(0,math.min(cap,count,r.max or cap)-out.jobs[name])
   if name=='collect_sand' and not (out.glass and out.glass.zones>0) then add=0;out.no_sand_zone=true end  -- 0.100.220
+  -- 0.100.227: a loom job for each whole, collected thread there is, no more (one silk thread in store and five
+  -- weaving jobs set: four were cancelled, "Needs 1 unused silk thread").
+  if name=='weave_silk' or name=='weave_plant' then
+   local want_silk=name=='weave_silk'
+   local n=0
+   for _,i in ipairs(df.global.world.items.other.THREAD) do
+    local f=i.flags
+    if not (f.forbid or f.in_job or f.trader or f.owned or f.dump or f.spider_web) and (i.dimension or 0)>=15000 then
+     local mi=dfhack.matinfo.decode(i)
+     if mi and ((want_silk and mi.material.flags.SILK) or (not want_silk and mi.plant and not mi.material.flags.SILK)) then n=n+1 end
+    end
+   end
+   add=math.max(0,math.min(add,n))
+   out.threads=out.threads or {} out.threads[name]=n
+  end
   if r.flex and cloth_kind()=='none' then add=0;out.no_cloth=out.no_cloth or {};table.insert(out.no_cloth,name) end
   for _=1,add do
    ws=workshop(r) or ws

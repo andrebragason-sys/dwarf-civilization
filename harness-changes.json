@@ -3872,6 +3872,17 @@
       "learned": "A loom takes only a whole, collected thread. Grass spreads over soil floors underground too, so a sand zone needs room to spare. The temple district's temples to no god are the natural place for a granted temple when no hall is free: the dedication is the player's choice in the location's menu.",
       "change": "supply.lua counts a thread only if it is whole (15000) and not a spider web. direct_jobs.lua lays a new sand zone 5x5 round the sand found. petitions.lua lists standing temples to no god; a granted temple with no free hall gets one of them, dedicated to its religion or god (kept once chosen), by guildhalls.lua.",
       "during_run": true
+    },
+    {
+      "version": "0.100.227",
+      "date": "2026-12-18",
+      "time": "10:33",
+      "fort": "Brassvessels",
+      "title": "Smelt only ore a smelter can reach; one loom job per whole thread",
+      "what_went_wrong": "Smelting was set for platinum and tetrahedrite again and again ('Needs platinum nuggets'): every loose ore boulder counted, but all of it lies where no dwarf can walk: 92 magnetite and 18 native platinum boulders on the aquifer level 131, the rest in closed pockets. And with one or two whole threads in store the loom was still given five weaving jobs; all but one were cancelled.",
+      "learned": "Ore must be counted from where the smelter stands (its walkable group); and a workshop's jobs must not outnumber the material for them.",
+      "change": "direct_jobs.lua counts ore only when a finished smelter can walk to it, and sets no more weaving jobs than there are whole, collected threads of that kind (out.threads).",
+      "during_run": true
     }
   ]
 }
