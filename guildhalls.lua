@@ -46,4 +46,18 @@ for _,h in ipairs(p.halls or {}) do
  end
  table.insert(out.halls,rec)
 end
+-- 0.100.226: a temple to no god dedicated to the religion or god granted one, when no hall was free.
+out.dedicated={}
+for _,t in ipairs(p.dedicate or {}) do
+ local loc=location(t.loc)
+ local rec={loc=t.loc,key=t.key}
+ if loc and df.abstract_building_type[loc:getType()]=='TEMPLE' then
+  local d=-1 pcall(function() d=loc.deity_data.Deity end)
+  if d<0 or d==t.id then
+   local ok=pcall(function() loc.deity_type=t.dt loc.deity_data.Deity=t.id end)
+   rec.result=ok and 'dedicated' or 'failed'
+  else rec.result='taken' end
+ else rec.result='no temple' end
+ table.insert(out.dedicated,rec)
+end
 print('GUILDHALLS_RESULT:'..json.encode(out))

@@ -3861,6 +3861,17 @@
       "learned": "A stair that lines up must sit at one offset from the main stair on every plan; no offset is 3 tiles from the widest street of all 22 differently drawn plans, so the room sits at (-28,-7) in the plan (laid turned, 28 north and 7 west in the game), just outside most plans' west edge, with a passage to each plan's nearest street (0 to 30 tiles). Districts take it at their own north-west end, 3 tiles off the main street. Floors and districts already laid must keep the plans they were built from, not only lose the stair: the crossing plan's west hall moved, and several district rooms gave up columns.",
       "change": "All 22 level and deep-floor plans carry a 3x3 stair room (N, stair at its centre) at (-28,-7) from the main stair and its passage (n), added automatically (crossing's west hall moved three rows, one of nature's offices taken out); all 10 district layouts carry a nw_stair room at x1-3 y6-8 with a 3-tile passage to the main street (seven first rooms gave up one or two columns; ready ring lost a side-street end and two homes). The stair room is part of the stair standard the checks enforce. The builders dig it (an up/down stair at the centre, through the same floors as the second stair) only for floors, quarter levels and districts laid from now on (marked nw); everything laid before is built from the original plans in the code, verified identical for Brassvessels' 27 floor and 29 district records. The editor paints N and n, outlines the spot, and new plans start with the room.",
       "during_run": true
+    },
+    {
+      "version": "0.100.226",
+      "date": "2026-12-18",
+      "time": "09:28",
+      "fort": "Brassvessels",
+      "title": "Spider webs are not silk thread; sand zones of 5x5; a granted temple takes a temple to no god",
+      "what_went_wrong": "Weavers cancelled again and again ('Needs 1 unused silk thread', '... plant thread'): 10790 spider webs still hanging in the caverns and part-used threads were counted as free thread, while one whole collected silk thread lay in store. Sand zones laid on one bare tile were grown over by grass within the hour. A temple to Ok was granted with no free hall left.",
+      "learned": "A loom takes only a whole, collected thread. Grass spreads over soil floors underground too, so a sand zone needs room to spare. The temple district's temples to no god are the natural place for a granted temple when no hall is free: the dedication is the player's choice in the location's menu.",
+      "change": "supply.lua counts a thread only if it is whole (15000) and not a spider web. direct_jobs.lua lays a new sand zone 5x5 round the sand found. petitions.lua lists standing temples to no god; a granted temple with no free hall gets one of them, dedicated to its religion or god (kept once chosen), by guildhalls.lua.",
+      "during_run": true
     }
   ]
 }

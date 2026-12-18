@@ -98,7 +98,7 @@ def hall_candidates(skills):
     return out
 
 
-def keep_guildhalls(controller, snapshot, memory, owed, located=()):
+def keep_guildhalls(controller, snapshot, memory, owed, located=(), open_temples=()):
     """0.100.219: every guild granted a hall is given one of the finished halls (kept once given), zoned as its
     guildhall. Returns what was newly given, for the messages."""
     skills = controller.a.setdefault('skills', {})
@@ -113,7 +113,16 @@ def keep_guildhalls(controller, snapshot, memory, owed, located=()):
         if not free:
             # 0.100.224: no finished hall free: a guild waits for one of the civic floor's guild wings.
             civic = memory.setdefault('civic_guilds', [])
-            if not prof.startswith('TEMPLE:') and prof not in civic:
+            if prof.startswith('TEMPLE:'):
+                # 0.100.226: a temple to no god is dedicated to it instead (kept once chosen)
+                chosen = memory.setdefault('temples_dedicated', {})
+                used = set(chosen.values())
+                spare = [t for t in open_temples or () if t not in used]
+                if prof not in chosen and spare:
+                    chosen[prof] = spare[0]
+                    new.append((prof, 'temple location %d' % spare[0]))
+                continue
+            if prof not in civic:
                 civic.append(prof)
                 controller.loop.event('guildhall_waits', guild=prof, where='civic floor')
             continue
@@ -121,13 +130,18 @@ def keep_guildhalls(controller, snapshot, memory, owed, located=()):
         new.append((prof, free[0]))
     halls = [dict(profession=prof, x=rooms[n][0], y=rooms[n][1], z=rooms[n][2], w=rooms[n][3], h=rooms[n][4])
              for n, prof in given.items() if n in rooms]
-    if halls:
+    dedicate = []
+    for key, loc in (memory.get('temples_dedicated') or {}).items():
+        _, dt, did = key.split(':')
+        dedicate.append({'key': key, 'loc': int(loc), 'dt': int(dt), 'id': int(did)})
+    if halls or dedicate:
         from fortress_autonomy import lua_string
-        payload = {'save': snapshot['save'], 'site': snapshot['site'], 'halls': halls}
+        payload = {'save': snapshot['save'], 'site': snapshot['site'], 'halls': halls, 'dedicate': dedicate}
         try:
             output = controller.steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + HALLS_SOURCE)
             result = json.JSONDecoder().raw_decode(output.split('GUILDHALLS_RESULT:', 1)[1].lstrip())[0]
             memory['halls_last'] = result.get('halls')
+            memory['dedicated_last'] = result.get('dedicated')
         except Exception as exc:
             controller.loop.event('guildhalls_failed', error=str(exc)[:200])
     for prof, room in new:
@@ -356,9 +370,12 @@ def step(controller, snapshot):
     memory['owed'] = result.get('owed') or []
     memory.setdefault('civic_guilds', [])   # 0.100.224: from now on the civic floor builds halls only for these
     try:
-        for prof, room in keep_guildhalls(controller, snapshot, memory, memory['owed'], result.get('located') or []):
-            where = room.split('_', 1)[1].replace('_', ' ')
-            if prof.startswith('TEMPLE:'):
+        for prof, room in keep_guildhalls(controller, snapshot, memory, memory['owed'], result.get('located') or [],
+                                          result.get('open_temples') or []):
+            where = room.split('_', 1)[1].replace('_', ' ') if '_' in room else room
+            if room.startswith('temple location'):
+                messages.append('a temple to no god is dedicated, as was granted')
+            elif prof.startswith('TEMPLE:'):
                 messages.append('%s is made a temple, as was granted' % where)
             else:
                 messages.append('the %s guild is given %s as its guildhall' % (prof.lower().replace('_', ' '), where))

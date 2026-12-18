@@ -532,8 +532,15 @@ do
    end
   end
   if best then
+   -- 0.100.226: a 5x5 zone round the sand found, so grass growing over one tile does not leave it without sand
+   -- (two one-tile zones were grown over within an hour).
+   local zp=xyz2pos(best.x-2,best.y-2,best.z)
    local bld=dfhack.buildings.constructBuilding{type=df.building_type.Civzone,subtype=df.civzone_type.SandCollection,
-    abstract=true,pos=best,width=1,height=1,fields={assigned_unit_id=-1}}
+    abstract=true,pos=zp,width=5,height=5,fields={assigned_unit_id=-1}}
+   if not bld then
+    bld=dfhack.buildings.constructBuilding{type=df.building_type.Civzone,subtype=df.civzone_type.SandCollection,
+     abstract=true,pos=best,width=1,height=1,fields={assigned_unit_id=-1}}
+   end
    if bld then bld.spec_sub_flag.active=true;zones=1;out.sand_zone_made={best.x,best.y,best.z} end
   end
  end

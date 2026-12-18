@@ -143,5 +143,18 @@ class PetitionTests(unittest.TestCase):
         self.assertEqual(fortress_civic.guilds({'petitions': memory}), ['STONEWORKER'])
 
 
+    def test_a_granted_temple_with_no_hall_takes_a_temple_to_no_god(self):
+        c = controller(skills())
+        c.steward = mock.MagicMock()
+        c.steward._run.return_value = 'GUILDHALLS_RESULT:{"halls": [], "dedicated": []}'
+        memory = {}
+        with mock.patch.object(fp, 'hall_candidates', return_value={}):
+            new = fp.keep_guildhalls(c, {'save': 's', 'site': 1}, memory, ['TEMPLE:1:1645'], open_temples=[9, 12])
+        self.assertEqual(new, [('TEMPLE:1:1645', 'temple location 9')])
+        self.assertEqual(memory['temples_dedicated'], {'TEMPLE:1:1645': 9})
+        sent = c.steward._run.call_args[0][1]
+        self.assertIn(''.join('\\%03d' % ord(ch) for ch in 'dedicate'), sent)
+
+
 if __name__ == '__main__':
     unittest.main()

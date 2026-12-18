@@ -120,7 +120,10 @@ for name,types in pairs(p.count or {}) do
   local kind=df.items_other_id[t] and t or 'IN_PLAY'
   for _,i in ipairs(df.global.world.items.other[kind]) do
    if df.item_type[i:getType()]==t and (not subidx or i:getSubtype()==subidx) and usable(i) and not i.flags.in_building and not i.flags.construction
-     and not (empty and #dfhack.items.getContainedItems(i)>0) and of_class(i) then
+     and not (empty and #dfhack.items.getContainedItems(i)>0) and of_class(i)
+     -- 0.100.226: a thread counts only whole and collected (a loom needs 15000; part-used threads, and 10790 spider
+     -- webs still hanging in the caverns counted as silk thread, sent the weavers to cancel again and again)
+     and not (t=='THREAD' and ((i.dimension or 0)<15000 or i.flags.spider_web)) then
     n=n+i:getStackSize()
    end
   end

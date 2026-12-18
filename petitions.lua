@@ -109,6 +109,19 @@ out.located={}
 for _,b in ipairs(df.global.world.buildings.other.ACTIVITY_ZONE) do
  if b.location_id>=0 then table.insert(out.located,('%d,%d,%d'):format(b.x1,b.y1,b.z)) end
 end
+-- Temples to no god that stand (0.100.226): a granted temple with no free hall is one of these, dedicated.
+out.open_temples={}
+do
+ local zoned={}
+ for _,b in ipairs(df.global.world.buildings.other.ACTIVITY_ZONE) do if b.location_id>=0 then zoned[b.location_id]=true end end
+ for _,b in ipairs(site.buildings) do
+  if df.abstract_building_type[b:getType()]=='TEMPLE' and zoned[b.id] then
+   local d=-1 pcall(function() d=b.deity_data.Deity end)
+   local dt=-1 pcall(function() dt=b.deity_type end)
+   if d<0 or dt<0 then table.insert(out.open_temples,b.id) end
+  end
+ end
+end
 -- Guildhalls owed (0.100.219): accepted guildhall agreements for this site whose trade has no guildhall standing.
 out.owed={}
 do
