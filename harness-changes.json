@@ -3960,6 +3960,17 @@
       "learned": "The game's conviction is more than a flag: Justice > a case > Convict > the suspect > Confirm makes the sentence, and the guard carries it out. The screen opens safely by the game's own key (D_JUSTICE), not by setting interface fields. It lists the suspects for a case most-named first, shortens long names by dropping vowels, and closes entirely when the suspect list is left.",
       "change": "justice_ui.lua: once a game day, from the plain fortress view, opens Justice with D_JUSTICE and walks the cases from the top. For each it presses Convict and convicts the top suspect when he is a living suspect named by at least 2 different witnesses for a murder or 3 for any other crime (or by his own confession), matched by his name's consonants and the witness count shown; it answers 'Confirm conviction' with Enter. One conviction a run; the outcome (name, crime, witnesses, sentence) comes back with the next run. fortress_justice: CONVICT (the data flag) off, CONVICT_UI on, conviction_line() for the chronicle, event 'justice_screen' and 'convicted'. Verified live: Sigun Musarathel convicted of disorderly conduct (25 witnesses; prison) and vandalism (21). Test: test_fortress_justice_ui.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.235",
+      "date": "2026-12-18",
+      "time": "23:24",
+      "fort": "Brassvessels",
+      "title": "The trials reach the cold cases",
+      "what_went_wrong": "In its first game days, the Justice screen step (0.100.234) found no case to try, though the vampire was eligible on about 40 cases. The Open cases tab holds only the newest twelve cases; his crimes of 272-273 had gone to Cold cases, a long list below the screen's edge. When the game convicted without DFHack's confirmation box, the step also called it 'no confirmation'.",
+      "learned": "The Justice screen files unsolved crimes under Cold cases after a while; they can still be convicted there. Its lists scroll by their own arrow (column 83 at the list's foot, one case a click). From a suspect list, clicking another case goes back to the case list; Escape closes the whole screen.",
+      "change": "justice_ui.lua walks the Open cases tab, then Cold cases, scrolling with the list's arrow and checking up to 150 cases a run. It moves between cases without closing the screen. A conviction is recognised by the newly sentenced crime, with or without the confirmation box. Verified live: the vampire Iteb Zoniton was convicted of disorderly conduct (crime 166), sentence prison; Sigun Musarathel's prison sentence is being carried out by the sheriff, with a chain assigned.",
+      "during_run": true
     }
   ]
 }

@@ -12,6 +12,7 @@ class JusticeScreenTests(unittest.TestCase):
         self.assertIn("'D_JUSTICE'", fj.UI_SOURCE)        # Opened by the game's own key, never by setting its fields.
         self.assertNotIn('info.open=true', fj.UI_SOURCE.replace(' ', ''))
         self.assertIn("K('SELECT')", fj.UI_SOURCE)        # The confirmation is answered, as a player presses Enter.
+        self.assertIn("'Cold cases'", fj.UI_SOURCE)       # Named crimes go cold: both tabs are walked, scrolled.
 
     def test_a_conviction_is_told_with_its_witnesses_and_sentence(self):
         line = fj.conviction_line({'result': 'convicted', 'name': 'Sigun Musarathel', 'title': 'Vandalism',
