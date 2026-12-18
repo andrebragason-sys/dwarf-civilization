@@ -3883,6 +3883,17 @@
       "learned": "Ore must be counted from where the smelter stands (its walkable group); and a workshop's jobs must not outnumber the material for them.",
       "change": "direct_jobs.lua counts ore only when a finished smelter can walk to it, and sets no more weaving jobs than there are whole, collected threads of that kind (out.threads).",
       "during_run": true
+    },
+    {
+      "version": "0.100.228",
+      "date": "2026-12-18",
+      "time": "12:38",
+      "fort": "Brassvessels",
+      "title": "A sand zone counts only while five of its tiles are bare sand",
+      "what_went_wrong": "The 5x5 sand zone was grown over by grass in two hours down to one bare tile, which would not serve; sand gathering was cancelled thirteen times an hour.",
+      "learned": "Grass spreads fast over the sand floors near the courtyard; a zone needs several bare sand tiles to last, and a new one belongs only where there are several.",
+      "change": "direct_jobs.lua: a sand-collection zone counts only with at least five bare sand tiles (else it is removed), and a new zone is laid only where a 5x5 patch holds five or more; with none, no sand jobs are set.",
+      "during_run": true
     }
   ]
 }

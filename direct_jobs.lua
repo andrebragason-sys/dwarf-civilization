@@ -488,7 +488,29 @@ do
  -- inactive is set active again.
  -- 0.100.223: and only a zone on bare sand: grass grew over the one at 93,94,149 (loamy sand under a grass floor) and
  -- every CollectSand job failed. Such a zone is removed, so a new one is laid on bare sand below.
+ -- 0.100.228: and at least SAND_BARE of them (grass grew over all but one tile of the 5x5 zone in two hours, and the
+ -- one left would not serve).
+ local SAND_BARE=5
+ local function bare_count(x1,y1,x2,y2,z)
+  local n=0
+  for x=x1,x2 do for y=y1,y2 do
+   local pos=xyz2pos(x,y,z)
+   local tt=dfhack.maps.getTileType(pos)
+   local a=tt and df.tiletype.attrs[tt]
+   if a and a.shape==df.tiletype_shape.FLOOR and a.material==df.tiletype_material.SOIL then
+    local blk=dfhack.maps.getTileBlock(pos)
+    local d=blk.designation[x%16][y%16]
+    local ok,id=pcall(function()
+     local biome=dfhack.maps.getRegionBiome(dfhack.maps.getTileBiomeRgn(pos))
+     return df.inorganic_raw.find(df.world_geo_biome.find(biome.geo_index).layers[d.geolayer_index].mat_index).id end)
+    if ok and id and id:find('SAND') then n=n+1 end
+   end
+  end end
+  return n
+ end
  local function bare_sand(b)
+  if bare_count(b.x1,b.y1,b.x2,b.y2,b.z)>=SAND_BARE then return true end
+  do return false end
   for x=b.x1,b.x2 do for y=b.y1,b.y2 do
    local pos=xyz2pos(x,y,b.z)
    local tt=dfhack.maps.getTileType(pos)
@@ -536,7 +558,8 @@ do
       local ok,id=pcall(function()
        local biome=dfhack.maps.getRegionBiome(dfhack.maps.getTileBiomeRgn(pos))
        return df.inorganic_raw.find(df.world_geo_biome.find(biome.geo_index).layers[d.geolayer_index].mat_index).id end)
-      if ok and id and id:find('SAND') and dfhack.maps.getWalkableGroup(pos)==group then
+      if ok and id and id:find('SAND') and dfhack.maps.getWalkableGroup(pos)==group
+        and bare_count(pos.x-2,pos.y-2,pos.x+2,pos.y+2,pos.z)>=SAND_BARE then   -- 0.100.228: room for a zone that lasts
        local dist=math.abs(pos.x-gf.centerx)+math.abs(pos.y-gf.centery)+3*math.abs(pos.z-gf.z)
        if not bd or dist<bd then best,bd=pos,dist end
       end
