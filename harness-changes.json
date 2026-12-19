@@ -4323,6 +4323,17 @@
       "learned": "Read over the history now: the season council has said 'building' ten seasons running, the Moot 'watch' twelve trials running, and the world council 'none' four seasons (it wants to raze Beakvigor but no squad is fully armed and in iron).",
       "change": "fortress_decision_health.py (service 'decision_health', once a game day): for each kind of decision (priority, season council, institutions, mood council, Moot, petitions, war council, world council, the Moot's plan) it keeps the spread of answers and the run of the same answer, in skills.decision_health; a run of 20 is flagged once (event decision_loop, a line in the overseer's report). Test: test_fortress_decision_health.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.268",
+      "date": "2026-12-19",
+      "time": "22:20",
+      "fort": "Brassvessels",
+      "title": "Ways in from the cavern are found and walled",
+      "what_went_wrong": "With the passage and both old mine stairs walled, the cavern was still one walkable area with the fort: a corridor at 169,170 on level -46 (a deep dig) had run into a second cavern. Nothing looked for such breaches, and a forgotten beast could have come up that way.",
+      "learned": "Digging blind will meet caverns. While the cavern is shut, every way in must be found and closed as it appears, not only the ones already known.",
+      "change": "cavern_breach.lua (run with the trapped-citizen check, every 300 ticks, while fortress_deep.CAVERN_SHUT): from revealed cavern ground in the fort's walkable area it walks to the first fort tiles on the way in and orders a stone-block wall on each; it waits while any citizen stands on cavern ground. In game: walls built at 119,35 (level -28) and 120,36 (level -27, in place of the hatch; the tile below holds a body), and ordered at 169,169 (level -46). Test: test_fortress_cavern_breach.py.",
+      "during_run": true
     }
   ]
 }
