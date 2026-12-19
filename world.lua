@@ -66,7 +66,7 @@ for _,sq in ipairs(df.global.world.squads.all) do
      local weapon,armour=false,false
      for _,inv in ipairs(u.inventory) do local it=inv.item
       if it:getType()==df.item_type.WEAPON then weapon=true end
-      if it:getType()==df.item_type.ARMOR and it.mat_type==0 and it.mat_index==iron then armour=true end end
+      if it:getType()==df.item_type.ARMOR and it.mat_type==0 then armour=true end end  -- metal armour (0.100.270)
      if weapon and armour then ready=ready+1 end
     end
    end

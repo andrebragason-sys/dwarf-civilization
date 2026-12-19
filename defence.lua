@@ -429,14 +429,31 @@ for _,squad in ipairs(squads) do if p.act and p.iron then
     end
     for _,w in ipairs(IRON_KIT) do if not (archer and w[1]=='weapon') then
      local spec=df.squad_uniform_spec:new()
-     spec.item=-1;spec.item_type=df.item_type[w[2]];spec.item_subtype=w[3];spec.material_class=-1
-     spec.mattype=0;spec.matindex=iron;spec.color=-1;spec.indiv_choice.whole=0
+     -- 0.100.270: any metal of the kind ('metal' in the squad screen: melee weapon or armour metal), so bronze serves
+     -- when iron runs out (Brassvessels: 0 iron bars, 23 bronze).
+     spec.item=-1;spec.item_type=df.item_type[w[2]];spec.item_subtype=w[3]
+     spec.material_class=(w[1]=='weapon') and df.entity_material_category.WeaponMelee or df.entity_material_category.Armor
+     spec.mattype=-1;spec.matindex=-1;spec.color=-1;spec.indiv_choice.whole=0
      pos.equipment.uniform[w[1]]:insert('#',spec)
     end end
     pos.equipment.nickname=archer and 'Overseer: archer' or 'Overseer: full iron'
     pos.equipment.flags.replace_clothing=false;pos.equipment.flags.exact_matches=true
    end)
    if ok then issued=issued+1 end
+  end
+ end
+ -- 0.100.270: uniforms ordered before in exact iron are widened to any metal of the kind, once.
+ for _,pos in ipairs(squad.positions) do
+  if pos.occupant>=0 and (pos.equipment.nickname=='Overseer: full iron' or pos.equipment.nickname=='Overseer: archer') then
+   for _,cat in ipairs({'weapon','shield','head','body','pants','gloves','shoes'}) do
+    for _,spec in ipairs(pos.equipment.uniform[cat]) do
+     if spec.mattype==0 and spec.matindex==iron then
+      spec.mattype=-1;spec.matindex=-1
+      spec.material_class=(cat=='weapon') and df.entity_material_category.WeaponMelee or df.entity_material_category.Armor
+      issued=issued+1;out.uniforms_widened=(out.uniforms_widened or 0)+1
+     end
+    end
+   end
   end
  end
  if issued>0 then
@@ -463,7 +480,8 @@ for sn,squad in ipairs(squads) do do
   {'iron_mail_shirt','ARMOR',sub(defs.armor,'ITEM_ARMOR_MAIL_SHIRT')},{'iron_breastplate','ARMOR',sub(defs.armor,'ITEM_ARMOR_BREASTPLATE')},
   {'iron_greaves','PANTS',sub(defs.pants,'ITEM_PANTS_GREAVES')},{'iron_gauntlets','GLOVES',sub(defs.gloves,'ITEM_GLOVES_GAUNTLETS')},
   {'iron_high_boots','SHOES',sub(defs.shoes,'ITEM_SHOES_BOOTS')}}
- local function is(it,piece) return it:getType()==df.item_type[piece[2]] and it:getSubtype()==piece[3] and it.mat_type==0 and it.mat_index==iron end
+ -- 0.100.270: any metal piece counts (bronze when iron runs out), not iron alone
+ local function is(it,piece) return it:getType()==df.item_type[piece[2]] and it:getSubtype()==piece[3] and it.mat_type==0 end
  local lacking,worn=out.kit_lacking or {}, 0
  for _,piece in ipairs(PIECES) do lacking[piece[1]]=lacking[piece[1]] or 0 end
  for _,u in ipairs(citizens) do
@@ -854,7 +872,7 @@ do
    for _,inv in ipairs(u.inventory) do
     local it=inv.item
     if it:getType()==df.item_type.WEAPON then weapon=true end
-    if it:getType()==df.item_type.ARMOR and it.mat_type==0 and it.mat_index==iron then armour=true end
+    if it:getType()==df.item_type.ARMOR and it.mat_type==0 then armour=true end  -- 0.100.270: metal armour, iron or bronze
    end
    if weapon and armour then ready=ready+1 end
   end

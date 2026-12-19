@@ -126,9 +126,15 @@ local KIT={
  iron_gauntlets={job='MakeGloves',sub=subtype(defs.gloves,'ITEM_GLOVES_GAUNTLETS'),bars=1,kind='GLOVES'},
  iron_high_boots={job='MakeShoes',sub=subtype(defs.shoes,'ITEM_SHOES_BOOTS'),bars=1,kind='SHOES'},
 }
+local BRONZE=inorganic('BRONZE')
 for name,k in pairs(KIT) do
  RECIPES[name]={ws=W.MetalsmithsForge,job=k.job,sub=k.sub,mat=IRON,fuel=true,
   items={{item='BAR',mat_type=0,mat_index=IRON,quantity=150*k.bars,min_dimension=150}}}
+ -- 0.100.270: the same piece in bronze, when iron runs short.
+ if BRONZE and BRONZE>=0 then
+  RECIPES['bronze'..name:sub(5)]={ws=W.MetalsmithsForge,job=k.job,sub=k.sub,mat=BRONZE,fuel=true,
+   items={{item='BAR',mat_type=0,mat_index=BRONZE,quantity=150*k.bars,min_dimension=150}}}
+ end
 end
 -- Iron chains for the jail's restraints (0.70.0).
 RECIPES.iron_chain={ws=W.MetalsmithsForge,job='MakeChain',mat=IRON,fuel=true,
@@ -222,7 +228,7 @@ end
 for name,k in pairs(KIT) do
  local n=0
  for _,i in ipairs(df.global.world.items.other[k.kind]) do
-  if not i.flags.trader and not i.flags.forbid and i.mat_type==0 and i.mat_index==IRON and i:getSubtype()==k.sub then n=n+1 end
+  if not i.flags.trader and not i.flags.forbid and i.mat_type==0 and i:getSubtype()==k.sub then n=n+1 end  -- any metal (0.100.270)
  end
  metal.kit[name]=n
 end
@@ -280,7 +286,7 @@ local function same(job,r)
  if r.reaction then return job.job_type==df.job_type.CustomReaction and job.reaction_name==r.reaction end
  if job.job_type~=df.job_type[r.job] then return false end
  if r.sub and job.item_subtype~=r.sub then return false end
- if r.mat and r.job=='SmeltOre' and job.mat_index~=r.mat then return false end
+ if r.mat and (r.job=='SmeltOre' or r.ws==W.MetalsmithsForge) and job.mat_index~=r.mat then return false end  -- iron and bronze apart (0.100.270)
  return true
 end
 local mood_reserved=rawget(_G,'claude_mood_reserved') or {}  -- 0.100.163: kept free for a strange mood (strangemood.lua).

@@ -4345,6 +4345,17 @@
       "learned": "The owner's rule is archers only against a foul beast, not no one. Archers grow with the fort as the other squads do.",
       "change": "defence.lua: secretions and noxious descriptions count as foul too; the archer squads get a kill order ('Overseer: shoot the beast') for any foul beast the dwarves can reach, inside or out, while melee squads still never do. fortress_killbox + archers.lua: one fighting squad in three is armed with crossbows and bolts (at least one; Brassvessels: two of six). Test: test_fortress_archers_more.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.270",
+      "date": "2026-12-19",
+      "time": "22:42",
+      "fort": "Brassvessels",
+      "title": "Bronze arms and armour when iron runs out",
+      "what_went_wrong": "Brassvessels had 0 iron bars and 23 bronze, and several soldiers lacked pieces of kit, so no squad counted as fully armed and the world council could send none on a mission. The uniforms named exact iron, the forge made only iron, and only iron armour counted as armoured.",
+      "learned": "Any metal armour protects; the squad screen's 'metal' choice lets soldiers wear bronze, iron or steel, whichever is there.",
+      "change": "defence.lua: uniforms ask for any melee-weapon or armour metal (material class) instead of exact iron, and uniforms already ordered in iron are widened once; metal armour of any kind counts as armoured (defence and world.lua). direct_jobs.lua: each kit piece also has a bronze recipe, kit pieces of any metal are counted, and iron and bronze jobs are told apart. fortress_metal: what the iron cannot cover is forged in bronze, and bronze is kept up to the bars the kit needs (60 at most) while it is short. Test: test_fortress_bronze_kit.py.",
+      "during_run": true
     }
   ]
 }

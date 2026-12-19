@@ -92,9 +92,10 @@ def wants(controller, state):
     defence = controller.a.get('skills', {}).get('defence') or {}
     worn = defence.get('kit') or defence.get('last')
     from fortress_variety import reserve  # Ten spare pieces at least; a martial fort keeps up to fifteen.
-    missing = [(name, cost, count - queued.get(name, 0)) for name, cost, count in kit_missing(metal, members(controller), worn,
-                                                                                           reserve(controller.a.get('skills', {})))
-               if count - queued.get(name, 0) > 0]
+    bronze_name = lambda n: 'bronze' + n[4:] if n.startswith('iron_') else None
+    missing = [(name, cost, count - queued.get(name, 0) - queued.get(bronze_name(name), 0))
+               for name, cost, count in kit_missing(metal, members(controller), worn, reserve(controller.a.get('skills', {})))
+               if count - queued.get(name, 0) - queued.get(bronze_name(name), 0) > 0]
     # An anvil for each forge waiting for one, first of all: a forge without its anvil is never built (0.100.138).
     anvils = (metal.get('forges_waiting') or 0) - (metal.get('anvils_free') or 0) - queued.get('iron_anvil', 0)
     if anvils > 0:
@@ -125,6 +126,18 @@ def wants(controller, state):
             want[name] = afford
             spend -= cost * afford
             budget -= afford
+    # 0.100.270: what the iron cannot cover is forged in bronze (Brassvessels: 0 iron bars, 23 bronze, soldiers short).
+    bars_of = metal.get('bars') if isinstance(metal.get('bars'), dict) else {}
+    bronze = bars_of.get('BRONZE', 0) - ALLOY_SPARE
+    for name, cost, count in missing:
+        if not name.startswith('iron_') or name in ('iron_anvil', 'iron_pick'):
+            continue
+        left = count - want.get(name, 0)
+        afford = min(left, 3, max(0, bronze) // cost, budget)
+        if afford > 0:
+            want[bronze_name(name)] = afford
+            bronze -= cost * afford
+            budget -= afford
     # Iron while the kit needs bars, and always until IRON_BARS_KEPT are in store (0.100.243: with the kit counted
     # complete, Brassvessels smelted native silver beside two magnetite boulders and held 0 iron bars, 1518 copper).
     for ore in IRON_ORES:  # Other ores one at a time, for trade.
@@ -139,7 +152,8 @@ def wants(controller, state):
     # 0.100.248: bronze and brass from the bars there are to spare, kept at ALLOY_KEPT, with fuel left over.
     bars_of = metal.get('bars') if isinstance(metal.get('bars'), dict) else {}
     for name, out, parts in ALLOYS:
-        if budget >= 4 and bars_of.get(out, 0) < ALLOY_KEPT and all(bars_of.get(p, 0) >= ALLOY_SPARE for p in parts):
+        kept = ALLOY_KEPT + (min(60, bars_needed) if name == 'bronze' and missing and bars < bars_needed else 0)
+        if budget >= 4 and bars_of.get(out, 0) < kept and all(bars_of.get(p, 0) >= ALLOY_SPARE for p in parts):
             want['alloy_' + name] = 1
             budget -= 1
     # 0.100.150: a few rough gems are kept uncut. The jewellers had cut every one, and a possessed child's strange
