@@ -71,8 +71,8 @@ def build(directory):
         key = tuple(sorted((a, b)))
         grudge = (e.get('love') or 0) < 0 or (e.get('fear') or 0) >= 50  # The game's grudges: love below zero.
         warm = max(e.get('love') or 0, e.get('trust') or 0)
-        if not grudge and warm < 60:
-            continue  # Acquaintances: left out, or the web is all lines.
+        if grudge or warm < 60:
+            continue  # Grudges are not shown (owner, 2026-12-19); acquaintances left out, or the web is all lines.
         p = pairs.setdefault(key, {'a': key[0], 'b': key[1], 'g': 0, 'w': 0, 's': e.get('since') or 0})
         p['g'] = p['g'] or int(grudge)
         p['w'] = max(p['w'], warm)
@@ -147,19 +147,18 @@ def section(directory, fort_name=None):
         return ''
     y0, y1 = data['years']
     legend = ('<span><i style="background:#3f7a2f"></i>close friends</span><span><i style="background:#8fae7a"></i>friends</span>'
-              '<span><i style="background:#b03a3a"></i>grudges</span><span><i style="background:#d2442f;height:9px;width:9px;border-radius:50%"></i>dies that year</span><span>Big dots: the founders and the anchors who hold the picture steady</span>')
-    return ('<section id="bonds" class="bonds3d"><h2>Friends and grudges through the years</h2>'
+              '<span><i style="background:#d2442f;height:9px;width:9px;border-radius:50%"></i>dies that year</span><span>Big dots: the founders and the anchors who hold the picture steady</span>')
+    return ('<section id="bonds" class="bonds3d"><h2>Friends through the years</h2>'
             '<p class="note">%s, one slice a year from year %s to %s. The year shown is drawn in full, with the years before it stacked '
-            'beneath, a couple of pixels apart and each a little fainter (the year before at two thirds; choose how many years back); years still to come stay hidden until they arrive. A red dot is a dwarf in the year they died. Each dwarf\'s three strongest friendships are drawn, and every grudge. Scroll or drag up and down to move through the years, drag sideways '
+            'beneath, a couple of pixels apart and each a little fainter (the year before at two thirds; choose how many years back); years still to come stay hidden until they arrive. A red dot is a dwarf in the year they died. Each dwarf\'s three strongest friendships are drawn. Scroll or drag up and down to move through the years, drag sideways '
             'to turn it. A bond appears once the two have met and while both live in the hold; its strength is the '
             'last the game recorded. Hover a dwarf for who they are.</p>'
-            '<div class="stackrow"><div class="bondswrap"><canvas id="bondcv" width="900" height="660" aria-label="The web of friends and grudges, year by year"></canvas>'
+            '<div class="stackrow"><div class="bondswrap"><canvas id="bondcv" width="900" height="660" aria-label="The web of friends, year by year"></canvas>'
             '<div class="bondtip" id="bondtip"></div></div>'
             '<div class="stackctl"><label>Year <input type="range" id="bd-year" min="%s" max="%s" step="0.01" value="%s"> <span id="bd-yl"></span></label>'
             '<label>Turn <input type="range" id="bd-rot" min="0" max="359" value="0"></label>'
             '<label>Layer gap <input type="range" id="bd-gap" min="1" max="40" value="3"></label>'
-            '<label>Show <select id="bd-show"><option value="all">friends and grudges</option><option value="f">friends only</option>'
-            '<option value="g">grudges only</option></select></label>'
+            '<select id="bd-show" hidden><option value="f">friends</option></select>'
             '<label>Years back <input type="range" id="bd-back" min="0" max="20" value="12"> <span id="bd-backl"></span></label>'
             '<label>Play speed <input type="range" id="bd-speed" min="1" max="40" value="8"></label>'
             '<button type="button" id="bd-play">Play</button></div></div>'
@@ -227,7 +226,7 @@ function layer(y,dy,alpha,full){
     if(full){ drawn.push([p[0],p[1],n]); if(big){ ctx.fillStyle=ink; ctx.font='11px system-ui,sans-serif';
       ctx.fillText(n.name.split(' ')[0].replace(/[`'"]/g,''),p[0]+7,p[1]-5); } } });
   ctx.fillStyle=ink; ctx.font=(full?'600 14px':'12px')+' system-ui,sans-serif';
-  if(full) ctx.fillText('Year '+y+'  ·  '+count+' dwarves, '+f+' friendships, '+g+' grudges',12,24);
+  if(full) ctx.fillText('Year '+y+'  ·  '+count+' dwarves, '+f+' friendships',12,24);
 
   ctx.globalAlpha=1;
 }
@@ -260,7 +259,7 @@ cv.addEventListener('pointermove',function(e){
   var best=null, bd=64; drawn.forEach(function(p){ var d=(p[0]-mx)*(p[0]-mx)+(p[1]-my)*(p[1]-my); if(d<bd){ bd=d; best=p; } });
   if(best){ var n=best[2], y=Math.round(cur), f=0, g=0;
     E.forEach(function(e){ if(e.s>y||(e.a!==n.id&&e.b!==n.id)) return; var o=byId[e.a===n.id?e.b:e.a]; if(!alive(o,y)) return; if(e.g) g++; else f++; });
-    tip.innerHTML=n.name+(n.job?', '+n.job:'')+'<br>in the hold '+n.from+'–'+(n.to==null?'now':n.to)+' · year '+y+': '+f+' friends, '+g+' grudges'+
+    tip.innerHTML=n.name+(n.job?', '+n.job:'')+'<br>in the hold '+n.from+'–'+(n.to==null?'now':n.to)+' · year '+y+': '+f+' friends'+
       (n.anchor?'<br><i>'+({founder:'a founder',near:'close to the founders',leader:'a leader of the hold'})[n.anchor]+'</i>':'');
     tip.style.display='block'; tip.style.left=(best[0]/sx+12)+'px'; tip.style.top=(best[1]/sx+12)+'px'; }
   else tip.style.display='none'; });

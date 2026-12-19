@@ -376,7 +376,7 @@ def friendship_web(directory):
     for uid, row in people.items():
         if uid not in cast:
             continue
-        for kind in ('friends', 'grudges'):
+        for kind in ('friends',):  # Grudges are not shown (owner, 2026-12-19).
             for f in row.get(kind) or []:
                 other = str(f.get('unit_id'))
                 if other in cast and other != uid:
@@ -439,12 +439,12 @@ def friendship_web(directory):
                 pos[u][0], pos[u][1] - rad - 3, esc(name.split(' ')[0]))
     grudges = sum(1 for v in edges.values() if v == 'grudge')
     key = ('<span><i style="background:#3f7a2f"></i>close friends</span><span><i style="background:#8fae7a"></i>friends</span>'
-           '<span><i style="background:#b03a3a"></i>grudges</span>' +
+           ''+
            ''.join('<span><i style="background:%s;border-radius:50%%"></i>%s</span>' % (c, esc(n)) for n, c, _ in TRADES
                    if any(trade(cast[u].get('profession')) == n for u in nodes)))
-    return box('Friends and grudges', '%d dwarves, %d friendships and %d grudges, from how the game counts each dwarf&rsquo;s '
+    return box('Friends', '%d dwarves and %d friendships, from how the game counts each dwarf&rsquo;s '
                'affection and trust for another. Larger dots have more bonds; click a dot for that dwarf&rsquo;s page.' % (
-                   len(nodes), len(edges) - grudges, grudges), svg, W, H, key)
+                   len(nodes), len(edges) - grudges), svg, W, H, key)
 
 
 def age_pyramid(directory):

@@ -409,7 +409,7 @@ function loreLists(p){ var L=p.lore||{}, out='';
 function person(p){ var d=p.death||{};
   var skills=(p.skills||[]).slice(0,4).map(function(s){return '<span>'+esc(human(s.name.toLowerCase()))+' '+s.rating+'</span>';}).join('');
   var traits=(p.traits||[]).slice(0,4).map(function(t){return '<span>'+esc(human(t.name.toLowerCase()))+'</span>';}).join('');
-  var fam=family(p), friends=(p.friends||[]).map(bond), grudges=(p.grudges||[]).map(bond);
+  var fam=family(p), friends=(p.friends||[]).map(bond), grudges=[];  // Grudges are not shown (owner, 2026-12-19).
   var life=['<li><span class="note">'+esc(p.first_date||'?')+'</span> '+(p.first_seen&&CAST.length&&p.first_seen[0]===Math.min.apply(null,CAST.map(function(c){return (c.first_seen||[9999])[0];}))?'One of the founders.':'Arrived in the hold.')+'</li>']
     .concat((p.beats||[]).map(function(b){return '<li><span class="note">'+esc(b.date)+'</span> '+esc(b.text)+'</li>';}));
   var JW={execute:'death',exile:'banishment',watch:'to be watched'}, lastS=null;

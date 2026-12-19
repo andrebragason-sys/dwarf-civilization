@@ -611,7 +611,7 @@ class Fort:
                 'mentions': mentions[-8:],
             })
             extra = known.get(str(c.get('id'))) or {}  # Friends and grudges (people_observe.lua).
-            people[-1].update({'friends': extra.get('friends') or [], 'grudges': extra.get('grudges') or []})
+            people[-1].update({'friends': extra.get('friends') or [], 'grudges': []})  # Grudges are not shown (owner, 2026-12-19).
             portrait = portraits.get(str(c.get('id')))
             if portrait and c.get('alive', True):
                 from fortress_grave import scrub

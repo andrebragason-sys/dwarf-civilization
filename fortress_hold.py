@@ -554,7 +554,7 @@ def panels(directory, folder):
             print('hold panel %s skipped: %s' % (getattr(work, '__name__', work), exc))
             return ''
     top = [safe(hopes, directory, saga, autonomy), safe(heart, directory, moods), safe(shadows_html, directory, saga)]
-    lower = [safe(pride, directory, saga, autonomy), safe(grudges, directory, saga), safe(lately, directory, saga, moods)]
+    lower = [safe(pride, directory, saga, autonomy), safe(lately, directory, saga, moods)]  # No book of grudges (owner, 2026-12-19: grudges off the site).
     out = ''
     if any(top):
         out += '<div class="holdgrid">%s</div>' % ''.join(top)
@@ -565,5 +565,5 @@ def panels(directory, folder):
         return ''
     # All the panels fold together, closed until the reader opens them.
     return ('<style>%s</style><details class="holdwrap"><summary><span class="t">The state of the hold</span>'
-            '<span class="s">Hopes, heart and shadows · dwarves to watch · pride, grudges and lately</span></summary>'
+            '<span class="s">Hopes, heart and shadows · dwarves to watch · pride and lately</span></summary>'
             '%s</details>%s' % (STYLE, out, WATCH_SCRIPT))
