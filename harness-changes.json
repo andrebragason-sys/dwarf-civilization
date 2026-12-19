@@ -4037,6 +4037,17 @@
       "learned": "A repeating manager order is only stopped by removing it. DFHack's own workorder tool removes one by erasing it from the manager orders, and only when its count is still above none, so it could not remove the orders already set to none.",
       "change": "cloth_orders.lua: a repeating plant or cloth order with nothing to work from is removed by its id (manager_orders.all:erase, then delete, as DFHack's workorder tool does); a one-time order runs out as before. Done live: orders 14 (weave yarn), 26 (silk bags) and 28 (yarn bags) are gone; 6, 12, 13 and 27 have their inputs and stay. The weaving and plant cancels fell from about twenty to four in the last 400 reports. The fort's own rules make thread and cloth again when there is something to make them from.",
       "during_run": true
+    },
+    {
+      "version": "0.100.242",
+      "date": "2026-12-19",
+      "time": "09:52",
+      "fort": "Brassvessels",
+      "title": "The way into the cavern goes to its dry ground floor",
+      "what_went_wrong": "The owner wanted a passage to the cavern's bottom floor within a year or two of finding it, for the monster slayers. Years after Brassvessels met the cavern there was none: the cavern reader took its lowest level as the ground floor, but z119 is a lake bed (all 566 floor tiles under water) and only dry tiles are offered as a way in, so no shaft was ever given one.",
+      "learned": "A cavern's lowest level can be a lake bed. Its ground floor for the fort is the lowest level that is mostly dry ground, and the way in must not lie beside water. At Brassvessels z120 is also mostly lake (59 dry tiles among 2222); z121 is all dry.",
+      "change": "cavern.lua: the ground floor is the lowest level with at least 20 dry floor tiles that is mostly dry; way-in tiles beside any water are skipped. fortress_deep.grid_top: the search grids stay two levels below the cavern's lowest level of any kind (its lake bed), not the new ground floor. At Brassvessels the passage is 4 tiles at z121 west from shaft D (95,35), with the door at the shaft end; the last tile is dug once the door stands, and the door stays locked unless monster slayers live in the fort and no threat is near. Test: test_fortress_cavern_floor.py.",
+      "during_run": true
     }
   ]
 }

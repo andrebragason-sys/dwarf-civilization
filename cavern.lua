@@ -21,19 +21,32 @@ for _,b in ipairs(df.global.world.map.map_blocks) do
     if sh=='FLOOR' then
      r.floor=r.floor+1
      floors[z]=floors[z] or {}
-     table.insert(floors[z],{x=b.map_pos.x+x,y=b.map_pos.y+y,water=d.flow_size>0})
+     local wx,wy=b.map_pos.x+x,b.map_pos.y+y
+     local near=false
+     for dx=-1,1 do for dy=-1,1 do local ff=dfhack.maps.getTileFlags(wx+dx,wy+dy,z) if ff and ff.flow_size>0 then near=true end end end
+     table.insert(floors[z],{x=wx,y=wy,water=d.flow_size>0,wet_near=near})
     elseif sh=='EMPTY' or sh=='RAMP_TOP' then r.open=r.open+1 end
     out.levels[tostring(z)]=r
    end
   end end
  end
 end
-for z,_ in pairs(floors) do if not out.floor_z or z<out.floor_z then out.floor_z=z end end
+-- 0.100.242: the ground floor is the lowest level with dry floor to stand on (twenty tiles at least). Brassvessels'
+-- lowest cavern level (z119) is a lake bed, every one of its 566 floor tiles under water, so no shaft was ever offered a
+-- way in and the passage for the monster slayers was never dug.
+local DRY_MIN=tonumber(p.dry_min) or 20
+for z,list in pairs(floors) do
+ local dry=0 for _,f in ipairs(list) do if not f.water then dry=dry+1 end end
+ local r=out.levels[tostring(z)] if r then r.dry=dry end
+ -- and mostly dry: z120 there had 59 dry tiles among 2222 under water, and a way in beside a lake would let it into
+ -- the fort (owner, 2026-12-14: never dig into a lake or other body of water).
+ if dry>=DRY_MIN and dry*2>=#list and (not out.floor_z or z<out.floor_z) then out.floor_z=z end
+end
 if out.floor_z then
  for i,c in ipairs(p.columns or {}) do
   local best,bd
   for _,f in ipairs(floors[out.floor_z]) do
-   if not f.water then
+   if not f.water and not f.wet_near then
     local d=math.abs(f.x-c.x)+math.abs(f.y-c.y)
     if not bd or d<bd then best,bd=f,d end
    end

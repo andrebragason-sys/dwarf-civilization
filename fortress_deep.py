@@ -140,9 +140,12 @@ def is_grid(name):
 
 
 def grid_top(skills):
-    """The highest level a grid may be dug on: below the first cavern's lowest floor as the dwarves have seen it."""
-    floor = (((skills.get('delve') or {}).get('cavern') or {}).get('floor_z'))
-    return None if floor is None else floor - GRID_BELOW
+    """The highest level a grid may be dug on: below the first cavern's lowest level as the dwarves have seen it (its
+    lake bed too: the ground floor the passage uses is the lowest dry level, 0.100.242)."""
+    cav = (skills.get('delve') or {}).get('cavern') or {}
+    seen = [int(z) for z in (cav.get('levels') or {})]
+    lowest = min(seen + ([cav['floor_z']] if cav.get('floor_z') is not None else [])) if (seen or cav.get('floor_z') is not None) else None
+    return None if lowest is None else lowest - GRID_BELOW
 
 
 def grid_tiles(cx, cy, z, reach=GRID_REACH, step=GRID_STEP, size=192):
