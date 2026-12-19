@@ -23,6 +23,13 @@ local focus=dfhack.gui.getCurFocus(true)[1] or ''
 if G.busy and (df.global.cur_year_tick-(G.busy_tick or 0))%403200<1200 then out.busy='a run is under way' print('JUSTICE_UI:'..json.encode(out)) return end
 if not focus:find('^dwarfmode/Default') then out.busy=focus print('JUSTICE_UI:'..json.encode(out)) return end
 local MIN_MURDER,MIN_OTHER=p.min_murder or 2,p.min_other or 3
+-- 0.100.247: the found out (vampires and the like) need only MIN_MURDER witnesses for any crime.
+local UNFIT={} for _,id in ipairs(p.unfit or {}) do UNFIT[tonumber(id)]=true end
+-- ...and those the game itself names so (its readable name ends "Trapper vampire" once the fort knows).
+local function found_out(u)
+ local n=dfhack.df2utf(dfhack.units.getReadableName(u)):gsub('%b""',''):lower()
+ return n:find('vampire') or n:find('necromancer') or n:find('werebeast')
+end
 
 local function skel(s) s=(s or ''):lower():gsub('[^a-z]','') return (s:gsub('[aeiou]','')) end
 local function plain_name(u)
@@ -45,9 +52,10 @@ for _,c in ipairs(df.global.world.crimes.all) do
   for id in pairs(ids) do
    local n=0 for _ in pairs(by[id] or {}) do n=n+1 end
    local u=df.unit.find(id)
-   if u and not dfhack.units.isDead(u) and dfhack.units.isActive(u) and (n>=need or confessed[id]) then
+   if u and not UNFIT[id] and found_out(u) then UNFIT[id]=true end
+   if u and not dfhack.units.isDead(u) and dfhack.units.isActive(u) and (n>=need or (UNFIT[id] and n>=MIN_MURDER) or confessed[id]) then
     local k=skel(plain_name(u))
-    if not eligible[k] then eligible[k]={id=id,name=plain_name(u),confessed={}} count=count+1 end
+    if not eligible[k] then eligible[k]={id=id,name=plain_name(u),confessed={},unfit=UNFIT[id]} count=count+1 end
     if confessed[id] then eligible[k].confessed[c.id]=true end
    end
   end
@@ -92,7 +100,7 @@ local function convict_here(title,ry)
  local nx=line:find('%S')
  local shown=(line:match('^%s*(.-),') or ''):gsub('%s+$','')
  local e=eligible[skel(shown)]
- local need=title:find('^Murder') and MIN_MURDER or MIN_OTHER
+ local need=(title:find('^Murder') or (e and e.unfit)) and MIN_MURDER or MIN_OTHER
  if not e or (wit<need and not next(e.confessed)) then
   if #tried<40 then tried[#tried+1]=string.format('%s: %s (%d witnesses)',title,shown,wit) end
   return next_row()

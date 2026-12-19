@@ -4092,6 +4092,17 @@
       "learned": "New offices open as the fort rises in rank. The service must know each one it can fill, with the skills that suit it.",
       "change": "fortress_skills.OFFICES gains DUNGEON_MASTER from 100 dwarves; nobles.lua scores candidates by animal training, animal care and vermin dissection. Militia captains stay vacant on purpose (defence.lua: captains were taken away to lead new settlements). Test: test_fortress_dungeon_master.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.247",
+      "date": "2026-12-19",
+      "time": "10:40",
+      "fort": "Brassvessels",
+      "title": "A found-out vampire is tried on two witnesses",
+      "what_went_wrong": "Brassvessels' chained vampire, Iteb Zoniton, had 48 cases on the record; 25 were sentenced, and the rest, named by two witnesses each, waited, because a crime other than murder needed three witnesses. The fort already knew what he was: the game names him 'Trapper vampire'.",
+      "learned": "Caution about convicting on few witnesses protects innocent dwarves. A dwarf the fort has already found out as a vampire is no such case.",
+      "change": "justice_ui.lua: a suspect the harness knows as unfit (fortress_resilience.unfit, passed by convict_ui) or whom the game itself names vampire, necromancer or werebeast is convicted on two witnesses for any crime. Test: test_fortress_justice_ui.py.",
+      "during_run": true
     }
   ]
 }

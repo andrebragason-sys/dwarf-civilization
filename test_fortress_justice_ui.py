@@ -34,6 +34,18 @@ class JusticeScreenTests(unittest.TestCase):
         self.assertTrue(st.code.startswith('local p=require("json").decode('))
         self.assertIn('JUSTICE_UI:', st.code)
 
+    def test_the_found_out_are_passed_to_the_screen(self):
+        class Steward:
+            def _run(self, kind, code):
+                self.code = code
+                return 'JUSTICE_UI:{"eligible": 1}'
+        st = Steward()
+        fj.convict_ui(st, {'save': 'autosave 1', 'site': 2192}, {18963, 4838})
+        from fortress_autonomy import lua_string
+        self.assertIn(lua_string('[4838, 18963]')[1:-1], st.code)
+        self.assertIn('UNFIT[id] and n>=MIN_MURDER', fj.UI_SOURCE)
+        self.assertIn("n:find('vampire')", fj.UI_SOURCE)
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -239,10 +239,13 @@ CONVICT_UI = True
 MIN_MURDER, MIN_OTHER = 2, 3   # Different witnesses naming the same living suspect (or his own confession).
 
 
-def convict_ui(steward, snapshot):
-    """One conviction on the Justice screen; returns the receipt, with the previous run's outcome in 'previous'."""
+def convict_ui(steward, snapshot, unfit=()):
+    """One conviction on the Justice screen; returns the receipt, with the previous run's outcome in 'previous'.
+    0.100.247: a dwarf already found out (a vampire, necromancer or werebeast: `unfit`) is convicted on MIN_MURDER
+    witnesses for any crime; Brassvessels' chained vampire had 23 cases named by two witnesses left untried."""
     from fortress_autonomy import lua_string
-    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'min_murder': MIN_MURDER, 'min_other': MIN_OTHER}
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'min_murder': MIN_MURDER, 'min_other': MIN_OTHER,
+               'unfit': sorted(int(u) for u in unfit or ())}
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + UI_SOURCE)
     if 'JUSTICE_UI:' not in output:
         raise RuntimeError('No justice screen receipt: ' + output[:300])
@@ -455,7 +458,8 @@ def step(controller, snapshot):
     if CONVICT_UI and now - memory.get('ui_convicted_at', -10 ** 9) >= DAY:
         memory['ui_convicted_at'] = now
         try:
-            receipt = convict_ui(controller.steward, snapshot)
+            from fortress_resilience import unfit as unfit_ids
+            receipt = convict_ui(controller.steward, snapshot, unfit_ids(skills, controller.loop.directory))
         except Exception as exc:
             receipt = {'error': str(exc)[:200]}
         previous = receipt.get('previous') or {}
