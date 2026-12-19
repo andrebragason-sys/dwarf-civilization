@@ -769,6 +769,35 @@ do
    if h and not h.door_flags.forbidden then h.door_flags.forbidden=true;out.seals_locked=(out.seals_locked or 0)+1 end
   end
  end
+ -- 0.100.252: a cavern door is locked too while a wild creature (not tame, not of any civilization) is in sight
+ -- within twelve tiles of it, or anywhere inside the fort. After Nitig Splatteredholes, a cave crocodile walked in
+ -- through the same unlocked door at Brassvessels and drove the dwarves from their drinks on level -27.
+ if p.act then
+  local wild={}
+  for _,u in ipairs(df.global.world.units.active) do
+   if dfhack.units.isActive(u) and dfhack.units.isAlive(u) and not u.flags1.caged and seen(u) and u.civ_id<0
+     and not dfhack.units.isTame(u) and not dfhack.units.isCitizen(u) then
+    local ok,animal=pcall(dfhack.units.isAnimal,u)
+    if ok and animal then table.insert(wild,u) end
+   end
+  end
+  local inside_wild=false
+  for _,u in ipairs(wild) do
+   local f=dfhack.maps.getTileFlags(u.pos.x,u.pos.y,u.pos.z)
+   if f and not f.feature_global and not f.outside and (not p.gate or u.pos.z<p.gate.z) then inside_wild=true end
+  end
+  out.wild_inside=inside_wild or nil
+  for _,sp in ipairs(seals) do
+   if sp.door then
+    local near=inside_wild
+    for _,u in ipairs(wild) do
+     if not near and math.abs(u.pos.x-sp.x)<=12 and math.abs(u.pos.y-sp.y)<=12 and math.abs(u.pos.z-sp.z)<=2 then near=true end
+    end
+    local h=near and dfhack.buildings.findAtTile(sp.x,sp.y,sp.z)
+    if h and not h.door_flags.forbidden then h.door_flags.forbidden=true;out.seals_locked=(out.seals_locked or 0)+1 end
+   end
+  end
+ end
  out.beast_about=beast or nil
 end
 

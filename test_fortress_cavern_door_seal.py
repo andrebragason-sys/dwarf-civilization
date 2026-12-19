@@ -16,6 +16,13 @@ class CavernDoorSealTest(unittest.TestCase):
     def test_the_pause_watcher_locks_doors_too(self):
         self.assertIn('df.building_type.Door', PW.split('claude_cavern_seals', 1)[1][:400])
 
+    def test_a_wild_creature_locks_the_door(self):
+        part = DEF.split('0.100.252', 1)[1].split('out.beast_about', 1)[0]
+        self.assertIn('isTame', part)
+        self.assertIn('civ_id<0', part)
+        self.assertIn('sp.door', part)
+        self.assertIn('inside_wild', part)
+
 
 if __name__ == '__main__':
     unittest.main()
