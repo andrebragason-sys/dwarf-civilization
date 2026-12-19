@@ -232,12 +232,25 @@ RECIPES.collect_sand={furnace='GlassFurnace',job='CollectSand',max=2,
 RECIPES.glass_window={furnace='GlassFurnace',job='MakeWindow',mat=-1,mat_type=df.builtin_mats.GLASS_GREEN,fuel=true,max=2,
  items={{item='NONE',vector='IN_PLAY',mat_type=-1,mat_index=-1,quantity=1,flags1={'sand_bearing'}}}}
 -- A rough gem is cut as the stone it is: one job per gem at hand.
+-- 0.100.238: only gems a jeweler can walk to (a rough citrine lying out of reach at 108,53,126 was set to be cut over
+-- and over, 19 cancels an hour: "Needs rough citrines").
+local jewel_group
+for _,w in ipairs(df.global.world.buildings.other.WORKSHOP_ANY) do
+ if w:getSubtype()==W.Jewelers and w:getBuildStage()==w:getMaxBuildStage() then
+  jewel_group=jewel_group or dfhack.maps.getWalkableGroup(xyz2pos(w.centerx,w.centery,w.z))
+ end
+end
+local function reachable_gem(i)
+ if not jewel_group or jewel_group==0 then return true end
+ local x,y,z=dfhack.items.getPosition(i)
+ return x~=nil and dfhack.maps.getWalkableGroup(xyz2pos(x,y,z))==jewel_group
+end
 local gem
-for _,i in ipairs(df.global.world.items.other.ROUGH) do if free(i) and not i.flags.in_building then gem=gem or i end end
+for _,i in ipairs(df.global.world.items.other.ROUGH) do if free(i) and not i.flags.in_building and reachable_gem(i) then gem=gem or i end end
 if gem then
  local alike=0  -- No more cutting jobs than there are rough gems of this kind.
  for _,i in ipairs(df.global.world.items.other.ROUGH) do
-  if free(i) and not i.flags.in_building and i.mat_type==gem.mat_type and i.mat_index==gem.mat_index then alike=alike+1 end
+  if free(i) and not i.flags.in_building and reachable_gem(i) and i.mat_type==gem.mat_type and i.mat_index==gem.mat_index then alike=alike+1 end
  end
  RECIPES.cut_gems={ws=W.Jewelers,job='CutGems',mat=gem.mat_index,mat_type=gem.mat_type,max=alike,
   items={{item='ROUGH',mat_type=gem.mat_type,mat_index=gem.mat_index,quantity=1}}}

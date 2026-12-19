@@ -3993,6 +3993,17 @@
       "learned": "Twice now, a squad given a room through dfhack.military.updateRoomAssignments was followed by a crash at the next save, in the game's saving of buildings. The rooms given long ago, and every save since, were sound.",
       "change": "defence.lua: the barracks is given to a squad through that call only when p.assign_rooms is set, and nothing sets it. A squad without a barracks is counted (barracks_waiting) and waits to be given one through the game's own screens. The archery range stays off (0.100.201). Test: test_fortress_room_api_off.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.238",
+      "date": "2026-12-19",
+      "time": "05:17",
+      "fort": "Brassvessels",
+      "title": "Gems are cut only where a jeweler can reach them",
+      "what_went_wrong": "The one rough citrine in the fort lay at 108,53,126, where no jeweler can walk; a gem-cutting job was set for it again and again, 19 cancels an hour ('Cut citrine: Needs rough citrines').",
+      "learned": "Every direct job on an item needs the item to be reachable from the workshop, as ore from the smelter (0.100.227).",
+      "change": "direct_jobs.lua: a cutting job is set only for a rough gem in the same walkable group as a finished Jeweler's workshop, and the count of its kind counts only reachable gems. Test: test_fortress_gem_reach.py.",
+      "during_run": true
     }
   ]
 }
