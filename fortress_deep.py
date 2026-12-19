@@ -263,9 +263,16 @@ def slayers_present(skills):
         k.endswith(':MONSTER_SLAYER') and v for k, v in staff.items())
 
 
+CAVERN_SHUT = True
+
+
 def entrance_open(skills):
     """The seal over the old mine stair is the one way into the cavern: open while
     monster slayers live here and nothing hostile is in sight."""
+    # 0.100.259: kept shut. Four forgotten beasts came up from Brassvessels' cavern in years 275-276 and seventeen dwarves
+    # died; the seals stay locked whoever lives here.
+    if CAVERN_SHUT:
+        return False
     from fortress_seasoncouncil import choice  # The season's council may keep it shut (0.75.0).
     shut_out = ((skills.get('defence') or {}).get('last') or {}).get('shut_out') or []
     return (slayers_present(skills) and (skills.get('defence') or {}).get('status') != 'under_threat'

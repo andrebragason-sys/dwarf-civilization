@@ -4224,6 +4224,17 @@
       "learned": "Letting a dwarf home through a seal is right, but only while no great beast is about, and the seal must close behind them.",
       "change": "defence.lua: behind each cavern door, on the far side from the stair, a stone-block wall is kept; if it is gone it is ordered again as soon as no citizen stands on cavern ground (out.cavern_walls). trapped.lua: a dwarf shut out on cavern ground is let in only while no great beast is in sight, shut out or lately announced (fortress_trapped passes defence's beast flag). Test: test_fortress_cavern_rewall.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.259",
+      "date": "2026-12-19",
+      "time": "20:45",
+      "fort": "Brassvessels",
+      "title": "The cavern is shut: every seal locked, the second stair closed",
+      "what_went_wrong": "A fourth forgotten beast, Gosmer Splashbeached, came up from the cavern in year 276 and struck down the weaver Muthkat Tundishmab and the axe lord Eshtan Likotustuth on level -28 before the gem setter Ast Thobshorast killed it. It came not through the walled passage but up the old mine stair's twin: two stairs (119,35 and 120,36) reach level -28, where the cavern's mushroom canopy touches them, and only one had a hatch. The cavern's seals were also unlocked whenever monster slayers lived in the fort and no beast was in sight.",
+      "learned": "Every stair that ends at the cavern's level is a way in, and a hatch over one of two stairs is no seal. With beasts this deadly the cavern stays shut.",
+      "change": "fortress_deep.CAVERN_SHUT: the entrance is never opened for the slayers; defence.lua locks every cavern seal at all times. In game a stone wall was built at the foot of 119,35 on level -28, another is ordered at 120,36 (waiting for a body and two cloths to be taken off the tile), and a hatch is ordered over 120,36 on level -27. Tests: test_fortress_deep and test_fortress_cavern_door_seal adjusted.",
+      "during_run": true
     }
   ]
 }

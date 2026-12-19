@@ -763,7 +763,8 @@ do
   if (m.text or ''):lower():find('has come!',1,true) and now-((m.year or 0)*403200+(m.tick or 0))<2400 then beast=true;out.beast_announced=true end
  end
  out.cavern_seals=#seals
- if beast and p.act then
+ -- 0.100.259: every cavern seal is locked at all times (four forgotten beasts came up from the cavern in year 275-276).
+ if p.act then
   for _,sp in ipairs(seals) do
    local h=dfhack.buildings.findAtTile(sp.x,sp.y,sp.z)
    if h and not h.door_flags.forbidden then h.door_flags.forbidden=true;out.seals_locked=(out.seals_locked or 0)+1 end

@@ -1,4 +1,5 @@
 import unittest
+from unittest import mock
 
 import fortress_deep as fd
 
@@ -28,7 +29,9 @@ class DeepTests(unittest.TestCase):
 
     def test_entrance_opens_only_for_slayers_in_peace(self):
         skills = {'institutions': {'last': {'residents': {'by_reason': {'make_a_living_as_a_warrior': 1}}}}}
-        self.assertTrue(fd.entrance_open(skills))
+        with mock.patch.object(fd, 'CAVERN_SHUT', False):
+            self.assertTrue(fd.entrance_open(skills))
+        self.assertFalse(fd.entrance_open(skills))  # 0.100.259: shut whoever lives here
         skills['defence'] = {'status': 'under_threat'}
         self.assertFalse(fd.entrance_open(skills))
         self.assertFalse(fd.entrance_open({}))
