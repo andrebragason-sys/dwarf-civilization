@@ -1,0 +1,75 @@
+---
+name: df-chronicler
+description: Run, set up or extend the DF Chronicles storyteller for the Dwarf Fortress AI harness: write queued stories, publish the blog/site, add pages or writer facts, keep fair play.
+---
+
+# DF Chronicler: the storyteller and the live site
+
+A local model (Ollama) plays Dwarf Fortress through DFHack inside a Python harness. The harness queues **story requests** (facts only); Claude writes them; a background **syncer** builds the website and publishes it to GitHub Pages. This skill covers writing, publishing, setting it up for a new user, and extending it.
+
+## 0. Find your bearings (always first)
+- Project folder: the user's `Dwarf Fortress AI` folder. In the device shell it is `$HOME/mnt/<folder name>`; use the device shell for all file work there (the cloud workspace cannot see it).
+- Read before changing anything: `STORYTELLER.md` (the owner's standing rules for every story), the tail of `workContribution.md` (what other sessions just did), and the project docs if any (e.g. `website-and-justice.md`, `open-items.md`).
+- The fort being played: `autonomy-runtime/current-fort.txt` (a folder like `brassvessels-progress`) and `current-fort.json`. Every fort has its own `<name>-progress/` folder.
+- `config.json`: `story_writer`, `story_fallback_minutes` (very large = the local model never writes stories), `publish_pages`, `publish_pages_repo`, `publish_pages_branch`, `df_directory`, `dfhack_executable`.
+
+## 1. Writing the stories (the scheduled run)
+```
+cd "$HOME/mnt/Dwarf Fortress AI"
+python3 story_queue.py list            # also commits stories of forts no longer played, asks for last pages, trims routine ones
+python3 story_queue.py show ID         # the facts, enriched at read time by fortress_desk + fortress_chronicler
+python3 story_queue.py put ID <<'STORY'
+(text)
+STORY
+```
+- Write in list order (fort being played first; grave and last things first), at most ~25 a run.
+- `put` runs a fact check. Fix what it names and put again; use `--confirm="where it is in the facts"` only when the item truly is in the facts.
+- Kinds: entry, dispatch, tidings (title on line 1), voice (a dwarf's page), epitaph, season (title line), year (the council's minutes), lastpage (a traveller who found the empty hold and read its tomes).
+- The harness commits written stories of the fort it plays within ~2 minutes; `story_queue.py` commits those of other forts itself.
+- Then publish (step 2) and append ONE line to the "Storyteller runs" section at the end of `workContribution.md` (`>>` only).
+
+### Story rules that always hold (details in STORYTELLER.md)
+- Invent nothing: every statement from the supplied facts. No invented weather, light, sounds, smells or time of day.
+- **Only what the dwarves know.** Disguised dwarves keep their false name until the fort finds out (masks); then "Own Name, who was known to us as X the job". Never name a killer for a death by drained blood; never guess who drinks blood.
+- The narrator is whoever `the_overseer` names (the leader; the council "in the bookkeeper's hand" while a leader is condemned; a traveller for a last page).
+- Use the writer facts as given: `loose_ends_with_news` (mention a loose end only when it has news), `the_holds_before_us` (earlier forts in play order; refer only where today's news echoes one), `the_last_days`, `the_moots_register`, `this_hold_s_worn_phrases` and `phrases_to_avoid` (never use them), depths and compass directions instead of z-levels or "outward".
+- Never write about the harness, automation, machines, software or the blog.
+
+## 2. Publishing the site
+```
+python3 fortress_blog.py > /dev/null && touch fortress_live.py
+```
+Touching `fortress_live.py` restarts the syncer, which exports `autonomy-runtime/pages/` and pushes to the Pages repo. Check: `autonomy-runtime/pages-published.json` (`ok`, time). A push from the cloud VM is blocked by the proxy; the syncer on the user's PC pushes.
+
+Pages (all text passes `fortress_grave.public()`: masks, drained-blood scrub, plain death words): Blog (stories, council plans), Older Forts, Charts (incl. "The fort in 3D" sprite stack from `<fort>/stack.json`, founders with years lasted), Goals, Year in Review, World (map, peoples, the world's age), Artifacts, Wars, Justice (the Moot's register), and per-fort `live-history.html#cast-ID` dwarf pages. Links use the site colour `var(--accent)`; never default blue.
+
+## 3. Main files
+| File | Does |
+|---|---|
+| story_queue.py | list/show/put for writers; housekeeping for forts no longer played |
+| fortress_desk.py | `enrich` (facts at read time) and `check` (fact check) |
+| fortress_chronicler.py | loose ends, earlier holds, last days, last pages, queue gate, trim, offline commit, weekly repetition review |
+| fortress_scribe.py (harness) | queues requests, commits stories, local fallback |
+| fortress_grave.py | fair play: `fair`, `masked`, `public` |
+| fortress_blog.py, fortress_blog_extras.py, fortress_site.py, fortress_numbers.py, fortress_goalpage.py | the site pages |
+| fortress_legends.py, fortress_register.py, fortress_stack.py | world/artifacts/wars, justice, 3D view |
+| fortress_live.py (syncer) | live dashboard, read-only observers, export, publish |
+| *_observe.lua | read-only DFHack observers (name must match `[a-z_]+_observe.lua`) |
+| live_template.html | the live dashboard and dwarf pages |
+
+Read-only game readings: drop `{"script": "x_observe.lua", "marker": "X_RESULT:", "p": {...}}` into `autonomy-runtime/scene-requests/`; the syncer writes the answer to `autonomy-runtime/scene-results/`. Observers never change the game.
+
+## 4. Setting it up for a new user
+1. Clone/copy the project folder; set `df_directory` and `dfhack_executable` in `config.json`.
+2. Make a public repo for the site; set `publish_pages: true`, `publish_pages_repo`, `publish_pages_branch`; turn on GitHub Pages for it. The user signs git in on their own PC (never type passwords).
+3. Start the harness and the syncer (`python3 fortress_live.py --watch`) on the user's PC.
+4. Create one scheduled task (every 1–3 hours, in the user's time zone, requiring their computer) whose prompt does steps 1 and 2 above. Tell the user which approval setting it got. Mind their usage: every three hours was enough at ~25 stories a run once routine stories were gated.
+5. Set `story_fallback_minutes` high if Claude should write everything; the harness reads config at restart.
+
+## 5. Changing the code (conventions)
+- Log every change: a timestamped entry in `workContribution.md`; harness changes also in `harness-log.json` (date, time, fort, title, went_wrong, learned, tweak) and note they load at the next harness restart. Never stop the fort to deploy.
+- Other sessions edit the same files: edit in place, keep CRLF/LF as found, never overwrite their work. To commit only your hunk of a file with others' uncommitted edits: apply your change to `git show HEAD:file`, `git hash-object -w --stdin`, `git update-index --cacheinfo`.
+- The device shell cannot delete: move files instead (archive, `_to_delete/`). After each commit, move git's leftover `.lock` files to `.git/stale-...`.
+- Keep hidden identities out of logs: unit numbers, not names, for anyone not yet found out.
+- Test: `python3 -m unittest test_fortress_*`; check pages in a headless browser in light and dark mode, desktop and phone width.
+- When the user suggests something, look for related fixes too; never invent game facts to fill a gap.
