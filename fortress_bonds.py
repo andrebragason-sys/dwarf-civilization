@@ -149,15 +149,15 @@ def section(directory, fort_name=None):
     legend = ('<span><i style="background:#3f7a2f"></i>close friends</span><span><i style="background:#8fae7a"></i>friends</span>'
               '<span><i style="background:#b03a3a"></i>grudges</span><span>Big dots: the founders and the anchors who hold the picture steady</span>')
     return ('<section id="bonds" class="bonds3d"><h2>Friends and grudges through the years</h2>'
-            '<p class="note">%s, one slice a year from year %s to %s. The year in the middle is shown in full; the year before '
-            '(below) and the year after (above) are faded by a third, stacked close like the floors of the fort above. Each dwarf\'s three strongest friendships are drawn, and every grudge. Scroll or drag up and down to move through the years, drag sideways '
+            '<p class="note">%s, one slice a year from year %s to %s. The year shown is drawn in full, with the years before it stacked '
+            'beneath, a couple of pixels apart and each a little fainter (the year before at two thirds); years still to come stay hidden until they arrive. Each dwarf\'s three strongest friendships are drawn, and every grudge. Scroll or drag up and down to move through the years, drag sideways '
             'to turn it. A bond appears once the two have met and while both live in the hold; its strength is the '
             'last the game recorded. Hover a dwarf for who they are.</p>'
             '<div class="stackrow"><div class="bondswrap"><canvas id="bondcv" width="900" height="660" aria-label="The web of friends and grudges, year by year"></canvas>'
             '<div class="bondtip" id="bondtip"></div></div>'
             '<div class="stackctl"><label>Year <input type="range" id="bd-year" min="%s" max="%s" step="0.01" value="%s"> <span id="bd-yl"></span></label>'
             '<label>Turn <input type="range" id="bd-rot" min="0" max="359" value="0"></label>'
-            '<label>Layer gap <input type="range" id="bd-gap" min="12" max="160" value="46"></label>'
+            '<label>Layer gap <input type="range" id="bd-gap" min="1" max="40" value="3"></label>'
             '<label>Show <select id="bd-show"><option value="all">friends and grudges</option><option value="f">friends only</option>'
             '<option value="g">grudges only</option></select></label>'
             '<button type="button" id="bd-play">Play through the years</button></div></div>'
@@ -225,20 +225,22 @@ function layer(y,dy,alpha,full){
       ctx.fillText(n.name.split(' ')[0].replace(/[`'"]/g,''),p[0]+7,p[1]-5); } } });
   ctx.fillStyle=ink; ctx.font=(full?'600 14px':'12px')+' system-ui,sans-serif';
   if(full) ctx.fillText('Year '+y+'  ·  '+count+' dwarves, '+f+' friendships, '+g+' grudges',12,24);
-  else { ctx.font='11px system-ui,sans-serif'; ctx.fillText(y<cur?'year '+y+' (below)':'year '+y+' (above)',12,cv.height/2+dy+R*SQ*(y<cur?1:-1)*1.05); }
+
   ctx.globalAlpha=1;
 }
 function draw(){
   ctx.clearRect(0,0,cv.width,cv.height); drawn=[];
-  var GAP=+gapc.value, base=Math.floor(cur), frac=cur-base, list=[];
-  for(var y=base-2;y<=base+2;y++){ var d=y-cur, ad=Math.abs(d); if(ad>1.6) continue;
-    var a=ad<=1?1-ad/3:Math.max(0,(2/3)*(1.6-ad)/.6); list.push([ad,y,-d*GAP,a]); }
+  // The year in the middle in full; the years before it stacked beneath, a couple of pixels apart,
+  // each fainter (the one before at two thirds); years still to come are not shown.
+  var GAP=+gapc.value, now=Math.round(cur), list=[];
+  for(var y=now;y>=Math.max(Y0,now-12);y--){ var k=now-y, a=k===0?1:(2/3)*Math.pow(.8,k-1); list.push([k,y,k*GAP,a]); }
   list.sort(function(p,q){ return q[0]-p[0]; });
-  list.forEach(function(l){ layer(l[1],l[2],l[3],l[0]<.5); });
+  list.forEach(function(l){ layer(l[1],l[2],l[3],l[0]===0); });
   yl.textContent='year '+Math.round(cur);
 }
 function setYear(v){ cur=Math.max(Y0,Math.min(Y1,v)); yr.value=cur; draw(); }
 yr.addEventListener('input',function(){ cur=+yr.value; draw(); });
+yr.step='1';
 show.addEventListener('change',draw);
 cv.addEventListener('wheel',function(e){ e.preventDefault(); setYear(cur+(e.deltaY>0?-.12:.12)); },{passive:false});
 var dragging=false, lastY=0, lastX=0;
