@@ -855,6 +855,17 @@ do
       local state=(wshape=='WALL' or wshape=='FORTIFICATION') and 'standing' or 'open'
       if state=='open' and dfhack.buildings.findAtTile(xyz2pos(wx,wy,sp.z)) then state='building' end
       if state=='open' and outside then state='waiting for the dwarves outside' end
+      -- 0.100.275: a citizen just beyond the wall line, on fort-dug ground short of the cavern, is outside too (year
+      -- 277: an elf dancer stood at 92,35 in the two-tile pocket before the cavern when the wall at 93,35 went back up).
+      if state=='open' then
+       for _,c in ipairs(citizens) do
+        local cx,cy=c.pos.x,c.pos.y
+        if c.pos.z==sp.z and ((d[1]~=0 and (wx-cx)*d[1]>=0 and math.abs(wx-cx)<=8 and math.abs(cy-wy)<=3)
+           or (d[2]~=0 and (wy-cy)*d[2]>=0 and math.abs(wy-cy)<=8 and math.abs(cx-wx)<=3)) then
+         state='waiting for the dwarves outside'
+        end
+       end
+      end
       if state=='open' and p.act then
        local ok=pcall(dfhack.buildings.constructBuilding,{type=df.building_type.Construction,subtype=df.construction_type.Wall,
          pos=xyz2pos(wx,wy,sp.z),filters={{item_type=df.item_type.BLOCKS,vector_id=df.job_item_vector_id.BLOCKS,quantity=1}}})

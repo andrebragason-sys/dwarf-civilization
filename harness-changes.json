@@ -4400,6 +4400,17 @@
       "learned": "Showing a small model its last answer anchors it; after a few identical answers the anchor must go and the repetition be named.",
       "change": "fortress_seasoncouncil: memory['past'] keeps the last eight answers (focus, trade goods, furniture, visitors); after STREAK=3 identical ones last_season is left out of the facts and same_answer_seasons given instead, with a prompt line to weigh those choices afresh. Until the record grows, the decision-health streak stands in. Test: test_fortress_council_streak.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.275",
+      "date": "2026-12-19",
+      "time": "23:45",
+      "fort": "Brassvessels",
+      "title": "No cavern wall goes up on a dwarf standing beyond it",
+      "what_went_wrong": "Once the shut-out dwarves were home the wall at 93,35 (level -30) was rebuilt while an elf dancer stood at 92,35, in the fort-dug pocket before the cavern. That ground is not cavern ground, so the rule saw nobody outside and shut her out.",
+      "learned": "Outside means beyond the wall line, not only on cavern ground.",
+      "change": "defence.lua: the wall behind a cavern door waits while any citizen stands on its level within eight tiles beyond the wall line (three to either side). Test: test_fortress_cavern_home.py.",
+      "during_run": true
     }
   ]
 }

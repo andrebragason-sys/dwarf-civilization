@@ -22,6 +22,11 @@ class CavernHomeTest(unittest.TestCase):
         self.assertIn('for _,c in ipairs(chain or {}) do', TRAP)
         self.assertIn('#q<20000', TRAP)
 
+    def test_no_rewall_on_a_dwarf_beyond_the_wall(self):
+        part = DEF.split('0.100.275', 1)[1].split('constructBuilding', 1)[0]
+        self.assertIn('(wx-cx)*d[1]>=0', part)
+        self.assertIn("state='waiting for the dwarves outside'", part)
+
     def test_beast_still_holds_the_wall(self):
         self.assertIn('wall and cavern and p.beast', TRAP)
 
