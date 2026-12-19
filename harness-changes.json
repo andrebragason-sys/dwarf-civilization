@@ -3982,6 +3982,17 @@
       "learned": "When there is no confirmation box, the sentence appears in the crime record a few dozen frames after the click.",
       "change": "justice_ui.lua waits 60 frames, not 12, before reading the newly sentenced crimes, and counts them (sentenced).",
       "during_run": true
+    },
+    {
+      "version": "0.100.237",
+      "date": "2026-12-19",
+      "time": "02:36",
+      "fort": "Brassvessels",
+      "title": "Squads are no longer given rooms through DFHack's room call",
+      "what_went_wrong": "Dwarf Fortress crashed 'while saving buildings' at 01:53, the first save after the harness made a new squad (387, The Putrescence Shocks, 01:35) and gave it the barracks with dfhack.military.updateRoomAssignments. The crash of 12-17 16:48 was the same kind and also came at the first save after that call gave a squad a room (the archery range for squad 381). The fort goes back to autosave 3 (00:09).",
+      "learned": "Twice now, a squad given a room through dfhack.military.updateRoomAssignments was followed by a crash at the next save, in the game's saving of buildings. The rooms given long ago, and every save since, were sound.",
+      "change": "defence.lua: the barracks is given to a squad through that call only when p.assign_rooms is set, and nothing sets it. A squad without a barracks is counted (barracks_waiting) and waits to be given one through the game's own screens. The archery range stays off (0.100.201). Test: test_fortress_room_api_off.py.",
+      "during_run": true
     }
   ]
 }

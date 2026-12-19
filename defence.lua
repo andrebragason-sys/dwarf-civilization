@@ -877,7 +877,11 @@ for _,squad in ipairs(drilled) do if p.barracks then
  if zone then
   local assigned=false
   for _,info in ipairs(zone.squad_room_info) do if info.squad_id==squad.id then assigned=true end end
-  if not assigned and p.act then
+  -- 0.100.237: never through dfhack.military.updateRoomAssignments: twice the game crashed 'while saving buildings' at
+  -- the first save after it gave a squad a room (12-17 16:48, the archery range for squad 381; 12-19 01:53, the
+  -- barracks for new squad 387). A squad without a barracks waits (out.barracks_waiting) until it is given one as a player does.
+  if not assigned then out.barracks_waiting=(out.barracks_waiting or 0)+1 end
+  if not assigned and p.act and p.assign_rooms then
    local done=pcall(dfhack.military.updateRoomAssignments,squad.id,zone.id,{train=true})
    if not done then done=pcall(dfhack.military.updateRoomAssignments,squad.id,zone.id,2) end
    for _,info in ipairs(zone.squad_room_info) do if info.squad_id==squad.id then assigned=true end end
