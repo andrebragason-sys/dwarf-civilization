@@ -4015,6 +4015,17 @@
       "learned": "An order is sensible only if its inputs are there and reachable: whole, collected thread for a loom; thread plants for the farmer's workshop; and for goods, cloth beyond the reserve kept for moods.",
       "change": "cloth_orders.lua and fortress_cloth_orders.py (service 'cloth_orders', once a game day): each manager order for ProcessPlants, WeaveCloth or goods made of cloth is weighed against what is there for it (reachable whole thread of its kind, no webs; reachable thread plants; cloth of its kind beyond the ten kept). An order with nothing to work from is closed for now (its count set to none, as a player clicks it down); one asking for more is cut to what there is; the chronicle is told. direct_jobs.lua: thread-from-plants jobs are capped by the thread plants there are. First run would close 14 (weave yarn), 26 (silk bags, 6 silk cloth under the 10 kept) and 28 (yarn bags), and keep 6, 12, 13 and 27. Tests: test_fortress_cloth_orders.py; the service list in test_fortress_autonomy.",
       "during_run": true
+    },
+    {
+      "version": "0.100.240",
+      "date": "2026-12-19",
+      "time": "08:40",
+      "fort": "Brassvessels",
+      "title": "Below the first cavern, the miners dig a search grid",
+      "what_went_wrong": "The owner (08:27): 'Leave things under water for now and find a way around it deeper, also once you are past the first cavern the dwarves should dig in a grid like manner searching for valuables, tunnel grid should be 2 tiles between so they can see all valuables'. Below the cavern each shaft level had only a small cross of tunnels (4 tiles each way), so most of the rock around it was never seen; the fort still has no iron bars.",
+      "learned": "Digging a tunnel shows the rock beside it. Tunnels every third tile, with two tiles of rock between, leave no rock tile unseen. The flooded magnetite on level 131 stays as it is, and the shafts already go round it (shaft I goes on from D's foot).",
+      "change": "fortress_deep: search grids 'grid<L><k>' for each sound shaft level at least two levels below the first cavern's lowest seen floor (z117 at Brassvessels): tunnels every 3rd tile both ways, 9 tiles out from the stair (216 tiles a level, every rock tile beside a tunnel). They are in layout(), so in the dig plan. A grid's breach never moves the shaft. fortress_rooms: grids are wanted two at a time, shallowest first, once survival allows; the veins rule follows what they show. 34 levels qualify now (D7-D20, I1-I20). Test: test_fortress_search_grid.py.",
+      "during_run": true
     }
   ]
 }

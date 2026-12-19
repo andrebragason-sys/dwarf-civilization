@@ -666,6 +666,16 @@ def wanted(controller, snapshot, memory):
                     need[name] = stone and started(before) and (status_of(name) is not None or paced)
                 order.append(name)
                 before = name
+            # The search grids below the first cavern (0.100.240): two at a time, shallowest first.
+            from fortress_deep import grids, GRID_AT_ONCE
+            search = list(grids(skills, records))
+            active = sum(1 for g in search if status_of(g) == 'digging')
+            for name in search:
+                begun = status_of(name) is not None
+                need[name] = stone and (begun or (active < GRID_AT_ONCE and deep_safe))
+                if need[name] and not begun:
+                    active += 1
+                order.append(name)
         # The passage to the cavern's ground floor (0.99.0), once a shaft reaches its level.
         from fortress_delve import way
         passage = way(skills, records)

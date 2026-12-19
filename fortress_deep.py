@@ -114,13 +114,66 @@ def refresh(skills, records, quarry_plan, met):
 
 
 def layout(skills, records, quarry_plan, met):
-    """Every attempt's rooms (old ones keep their records); empty before a cavern is met."""
+    """Every attempt's rooms (old ones keep their records), and the search grids; empty before a cavern is met."""
     if not met or not quarry_plan.get('start'):
         return {}
     out = {}
     for attempt in attempts(skills) or [start(skills, records, quarry_plan, met)]:
         out.update(rooms_of(attempt))
+    out.update(grids(skills, records))
     return out
+
+
+# The search grid (0.100.240; the owner, 2026-12-19 08:27: "once you are past the first cavern the dwarves should dig in
+# a grid like manner searching for valuables, tunnel grid should be 2 tiles between so they can see all valuables").
+# Below the first cavern, around each sound shaft level, tunnels run every third tile both ways (a tunnel, two tiles of
+# rock, a tunnel): every rock tile there lies beside a tunnel, so every vein and gem in it is seen, and the veins rule
+# follows what they show. Two grids at a time, the shallowest first, so the shaft goes on down.
+GRID_REACH = 9      # Tiles out from the stair each way: a grid of 19 by 19.
+GRID_STEP = 3       # A tunnel, then two tiles of rock.
+GRID_AT_ONCE = 2
+GRID_BELOW = 2      # Levels below the cavern's lowest floor before the first grid.
+
+
+def is_grid(name):
+    return name.startswith('grid') and name[4:5] in LETTERS and name[5:].isdigit()
+
+
+def grid_top(skills):
+    """The highest level a grid may be dug on: below the first cavern's lowest floor as the dwarves have seen it."""
+    floor = (((skills.get('delve') or {}).get('cavern') or {}).get('floor_z'))
+    return None if floor is None else floor - GRID_BELOW
+
+
+def grid_tiles(cx, cy, z, reach=GRID_REACH, step=GRID_STEP, size=192):
+    seen, tiles = set(), []
+    for off in range(-reach, reach + 1, step):
+        for d in range(-reach, reach + 1):
+            for x, y in ((cx + d, cy + off), (cx + off, cy + d)):
+                if (x, y) == (cx, cy) or (x, y) in seen or not (1 <= x < size - 1 and 1 <= y < size - 1):
+                    continue
+                seen.add((x, y))
+                tiles.append({'x': x, 'y': y, 'z': z})
+    return tiles
+
+
+def grids(skills, records):
+    """A search grid for each sound shaft level below the first cavern, shallowest first: {name: room}."""
+    top = grid_top(skills)
+    if top is None:
+        return {}
+    found = []
+    for att in attempts(skills):
+        c = column(att)
+        for k in range(1, DEPTH + 1):
+            z = att['origin']['z'] - k
+            if z > top or (records.get('deep%s%d' % (att['letter'], k)) or {}).get('status') not in ('done', 'furnishing'):
+                continue
+            name = 'grid%s%d' % (att['letter'], k)
+            found.append((-z, name, {'name': name, 'tiles': grid_tiles(c['x'], c['y'], z), 'mine': True, 'finish': False,
+                                     'label': 'a search grid of tunnels at level %d, two tiles apart, for veins and gems' % z}))
+    found.sort(key=lambda t: t[0])
+    return {name: room for _, name, room in found}
 
 
 def current(skills, quarry_plan, met):
