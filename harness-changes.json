@@ -4334,6 +4334,17 @@
       "learned": "Digging blind will meet caverns. While the cavern is shut, every way in must be found and closed as it appears, not only the ones already known.",
       "change": "cavern_breach.lua (run with the trapped-citizen check, every 300 ticks, while fortress_deep.CAVERN_SHUT): from revealed cavern ground in the fort's walkable area it walks to the first fort tiles on the way in and orders a stone-block wall on each; it waits while any citizen stands on cavern ground. In game: walls built at 119,35 (level -28) and 120,36 (level -27, in place of the hatch; the tile below holds a body), and ordered at 169,169 (level -46). Test: test_fortress_cavern_breach.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.269",
+      "date": "2026-12-19",
+      "time": "22:38",
+      "fort": "Brassvessels",
+      "title": "Archers face foul beasts; one squad in three bears crossbows",
+      "what_went_wrong": "No squad was ever sent at a beast of dust or gas, archers included, so three such beasts roamed Brassvessels until a dog, a siege engineer and a gem setter killed them. Alu Shipshadow's 'noxious secretions' were not even known as foul: only dust, gas, vapor and smoke were. And the fort kept a single archer squad however large it grew.",
+      "learned": "The owner's rule is archers only against a foul beast, not no one. Archers grow with the fort as the other squads do.",
+      "change": "defence.lua: secretions and noxious descriptions count as foul too; the archer squads get a kill order ('Overseer: shoot the beast') for any foul beast the dwarves can reach, inside or out, while melee squads still never do. fortress_killbox + archers.lua: one fighting squad in three is armed with crossbows and bolts (at least one; Brassvessels: two of six). Test: test_fortress_archers_more.py.",
+      "during_run": true
     }
   ]
 }

@@ -648,7 +648,11 @@ for _,u in ipairs(df.global.world.units.active) do
    -- forgotten tick, killed 31 at Brassvessels when the axedwarves were sent at it and carried its dust back up.
    local cr=df.creature_raw.find(u.race)
    local desc=cr and cr.caste[u.caste] and dfhack.df2utf(cr.caste[u.caste].description or ''):lower() or ''
-   if desc:find('dust',1,true) or desc:find('gas',1,true) or desc:find('vapor',1,true) or desc:find('smoke',1,true) then
+   -- 0.100.269: and "noxious secretions" (Alu Shipshadow, year 276: its boiling extract suffocated two and its
+   -- infections killed five more, the baroness among them).
+   local foul=false
+   for _,w in ipairs({'dust','gas','vapor','vapour','smoke','secretion','noxious'}) do if desc:find(w,1,true) then foul=true end end
+   if foul then
     dusty[u.id]=true;out.dusty=out.dusty or {};table.insert(out.dusty,name(u))
    end
   elseif dfhack.units.isInvader(u) then kind='invader'
@@ -1033,7 +1037,7 @@ for _,squad in ipairs(squads) do if p.act then
  -- that the squad can reach (not while the hatch is locked against it).
  for i=#squad.orders-1,0,-1 do
   local o=squad.orders[i]
-  if df.squad_order_kill_listst:is_instance(o) and o.title=='Overseer: defend the fortress' then
+  if df.squad_order_kill_listst:is_instance(o) and (o.title=='Overseer: defend the fortress' or o.title=='Overseer: shoot the beast') then
    squad.orders:erase(i);o:delete();out.order_withdrawn=true
   end
  end
@@ -1045,7 +1049,18 @@ for _,squad in ipairs(squads) do if p.act then
   local o=squad.orders[i]
   if post and df.squad_order_movest:is_instance(o) and o.pos.x==post.x and o.pos.y==post.y and o.pos.z==post.z then squad.orders:erase(i);o:delete() end
  end
- if archer and post and #targets>0 and not inside then
+ -- 0.100.269 (owner, 2026-12-19: archers only against a dust or gas beast): the archers are sent at a foul beast the
+ -- dwarves can reach, inside or out; the melee squads never are.
+ local foul={}
+ for _,id in ipairs(targets) do if dusty[id] then table.insert(foul,id) end end
+ if archer and #foul>0 then
+  local o=df.squad_order_kill_listst:new()
+  o.year=df.global.cur_year;o.year_tick=df.global.cur_year_tick
+  o.title='Overseer: shoot the beast'
+  for _,id in ipairs(foul) do o.units:insert('#',id) end
+  squad.orders:insert('#',o)
+  out.archers_at_beast=(out.archers_at_beast or 0)+1
+ elseif archer and post and #targets>0 and not inside then
   local o=df.squad_order_movest:new()
   o.year=df.global.cur_year;o.year_tick=df.global.cur_year_tick  -- known again by its place, the tower
   o.pos.x=post.x;o.pos.y=post.y;o.pos.z=post.z;o.point_id=-1

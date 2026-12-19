@@ -44,9 +44,20 @@ def run(steward, snapshot, layout):
     return lua(steward, SOURCE, payload, 'KILLBOX_RESULT:')
 
 
-def archers(steward, snapshot, layout, squad):
-    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': True, 'squad': squad, 'post': post(layout)}
+def archers(steward, snapshot, layout, squad, exclude=()):
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': True, 'squad': squad, 'post': post(layout),
+               'exclude': list(exclude)}
     return lua(steward, ARCHERS, payload, 'ARCHERS_RESULT:')
+
+
+ARCHER_SHARE = 3   # 0.100.269 (owner, 2026-12-19): one fighting squad in three bears crossbows, never fewer than one.
+
+
+def archer_squads(skills):
+    """How many archer squads the fort keeps: one for every three fighting squads, at least one."""
+    listed = ((skills.get('defence') or {}).get('last') or {}).get('squads')
+    fighting = [s for s in listed if isinstance(s, dict) and not s.get('volunteers')] if isinstance(listed, list) else []
+    return max(1, len(fighting) // ARCHER_SHARE)
 
 
 def step(controller, snapshot):
@@ -70,6 +81,22 @@ def step(controller, snapshot):
         if bows.get('changed') or memory.get('archers') != bows['squad']:
             controller.loop.event('archers_armed', **bows)
         memory['archers'] = bows['squad']
+        # Further archer squads as the fort grows (0.100.269).
+        extra = [s for s in (memory.get('archers_extra') or []) if s != bows['squad']]
+        want = archer_squads(skills) - 1
+        kept = []
+        for sq in extra[:max(0, want)] + [None] * max(0, want - len(extra)):
+            try:
+                more = archers(controller.steward, snapshot, layout, sq, exclude=[bows['squad']] + kept)
+            except Exception as exc:
+                controller.loop.event('archers_failed', error=str(exc)[:300])
+                break
+            if more.get('squad') is None:
+                break
+            if more.get('changed'):
+                controller.loop.event('archers_armed', **more)
+            kept.append(more['squad'])
+        memory['archers_extra'] = kept
         rng = (memory.get('range') or RANGES.get(snapshot.get('site'))) if RANGE_ENABLED else None
         if rng:
             try:

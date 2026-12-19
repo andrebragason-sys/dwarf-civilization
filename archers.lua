@@ -20,7 +20,9 @@ if chosen and not ours(chosen) then chosen=nil end
 if not chosen then
  local best=-1
  for _,sq in ipairs(df.global.world.squads.all) do
-  if ours(sq) and sq.alias~='Volunteers' and sq.alias~='Fortress guard' then
+  -- 0.100.269: p.exclude, the squads already archers, so a second or third archer squad can be chosen.
+  local excluded=false for _,e in ipairs(p.exclude or {}) do if e==sq.id then excluded=true end end
+  if ours(sq) and sq.alias~='Volunteers' and sq.alias~='Fortress guard' and not excluded then
    local n,skill=0,0
    for _,pos in ipairs(sq.positions) do local u=unit(pos) if u then n=n+1;skill=skill+dfhack.units.getNominalSkill(u,df.job_skill.CROSSBOW,true) end end
    if n>0 and (skill>best or (skill==best and chosen and sq.id>chosen.id)) then best=skill;chosen=sq end
