@@ -166,7 +166,7 @@ if p.favourite_stone then
  end
 end
 -- What the metal trade has to work with: ore by kind, fuel, bars, rough gems, the kit in hand.
-local metal={ores={},fuel=0,iron_bars=0,rough_gems=0,anvils=0,kit={}}
+local metal={ores={},fuel=0,iron_bars=0,rough_gems=0,anvils=0,kit={},bars={}}
 -- 0.100.227: only ore a smelter can walk to: platinum and tetrahedrite lying out of reach were set to be smelted
 -- again and again ("Needs platinum nuggets").
 local smelt_group
@@ -190,8 +190,16 @@ for _,i in ipairs(df.global.world.items.other.BAR) do
  if free(i) and not i.flags.in_building then
   if i.mat_type==df.builtin_mats.COAL then metal.fuel=metal.fuel+1
   elseif i.mat_type==0 and i.mat_index==IRON then metal.iron_bars=metal.iron_bars+1 end
+  -- 0.100.248: every metal's bars, for the alloys (bronze, brass) made from them.
+  if i.mat_type==0 then
+   local mi=dfhack.matinfo.decode(i)
+   if mi and mi.inorganic then metal.bars[mi.inorganic.id]=(metal.bars[mi.inorganic.id] or 0)+i:getStackSize() end
+  end
  end
 end
+-- Alloys at a smelter from bars (0.100.248; production chain 'bronze, brass and other alloys').
+RECIPES.alloy_bronze={furnace='Smelter',reaction='BRONZE_MAKING2',max=1}
+RECIPES.alloy_brass={furnace='Smelter',reaction='BRASS_MAKING2',max=1}
 for _,i in ipairs(df.global.world.items.other.ROUGH) do if free(i) and not i.flags.in_building then metal.rough_gems=metal.rough_gems+1 end end
 for _,i in ipairs(df.global.world.items.other.ANVIL) do if not i.flags.trader then metal.anvils=metal.anvils+1 end end
 -- 0.100.138: anvils not yet in a forge, and forges planned that still wait for one (Brassvessels' overflow forge
@@ -718,6 +726,12 @@ for name,count in pairs(p.want or {}) do
     if not reaction then job:delete();table.insert(out.missing,name);break end
     job.job_type=df.job_type.CustomReaction;job.reaction_name=r.reaction
     job_items_from_reaction(job,reaction,index)
+    if r.furnace and reaction.flags.FUEL then  -- a furnace reaction burns a charcoal, as the game's own job does
+     local ji=df.job_item:new()
+     ji.item_type=df.item_type.BAR;ji.item_subtype=-1;ji.mat_type=df.builtin_mats.COAL;ji.mat_index=-1
+     ji.quantity=150;ji.min_dimension=150;ji.reagent_index=-1;ji.reaction_id=-1
+     job.job_items.elements:insert('#',ji)
+    end
     if r.vary then
      local best=pick_brew(r.vary)
      local ji=job.job_items.elements[0]

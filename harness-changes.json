@@ -4103,6 +4103,17 @@
       "learned": "Caution about convicting on few witnesses protects innocent dwarves. A dwarf the fort has already found out as a vampire is no such case.",
       "change": "justice_ui.lua: a suspect the harness knows as unfit (fortress_resilience.unfit, passed by convict_ui) or whom the game itself names vampire, necromancer or werebeast is convicted on two witnesses for any crime. Test: test_fortress_justice_ui.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.248",
+      "date": "2026-12-19",
+      "time": "10:55",
+      "fort": "Brassvessels",
+      "title": "Bronze and brass are made from spare bars",
+      "what_went_wrong": "Brassvessels held 1522 copper, 76 tin and 24 zinc bars and had never made an alloy: the smelters only smelted ore, and the production chain 'bronze, brass and other alloys' stood at not yet.",
+      "learned": "The game's smelter reactions make alloys from bars. A furnace reaction burns a charcoal, which the harness must add to the job the way the game does.",
+      "change": "direct_jobs.lua counts every metal's bars (metal.bars) and has alloy_bronze (BRONZE_MAKING2) and alloy_brass (BRASS_MAKING2) at a smelter; a furnace reaction with the FUEL flag gets a charcoal job item. fortress_metal.wants asks for one of each while the alloy is under 20 bars, its parts have 5 to spare and 4 charcoal are left after smelting. Test: test_fortress_alloys.py.",
+      "during_run": true
     }
   ]
 }

@@ -13,6 +13,11 @@ KIT = [('iron_battle_axe', 1), ('iron_shield', 1), ('iron_helm', 1), ('iron_mail
 IRON_ORES = ('MAGNETITE', 'HEMATITE', 'LIMONITE')
 IRON_BARS_KEPT = 20   # Iron bars kept in store for anvils, picks and new kit (0.100.243).
 MIN_LOGS = 20  # Keep wood for furniture and walls.
+# Alloys (0.100.248): (job name, the alloy's bars, the bars it is made from). Brassvessels held 1522 copper,
+# 76 tin and 24 zinc bars, and no bronze or brass.
+ALLOYS = (('bronze', 'BRONZE', ('COPPER', 'TIN')), ('brass', 'BRASS', ('COPPER', 'ZINC')))
+ALLOY_KEPT = 20   # The owner's floor: twenty of everything the fort can make.
+ALLOY_SPARE = 5   # Bars of each part left for other work.
 
 
 def members(controller):
@@ -131,6 +136,12 @@ def wants(controller, state):
             if ore not in IRON_ORES and budget >= 4:
                 want['smelt_' + ore] = 1
                 budget -= 1
+    # 0.100.248: bronze and brass from the bars there are to spare, kept at ALLOY_KEPT, with fuel left over.
+    bars_of = metal.get('bars') if isinstance(metal.get('bars'), dict) else {}
+    for name, out, parts in ALLOYS:
+        if budget >= 4 and bars_of.get(out, 0) < ALLOY_KEPT and all(bars_of.get(p, 0) >= ALLOY_SPARE for p in parts):
+            want['alloy_' + name] = 1
+            budget -= 1
     # 0.100.150: a few rough gems are kept uncut. The jewellers had cut every one, and a possessed child's strange
     # mood at Brassvessels demanded a rough gem the fort no longer had.
     if (metal.get('rough_gems') or 0) > ROUGH_KEPT:
