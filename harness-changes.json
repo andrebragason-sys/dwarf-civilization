@@ -4367,6 +4367,17 @@
       "learned": "A pass rate over real requests is the measure for handing a kind of story to the local model; until then its drafts stay off the site.",
       "change": "fortress_scribe: SHADOW drafts. In idle writer turns the local model writes its own draft of one waiting diary entry, dispatch, epitaph or dwarf's page; it is kept in <fort>/shadow/<id>.txt, never committed, and its form and fact problems go to <fort>/shadow.jsonl (shadow_stats gives the pass rate by kind). Tests: test_fortress_shadow_drafts.py; test_story_learning_ladder and test_fortress_seasoncouncil brought up to 0.100.253/254/262.",
       "during_run": true
+    },
+    {
+      "version": "0.100.272",
+      "date": "2026-12-19",
+      "time": "23:34",
+      "fort": "Brassvessels",
+      "title": "Dwarves shut out in the cavern can walk home",
+      "what_went_wrong": "Year 277: a poet, then five dwarves (a broker and her baby among them) stood on cavern ground behind the cavern wall at 93,35 on level -30. A second wall at 90,35 made a two-tile pocket, so the trapped walk never saw a wall whose far side was the fort, and the cavern door was relocked every defence run even if a wall came down. The poet's hunger reached 67,000 before he found food in the cavern.",
+      "learned": "A seal that keeps beasts out must still let our own dwarves back in when nothing dangerous is near; two walls in a row need to be opened together.",
+      "change": "defence.lua: while a citizen stands on cavern ground and no great beast is about, the cavern doors are unlocked (out.seals_open_for_home, seals_unlocked); a wild creature near a door or inside still locks it. trapped.lua: the walk from a shut-out dwarf goes on through walled pockets (up to three walls) and takes down every wall on the way; walk limit 20,000 tiles. Test: test_fortress_cavern_home.py; test_fortress_cavern_door_seal updated.",
+      "during_run": true
     }
   ]
 }

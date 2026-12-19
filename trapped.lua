@@ -25,25 +25,42 @@ for _,u in ipairs(cits) do
              hunger=u.counters2.hunger_timer}
   out.trapped[#out.trapped+1]=rec
   -- Walk the ground this group can reach.
-  local q,seen,head={{u.pos.x,u.pos.y,u.pos.z}},{},1
+  -- 0.100.272: a wall may open onto a small walled pocket rather than the fort (Brassvessels, year 277: walls at 90,35
+  -- and 93,35 on level -30 with two floor tiles between). The walk goes on into such a pocket, and every wall crossed on
+  -- the way is taken down with the last one. Each queued tile carries the walls crossed to reach it (at most three).
+  local q,seen,head={{u.pos.x,u.pos.y,u.pos.z,{}}},{},1
   seen[key(u.pos.x,u.pos.y,u.pos.z)]=true
-  local wall
-  while head<=#q and #q<4000 and not wall do
+  local inside={[g]=true}
+  local wall,chain
+  while head<=#q and #q<20000 and not wall do
    local t=q[head];head=head+1
    for dz=-1,1 do for dx=-1,1 do for dy=-1,1 do
-    if not (dx==0 and dy==0 and dz==0) then
+    if not (dx==0 and dy==0 and dz==0) and not wall then
      local x,y,z=t[1]+dx,t[2]+dy,t[3]+dz
      local k=key(x,y,z)
      if not seen[k] and dfhack.maps.isValidTilePos(x,y,z) then
       seen[k]=true
       local pos=xyz2pos(x,y,z)
       local wg=dfhack.maps.getWalkableGroup(pos)
-      if wg==g then q[#q+1]={x,y,z}
+      if inside[wg] then q[#q+1]={x,y,z,t[4]}
       elseif dz==0 and dfhack.constructions.findAtTile(pos) then
-       -- A built wall on the edge: does its far side reach the fort?
+       -- A built wall on the edge: does its far side reach the fort, or a pocket that might?
+       local pocket
        for ox=-1,1 do for oy=-1,1 do
-        if dfhack.maps.getWalkableGroup(xyz2pos(x+ox,y+oy,z))==main then wall=wall or pos end
+        local fg=dfhack.maps.getWalkableGroup(xyz2pos(x+ox,y+oy,z))
+        if fg==main then wall=wall or pos
+        elseif fg>0 and not inside[fg] and not pocket then pocket={x+ox,y+oy,z,fg} end
        end end
+       if wall then
+        chain={} for _,c in ipairs(t[4]) do chain[#chain+1]=c end
+       elseif pocket and #t[4]<3 then
+        local crossed={} for _,c in ipairs(t[4]) do crossed[#crossed+1]=c end
+        crossed[#crossed+1]=pos
+        inside[pocket[4]]=true
+        local pk=key(pocket[1],pocket[2],pocket[3])
+        seen[pk]=true
+        q[#q+1]={pocket[1],pocket[2],pocket[3],crossed}
+       end
       end
      end
     end
@@ -54,10 +71,18 @@ for _,u in ipairs(cits) do
   if wall and cavern and p.beast then rec.wall={x=wall.x,y=wall.y,z=wall.z} rec.held='a great beast is about' wall=nil end
   if wall then
    rec.wall={x=wall.x,y=wall.y,z=wall.z}
+   if chain and #chain>0 then
+    rec.pocket_walls={}
+    for _,c in ipairs(chain) do rec.pocket_walls[#rec.pocket_walls+1]={x=c.x,y=c.y,z=c.z} end
+   end
    if p.act then
     local ok=pcall(dfhack.constructions.designateRemove,wall)
     rec.opened=ok
     out.opened[#out.opened+1]=rec.wall
+    for _,c in ipairs(chain or {}) do
+     pcall(dfhack.constructions.designateRemove,c)
+     out.opened[#out.opened+1]={x=c.x,y=c.y,z=c.z}
+    end
    end
   end
  end

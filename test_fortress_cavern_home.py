@@ -1,0 +1,30 @@
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+DEF = (ROOT / 'defence.lua').read_text(encoding='utf-8')
+TRAP = (ROOT / 'trapped.lua').read_text(encoding='utf-8')
+
+
+class CavernHomeTest(unittest.TestCase):
+    """0.100.272: dwarves shut out in the cavern can walk home."""
+
+    def test_doors_unlock_for_the_shut_out_when_no_beast(self):
+        part = DEF.split('0.100.272', 1)[1].split('0.100.258', 1)[0]
+        self.assertIn('let_home=shut_out and not beast', part)
+        self.assertIn('h.door_flags.forbidden=false', part)
+        self.assertIn('local near=(not let_home) or inside_wild', part)
+        self.assertNotIn('local near=true or inside_wild', DEF)
+
+    def test_walk_goes_through_a_walled_pocket(self):
+        self.assertIn('pocket', TRAP)
+        self.assertIn('#t[4]<3', TRAP)
+        self.assertIn('for _,c in ipairs(chain or {}) do', TRAP)
+        self.assertIn('#q<20000', TRAP)
+
+    def test_beast_still_holds_the_wall(self):
+        self.assertIn('wall and cavern and p.beast', TRAP)
+
+
+if __name__ == '__main__':
+    unittest.main()

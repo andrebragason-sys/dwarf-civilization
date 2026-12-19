@@ -785,11 +785,24 @@ do
   if (m.text or ''):lower():find('has come!',1,true) and now-((m.year or 0)*403200+(m.tick or 0))<2400 then beast=true;out.beast_announced=true end
  end
  out.cavern_seals=#seals
+ -- 0.100.272: while a citizen is shut out on cavern ground and no great beast is about, the cavern's doors stay
+ -- unlocked so they can walk home once fortress_trapped takes the wall down (year 277: a poet, a broker and her baby
+ -- were shut in the cavern behind two walls and a locked door, the poet near starving). A wild creature near the door
+ -- or inside still locks it (below).
+ local shut_out=false
+ for _,c in ipairs(citizens) do
+  local f=dfhack.maps.getTileFlags(c.pos.x,c.pos.y,c.pos.z)
+  if f and f.feature_global then shut_out=true end
+ end
+ local let_home=shut_out and not beast
+ out.seals_open_for_home=let_home or nil
  -- 0.100.259: every cavern seal is locked at all times (four forgotten beasts came up from the cavern in year 275-276).
  if p.act then
   for _,sp in ipairs(seals) do
    local h=dfhack.buildings.findAtTile(sp.x,sp.y,sp.z)
-   if h and not h.door_flags.forbidden then h.door_flags.forbidden=true;out.seals_locked=(out.seals_locked or 0)+1 end
+   if h and let_home and sp.door then
+    if h.door_flags.forbidden then h.door_flags.forbidden=false;out.seals_unlocked=(out.seals_unlocked or 0)+1 end
+   elseif h and not h.door_flags.forbidden then h.door_flags.forbidden=true;out.seals_locked=(out.seals_locked or 0)+1 end
   end
  end
  -- 0.100.252: a cavern door is locked too while a wild creature (not tame, not of any civilization) is in sight
@@ -813,7 +826,7 @@ do
   for _,sp in ipairs(seals) do
    if sp.door then
     -- 0.100.257: the cavern's doors stay locked at all times now (the passage is walled; fortress_delve.WAY is off).
-    local near=true or inside_wild
+    local near=(not let_home) or inside_wild
     for _,u in ipairs(wild) do
      if not near and math.abs(u.pos.x-sp.x)<=12 and math.abs(u.pos.y-sp.y)<=12 and math.abs(u.pos.z-sp.z)<=2 then near=true end
     end

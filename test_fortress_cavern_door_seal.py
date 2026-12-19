@@ -24,7 +24,8 @@ class CavernDoorSealTest(unittest.TestCase):
         self.assertIn('inside_wild', part)
 
     def test_cavern_doors_always_locked(self):
-        self.assertIn('local near=true or inside_wild', DEF)
+        # 0.100.272: locked unless citizens are shut out on cavern ground and no beast is about.
+        self.assertIn('local near=(not let_home) or inside_wild', DEF)
 
     def test_every_seal_always_locked(self):
         self.assertIn('0.100.259: every cavern seal is locked at all times', DEF)
