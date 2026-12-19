@@ -1431,6 +1431,12 @@ def watch(interval=2.0, idle_exit=6 * 3600):
                 stamps['stack_error'] = None
             except Exception as exc:
                 stamps['stack_error'] = ('%s: %s' % (type(exc).__name__, exc))[-300:]
+            try:  # Who is bound to whom, the dead included, for the charts page (fortress_bonds).
+                import fortress_bonds
+                fortress_bonds.refresh(active)
+                stamps['bonds_error'] = None
+            except Exception as exc:
+                stamps['bonds_error'] = ('%s: %s' % (type(exc).__name__, exc))[-300:]
         if active and not active.info.get('fallen') and os.name == 'nt' and now - stamps.get('people_at', 0) > 1800:
             stamps['people_at'] = now
             try:  # Who goes by a name not their own (fortress_grave.masked uses it everywhere).

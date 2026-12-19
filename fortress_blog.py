@@ -644,6 +644,11 @@ def render():
                         new = fortress_stack.inject(new, ROOT / current, about.get('name'))
                     except Exception as exc:
                         print('fort in 3D skipped: %s' % exc)
+                    try:  # Friends and grudges through the years (fortress_bonds, owner 2026-12-19).
+                        import fortress_bonds
+                        new = fortress_bonds.inject(new, ROOT / current, about.get('name'))
+                    except Exception as exc:
+                        print('bonds through the years skipped: %s' % exc)
                 if new != text:
                     other.write_text(new, encoding='utf-8')
     except Exception as exc:
