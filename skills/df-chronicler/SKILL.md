@@ -41,7 +41,7 @@ python3 fortress_blog.py > /dev/null && touch fortress_live.py
 ```
 Touching `fortress_live.py` restarts the syncer, which exports `autonomy-runtime/pages/` and pushes to the Pages repo. Check: `autonomy-runtime/pages-published.json` (`ok`, time). A push from the cloud VM is blocked by the proxy; the syncer on the user's PC pushes.
 
-Pages (all text passes `fortress_grave.public()`: masks, drained-blood scrub, plain death words): Blog (stories, council plans), Older Forts, Charts (incl. "The fort in 3D" sprite stack from `<fort>/stack.json`; "Friends and grudges through the years", year slices of the bond web from `<fort>/bonds.json`, anchored on the founders, those closest to them and long-lived leaders; founders with years lasted), Goals, Year in Review, World (map, peoples, the world's age), Artifacts, Wars, Justice (the Moot's register), and per-fort `live-history.html#cast-ID` dwarf pages. Links use the site colour `var(--accent)`; never default blue.
+Pages (all text passes `fortress_grave.public()`: masks, drained-blood scrub, plain death words): Blog (stories, council plans), Older Forts, Charts (incl. "The fort in 3D" sprite stack from `<fort>/stack.json`, with a Caverns switch from the depth bands; "Friends and grudges through the years", year slices of the bond web from `<fort>/bonds.json`, anchored on the founders, those closest to them and long-lived leaders; founders with years lasted), Goals, Year in Review, World (map, peoples, the world's age), Artifacts, Wars, Justice (the Moot's register), and per-fort `live-history.html#cast-ID` dwarf pages. Links use the site colour `var(--accent)`; never default blue.
 
 ## 3. Main files
 | File | Does |

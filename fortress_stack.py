@@ -101,7 +101,13 @@ def section(directory, fort_name=None):
                 ys.append(y)
     x0, x1, y0, y1 = max(0, min(xs) - 1), max(xs) + 2, max(0, min(ys) - 1), max(ys) + 2
     keep = [{'z': l['z'], 'rows': [row[x0:x1] for row in l['rows'][y0:y1]]} for l in keep]
-    payload = {'levels': [{'z': l['z'], 'rows': [rle(r) for r in l['rows']]} for l in keep], 'gate': data.get('z'),
+    caverns = []
+    try:  # The caverns' floors (fortress_depths: the bands under this embark), for the Caverns switch.
+        import fortress_depths
+        caverns = [[b['top'], b['bottom']] for b in fortress_depths.load(directory)[0] if b['name'].endswith('cavern')]
+    except Exception:
+        pass
+    payload = {'caverns': caverns, 'levels': [{'z': l['z'], 'rows': [rle(r) for r in l['rows']]} for l in keep], 'gate': data.get('z'),
                'palette': {k: v for k, v in PALETTE.items() if v}}
     legend = ''.join('<span><i style="background:%s"></i>%s</span>' % c for c in LEGEND)
     gate = data.get('z')  # Open on the halls: the floors below the surface, the surface a slide away.
@@ -114,7 +120,8 @@ def section(directory, fort_name=None):
             '<label>Top floor <input type="range" id="st-top" min="1" max="%d" value="%d"> <span id="st-topz"></span></label>'
             '<label>Floor height <input type="range" id="st-gap" min="1" max="14" value="%d"></label>'
             '<label>Spin speed <input type="range" id="st-speed" min="1" max="20" value="5"></label>'
-            '<label><input type="checkbox" id="st-spin"> Spin</label></div></div>'
+            '<label class="chk"><input type="checkbox" id="st-spin"> Spin</label>'
+            '<label class="chk"><input type="checkbox" id="st-cave" checked> Caverns</label></div></div>'
             '<p class="legend">%s</p><script>var STACK=%s;</script><script>%s</script></section>') % (
         esc(fort_name or 'The hold'), esc(data.get('label') or ''), len(keep), keep[0]['z'], keep[-1]['z'],
         len(keep), start, max(2, min(7, round(260 / max(1, len(keep))))), legend, json.dumps(payload, separators=(',', ':')), SCRIPT)
@@ -133,7 +140,7 @@ STYLE = ('.fort3d .stackwrap{max-width:900px;border:1px solid var(--line);border
          '.fort3d .stackrow .stackwrap{flex:1;min-width:0}'
          '.fort3d .stackctl{flex-direction:column;flex-wrap:nowrap;align-items:stretch;width:190px;margin:0;gap:1rem}'
          '.fort3d .stackctl label{display:flex;flex-direction:column;gap:.3rem}'
-         '.fort3d .stackctl label:last-child{flex-direction:row;align-items:center}}'
+         '.fort3d .stackctl label.chk{flex-direction:row;align-items:center}}'
          '.fort3d .legend{margin-top:.8rem}'
          '.fort3d .legend span{display:inline-block;margin:0 .8rem .3rem 0;font-size:.85rem}'
          '.fort3d .legend i{display:inline-block;width:.9rem;height:.9rem;border-radius:2px;vertical-align:-2px;margin-right:.3rem}')
@@ -148,14 +155,21 @@ var W=L[0].rows[0].length, H=L[0].rows.length;
 function hex(h){return [parseInt(h.substr(1,2),16),parseInt(h.substr(3,2),16),parseInt(h.substr(5,2),16)];}
 var cache={}; function col(ch){ if(!(ch in cache)) cache[ch]=P[ch]?hex(P[ch]):null; return cache[ch]; }
 // One sprite per floor; a darker copy for the sides of the slab.
-var sprites=L.map(function(l){
+var NATURAL={'.':1,',':1,'"':1,'T':1,'#':1,'%':1,'~':1,'^':1,'v':1};
+function inCave(z){ return (STACK.caverns||[]).some(function(c){ return z<=c[0]&&z>=c[1]; }); }
+function sprite(l,hide){
   var c=document.createElement('canvas'); c.width=W; c.height=H; var x=c.getContext('2d'), im=x.createImageData(W,H), d=im.data;
   var s=document.createElement('canvas'); s.width=W; s.height=H; var y=s.getContext('2d'), jm=y.createImageData(W,H), e=jm.data;
-  for(var j=0;j<H;j++){ var row=l.rows[j]||''; for(var i=0;i<W;i++){ var k=col(row[i]); if(!k) continue; var o=(j*W+i)*4;
+  for(var j=0;j<H;j++){ var row=l.rows[j]||''; for(var i=0;i<W;i++){ var k=col(row[i]); if(!k||(hide&&NATURAL[row[i]])) continue; var o=(j*W+i)*4;
     d[o]=k[0];d[o+1]=k[1];d[o+2]=k[2];d[o+3]=255; e[o]=k[0]*.62;e[o+1]=k[1]*.62;e[o+2]=k[2]*.62;e[o+3]=255; } }
   var bx0=W,bx1=-1,by0=H,by1=-1;
-  for(var jj=0;jj<H;jj++){ var rr=l.rows[jj]||''; for(var ii=0;ii<W;ii++){ if(col(rr[ii])){ if(ii<bx0)bx0=ii; if(ii>bx1)bx1=ii; if(jj<by0)by0=jj; if(jj>by1)by1=jj; } } }
-  x.putImageData(im,0,0); y.putImageData(jm,0,0); return {top:c, side:s, z:l.z, box:[bx0,by0,bx1,by1]}; });
+  for(var jj=0;jj<H;jj++){ var rr=l.rows[jj]||''; for(var ii=0;ii<W;ii++){ if(col(rr[ii])&&!(hide&&NATURAL[rr[ii]])){ if(ii<bx0)bx0=ii; if(ii>bx1)bx1=ii; if(jj<by0)by0=jj; if(jj>by1)by1=jj; } } }
+  x.putImageData(im,0,0); y.putImageData(jm,0,0); return {top:c, side:s, z:l.z, box:[bx0,by0,bx1,by1]}; }
+var full=L.map(function(l){ return sprite(l,false); });
+var nocave=L.map(function(l,i){ return inCave(l.z)?sprite(l,true):full[i]; });
+var cave=document.getElementById('st-cave'), sprites=full;
+if(!(STACK.caverns||[]).length||!L.some(function(l){ return inCave(l.z); })) cave.parentNode.style.display='none';
+cave.addEventListener('change',function(){ sprites=cave.checked?full:nocave; draw(); });
 var rot=document.getElementById('st-rot'), top=document.getElementById('st-top'), gap=document.getElementById('st-gap'),
     spin=document.getElementById('st-spin'), speed=document.getElementById('st-speed'), topz=document.getElementById('st-topz');
 var angle=+rot.value*Math.PI/180;
