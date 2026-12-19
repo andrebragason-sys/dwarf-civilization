@@ -4070,6 +4070,17 @@
       "learned": "A noble's demands include a tomb. A fine engraved room zoned as a tomb in her name, with a coffin and statues, meets it, where a burial cell cannot.",
       "change": "fortress_rooms.assign_suites: an officer whose post asks for a tomb is given a rulers' room as a tomb (noble_tombs, from the far end of the eight, kept once given, freed with the post); suites never take a tomb room. fortress_floorplans.rulers_v2: such a room is zoned Tomb, owned by the noble, with a coffin and two statues added. At Brassvessels the baroness gets city_rulers4:1. Test: test_fortress_noble_tomb.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.245",
+      "date": "2026-12-19",
+      "time": "10:20",
+      "fort": "Brassvessels",
+      "title": "The jail is moved off the quarter so it can be dug",
+      "what_went_wrong": "Brassvessels' jail was given level 145, the stone quarter's own top. The rooms' plan leaves out any special floor on the quarter's levels, so the jail was never dug, the dungeon kept only the civic floor's 6 chains, and the hammerer post stayed empty waiting for a jail with 16.",
+      "learned": "The justice service and the rooms' plan must agree on which levels are free. A level the quarter or the mine's top takes is no place for the jail.",
+      "change": "fortress_justice: quarter_levels() gives the quarter's levels and the mine's top; jail_levels() skips them; a chosen jail level there that has not been begun is given up (event jail_level_taken) and another sought; no_jail_level is cleared when a level is found. Test: test_fortress_jail_quarter.py.",
+      "during_run": true
     }
   ]
 }

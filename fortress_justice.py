@@ -139,7 +139,21 @@ def jail_levels(skills):
     cavern floor; the own-floor test leaves out any with something else near."""
     gate = ((skills.get('rooms') or {}).get('gate') or {}).get('z') or 142
     floor = (((skills.get('delve') or {}).get('cavern') or {}).get('floor_z')) or 118
-    return list(range(gate - 6, floor + 2, -1))
+    taken = quarter_levels(skills)
+    return [z for z in range(gate - 6, floor + 2, -1) if z not in taken]
+
+
+def quarter_levels(skills):
+    """The levels the stone quarter and the mine's top take (0.100.245): a jail chosen there is left out of the
+    rooms' plan (fortress_rooms.special_floors), so it was never dug. Brassvessels' jail was given level 145, the
+    quarter's own top, and its hammerer waited for a jail that never came."""
+    rooms = skills.get('rooms') or {}
+    mine_z = (((skills.get('quarry') or {}).get('plan') or {}).get('mine_z'))
+    if not (rooms.get('quarter') and mine_z):
+        return set()
+    from fortress_quarter import LEVELS
+    top = rooms.get('quarter_top') or (mine_z + LEVELS)
+    return set(range(mine_z, max(top, mine_z + LEVELS) + 1))
 
 
 def layout(skills):
@@ -317,6 +331,13 @@ def step(controller, snapshot):
             messages.append('Justice: the jail\'s level %d is wet; another level is sought.' % memory['jail_z'])
             for k in ('jail_z', 'entry', 'below_z'):
                 memory.pop(k, None)
+        # A jail level the quarter has taken is given up before it is begun (0.100.245).
+        if memory.get('jail_z') in quarter_levels(skills) and not (records.get(room_name(memory)) or {}).get('status'):
+            memory.setdefault('bad_levels', []).append(memory['jail_z'])
+            controller.loop.event('jail_level_taken', z=memory['jail_z'])
+            messages.append('Justice: the jail\'s level %d belongs to the quarter; another level is sought.' % memory['jail_z'])
+            for k in ('jail_z', 'entry', 'below_z'):
+                memory.pop(k, None)
         if not memory.get('entry'):
             c = centre(skills)
             zs = [z for z in jail_levels(skills) if z not in (memory.get('bad_levels') or [])]
@@ -326,6 +347,7 @@ def step(controller, snapshot):
                 if found.get('entry'):
                     memory['entry'] = found['entry']
                     memory['jail_z'] = found['entry']['z']
+                    memory.pop('no_jail_level', None)
                     controller.loop.event('jail_floor_chosen', z=memory['jail_z'], entry=found['entry'])
                     messages.append('Justice: the jail is to have level %d to itself, dry stone, reached by a shaft from level %d.' % (
                         memory['jail_z'], found['entry']['top']))
