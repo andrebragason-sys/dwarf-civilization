@@ -4389,6 +4389,17 @@
       "learned": "A count of stock for a job must be a count of stock the workshop can reach, as cloth_orders already did for standing orders.",
       "change": "direct_jobs.lua weave_silk/weave_plant: thread is counted only when its walkable group matches a loom's (any thread when no loom group is known). Test: test_fortress_loom_reach.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.274",
+      "date": "2026-12-19",
+      "time": "23:44",
+      "fort": "Brassvessels",
+      "title": "The season council is told when it repeats itself",
+      "what_went_wrong": "The decision-health count showed the season council choosing focus 'building' ten seasons running, with trade goods, furniture and drinkware at 0.75 and no visitors each time, even in seasons when the Moot asked for martial training. The model was shown last season's answer and copied it.",
+      "learned": "Showing a small model its last answer anchors it; after a few identical answers the anchor must go and the repetition be named.",
+      "change": "fortress_seasoncouncil: memory['past'] keeps the last eight answers (focus, trade goods, furniture, visitors); after STREAK=3 identical ones last_season is left out of the facts and same_answer_seasons given instead, with a prompt line to weigh those choices afresh. Until the record grows, the decision-health streak stands in. Test: test_fortress_council_streak.py.",
+      "during_run": true
     }
   ]
 }

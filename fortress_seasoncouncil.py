@@ -60,7 +60,13 @@ Shift a leaning only for something that happened this season (a threat, deaths, 
 moods); otherwise give shift_by 0.
 If the_moots_priorities are supplied, the Moot (the fortress's own dwarves in council) named them for this
 season, most pressing first, and the_moot_said is what each member said: serve those priorities first
-wherever the choices allow, unless food, drink or beds are short, and say in the reason which you served.'''
+wherever the choices allow, unless food, drink or beds are short, and say in the reason which you served.
+If same_answer_seasons is supplied, the council has given the same focus (and the same trade goods, furniture and
+visitors) that many seasons running: weigh the other choices afresh this season and keep them only if this season's
+facts clearly call for it, saying in the reason which fact.'''
+# 0.100.274: after this many seasons with the same focus the last answer is no longer shown (decision health, year 277:
+# 'building' ten seasons running with trade goods, furniture and drinkware at 0.75 and no visitors, word for word).
+STREAK = 3
 
 
 def schema():
@@ -159,6 +165,31 @@ def facts(skills, snapshot):
             'last_season': ((skills.get('seasoncouncil') or {}).get('choices'))}
 
 
+def same_streak(memory):
+    """How many seasons running the council gave the same focus, trade goods, furniture and visitors."""
+    past = memory.get('past') or []
+    if not past:
+        return 0
+    n = 1
+    for a in reversed(past[:-1]):
+        if a != past[-1]:
+            break
+        n += 1
+    return n
+
+
+def steer(payload, memory, health=None):
+    """0.100.274: past STREAK identical answers, the last one is dropped and the streak told instead. Before the
+    council's own record has grown, the decision-health count of same focuses stands in for it."""
+    n = same_streak(memory)
+    if not memory.get('past'):
+        n = int((((health or {}).get('kinds') or {}).get('season_council') or {}).get('streak') or 0)
+    if n >= STREAK:
+        payload.pop('last_season', None)
+        payload['same_answer_seasons'] = n
+    return payload
+
+
 def ask(controller, payload):
     try:
         response = controller.steward.client().chat(
@@ -189,11 +220,15 @@ def step(controller, snapshot):
             payload.update(told(plan))
     except Exception as exc:
         controller.loop.event('season_council_moot_failed', error=str(exc)[:200])
+    steer(payload, memory, skills.get('decision_health'))
     answer = ask(controller, payload)
     by = 'council' if answer else 'character'
     chosen = answer or from_character(skills)
     chosen['reason'] = str(chosen.get('reason', ''))[:300]
     memory.update(choices=chosen, by=by)
+    past = memory.setdefault('past', [])
+    past.append([chosen.get(k) for k in ('focus', 'trade_goods', 'furniture', 'visitors')])
+    del past[:-8]
     # The character drifts a little, if the council says so (bounded: 20 points either way in all).
     if chosen.get('shift_by'):
         drift = memory.setdefault('drift', {})
