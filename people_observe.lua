@@ -23,11 +23,11 @@ for _,u in ipairs(citizens) do
    local love,trust,fear,respect=try(function() return c.love end) or 0,try(function() return c.trust end) or 0,
     try(function() return c.fear end) or 0,try(function() return c.respect end) or 0
    local other=df.historical_figure.find(e.histfig_id)
-   if other and e.meet_count>=5 then
+   if other and (e.meet_count>=5 or love<0) then
     local row={name=native(other.name),unit_id=here[e.histfig_id],love=love,trust=trust,fear=fear,respect=respect,met=e.meet_count,
      since=e.first_year}
     if love>=50 or trust>=50 then table.insert(friends,row)
-    elseif love<=-20 or fear>=50 then table.insert(grudges,row) end
+    elseif love<0 or fear>=50 then table.insert(grudges,row) end
    end
   end
   table.sort(friends,function(a,b) return a.love+a.trust>b.love+b.trust end)

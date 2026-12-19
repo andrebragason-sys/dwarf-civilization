@@ -69,7 +69,7 @@ def build(directory):
         if a not in nodes or b not in nodes:
             continue
         key = tuple(sorted((a, b)))
-        grudge = (e.get('love') or 0) <= -20 or (e.get('fear') or 0) >= 50
+        grudge = (e.get('love') or 0) < 0 or (e.get('fear') or 0) >= 50  # The game's grudges: love below zero.
         warm = max(e.get('love') or 0, e.get('trust') or 0)
         if not grudge and warm < 60:
             continue  # Acquaintances: left out, or the web is all lines.
@@ -147,10 +147,10 @@ def section(directory, fort_name=None):
         return ''
     y0, y1 = data['years']
     legend = ('<span><i style="background:#3f7a2f"></i>close friends</span><span><i style="background:#8fae7a"></i>friends</span>'
-              '<span><i style="background:#b03a3a"></i>grudges</span><span>Big dots: the founders and the anchors who hold the picture steady</span>')
+              '<span><i style="background:#b03a3a"></i>grudges</span><span><i style="background:#d2442f;height:9px;width:9px;border-radius:50%"></i>dies that year</span><span>Big dots: the founders and the anchors who hold the picture steady</span>')
     return ('<section id="bonds" class="bonds3d"><h2>Friends and grudges through the years</h2>'
             '<p class="note">%s, one slice a year from year %s to %s. The year shown is drawn in full, with the years before it stacked '
-            'beneath, a couple of pixels apart and each a little fainter (the year before at two thirds); years still to come stay hidden until they arrive. Each dwarf\'s three strongest friendships are drawn, and every grudge. Scroll or drag up and down to move through the years, drag sideways '
+            'beneath, a couple of pixels apart and each a little fainter (the year before at two thirds; choose how many years back); years still to come stay hidden until they arrive. A red dot is a dwarf in the year they died. Each dwarf\'s three strongest friendships are drawn, and every grudge. Scroll or drag up and down to move through the years, drag sideways '
             'to turn it. A bond appears once the two have met and while both live in the hold; its strength is the '
             'last the game recorded. Hover a dwarf for who they are.</p>'
             '<div class="stackrow"><div class="bondswrap"><canvas id="bondcv" width="900" height="660" aria-label="The web of friends and grudges, year by year"></canvas>'
@@ -160,7 +160,9 @@ def section(directory, fort_name=None):
             '<label>Layer gap <input type="range" id="bd-gap" min="1" max="40" value="3"></label>'
             '<label>Show <select id="bd-show"><option value="all">friends and grudges</option><option value="f">friends only</option>'
             '<option value="g">grudges only</option></select></label>'
-            '<button type="button" id="bd-play">Play through the years</button></div></div>'
+            '<label>Years back <input type="range" id="bd-back" min="0" max="20" value="12"> <span id="bd-backl"></span></label>'
+            '<label>Play speed <input type="range" id="bd-speed" min="1" max="40" value="8"></label>'
+            '<button type="button" id="bd-play">Play</button></div></div>'
             '<p class="legend">%s</p><script>var BONDS=%s;</script><script>%s</script></section>') % (
         esc(fort_name or 'The hold'), y0, y1, y0, y1, y1, legend, json.dumps(data, separators=(',', ':'), ensure_ascii=False), SCRIPT)
 
@@ -219,8 +221,9 @@ function layer(y,dy,alpha,full){
   ctx.setLineDash([]);
   var count=0, ink=cssv('--ink','#333');
   N.forEach(function(n){ if(!alive(n,y)) return; count++; var p=project(n,dy), big=!!n.anchor;
-    ctx.fillStyle=big?'#c58a3a':cssv('--muted','#888');
-    ctx.beginPath(); ctx.arc(p[0],p[1],big?5:2.4,0,Math.PI*2); ctx.fill();
+    var dies=n.to===y;  // The year a dwarf dies, their dot is red.
+    ctx.fillStyle=dies?'#d2442f':(big?'#c58a3a':cssv('--muted','#888'));
+    ctx.beginPath(); ctx.arc(p[0],p[1],big?5:(dies?3.6:2.4),0,Math.PI*2); ctx.fill();
     if(full){ drawn.push([p[0],p[1],n]); if(big){ ctx.fillStyle=ink; ctx.font='11px system-ui,sans-serif';
       ctx.fillText(n.name.split(' ')[0].replace(/[`'"]/g,''),p[0]+7,p[1]-5); } } });
   ctx.fillStyle=ink; ctx.font=(full?'600 14px':'12px')+' system-ui,sans-serif';
@@ -233,13 +236,15 @@ function draw(){
   // The year in the middle in full; the years before it stacked beneath, a couple of pixels apart,
   // each fainter (the one before at two thirds); years still to come are not shown.
   var GAP=+gapc.value, now=Math.round(cur), list=[];
-  for(var y=now;y>=Math.max(Y0,now-12);y--){ var k=now-y, a=k===0?1:(2/3)*Math.pow(.8,k-1); list.push([k,y,k*GAP,a]); }
+  var back=+document.getElementById('bd-back').value; document.getElementById('bd-backl').textContent=back+(back===1?' year':' years');
+  for(var y=now;y>=Math.max(Y0,now-back);y--){ var k=now-y, a=k===0?1:(2/3)*Math.pow(.8,k-1); list.push([k,y,k*GAP,a]); }
   list.sort(function(p,q){ return q[0]-p[0]; });
   list.forEach(function(l){ layer(l[1],l[2],l[3],l[0]===0); });
   yl.textContent='year '+Math.round(cur);
 }
 function setYear(v){ cur=Math.max(Y0,Math.min(Y1,v)); yr.value=cur; draw(); }
 yr.addEventListener('input',function(){ cur=+yr.value; draw(); });
+document.getElementById('bd-back').addEventListener('input',draw);
 yr.step='1';
 show.addEventListener('change',draw);
 cv.addEventListener('wheel',function(e){ e.preventDefault(); setYear(cur+(e.deltaY>0?-.12:.12)); },{passive:false});
@@ -263,9 +268,10 @@ cv.addEventListener('pointerleave',function(){ tip.style.display='none'; });
 var anim=null;
 function snap(){ var target=Math.round(cur), from=cur, t0=performance.now();
   (function step(now){ var k=Math.min(1,(now-t0)/250); cur=from+(target-from)*k; yr.value=cur; draw(); if(k<1) requestAnimationFrame(step); })(t0); }
-play.addEventListener('click',function(){ if(anim){ cancelAnimationFrame(anim); anim=null; play.textContent='Play through the years'; return; }
+var speed=document.getElementById('bd-speed');
+play.addEventListener('click',function(){ if(anim){ cancelAnimationFrame(anim); anim=null; play.textContent='Play'; return; }
   if(cur>=Y1) cur=Y0; play.textContent='Stop';
-  (function step(){ cur+=.01; if(cur>=Y1){ cur=Y1; anim=null; play.textContent='Play through the years'; draw(); return; } yr.value=cur; draw(); anim=requestAnimationFrame(step); })(); });
+  (function step(){ cur+=(+speed.value)*.01; if(cur>=Y1){ cur=Y1; anim=null; play.textContent='Play'; draw(); return; } yr.value=cur; draw(); anim=requestAnimationFrame(step); })(); });
 draw();
 })();
 '''

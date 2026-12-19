@@ -26,7 +26,8 @@ for hf_id,uid in pairs(hfunit) do
     local trust=try(function() return c.trust end) or 0
     local fear=try(function() return c.fear end) or 0
     local met=try(function() return e.meet_count end) or 0
-    if met>=5 and (love>=50 or trust>=50 or love<=-20 or fear>=50) then
+    -- A grudge is love below zero (rare: 7 of 15,791 here); friends need a few meetings.
+    if (met>=5 and (love>=50 or trust>=50)) or love<0 or fear>=50 then
      table.insert(out.edges,{a=uid,b=other,love=love,trust=trust,fear=fear,met=met,
       since=try(function() return e.first_year end),last=try(function() return e.last_year end)})
     end
