@@ -1000,6 +1000,15 @@ def tale_charts(summaries):
                         cx - 5, yy + 9, cx + 5, yy + 19, cx + 5, yy + 9, cx - 5, yy + 19)
                 svg += '<text x="%.1f" y="%d" text-anchor="middle" font-size="10" fill="var(--muted)">%s</text>' % (
                     cx, yy + 38, esc((f.get('name') or '').strip('`\'" ').split(' ')[0].strip('`\'"')))
+                # How many years they lasted (owner, 2026-12-19: "7y"), from the founding to their death,
+                # or for the living to the fort's last record.
+                from fortress_live import game_time
+                seen = f.get('last_seen') if isinstance(f.get('last_seen'), list) and len(f['last_seen']) == 2 else None
+                fin = game_time(d.get('year'), d.get('tick')) if not alive else (game_time(*seen) if seen else t.get('end'))
+                if t.get('start') is not None and fin is not None:
+                    lasted = fin - t['start']
+                    svg += '<text x="%.1f" y="%d" font-size="10" font-weight="600" fill="var(--muted)">%s</text>' % (
+                        cx + 12, yy + 18, '%dy' % lasted if lasted >= 1 else '&lt;1y')
         out.append(svg_box('What became of the founders', 'Each fort\'s founding party. Green is still alive; a cross has died. Hover for who they were and how they died.',
                            svg, W, H, '<span><i style="background:var(--good);height:9px;width:9px;border-radius:50%"></i>alive</span>'
                            '<span><i style="background:var(--bad);height:9px;width:9px"></i>died</span>'))
