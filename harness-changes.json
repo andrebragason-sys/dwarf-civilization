@@ -4356,6 +4356,17 @@
       "learned": "Any metal armour protects; the squad screen's 'metal' choice lets soldiers wear bronze, iron or steel, whichever is there.",
       "change": "defence.lua: uniforms ask for any melee-weapon or armour metal (material class) instead of exact iron, and uniforms already ordered in iron are widened once; metal armour of any kind counts as armoured (defence and world.lua). direct_jobs.lua: each kit piece also has a bronze recipe, kit pieces of any metal are counted, and iron and bronze jobs are told apart. fortress_metal: what the iron cannot cover is forged in bronze, and bronze is kept up to the bars the kit needs (60 at most) while it is short. Test: test_fortress_bronze_kit.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.271",
+      "date": "2026-12-19",
+      "time": "22:52",
+      "fort": "Brassvessels",
+      "title": "The local model drafts stories in the shadow",
+      "what_went_wrong": "The steering plan's phase 1 for stories: the local model should try its hand at the routine stories before it is trusted to publish them, judged by the same checks as Claude's. Nothing measured it. Also three older tests still expected the priority to be asked with one choice, six squads at most and a half-day defence look.",
+      "learned": "A pass rate over real requests is the measure for handing a kind of story to the local model; until then its drafts stay off the site.",
+      "change": "fortress_scribe: SHADOW drafts. In idle writer turns the local model writes its own draft of one waiting diary entry, dispatch, epitaph or dwarf's page; it is kept in <fort>/shadow/<id>.txt, never committed, and its form and fact problems go to <fort>/shadow.jsonl (shadow_stats gives the pass rate by kind). Tests: test_fortress_shadow_drafts.py; test_story_learning_ladder and test_fortress_seasoncouncil brought up to 0.100.253/254/262.",
+      "during_run": true
     }
   ]
 }

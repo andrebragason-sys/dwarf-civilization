@@ -323,6 +323,59 @@ def start_fallback(controller, record):
     return controller.write('Fallback story ' + record['id'], local_work(controller, record), done, failed)
 
 
+# Shadow drafts (0.100.271; steering plan Part 2, phase 1, owner 2026-12-19): in idle turns the local model writes its
+# own draft of a story Claude has been asked for. The draft is never committed or published; it is kept in
+# <fort>/shadow/<id>.txt and judged by the same checks as Claude's (form and facts), each result a line of
+# <fort>/shadow.jsonl. The pass rate over the last hundred is the measure for letting the local model write a kind.
+SHADOW = True
+SHADOW_KINDS = ('entry', 'dispatch', 'epitaph', 'voice')
+
+
+def shadow_stats(directory, last=100):
+    """Of the last `last` shadow drafts: how many, how many passed every check, by kind."""
+    import json
+    path = directory / 'shadow.jsonl'
+    if not path.exists():
+        return {'drafts': 0, 'passed': 0, 'kinds': {}}
+    rows = []
+    for line in path.read_text(encoding='utf-8').splitlines()[-last:]:
+        try:
+            rows.append(json.loads(line))
+        except ValueError:
+            pass
+    kinds = {}
+    for r in rows:
+        k = kinds.setdefault(r.get('kind'), {'drafts': 0, 'passed': 0})
+        k['drafts'] += 1
+        k['passed'] += 1 if not r.get('problems') else 0
+    return {'drafts': len(rows), 'passed': sum(1 for r in rows if not r.get('problems')), 'kinds': kinds}
+
+
+def start_shadow(controller, record):
+    import json
+    scribe = controller.scribe
+    directory = controller.loop.directory
+
+    def done(text):
+        text = (text or '').strip()
+        problems = (scribe.problems(record, text) + scribe.fact_problems(record, text)) if text else ['no text']
+        folder = directory / 'shadow'
+        folder.mkdir(exist_ok=True)
+        (folder / (record['id'] + '.txt')).write_text(text, encoding='utf-8')
+        with open(directory / 'shadow.jsonl', 'a', encoding='utf-8') as handle:
+            handle.write(json.dumps({'id': record['id'], 'kind': record['kind'], 'time': time.time(),
+                                     'words': len(text.split()), 'problems': problems[:6]}, ensure_ascii=False) + '\n')
+        controller.loop.event('shadow_draft', story=record['id'], kind=record['kind'], passed=not problems)
+        return None
+
+    def failed():
+        with open(directory / 'shadow.jsonl', 'a', encoding='utf-8') as handle:
+            handle.write(json.dumps({'id': record['id'], 'kind': record['kind'], 'time': time.time(), 'words': 0,
+                                     'problems': ['the local model failed']}) + '\n')
+
+    return controller.write('Shadow draft ' + record['id'], local_work(controller, record), done, failed)
+
+
 def step(controller, snapshot):
     """Commit the stories that have arrived; hand an overdue one to the local model."""
     scribe = getattr(controller, 'scribe', None)
@@ -361,5 +414,13 @@ def step(controller, snapshot):
                 if result:
                     messages.append(result)
                 break  # One at a time: the local model is slow.
+    if SHADOW and getattr(controller, 'background_writing', False) and not getattr(controller, '_writing', None):
+        shadowed = controller.a.setdefault('shadowed', [])
+        for record in scribe.waiting():
+            if record['kind'] in SHADOW_KINDS and record['id'] not in shadowed:
+                shadowed.append(record['id'])
+                del shadowed[:-300]
+                start_shadow(controller, record)
+                break
     controller.a['stories'] = scribe.status()
     return ' '.join(messages) or None

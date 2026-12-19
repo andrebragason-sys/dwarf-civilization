@@ -1,0 +1,39 @@
+import json
+import tempfile
+import time
+import types
+import unittest
+from pathlib import Path
+
+import fortress_scribe as fs
+
+
+class ShadowTest(unittest.TestCase):
+    def test_drafts_are_checked_and_kept_not_committed(self):
+        d = Path(tempfile.mkdtemp())
+        record = {'id': 'dispatch-1', 'kind': 'dispatch', 'job': {}}
+        scribe = types.SimpleNamespace(problems=lambda r, t: [], fact_problems=lambda r, t: ['names Urist, not in the facts'])
+        calls = {}
+        def write(name, work, done, fail=None):
+            calls['name'] = name
+            return done('A short dispatch from the hold.')
+        c = types.SimpleNamespace(scribe=scribe, loop=types.SimpleNamespace(directory=d, event=lambda *a, **k: None), write=write)
+        orig = fs.local_work
+        fs.local_work = lambda controller, rec: (lambda: 'x')
+        try:
+            fs.start_shadow(c, record)
+        finally:
+            fs.local_work = orig
+        self.assertTrue((d / 'shadow' / 'dispatch-1.txt').exists())
+        row = json.loads((d / 'shadow.jsonl').read_text(encoding='utf-8').splitlines()[0])
+        self.assertEqual(row['problems'], ['names Urist, not in the facts'])
+        stats = fs.shadow_stats(d)
+        self.assertEqual((stats['drafts'], stats['passed']), (1, 0))
+        self.assertIn('Shadow draft', calls['name'])
+
+    def test_only_routine_kinds(self):
+        self.assertEqual(fs.SHADOW_KINDS, ('entry', 'dispatch', 'epitaph', 'voice'))
+
+
+if __name__ == '__main__':
+    unittest.main()

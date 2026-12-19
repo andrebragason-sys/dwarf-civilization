@@ -221,7 +221,7 @@ class ControllerTests(unittest.TestCase):
         self.assertEqual(self.model.chat.call_count, 3)
 
     def test_idle_focus_or_stale_wait_is_reconsidered(self):
-        names = ['production']
+        names = ['production', 'expansion']  # 0.100.253: one open area is no choice and is not asked
         self.c.prioritize(self.s, names)
         self.c.note_focus('production', used_turn=False)
         self.c.prioritize({**self.s, 'tick': 100}, names)
@@ -243,7 +243,7 @@ class ControllerTests(unittest.TestCase):
         self.c.lessons.add(['Brew drinks before digging bedrooms.'], 'old', 249, 'post_mortem')
         self.c.lessons.verify(len(self.c.lessons.data['lessons']) - 1, 'ok', 'checked')  # Only checked lessons are shown.
         self.c.saga.update(cast([person(1)]), SNAP)
-        self.c.prioritize(self.s, ['production'])
+        self.c.prioritize(self.s, ['production', 'expansion'])
         sent = json.loads(self.model.chat.call_args.kwargs['messages'][1]['content'])
         self.assertEqual(sent['lessons_from_fallen_fortresses'], ['Brew drinks before digging bedrooms.'])
         self.assertIn('well', sent['current_goal'])
@@ -686,7 +686,7 @@ class ControllerTests(unittest.TestCase):
         from fortress_skills import defence_step, squad_size
         self.assertEqual([squad_size(n) for n in (7, 10, 18, 80)], [0, 2, 3, 10])
         from fortress_skills import squad_count
-        self.assertEqual([squad_count(n) for n in (7, 20, 66, 138, 400)], [0, 1, 2, 4, 6])   # A squad for every 33, up to six.
+        self.assertEqual([squad_count(n) for n in (7, 20, 66, 138, 400)], [0, 1, 2, 4, 12])   # A squad for every 33 (0.100.254: no ceiling).
         answers = iter([
             {'status': 'ready', 'appointed': 'Urist, Peasant', 'squad_made': True, 'added': ['Kol, Peasant'],
              'squad': {'members': 2, 'wanted': 3}, 'threats': [], 'threat_count': 0},
@@ -702,7 +702,7 @@ class ControllerTests(unittest.TestCase):
             first = defence_step(self.c, {**snap, 'tick': 0})
             self.assertIn('militia commander', first)
             self.assertIn('2 of 3', first)
-            self.assertIsNone(defence_step(self.c, {**snap, 'tick': 300}))  # Twice a day while quiet.
+            self.assertIsNone(defence_step(self.c, {**snap, 'tick': 200}))  # Every 300 ticks while quiet (0.100.262).
             self.assertIn('ordered to kill', defence_step(self.c, {**snap, 'tick': 700}))
             self.assertIn('stands down', defence_step(self.c, {**snap, 'tick': 850}))  # Fast while under threat.
         self.assertEqual(calls[0], (True, 3))

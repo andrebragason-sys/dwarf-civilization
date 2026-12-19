@@ -62,9 +62,9 @@ class ThreatTests(unittest.TestCase):
         loop = SimpleNamespace(events=[], event=lambda k, **d: None)
         c = SimpleNamespace(a={'skills': skills}, steward=steward, dry_run=False, loop=loop)
         original = ft.ask
-        ft.ask = lambda controller, payload: {'stance': 'hold_inside', 'reason': 'Too many.'}
+        ft.ask = lambda controller, payload, stances=None: {'stance': 'hold_inside', 'reason': 'Too many.'}
         try:
-            stance = ft.decide(c, {'citizens': 100}, {'status': 'under_threat', 'threat_count': 24, 'ready': 18})
+            stance = ft.decide(c, {'citizens': 100}, {'status': 'under_threat', 'threat_count': 24, 'ready': 5})  # weak: all stances open (0.100.254)
         finally:
             ft.ask = original
         self.assertEqual(stance, 'hold_inside')
