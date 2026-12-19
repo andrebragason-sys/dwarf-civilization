@@ -49,7 +49,7 @@ Pages (all text passes `fortress_grave.public()`: masks, drained-blood scrub, pl
 | story_queue.py | list/show/put for writers; housekeeping for forts no longer played |
 | fortress_desk.py | `enrich` (facts at read time) and `check` (fact check) |
 | fortress_chronicler.py | loose ends, earlier holds, last days, last pages, queue gate, trim, offline commit, weekly repetition review |
-| fortress_scribe.py (harness) | queues requests, commits stories, local fallback |
+| fortress_scribe.py (harness) | queues requests, commits stories, local fallback; shadow drafts (0.100.271): the local model drafts waiting entries, dispatches, epitaphs and voices in idle turns into `<fort>/shadow/`, never published, checked into `<fort>/shadow.jsonl` (`shadow_stats` = pass rate by kind) |
 | fortress_grave.py | fair play: `fair`, `masked`, `public` |
 | fortress_blog.py, fortress_blog_extras.py, fortress_site.py, fortress_numbers.py, fortress_goalpage.py | the site pages |
 | fortress_legends.py, fortress_register.py, fortress_stack.py, fortress_bonds.py | world/artifacts/wars, justice, 3D view, bonds through the years |
