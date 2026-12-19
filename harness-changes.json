@@ -4114,6 +4114,17 @@
       "learned": "The game's smelter reactions make alloys from bars. A furnace reaction burns a charcoal, which the harness must add to the job the way the game does.",
       "change": "direct_jobs.lua counts every metal's bars (metal.bars) and has alloy_bronze (BRONZE_MAKING2) and alloy_brass (BRASS_MAKING2) at a smelter; a furnace reaction with the FUEL flag gets a charcoal job item. fortress_metal.wants asks for one of each while the alloy is under 20 bars, its parts have 5 to spare and 4 charcoal are left after smelting. Test: test_fortress_alloys.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.249",
+      "date": "2026-12-19",
+      "time": "11:46",
+      "fort": "Brassvessels",
+      "title": "The cavern door is locked while a great beast is about",
+      "what_went_wrong": "The forgotten beast Nitig Splatteredholes, in Brassvessels' cavern since year 271, came up into the fort in year 275 and struck down seven dwarves (five of them at work on level -21, two on level -26) before a performer, Udil Teshkadastesh, killed it. The way to the cavern's ground floor ends at a door on the cavern's level (94,35), and it stood unlocked: the defence rule locked only the hatches over the stairs as seals while a beast was about, never a door.",
+      "learned": "Every way into the cavern is a seal, whatever it is built as. A door on the cavern's own level must be locked with the hatches whenever a great beast is about.",
+      "change": "defence.lua: a door below the gate with revealed cavern within seven tiles on its own level joins the cavern seals (claude_cavern_seals) and is locked while a great beast is in sight, shut out or lately announced; pause_watch.lua locks such doors at once with the hatches. At Brassvessels only the cavern door (94,35) qualifies. Test: test_fortress_cavern_door_seal.py.",
+      "during_run": true
     }
   ]
 }

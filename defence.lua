@@ -736,6 +736,22 @@ do
     if near then table.insert(seals,{x=b.centerx,y=b.centery,z=b.z}) end
    end
   end
+  -- 0.100.249: the doors of the ways into the cavern too (the passage to its ground floor ends at a door on the
+  -- cavern's own level). Brassvessels' cavern door stood unlocked while the forgotten beast Nitig Splatteredholes was in
+  -- the cavern; it came up through it and struck down seven dwarves (year 275). A door with revealed cavern within
+  -- seven tiles on its own level is a seal (not the city's doors above it).
+  for _,b in ipairs(df.global.world.buildings.other.DOOR) do
+   if b.z<gz-10 then
+    local near=false
+    for dz=0,0 do for dx=-7,7 do for dy=-7,7 do
+     if not near then
+      local f=dfhack.maps.getTileFlags(b.centerx+dx,b.centery+dy,b.z-dz)
+      if f and f.feature_global and not f.hidden then near=true end
+     end
+    end end end
+    if near then table.insert(seals,{x=b.centerx,y=b.centery,z=b.z,door=true}) end
+   end
+  end
  end
  rawset(_G,'claude_cavern_seals',seals)
  local beast=false

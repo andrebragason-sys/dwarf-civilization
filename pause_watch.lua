@@ -66,7 +66,10 @@ if #reps>0 and reps[#reps-1].id>s.last_report then
    end
    for _,t in ipairs(rawget(_G,'claude_cavern_seals') or {}) do   -- 0.100.198: and the cavern's seals, at once
     local h=dfhack.buildings.findAtTile(t.x,t.y,t.z)
-    if h and h:getType()==df.building_type.Hatch and not h.door_flags.forbidden then h.door_flags.forbidden=true;acted[#acted+1]='cavern seal locked' end
+    local kind=h and h:getType()
+    if h and (kind==df.building_type.Hatch or kind==df.building_type.Door) and not h.door_flags.forbidden then  -- 0.100.249: doors too
+     h.door_flags.forbidden=true;acted[#acted+1]='cavern seal locked'
+    end
    end
    for _,t in ipairs(rawget(_G,'claude_surface_hatches') or {}) do   -- 0.100.177: every way down, with the gate
     local h=dfhack.buildings.findAtTile(t.x,t.y,t.z)
