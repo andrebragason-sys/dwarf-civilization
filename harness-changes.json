@@ -4125,6 +4125,17 @@
       "learned": "Every way into the cavern is a seal, whatever it is built as. A door on the cavern's own level must be locked with the hatches whenever a great beast is about.",
       "change": "defence.lua: a door below the gate with revealed cavern within seven tiles on its own level joins the cavern seals (claude_cavern_seals) and is locked while a great beast is in sight, shut out or lately announced; pause_watch.lua locks such doors at once with the hatches. At Brassvessels only the cavern door (94,35) qualifies. Test: test_fortress_cavern_door_seal.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.250",
+      "date": "2026-12-19",
+      "time": "11:49",
+      "fort": "Brassvessels",
+      "title": "A vampire the game names is expelled by the proclamation",
+      "what_went_wrong": "The vampire Iteb Zoniton, whom the game itself shows as 'Trapper vampire', slipped his chain and drained the miner Shorast Tinoththikut on level -21 (year 275). The council's proclamation expels every citizen found out as a vampire, but it only knew the vampires unmasked from a false name; he never wore one, so it passed him by.",
+      "learned": "What the game shows on screen counts as found out. A vampire named so in his own title is as known as one unmasked.",
+      "change": "resilience.lua reports citizens whose title (nickname left out) names them a vampire, beside the necromancers; fortress_resilience.reveal_open records them in revelations.json with their role, so the tribunal's proclamation expels them and no office or lenient trial is theirs. Test: test_fortress_named_vampire.py.",
+      "during_run": true
     }
   ]
 }

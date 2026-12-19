@@ -65,8 +65,8 @@ def reveal_open(directory, threats, year=None, tick=None):
         if key in revealed:
             continue
         revealed[key] = {'own': t['name'].split(',')[0], 'shown': t['name'].split(',')[0], 'citizen': t.get('citizen'),
-                         'role': t.get('role', 'necromancer'), 'role_words': 'a necromancer',
-                         'how': 'the game names them a necromancer', 'year': year, 'tick': tick,
+                         'role': t.get('role', 'necromancer'), 'role_words': 'a ' + t.get('role', 'necromancer'),
+                         'how': 'the game names them a ' + t.get('role', 'necromancer'), 'year': year, 'tick': tick,
                          'date': game_date(year, tick) if year is not None else None, 'at': time.time()}
         fresh.append(key)
     if fresh:
@@ -101,8 +101,8 @@ def step(controller, snapshot):
     for key in fresh:
         who = next(t for t in memory['threats'] if str(t['id']) == key)
         controller.loop.event('threat_found_out', unit=who['id'], name=who['name'], role=who['role'])
-        messages.append('Danger: the game names %s a necromancer. No office is theirs, and the council\'s proclamation '
-                        'sends them away.' % who['name'].split(',')[0])
+        messages.append('Danger: the game names %s a %s. No office is theirs, and the council\'s proclamation '
+                        'sends them away.' % (who['name'].split(',')[0], who.get('role', 'necromancer')))
     want = rungs(state)
     for rung in memory.get('force') or []:  # Asked for by a way round (fortress_workaround, 0.100.121).
         if (state.get('zones') or {}).get('fishing' if rung == 'fishing' else 'water') == 0:

@@ -25,8 +25,13 @@ end
 -- The hold's people the game names a necromancer (shown on screen: fair play).
 for _,u in ipairs(dfhack.units.getCitizens(false,true)) do
  local name=dfhack.df2utf(dfhack.units.getReadableName(u)) or ''
- if name:lower():find('necromancer') then
+ local title=name:gsub('%b""',''):lower()   -- the nickname is no title
+ if title:find('necromancer') then
   table.insert(out.threats,{id=u.id,name=name,role='necromancer',citizen=dfhack.units.isCitizen(u,true) and true or false})
+ elseif title:find('vampire') then
+  -- 0.100.250: and a vampire ("Iteb Zoniton, Trapper vampire" at Brassvessels, never masked, so never on the
+  -- revelations' list: he slipped his chain and drained a miner while the proclamation passed him by).
+  table.insert(out.threats,{id=u.id,name=name,role='vampire',citizen=dfhack.units.isCitizen(u,true) and true or false})
  end
 end
 -- Zones by kind name (the game's own names; missing kinds are reported, never guessed).
