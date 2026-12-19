@@ -4378,6 +4378,17 @@
       "learned": "A seal that keeps beasts out must still let our own dwarves back in when nothing dangerous is near; two walls in a row need to be opened together.",
       "change": "defence.lua: while a citizen stands on cavern ground and no great beast is about, the cavern doors are unlocked (out.seals_open_for_home, seals_unlocked); a wild creature near a door or inside still locks it. trapped.lua: the walk from a shut-out dwarf goes on through walled pockets (up to three walls) and takes down every wall on the way; walk limit 20,000 tiles. Test: test_fortress_cavern_home.py; test_fortress_cavern_door_seal updated.",
       "during_run": true
+    },
+    {
+      "version": "0.100.273",
+      "date": "2026-12-19",
+      "time": "23:37",
+      "fort": "Brassvessels",
+      "title": "Weaving waits for thread a loom can reach",
+      "what_went_wrong": "The tavern keeper kept cancelling 'Weave thread into silk: Needs 1 unused collected silk thread' and the plant-cloth job likewise. direct_jobs counted every whole thread on the map, also thread a loom could not walk to.",
+      "learned": "A count of stock for a job must be a count of stock the workshop can reach, as cloth_orders already did for standing orders.",
+      "change": "direct_jobs.lua weave_silk/weave_plant: thread is counted only when its walkable group matches a loom's (any thread when no loom group is known). Test: test_fortress_loom_reach.py.",
+      "during_run": true
     }
   ]
 }

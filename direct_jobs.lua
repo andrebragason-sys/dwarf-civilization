@@ -684,9 +684,25 @@ for name,count in pairs(p.want or {}) do
   if name=='weave_silk' or name=='weave_plant' then
    local want_silk=name=='weave_silk'
    local n=0
+   -- 0.100.273: only thread a loom can walk to (year 277: thread left on the far side of the cavern wall, "Needs 1
+   -- unused collected silk thread" again and again).
+   local loom_groups={}
+   for _,b in ipairs(df.global.world.buildings.other.WORKSHOP_ANY) do
+    if b:getSubtype()==df.workshop_type.Loom then
+     local gg=dfhack.maps.getWalkableGroup(xyz2pos(b.centerx,b.centery,b.z))
+     if gg>0 then loom_groups[gg]=true end
+    end
+   end
+   local function reach(i)
+    if next(loom_groups)==nil then return true end
+    local x,y,z=dfhack.items.getPosition(i)
+    if not x then return false end
+    local gg=dfhack.maps.getWalkableGroup(xyz2pos(x,y,z))
+    return gg>0 and loom_groups[gg]
+   end
    for _,i in ipairs(df.global.world.items.other.THREAD) do
     local f=i.flags
-    if not (f.forbid or f.in_job or f.trader or f.owned or f.dump or f.spider_web) and (i.dimension or 0)>=15000 then
+    if not (f.forbid or f.in_job or f.trader or f.owned or f.dump or f.spider_web) and (i.dimension or 0)>=15000 and reach(i) then
      local mi=dfhack.matinfo.decode(i)
      if mi and ((want_silk and mi.material.flags.SILK) or (not want_silk and mi.plant and not mi.material.flags.SILK)) then n=n+1 end
     end
