@@ -67,6 +67,7 @@ Read-only game readings: drop `{"script": "x_observe.lua", "marker": "X_RESULT:"
 5. Set `story_fallback_minutes` high if Claude should write everything; the harness reads config at restart.
 
 ## 5. Changing the code (conventions)
+- Keep this skill current (owner, 2026-12-19): when a change to the storyteller, the chronicler or the website belongs here, update this file in the same change and say so in `workContribution.md`.
 - Log every change: a timestamped entry in `workContribution.md`; harness changes also in `harness-log.json` (date, time, fort, title, went_wrong, learned, tweak) and note they load at the next harness restart. Never stop the fort to deploy.
 - Other sessions edit the same files: edit in place, keep CRLF/LF as found, never overwrite their work. To commit only your hunk of a file with others' uncommitted edits: apply your change to `git show HEAD:file`, `git hash-object -w --stdin`, `git update-index --cacheinfo`.
 - The device shell cannot delete: move files instead (archive, `_to_delete/`). After each commit, move git's leftover `.lock` files to `.git/stale-...`.
