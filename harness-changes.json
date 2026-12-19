@@ -4158,6 +4158,17 @@
       "learned": "The door to the cavern is the fort's border with the wild. It stays shut while anything wild is close to it or already inside, not only while a great beast is about.",
       "change": "defence.lua: while a wild creature (no civilization, not tame, not caged, in sight) is within twelve tiles of a cavern door or anywhere inside the fort (not cavern, not outdoors), the cavern doors are locked; out.wild_inside reports it. Test: test_fortress_cavern_door_seal.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.253",
+      "date": "2026-12-19",
+      "time": "14:20",
+      "fort": "Brassvessels",
+      "title": "The model is asked a priority only when there is a choice",
+      "what_went_wrong": "The owner noticed Ollama had made the same priority decision, 'automation', 1335 times in a row over five days. Its only options were 'automation' and 'wait': food and drink were plenty, so farming was not offered; the old build services are retired under the rules; and the DFHack automation had been applied once (orders imported, seedwatch, autofarm and autochop on) and had nothing left to do. Choosing 'wait' would have stopped the model's other work, so the answer was always the same, about once every five minutes.",
+      "learned": "A question with one sensible answer is not a decision. The model's turns belong where it can really choose.",
+      "change": "fortress_autonomy.offered: automation is no longer offered once it has been applied; prioritize: the model is asked only when two or more areas with work are open; with one it is taken, with none nothing (event priority_not_asked, strategy 'no choice'). Test: test_fortress_priority_no_choice.py.",
+      "during_run": true
     }
   ]
 }

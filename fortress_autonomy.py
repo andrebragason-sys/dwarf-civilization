@@ -902,7 +902,11 @@ class AutonomousController:
         deep = self.a.get('deep_city', {}).get('started') is True
         military = {'barracks', 'military', 'command', 'iron_equipment', 'uniforms', 'training'}
         needs_shelter = {'farming', 'facilities', 'expansion', 'bedrooms', 'offices'}
+        # 0.100.253: the DFHack automation is applied once; afterwards it has nothing to do and is no choice.
+        # Brassvessels' model was offered only "automation" or "wait" and chose automation 1335 times in five days.
+        automated = (self.a.get('skills', {}).get('automation') or {}).get('status') not in (None, 'pending')
         return [n for n in names if n != 'starter' and not (n == 'excavation' and dug)
+                and not (n == 'automation' and automated)
                 and not (n in needs_shelter and not dug) and not (n in military and not deep)]
 
     def planner_memory(self):
@@ -934,6 +938,17 @@ class AutonomousController:
                 return next((n for n in names if n not in memory['idle']), None)
         if self.model_budget <= 0:
             return None
+        # 0.100.253: a choice needs two areas with work to choose between; with one (or none) the model is not asked,
+        # and its turn goes to the services that need it (the season's council, petitions, the stories).
+        from fortress_planner import met_needs
+        choices = [n for n in names if n not in met_needs(self, s, names)]
+        if len(choices) < 2:
+            if memory.get('strategy', {}).get('focus') not in (None, 'no choice'):
+                self.loop.event('priority_not_asked', offered=list(names), open=choices)
+            memory['strategy'] = {'focus': 'no choice', 'reason': 'fewer than two areas with work', 'season': quarter,
+                                  'at': now, 'asked': time.time()}
+            memory['review'] = False
+            return choices[0] if choices else None
         from fortress_planner import choose_focus
         try:
             decision = choose_focus(self, s, names)
