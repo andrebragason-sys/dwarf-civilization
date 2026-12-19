@@ -4048,6 +4048,17 @@
       "learned": "A cavern's lowest level can be a lake bed. Its ground floor for the fort is the lowest level that is mostly dry ground, and the way in must not lie beside water. At Brassvessels z120 is also mostly lake (59 dry tiles among 2222); z121 is all dry.",
       "change": "cavern.lua: the ground floor is the lowest level with at least 20 dry floor tiles that is mostly dry; way-in tiles beside any water are skipped. fortress_deep.grid_top: the search grids stay two levels below the cavern's lowest level of any kind (its lake bed), not the new ground floor. At Brassvessels the passage is 4 tiles at z121 west from shaft D (95,35), with the door at the shaft end; the last tile is dug once the door stands, and the door stays locked unless monster slayers live in the fort and no threat is near. Test: test_fortress_cavern_floor.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.243",
+      "date": "2026-12-19",
+      "time": "09:58",
+      "fort": "Brassvessels",
+      "title": "Iron ore is smelted first until twenty bars are kept",
+      "what_went_wrong": "The search grids found magnetite (z103) and two magnetite boulders lay within a smelter's reach, yet the only smelting job was native silver. Iron was smelted only while the soldiers' kit was short of bars; the kit counted complete, so the rule fell through to 'other ores, for trade'. The fort held 0 iron bars beside 1518 copper and 319 silver.",
+      "learned": "Iron bars are needed beyond the soldiers' kit: anvils for new forges, picks for new miners, replacements. A fort should keep a store of them whenever it has iron ore.",
+      "change": "fortress_metal: iron ores (magnetite, hematite, limonite) are smelted first while the kit needs bars and always until IRON_BARS_KEPT (20) iron bars are in store; other ores wait until then. Test: test_fortress_iron_first.py.",
+      "during_run": true
     }
   ]
 }

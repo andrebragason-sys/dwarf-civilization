@@ -11,6 +11,7 @@ which also reports what there is to work with.
 KIT = [('iron_battle_axe', 1), ('iron_shield', 1), ('iron_helm', 1), ('iron_mail_shirt', 2),
        ('iron_breastplate', 3), ('iron_greaves', 2), ('iron_gauntlets', 1), ('iron_high_boots', 1)]
 IRON_ORES = ('MAGNETITE', 'HEMATITE', 'LIMONITE')
+IRON_BARS_KEPT = 20   # Iron bars kept in store for anvils, picks and new kit (0.100.243).
 MIN_LOGS = 20  # Keep wood for furniture and walls.
 
 
@@ -119,11 +120,13 @@ def wants(controller, state):
             want[name] = afford
             spend -= cost * afford
             budget -= afford
-    for ore in IRON_ORES:  # Iron while the kit needs bars; other ores one at a time, for trade.
-        if ores.get(ore) and spend < bars_needed and budget >= 1:
+    # Iron while the kit needs bars, and always until IRON_BARS_KEPT are in store (0.100.243: with the kit counted
+    # complete, Brassvessels smelted native silver beside two magnetite boulders and held 0 iron bars, 1518 copper).
+    for ore in IRON_ORES:  # Other ores one at a time, for trade.
+        if ores.get(ore) and (spend < bars_needed or bars < IRON_BARS_KEPT) and budget >= 1:
             want['smelt_' + ore] = min(2, budget)
             budget -= want['smelt_' + ore]
-    if not missing or not iron_ore:
+    if (not missing and bars >= IRON_BARS_KEPT) or not iron_ore:
         for ore in sorted(ores):
             if ore not in IRON_ORES and budget >= 4:
                 want['smelt_' + ore] = 1
