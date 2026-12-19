@@ -4279,6 +4279,17 @@
       "learned": "With each council's schema, 15 real decisions replayed through both models (institutions, priorities, season council): qwen3:4b 10.7 s a decision against 25.9 s for qwen3:8b (16 against 5.7 tokens written a second), valid answers every time, the same choices for priorities and the season council (80% and 91% of short fields), and the same top three institution projects in a different order (it leans to the larger visitor share). qwen3:8b gave the identical answer every time for priorities and the season council.",
       "change": "fortress_model.record_call stores each answer schema once by hash (schema_id, schema), like the system prompts. ollama_replay.py sends each call with its own schema (from the log, or the fixed schema of the institutions, priorities and season councils) and skips calls with none. Tests: test_fortress_model (schema logged once), test_ollama_replay. Results: _claude/replay2-1219.txt.",
       "during_run": true
+    },
+    {
+      "version": "0.100.264",
+      "date": "2026-12-19",
+      "time": "21:33",
+      "fort": "Brassvessels",
+      "title": "Defence looks four times as often, and every 100 ticks while a beast is about",
+      "what_went_wrong": "Four forgotten beasts reached Brassvessels' halls within a quarter of a game day of their arrival, and the squads were never sent: the defence rule looked only every 600 ticks unless the fort was already under threat.",
+      "learned": "A beast that arrives at the map's edge is inside before a half-day check notices it.",
+      "change": "fortress_skills.defence_step: every 100 ticks while under threat or while a great beast is about (in sight, shut out or announced in the last two days), otherwise every 300 (was 600). Also: the hatch over the second stair at 120,36 on level -27 is built and locked; the wall below it waits for a body and three cloths to be moved off the tile. Test: test_fortress_defence_pace.py.",
+      "during_run": true
     }
   ]
 }

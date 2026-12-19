@@ -1464,7 +1464,11 @@ def defence_step(controller, snapshot):
     memory['roll_citizens'] = citizens
     if snapshot.get('year'):
         memory['roll_year'] = snapshot.get('year')
-    if not roll and not due(memory, now, 100 if memory.get('status') == 'under_threat' else 600):
+    # 0.100.262: every 100 ticks while under threat or while a great beast is about (seen, shut out or announced in the
+    # last two days), else every 300 (was 600): four forgotten beasts reached Brassvessels' halls within a quarter day of
+    # their arrival and the squads were never sent.
+    fast = memory.get('status') == 'under_threat' or (memory.get('last') or {}).get('beast_about')
+    if not roll and not due(memory, now, 100 if fast else 300):
         return None
     if roll:
         memory['checked_at'] = now   # The roll call counts as this half day's look.
