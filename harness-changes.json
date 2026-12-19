@@ -4004,6 +4004,17 @@
       "learned": "Every direct job on an item needs the item to be reachable from the workshop, as ore from the smelter (0.100.227).",
       "change": "direct_jobs.lua: a cutting job is set only for a rough gem in the same walkable group as a finished Jeweler's workshop, and the count of its kind counts only reachable gems. Test: test_fortress_gem_reach.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.239",
+      "date": "2026-12-19",
+      "time": "08:33",
+      "fort": "Brassvessels",
+      "title": "Plant and cloth orders are kept to what the fort has",
+      "what_went_wrong": "The owner (08:24): 'Make sure ollama make sensible decisions when it comes to plant and cloth orders'. Old standing daily orders (6 ProcessPlants; 12-14 WeaveCloth; 26-28 bags from cloth) were never weighed against the stores. The weavers went for yarn and silk thread the fort did not have (only one whole silk thread; the rest spider webs), about twenty cancels an hour, and the silk bag order would have spent the ten silk cloth kept for strange moods. The harness's own thread jobs at the farmer's workshop were not capped by the thread plants there were ('Needs unrotten processable plant').",
+      "learned": "An order is sensible only if its inputs are there and reachable: whole, collected thread for a loom; thread plants for the farmer's workshop; and for goods, cloth beyond the reserve kept for moods.",
+      "change": "cloth_orders.lua and fortress_cloth_orders.py (service 'cloth_orders', once a game day): each manager order for ProcessPlants, WeaveCloth or goods made of cloth is weighed against what is there for it (reachable whole thread of its kind, no webs; reachable thread plants; cloth of its kind beyond the ten kept). An order with nothing to work from is closed for now (its count set to none, as a player clicks it down); one asking for more is cut to what there is; the chronicle is told. direct_jobs.lua: thread-from-plants jobs are capped by the thread plants there are. First run would close 14 (weave yarn), 26 (silk bags, 6 silk cloth under the 10 kept) and 28 (yarn bags), and keep 6, 12, 13 and 27. Tests: test_fortress_cloth_orders.py; the service list in test_fortress_autonomy.",
+      "during_run": true
     }
   ]
 }

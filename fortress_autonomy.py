@@ -779,6 +779,8 @@ class AutonomousController:
         service('medical', lambda: medical_step(self, s))  # Doctors who may diagnose; crutches and splints.
         from fortress_delve import step as delve_step
         service('delve', lambda: delve_step(self, s))  # Deeper every second season; the cavern's floor (0.99.0).
+        from fortress_cloth_orders import step as cloth_orders_step
+        service('cloth_orders', lambda: cloth_orders_step(self, s))  # Plant and cloth orders kept to what there is (0.100.239).
         from fortress_trapped import step as trapped_step
         service('trapped', lambda: trapped_step(self, s))  # A citizen shut in is let out at once (0.100.161).
         from fortress_strangemood import step as strangemood_step

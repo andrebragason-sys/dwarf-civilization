@@ -680,6 +680,19 @@ for name,count in pairs(p.want or {}) do
    add=math.max(0,math.min(add,n))
    out.threads=out.threads or {} out.threads[name]=n
   end
+  -- 0.100.239: thread from plants only for the thread plants there are ("Process plants: Needs unrotten processable plant").
+  if name=='process_thread' then
+   local n=0
+   for _,i in ipairs(df.global.world.items.other.PLANT) do
+    local f=i.flags
+    if not (f.forbid or f.in_job or f.trader or f.owned or f.dump or f.rotten or f.in_building) then
+     local mi=dfhack.matinfo.decode(i)
+     if mi and mi.plant and mi.plant.flags.THREAD then n=n+i:getStackSize() end
+    end
+   end
+   add=math.max(0,math.min(add,n))
+   out.thread_plants=n
+  end
   if r.flex and cloth_kind()=='none' then add=0;out.no_cloth=out.no_cloth or {};table.insert(out.no_cloth,name) end
   for _=1,add do
    ws=workshop(r) or ws
