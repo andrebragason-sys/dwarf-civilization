@@ -52,7 +52,10 @@ def stock_scale(skills, key):
     base = 1.0 + (0.5 * x if x > 0 else 0.25 * x)
     from fortress_seasoncouncil import choice  # The season's council's scale for this kind of goods (0.75.0).
     group = {'crafts': 'trade_goods', 'goblet': 'drinkware'}.get(key, 'furniture')
-    return round(max(0.5, min(2.0, base * float(choice(skills, group, 1) or 1))), 3)
+    # 0.100.266: the world council's export choice (fortress_world) raises the crafts a quarter when it is crafts.
+    world = ((skills.get('world') or {}).get('choices') or {}).get('exports')
+    bonus = 1.25 if (key == 'crafts' and world == 'crafts') else 1.0
+    return round(max(0.5, min(2.0, base * bonus * float(choice(skills, group, 1) or 1))), 3)
 
 
 def reserve(skills, base=10):

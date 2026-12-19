@@ -4301,6 +4301,17 @@
       "learned": "The announcement is the earliest warning the fort has. It should start the defence's look, not wait for the clock.",
       "change": "fortress_skills.defence_step: any fresh announcement containing 'has come' (a forgotten beast, titan or megabeast arriving) makes the defence look in that same cycle, and then every 100 ticks while the beast is about. Test: test_fortress_defence_pace.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.266",
+      "date": "2026-12-19",
+      "time": "22:10",
+      "fort": "Brassvessels",
+      "title": "The world council steers trade; the mission panel is reached",
+      "what_went_wrong": "The world council (0.100.255) chose a trade stance and what to export, but nothing read them. Missions could not be started: the World screen's map takes only real mouse clicks.",
+      "learned": "Setting the World screen's focus site and its view mode to NEW_MISSION opens the mission panel for that site (Beakvigor, a human hamlet at war: Attack, Request workers), but the panel's mission list is filled by the real click, so the harness cannot yet go further safely (notes in _claude/world-ui-notes.md).",
+      "change": "trade_screen select: the margin the fort offers over what it asks follows the council's stance (generous 1.30, fair 1.15, hard 1.08). fortress_variety.stock_scale: crafts kept a quarter higher while the council exports crafts. Test: test_fortress_world_trade.py.",
+      "during_run": true
     }
   ]
 }

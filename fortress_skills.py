@@ -1287,6 +1287,9 @@ def trade_screen(steward, snapshot, mode, **extra):
     return json.JSONDecoder().raw_decode(output.split('TRADE_SCREEN_RESULT:', 1)[1].lstrip())[0]
 
 
+TRADE_MARGIN = {'generous': 1.3, 'fair': 1.15, 'hard': 1.08}  # offer over ask, by the world council's trade stance
+
+
 def trade_on_screen(controller, snapshot):
     """Open the depot's trade screen, choose goods by the want-list, press Trade
     and close. In v50 the buttons are mouse-only, so they are found by their
@@ -1311,7 +1314,9 @@ def trade_on_screen(controller, snapshot):
         if not opened.get('open') and not step('scan').get('open'):
             outcome['message'] = 'Trade: the depot\'s Trade button was not found or not ready (logged for calibration).'
             return outcome
-        chosen = step('select')
+        # 0.100.266: the world council's trade stance sets how much more the fort offers than it asks.
+        stance = (((controller.a.get('skills') or {}).get('world') or {}).get('choices') or {}).get('trade')
+        chosen = step('select', margin=TRADE_MARGIN.get(stance, 1.15))
         outcome['chosen'] = {k: chosen.get(k) for k in ('bought', 'asked', 'offer_value', 'available', 'ethics')}
         if chosen.get('status') != 'selected':
             outcome['message'] = 'Trade: the merchants have nothing the fort wants that our goods can pay for.'
