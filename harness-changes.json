@@ -4136,6 +4136,17 @@
       "learned": "What the game shows on screen counts as found out. A vampire named so in his own title is as known as one unmasked.",
       "change": "resilience.lua reports citizens whose title (nickname left out) names them a vampire, beside the necromancers; fortress_resilience.reveal_open records them in revelations.json with their role, so the tribunal's proclamation expels them and no office or lenient trial is theirs. Test: test_fortress_named_vampire.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.251",
+      "date": "2026-12-19",
+      "time": "11:51",
+      "fort": "Brassvessels",
+      "title": "An old jail is never taken down under a sentence",
+      "what_went_wrong": "When Brassvessels' jail on its own floor was finished, the old jail on the civic floor was taken down as planned. It was taken down because nobody was chained in it at that moment, though the vampire's sentence still had 3360 days of prison to run and he had slipped off his chain.",
+      "learned": "A chain is held by a sentence, not only by a body on it. While any prisoner waits for a chain, no chain should be taken away.",
+      "change": "justice.lua held_in(): a dungeon zone is kept while any of its chains is named by a punishment, or while any prisoner with prison time left waits for a chain. Test: test_fortress_jail_retire_safe.py.",
+      "during_run": true
     }
   ]
 }

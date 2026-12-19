@@ -445,6 +445,12 @@ local function held_in(z)
  for _,u in ipairs(df.global.world.units.active) do
   if u.flags1.chained and u.pos.z==z.z and u.pos.x>=z.x1 and u.pos.x<=z.x2 and u.pos.y>=z.y1 and u.pos.y<=z.y2 then return true end
  end
+ -- 0.100.251: or a chain a sentence still names, though nobody is on it this moment (a prisoner taken off it).
+ for _,b in ipairs(z.contained_buildings) do
+  for _,pu in ipairs(df.global.plotinfo.punishments) do if pu.chain==b.id then return true end end
+ end
+ -- and never while a prisoner waits for a chain and the new jail has none free yet
+ for _,pu in ipairs(df.global.plotinfo.punishments) do if pu.prison_counter>0 and pu.chain<0 then return true end end
  return false
 end
 out.retired=0
