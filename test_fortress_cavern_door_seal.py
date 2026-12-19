@@ -23,6 +23,9 @@ class CavernDoorSealTest(unittest.TestCase):
         self.assertIn('sp.door', part)
         self.assertIn('inside_wild', part)
 
+    def test_cavern_doors_always_locked(self):
+        self.assertIn('local near=true or inside_wild', DEF)
+
 
 if __name__ == '__main__':
     unittest.main()

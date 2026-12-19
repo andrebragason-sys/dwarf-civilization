@@ -789,7 +789,8 @@ do
   out.wild_inside=inside_wild or nil
   for _,sp in ipairs(seals) do
    if sp.door then
-    local near=inside_wild
+    -- 0.100.257: the cavern's doors stay locked at all times now (the passage is walled; fortress_delve.WAY is off).
+    local near=true or inside_wild
     for _,u in ipairs(wild) do
      if not near and math.abs(u.pos.x-sp.x)<=12 and math.abs(u.pos.y-sp.y)<=12 and math.abs(u.pos.z-sp.z)<=2 then near=true end
     end

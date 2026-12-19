@@ -4202,6 +4202,17 @@
       "learned": "The cavern's forgotten beasts had stayed out for four years while the only way in was the hatch over the old mine stair. A new open passage gave them a road into the fort. A way into the cavern must be a wall unless the fort means to fight there.",
       "change": "fortress_delve.WAY = False: the passage is no longer planned. In game the door was locked and a stone wall is being built in the passage (93,35, level -30). The cavern's one way stays the locked hatch over the mine stair. Tests: test_fortress_cavern_way_off.py; test_fortress_delve adjusted.",
       "during_run": true
+    },
+    {
+      "version": "0.100.257",
+      "date": "2026-12-19",
+      "time": "17:58",
+      "fort": "Brassvessels",
+      "title": "The cavern door stays locked",
+      "what_went_wrong": "After the passage to the cavern floor was walled (0.100.256), its door was found unlocked again, and web gatherers had walked out into the cavern before the wall went up: four dwarves were stranded and had to be let back in twice.",
+      "learned": "Once a way into the cavern is given up, every part of it stays shut: the wall and the door both.",
+      "change": "defence.lua: a cavern door (a door below the gate with revealed cavern on its level) is locked on every run, not only while a beast or a wild creature is near. In game the wall at 93,35 on level -30 stands again and the cavern is apart from the fort; one weaver, Muthkat Tundishmab, is cut off in a pocket of the cavern no path reaches. Test: test_fortress_cavern_door_seal.py.",
+      "during_run": true
     }
   ]
 }
