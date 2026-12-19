@@ -20,13 +20,23 @@ local OPEN={FLOOR=true,PEBBLES=true,SHRUB=true,SAPLING=true,BOULDER=true}
 -- before placing down the walls"): any part of a tree on a wall's tile (trunk, branch, twig, root) marks that tree for
 -- felling; the wall waits until the tile is clear.
 local TREE_SHAPES={TREE=true,TRUNK_BRANCH=true,BRANCH=true,TWIG=true}
+-- 0.100.261 (owner, 21:11): no felling while enemies are in sight above ground, so no woodcutter is caught outside.
+local enemies_out=false
+for _,u in ipairs(df.global.world.units.active) do
+ if not enemies_out and dfhack.units.isActive(u) and not dfhack.units.isDead(u) and not u.flags1.caged
+   and not dfhack.units.isHidden(u) and (dfhack.units.isInvader(u) or dfhack.units.isGreatDanger(u) or dfhack.units.isDanger(u)) then
+  local f=dfhack.maps.getTileFlags(u.pos.x,u.pos.y,u.pos.z)
+  if f and f.outside then enemies_out=true end
+ end
+end
+out.felling_held=enemies_out or nil
 local function tree_in_way(x,y,z)
  local tt=dfhack.maps.getTileType(x,y,z)
  if not tt then return false end
  local sh=df.tiletype_shape[df.tiletype.attrs[tt].shape]
  local mat=df.tiletype_material[df.tiletype.attrs[tt].material]
  if not (TREE_SHAPES[sh] or mat=='TREE' or mat=='ROOT') then return false end
- if p.act then
+ if p.act and not enemies_out then
   local pl=dfhack.maps.getPlantAtTile(xyz2pos(x,y,z))
   if pl and not dfhack.designations.isPlantMarked(pl) then pcall(dfhack.designations.markPlant,pl) end
  end

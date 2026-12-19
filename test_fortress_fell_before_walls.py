@@ -14,6 +14,12 @@ class FellBeforeWallsTest(unittest.TestCase):
         self.assertIn('if tree_in_way(x,y,z) then', (ROOT / 'killbox.lua').read_text(encoding='utf-8'))
         self.assertIn('if not b and tree_in_way(x,y,z) then', (ROOT / 'gatehouse.lua').read_text(encoding='utf-8'))
 
+    def test_no_felling_while_enemies_are_out(self):
+        for name in ('killbox.lua', 'gatehouse.lua'):
+            src = (ROOT / name).read_text(encoding='utf-8')
+            self.assertIn('if p.act and not enemies_out then', src, name)
+            self.assertIn('f.outside then enemies_out=true', src, name)
+
 
 if __name__ == '__main__':
     unittest.main()

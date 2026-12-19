@@ -4257,6 +4257,17 @@
       "learned": "On this laptop a written token costs ~90 read tokens, so shorter answers save far more than shorter prompts. A question whose facts have not changed should not be asked again. A smaller context leaves more of the model on the GPU: replayed at 4,096 the 8B model wrote ~6.5 tokens/s against 4.3 at 12,288.",
       "change": "fortress_tribunal: a watched case is heard again after a season only if its evidence changed (fingerprint of the in-short counts, confessions, crimes, what the accused is, and the sentences offered); otherwise the watch is renewed (event moot_case_unchanged). Every member votes in calls_for, but only three speak (fortress_moot.speakers: the leader and two in turn by case); the others are given by name, post and values; the reason is one sentence; earlier sentences go to the model as one line each; num_predict 900 -> 500. fortress_moot: speeches 25 words at most (all councils); sheet() gives a member in one line (25% fewer characters), used by the tribunal and the mood council (num_predict 800 -> 600). fortress_model: context 4,096, or 12,288 only when a prompt needs it (context_for: chars/3 + num_predict); the call log records the options really sent. New tools: ollama_usage.py (model-minutes, speeds, context sizes, busiest callers, hearings skipped) and ollama_replay.py (replays logged calls through models to compare). Population cap 300 (fortress_institutions POPULATION_CAP, fortress_petitions POP_CAP). Plan: claude/ollama-efficiency-plan.md. Tests: test_fortress_tribunal (unchanged case not heard; all vote, three speak), test_fortress_model (large context only for a long prompt), test_ollama_usage, test_ollama_replay.",
       "during_run": true
+    },
+    {
+      "version": "0.100.262",
+      "date": "2026-12-19",
+      "time": "21:12",
+      "fort": "Brassvessels",
+      "title": "No felling while enemies are in sight",
+      "what_went_wrong": "Felling the trees in the path of surface walls (0.100.260) sends woodcutters outside. The owner agreed (21:11) that this should wait while enemies are in sight, so nobody is caught out chopping.",
+      "learned": "Work that sends dwarves outdoors must stop while enemies are in sight above ground.",
+      "change": "gatehouse.lua and killbox.lua: while any visible invader or dangerous creature stands outdoors, no tree is marked for felling (out.felling_held); the walls wait. Test: test_fortress_fell_before_walls.py.",
+      "during_run": true
     }
   ]
 }
