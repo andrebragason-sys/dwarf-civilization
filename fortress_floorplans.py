@@ -633,7 +633,15 @@ def city_v2(skills, found, chosen, centre_):
                 rec['furniture'] += [dict(t, type=k) for t, k in zip(spare, extra)]
                 rec['for'][-1] = suite.get('code') or rec['for'][-1]
             else:
-                rec['zones'].append(dict(area, code='b', type='Bedroom'))
+                tomb = (((skills.get('rooms') or {}).get('noble_tombs') or {}).get('city_rulers%d:%d' % (i + 1, n)))
+                if tomb:
+                    # 0.100.244: a noble's tomb: the fine engraved room, zoned as her tomb, with a coffin and statues.
+                    rec['zones'].append(dict(area, code='t', type='Tomb', owner=tomb['unit']))
+                    spare = [t for t in far[3:] if t != mid and t != chair]
+                    rec['furniture'] += [dict(t, type=k) for t, k in zip(spare, ['Coffin', 'Statue', 'Statue'])]
+                    rec['for'][-1] = 'tomb of the ' + (tomb.get('code') or 'noble').lower()
+                else:
+                    rec['zones'].append(dict(area, code='b', type='Bedroom'))
         rooms[rec['name']] = rec
     return rooms
 

@@ -4059,6 +4059,17 @@
       "learned": "Iron bars are needed beyond the soldiers' kit: anvils for new forges, picks for new miners, replacements. A fort should keep a store of them whenever it has iron ore.",
       "change": "fortress_metal: iron ores (magnetite, hematite, limonite) are smelted first while the kit needs bars and always until IRON_BARS_KEPT (20) iron bars are in store; other ores wait until then. Test: test_fortress_iron_first.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.244",
+      "date": "2026-12-19",
+      "time": "10:04",
+      "fort": "Brassvessels",
+      "title": "A baroness is given a tomb worthy of her",
+      "what_went_wrong": "Brassvessels has become a barony. Its baroness, Murul Alathalis, asks for a tomb of value 500 besides her rooms. The suites (0.100.230) gave bedroom, office and dining room but no tomb, and the fort's tombs are one-tile cells with a coffin, far below that.",
+      "learned": "A noble's demands include a tomb. A fine engraved room zoned as a tomb in her name, with a coffin and statues, meets it, where a burial cell cannot.",
+      "change": "fortress_rooms.assign_suites: an officer whose post asks for a tomb is given a rulers' room as a tomb (noble_tombs, from the far end of the eight, kept once given, freed with the post); suites never take a tomb room. fortress_floorplans.rulers_v2: such a room is zoned Tomb, owned by the noble, with a coffin and two statues added. At Brassvessels the baroness gets city_rulers4:1. Test: test_fortress_noble_tomb.py.",
+      "during_run": true
     }
   ]
 }

@@ -1149,12 +1149,33 @@ def assign_suites(memory, snapshot):
             suites.pop(name)          # the post was lost: the suite is free again
         else:
             suites[name].update(need[suites[name]['unit']])
+    # 0.100.244: a noble whose post asks for a tomb (a baroness: tomb 500) is given one of the rulers' rooms as a tomb of
+    # her own, from the far end of the list (the fort's one-tile tomb cells are worth far less). Kept once given.
+    tomb_need = {}
+    for o in snapshot.get('officers') or []:
+        if o.get('id') is not None and (o.get('tomb') or 0) > 0:
+            cur = tomb_need.setdefault(o['id'], {'unit': o['id'], 'code': o.get('code'), 'tomb': 0})
+            if (o.get('tomb') or 0) > cur['tomb']:
+                cur.update(tomb=o['tomb'], code=o.get('code'))
+    tombs = memory.setdefault('noble_tombs', {})
+    for name in list(tombs):
+        if tombs[name]['unit'] not in tomb_need:
+            tombs.pop(name)
+    entombed = {v['unit'] for v in tombs.values()}
+    for v in sorted(tomb_need.values(), key=lambda v: -v['tomb']):
+        if v['unit'] in entombed:
+            continue
+        free = next((n for n in reversed(SUITES) if n not in suites and n not in tombs), None)
+        if free is None:
+            break
+        tombs[free] = dict(v)
+        entombed.add(v['unit'])
     given = {v['unit'] for v in suites.values()}
     order = sorted(need.values(), key=lambda v: -(v.get('office', 0) + v.get('dining', 0) + v.get('bedroom', 0)))
     for v in order:
         if v['unit'] in given:
             continue
-        free = next((n for n in SUITES if n not in suites), None)
+        free = next((n for n in SUITES if n not in suites and n not in tombs), None)
         if free is None:
             break
         suites[free] = dict(v)
