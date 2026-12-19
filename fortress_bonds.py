@@ -128,7 +128,7 @@ def build(directory):
 
 
 STYLE = ('.bonds3d .bondswrap{max-width:900px;border:1px solid var(--line);border-radius:10px;background:var(--card);overflow:hidden;position:relative}'
-         '.bonds3d canvas{width:100%;height:auto;display:block;cursor:ns-resize;touch-action:none}'
+         '.bonds3d canvas{width:100%;height:auto;display:block;cursor:grab;touch-action:none}'
          '.bonds3d .bondtip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:6px;'
          'padding:.25rem .5rem;font-size:.8rem;display:none;white-space:nowrap}'
          '.bonds3d input{accent-color:var(--accent)}'
@@ -150,12 +150,14 @@ def section(directory, fort_name=None):
               '<span><i style="background:#b03a3a"></i>grudges</span><span>Big dots: the founders and the anchors who hold the picture steady</span>')
     return ('<section id="bonds" class="bonds3d"><h2>Friends and grudges through the years</h2>'
             '<p class="note">%s, one slice a year from year %s to %s. The year in the middle is shown in full; the year before '
-            '(below) and the year after (above) are faded by a third. Each dwarf\'s three strongest friendships are drawn, and every grudge. Scroll or drag up and down on the picture, or use the slider, '
-            'to move through the years. A bond appears once the two have met and while both live in the hold; its strength is the '
+            '(below) and the year after (above) are faded by a third, stacked close like the floors of the fort above. Each dwarf\'s three strongest friendships are drawn, and every grudge. Scroll or drag up and down to move through the years, drag sideways '
+            'to turn it. A bond appears once the two have met and while both live in the hold; its strength is the '
             'last the game recorded. Hover a dwarf for who they are.</p>'
             '<div class="stackrow"><div class="bondswrap"><canvas id="bondcv" width="900" height="660" aria-label="The web of friends and grudges, year by year"></canvas>'
             '<div class="bondtip" id="bondtip"></div></div>'
             '<div class="stackctl"><label>Year <input type="range" id="bd-year" min="%s" max="%s" step="0.01" value="%s"> <span id="bd-yl"></span></label>'
+            '<label>Turn <input type="range" id="bd-rot" min="0" max="359" value="0"></label>'
+            '<label>Layer gap <input type="range" id="bd-gap" min="12" max="160" value="46"></label>'
             '<label>Show <select id="bd-show"><option value="all">friends and grudges</option><option value="f">friends only</option>'
             '<option value="g">grudges only</option></select></label>'
             '<button type="button" id="bd-play">Play through the years</button></div></div>'
@@ -196,16 +198,17 @@ for(var it=0;it<260;it++){
 }
 var yr=document.getElementById('bd-year'), yl=document.getElementById('bd-yl'), show=document.getElementById('bd-show'),
     play=document.getElementById('bd-play'), tip=document.getElementById('bondtip');
-var Y0=D.years[0], Y1=D.years[1], cur=+yr.value, GAP=215, SQ=.3;
+var Y0=D.years[0], Y1=D.years[1], cur=+yr.value, SQ=.42, rot=document.getElementById('bd-rot'), gapc=document.getElementById('bd-gap'), angle=0;
 function alive(n,y){ return n.from<=y && (n.to==null || n.to>=y); }
-function project(n,dy){ var R=Math.min(cv.width*.42, 330); return [cv.width/2+n.x*R, cv.height/2+n.y*R*SQ+dy]; }
+function project(n,dy){ var R=Math.min(cv.width*.42, 330), c=Math.cos(angle), s=Math.sin(angle), x=n.x*c-n.y*s, y=n.x*s+n.y*c;
+  return [cv.width/2+x*R, cv.height/2+y*R*SQ+dy]; }
 var drawn=[];
 function layer(y,dy,alpha,full){
   if(y<Y0||y>Y1) return;
   var R=Math.min(cv.width*.42,330);
   ctx.globalAlpha=alpha*.55; ctx.fillStyle=cssv('--line','#ccc');
   ctx.beginPath(); ctx.ellipse(cv.width/2,cv.height/2+dy,R*1.04,R*SQ*1.04,0,0,Math.PI*2); ctx.lineWidth=1;
-  ctx.strokeStyle=ctx.fillStyle; ctx.stroke();
+  ctx.strokeStyle=ctx.fillStyle; ctx.stroke(); ctx.globalAlpha=alpha*(full?.10:.05); ctx.fill();
   ctx.globalAlpha=alpha;
   var f=0,g=0, mode=show.value;
   E.forEach(function(e){ if(e.s>y) return; var a=byId[e.a], b=byId[e.b]; if(!alive(a,y)||!alive(b,y)) return;
@@ -221,12 +224,13 @@ function layer(y,dy,alpha,full){
     if(full){ drawn.push([p[0],p[1],n]); if(big){ ctx.fillStyle=ink; ctx.font='11px system-ui,sans-serif';
       ctx.fillText(n.name.split(' ')[0].replace(/[`'"]/g,''),p[0]+7,p[1]-5); } } });
   ctx.fillStyle=ink; ctx.font=(full?'600 14px':'12px')+' system-ui,sans-serif';
-  ctx.fillText('Year '+y+(full?'  ·  '+count+' dwarves, '+f+' friendships, '+g+' grudges':''),12,cv.height/2+dy-R*SQ-8);
+  if(full) ctx.fillText('Year '+y+'  ·  '+count+' dwarves, '+f+' friendships, '+g+' grudges',12,24);
+  else { ctx.font='11px system-ui,sans-serif'; ctx.fillText(y<cur?'year '+y+' (below)':'year '+y+' (above)',12,cv.height/2+dy+R*SQ*(y<cur?1:-1)*1.05); }
   ctx.globalAlpha=1;
 }
 function draw(){
   ctx.clearRect(0,0,cv.width,cv.height); drawn=[];
-  var base=Math.floor(cur), frac=cur-base, list=[];
+  var GAP=+gapc.value, base=Math.floor(cur), frac=cur-base, list=[];
   for(var y=base-2;y<=base+2;y++){ var d=y-cur, ad=Math.abs(d); if(ad>1.6) continue;
     var a=ad<=1?1-ad/3:Math.max(0,(2/3)*(1.6-ad)/.6); list.push([ad,y,-d*GAP,a]); }
   list.sort(function(p,q){ return q[0]-p[0]; });
@@ -237,12 +241,15 @@ function setYear(v){ cur=Math.max(Y0,Math.min(Y1,v)); yr.value=cur; draw(); }
 yr.addEventListener('input',function(){ cur=+yr.value; draw(); });
 show.addEventListener('change',draw);
 cv.addEventListener('wheel',function(e){ e.preventDefault(); setYear(cur+(e.deltaY>0?-.12:.12)); },{passive:false});
-var dragging=false, lastY=0;
-cv.addEventListener('pointerdown',function(e){ dragging=true; lastY=e.clientY; cv.setPointerCapture(e.pointerId); });
+var dragging=false, lastY=0, lastX=0;
+cv.addEventListener('pointerdown',function(e){ dragging=true; lastY=e.clientY; lastX=e.clientX; cv.setPointerCapture(e.pointerId); });
+rot.addEventListener('input',function(){ angle=+rot.value*Math.PI/180; draw(); }); gapc.addEventListener('input',draw);
 cv.addEventListener('pointerup',function(){ dragging=false; snap(); });
 cv.addEventListener('pointermove',function(e){
   var r=cv.getBoundingClientRect(), sx=cv.width/r.width, mx=(e.clientX-r.left)*sx, my=(e.clientY-r.top)*sx;
-  if(dragging){ setYear(cur+(e.clientY-lastY)*sx/GAP); lastY=e.clientY; tip.style.display='none'; return; }
+  if(dragging){ var dx=e.clientX-lastX, dy=e.clientY-lastY;
+    if(Math.abs(dx)>Math.abs(dy)){ angle+=dx*.01; rot.value=Math.round(((angle*180/Math.PI)%360+360)%360); draw(); }
+    else setYear(cur+dy*sx/Math.max(30,+gapc.value)); lastX=e.clientX; lastY=e.clientY; tip.style.display='none'; return; }
   var best=null, bd=64; drawn.forEach(function(p){ var d=(p[0]-mx)*(p[0]-mx)+(p[1]-my)*(p[1]-my); if(d<bd){ bd=d; best=p; } });
   if(best){ var n=best[2], y=Math.round(cur), f=0, g=0;
     E.forEach(function(e){ if(e.s>y||(e.a!==n.id&&e.b!==n.id)) return; var o=byId[e.a===n.id?e.b:e.a]; if(!alive(o,y)) return; if(e.g) g++; else f++; });
