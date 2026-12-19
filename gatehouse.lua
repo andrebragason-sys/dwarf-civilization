@@ -64,10 +64,27 @@ if door then gate[door.x..','..door.y]='door' end
 local line={}
 for x=R.x1,R.x2 do line[#line+1]={x,R.y1};line[#line+1]={x,R.y2} end
 for y=R.y1+1,R.y2-1 do line[#line+1]={R.x1,y};line[#line+1]={R.x2,y} end
+-- 0.100.260 (owner, 2026-12-19 20:50: "when building walls on the surface, make sure to cut down trees in their path,
+-- before placing down the walls"): any part of a tree on a wall's tile (trunk, branch, twig, root) marks that tree for
+-- felling; the wall waits until the tile is clear.
+local TREE_SHAPES={TREE=true,TRUNK_BRANCH=true,BRANCH=true,TWIG=true}
+local function tree_in_way(x,y,z)
+ local tt=dfhack.maps.getTileType(x,y,z)
+ if not tt then return false end
+ local sh=df.tiletype_shape[df.tiletype.attrs[tt].shape]
+ local mat=df.tiletype_material[df.tiletype.attrs[tt].material]
+ if not (TREE_SHAPES[sh] or mat=='TREE' or mat=='ROOT') then return false end
+ if p.act then
+  local pl=dfhack.maps.getPlantAtTile(xyz2pos(x,y,z))
+  if pl and not dfhack.designations.isPlantMarked(pl) then pcall(dfhack.designations.markPlant,pl) end
+ end
+ return true
+end
 local function wall_at(x,y,z)
  local sh=shape(x,y,z)
  local b=dfhack.buildings.findAtTile(x,y,z)
  if sh=='WALL' then out.walls=out.walls+1 return end
+ if not b and tree_in_way(x,y,z) then out.trees=out.trees+1 return end
  if b then
   if b:getType()==df.building_type.Construction then out.waiting=out.waiting+1
   else table.insert(out.blocked,{x=x,y=y,z=z,what=df.building_type[b:getType()]}) end

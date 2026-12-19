@@ -4235,6 +4235,17 @@
       "learned": "Every stair that ends at the cavern's level is a way in, and a hatch over one of two stairs is no seal. With beasts this deadly the cavern stays shut.",
       "change": "fortress_deep.CAVERN_SHUT: the entrance is never opened for the slayers; defence.lua locks every cavern seal at all times. In game a stone wall was built at the foot of 119,35 on level -28, another is ordered at 120,36 (waiting for a body and two cloths to be taken off the tile), and a hatch is ordered over 120,36 on level -27. Tests: test_fortress_deep and test_fortress_cavern_door_seal adjusted.",
       "during_run": true
+    },
+    {
+      "version": "0.100.260",
+      "date": "2026-12-19",
+      "time": "20:53",
+      "fort": "Brassvessels",
+      "title": "Trees are felled before surface walls go up",
+      "what_went_wrong": "The owner (20:50): when building walls on the surface, cut down the trees in their path before placing the walls. The gatehouse marked only a trunk standing on a wall tile; branches, twigs and roots of a tree beside the line were reported as blocked and left, and the killbox lane skipped any tile that was not open ground.",
+      "learned": "A tree is in the way wherever any part of it stands on the wall's line, not only its trunk. Felling it first lets the wall be built.",
+      "change": "gatehouse.lua and killbox.lua: tree_in_way() finds any tree part (trunk, branch, twig, root, or tree material) on a wall tile and marks that whole tree for felling (getPlantAtTile, markPlant); the wall is placed once the tile is clear. Test: test_fortress_fell_before_walls.py.",
+      "during_run": true
     }
   ]
 }
