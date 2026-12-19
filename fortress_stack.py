@@ -113,6 +113,7 @@ def section(directory, fort_name=None):
             '<div class="stackctl"><label>Turn <input type="range" id="st-rot" min="0" max="359" value="35"></label>'
             '<label>Top floor <input type="range" id="st-top" min="1" max="%d" value="%d"> <span id="st-topz"></span></label>'
             '<label>Floor height <input type="range" id="st-gap" min="1" max="14" value="%d"></label>'
+            '<label>Spin speed <input type="range" id="st-speed" min="1" max="20" value="5"></label>'
             '<label><input type="checkbox" id="st-spin"> Spin</label></div></div>'
             '<p class="legend">%s</p><script>var STACK=%s;</script><script>%s</script></section>') % (
         esc(fort_name or 'The hold'), esc(data.get('label') or ''), len(keep), keep[0]['z'], keep[-1]['z'],
@@ -156,7 +157,7 @@ var sprites=L.map(function(l){
   for(var jj=0;jj<H;jj++){ var rr=l.rows[jj]||''; for(var ii=0;ii<W;ii++){ if(col(rr[ii])){ if(ii<bx0)bx0=ii; if(ii>bx1)bx1=ii; if(jj<by0)by0=jj; if(jj>by1)by1=jj; } } }
   x.putImageData(im,0,0); y.putImageData(jm,0,0); return {top:c, side:s, z:l.z, box:[bx0,by0,bx1,by1]}; });
 var rot=document.getElementById('st-rot'), top=document.getElementById('st-top'), gap=document.getElementById('st-gap'),
-    spin=document.getElementById('st-spin'), topz=document.getElementById('st-topz');
+    spin=document.getElementById('st-spin'), speed=document.getElementById('st-speed'), topz=document.getElementById('st-topz');
 var angle=+rot.value*Math.PI/180;
 function draw(){
   var n=+top.value, g=+gap.value, scale=Math.min(cv.width/(W*1.45), (cv.height-40-n*g)/(H*0.75));
@@ -179,7 +180,7 @@ cv.addEventListener('pointermove',function(e){ if(!dragging) return; angle+=(e.c
 cv.addEventListener('pointerup',function(){dragging=false;});
 rot.addEventListener('input',function(){angle=+rot.value*Math.PI/180; draw();});
 top.addEventListener('input',draw); gap.addEventListener('input',draw);
-(function tick(){ if(spin.checked){ angle+=0.01; rot.value=Math.round(((angle*180/Math.PI)%360+360)%360); draw(); } requestAnimationFrame(tick); })();
+(function tick(){ if(spin.checked){ angle+=(+speed.value)*0.001; rot.value=Math.round(((angle*180/Math.PI)%360+360)%360); draw(); } requestAnimationFrame(tick); })();
 draw();
 })();
 '''
