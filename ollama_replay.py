@@ -5,8 +5,9 @@
 Takes the last PER_CALLER (default 5) logged calls of each caller (default: the menu councils) from the fort
 being played, sends each to every model with the same system prompt and facts, at temperature 0 and a 4,096
 context, and writes one line per answer: model, caller, seconds, tokens read and written, the reply.
-The call log does not keep each call's answer schema, so the models are asked for JSON (format='json');
-compare the models with each other, not with the live answers. A model other than the first is unloaded
+Each call is sent with its own answer schema: from the log (kept since 0.100.263), or the council's fixed
+schema (institutions, priorities, season council). A call with neither is skipped: asked for bare JSON, a small
+model echoes its input back (the first replay, 2026-12-19). A model other than the first is unloaded
 after its last call (keep_alive 0). The game is never touched. A summary is printed at the end.
 """
 import json
@@ -19,8 +20,25 @@ MENU = ['fortress_petitions.ask', 'fortress_institutions.ask_council', 'fortress
         'fortress_seasoncouncil.ask', 'fortress_workaround.choose', 'fortress_threat.ask']
 
 
+def fixed_schema(caller):
+    """The schema of a council whose answer form never changes, for calls logged before schemas were kept."""
+    try:
+        if caller == 'fortress_institutions.ask_council':
+            from fortress_institutions import SCHEMA
+            return SCHEMA
+        if caller == 'fortress_priorities.ask_model':
+            from fortress_priorities import SCHEMA
+            return SCHEMA
+        if caller == 'fortress_seasoncouncil.ask':
+            from fortress_seasoncouncil import schema
+            return schema()
+    except Exception:
+        return None
+    return None
+
+
 def logged(path, callers, per):
-    texts, by = {}, {c: [] for c in callers}
+    texts, schemas, by = {}, {}, {c: [] for c in callers}
     with path.open(encoding='utf-8', errors='replace') as f:
         for line in f:
             try:
@@ -30,6 +48,9 @@ def logged(path, callers, per):
             for m in r.get('messages') or []:
                 if m.get('text'):
                     texts[m['prompt_id']] = m['text']
+            if r.get('schema'):
+                schemas[r['schema_id']] = r['schema']
+            r['_schema'] = schemas.get(r.get('schema_id'))
             if r.get('caller') in by and r.get('reply') and not r.get('error'):
                 by[r['caller']].append(r)
     out = []
@@ -42,7 +63,10 @@ def logged(path, callers, per):
                     break
                 msgs.append({'role': m['role'], 'content': content})
             else:
-                out.append({'caller': c, 'start': r['start'], 'messages': msgs, 'live_reply': r['reply'],
+                schema = r.get('_schema') or (fixed_schema(c) if r.get('format') == 'schema' else r.get('format'))
+                if not schema:
+                    continue
+                out.append({'caller': c, 'start': r['start'], 'messages': msgs, 'live_reply': r['reply'], 'schema': schema,
                             'num_predict': (r.get('options') or {}).get('num_predict', 300)})
     return out
 
@@ -89,7 +113,7 @@ def main(argv):
                 last = ci == len(calls) - 1
                 started = time.time()
                 try:
-                    r = client.chat(model=model, messages=call['messages'], format='json', think=False,
+                    r = client.chat(model=model, messages=call['messages'], format=call['schema'], think=False,
                                     keep_alive=0 if (mi > 0 and last) else '10m',
                                     options={'temperature': 0, 'num_ctx': 4096, 'num_predict': call['num_predict']})
                     rec = {'model': model, 'caller': call['caller'], 'start': call['start'],

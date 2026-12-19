@@ -4268,6 +4268,17 @@
       "learned": "Work that sends dwarves outdoors must stop while enemies are in sight above ground.",
       "change": "gatehouse.lua and killbox.lua: while any visible invader or dangerous creature stands outdoors, no tree is marked for felling (out.felling_held); the walls wait. Test: test_fortress_fell_before_walls.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.263",
+      "date": "2026-12-19",
+      "time": "21:20",
+      "fort": "Brassvessels",
+      "title": "Logged calls keep their answer schema, so another model can be tried on them",
+      "what_went_wrong": "The first replay of logged calls through qwen3:4b (2026-12-19) asked for bare JSON, because the call log kept only \"schema\", not the schema: the small model echoed its input back and nothing could be compared.",
+      "learned": "With each council's schema, 15 real decisions replayed through both models (institutions, priorities, season council): qwen3:4b 10.7 s a decision against 25.9 s for qwen3:8b (16 against 5.7 tokens written a second), valid answers every time, the same choices for priorities and the season council (80% and 91% of short fields), and the same top three institution projects in a different order (it leans to the larger visitor share). qwen3:8b gave the identical answer every time for priorities and the season council.",
+      "change": "fortress_model.record_call stores each answer schema once by hash (schema_id, schema), like the system prompts. ollama_replay.py sends each call with its own schema (from the log, or the fixed schema of the institutions, priorities and season councils) and skips calls with none. Tests: test_fortress_model (schema logged once), test_ollama_replay. Results: _claude/replay2-1219.txt.",
+      "during_run": true
     }
   ]
 }

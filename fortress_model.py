@@ -52,6 +52,15 @@ def record_call(kwargs, started, response=None, error=None, caller='unknown'):
                   'caller': caller, 'model': kwargs.get('model'), 'options': kwargs.get('options'),
                   'format': 'schema' if isinstance(kwargs.get('format'), dict) else kwargs.get('format'),
                   'messages': messages}
+        if isinstance(kwargs.get('format'), dict):
+            # The answer's schema, stored once by hash like the system prompts, so a logged call can be
+            # replayed exactly through another model (ollama_replay.py, 0.100.263).
+            schema = json.dumps(kwargs['format'], sort_keys=True, default=str)
+            key = hashlib.sha1(schema.encode('utf-8')).hexdigest()[:12]
+            record['schema_id'] = key
+            if (str(CALL_LOG), 'schema:' + key) not in _SEEN:
+                record['schema'] = kwargs['format']
+                _SEEN.add((str(CALL_LOG), 'schema:' + key))
         if CONTEXT:
             record['fort'] = dict(CONTEXT)
         if response is not None:

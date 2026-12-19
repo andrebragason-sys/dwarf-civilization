@@ -44,3 +44,24 @@ class ModelRecoveryTests(unittest.TestCase):
         inner=Mock()
         ResilientLocalClient(inner,{'cpu_until':50},lambda:100).chat(model='local')
         self.assertNotIn('num_gpu',inner.chat.call_args.kwargs['options'])
+
+
+class CallLogSchemaTests(unittest.TestCase):
+    def test_the_answer_schema_is_logged_once_by_hash(self):
+        import json, tempfile, fortress_model
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as d:
+            real = fortress_model.CALL_LOG
+            fortress_model.CALL_LOG = str(Path(d, 'calls.jsonl'))
+            try:
+                client = ResilientLocalClient(Mock(), {})
+                form = {'type': 'object', 'properties': {'answer': {'type': 'string', 'enum': ['accept', 'deny']}}}
+                client.chat(model='local', format=form, messages=[{'role': 'user', 'content': 'x'}], options={'num_predict': 50})
+                client.chat(model='local', format=form, messages=[{'role': 'user', 'content': 'y'}], options={'num_predict': 50})
+                rows = [json.loads(l) for l in Path(fortress_model.CALL_LOG).read_text(encoding='utf-8').splitlines()]
+            finally:
+                fortress_model.CALL_LOG = real
+        self.assertEqual(rows[0]['schema'], form)
+        self.assertNotIn('schema', rows[1])
+        self.assertEqual(rows[0]['schema_id'], rows[1]['schema_id'])
+        self.assertEqual(rows[0]['options']['num_ctx'], 4096)   # The options really sent.
