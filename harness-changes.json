@@ -3971,6 +3971,17 @@
       "learned": "The Justice screen files unsolved crimes under Cold cases after a while; they can still be convicted there. Its lists scroll by their own arrow (column 83 at the list's foot, one case a click). From a suspect list, clicking another case goes back to the case list; Escape closes the whole screen.",
       "change": "justice_ui.lua walks the Open cases tab, then Cold cases, scrolling with the list's arrow and checking up to 150 cases a run. It moves between cases without closing the screen. A conviction is recognised by the newly sentenced crime, with or without the confirmation box. Verified live: the vampire Iteb Zoniton was convicted of disorderly conduct (crime 166), sentence prison; Sigun Musarathel's prison sentence is being carried out by the sheriff, with a chain assigned.",
       "during_run": true
+    },
+    {
+      "version": "0.100.236",
+      "date": "2026-12-19",
+      "time": "00:27",
+      "fort": "Brassvessels",
+      "title": "A conviction is told as a conviction",
+      "what_went_wrong": "The Justice screen step convicted the vampire on another cold case every game day; 20 of his 48 cases are now sentenced, and he lies chained in the dungeon (10 beatings, prison). Every receipt still said 'no confirmation', because the game records the sentence some frames after the click, later than the step looked, so the chronicle heard of no conviction.",
+      "learned": "When there is no confirmation box, the sentence appears in the crime record a few dozen frames after the click.",
+      "change": "justice_ui.lua waits 60 frames, not 12, before reading the newly sentenced crimes, and counts them (sentenced).",
+      "during_run": true
     }
   ]
 }

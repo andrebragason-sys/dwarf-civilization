@@ -103,11 +103,13 @@ local function convict_here(title,ry)
   -- (the vampire, 2026-12-18 23:21: sentenced with no box shown).
   local asked=(dfhack.gui.getCurFocus(true)[1] or ''):find('MessageBox')
   if asked then K('SELECT') end
-  dfhack.timeout(12,'frames',function()
+  dfhack.timeout(60,'frames',function()   -- the game records the sentence some frames after the click
    local res={result='convicted',title=title,name=e.name,unit=e.id,witnesses=wit,tab=TABS[tab_i],checked=checked,
               tick=df.global.cur_year_tick,year=df.global.cur_year}
+   res.sentenced=0
    for _,c in ipairs(df.global.world.crimes.all) do
     if c.flags.sentenced and not sentenced_before[c.id] then
+     res.sentenced=res.sentenced+1
      res.crime=c.id res.crime_kind=df.crime_type[c.mode]
      res.prison=c.punishment.prison_time res.hammer=c.punishment.hammerstrikes
      pcall(function() res.beating=c.punishment.flags.beating end)
