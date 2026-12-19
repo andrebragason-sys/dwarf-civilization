@@ -1368,8 +1368,9 @@ def squad_size(citizens):
 
 
 def squad_count(citizens):
-    """The owner's rule: a full squad of ten for every thirty-three dwarves, up to six."""
-    return 0 if citizens < 10 else max(1, min(6, citizens // 33))
+    """The owner's rule: a full squad of ten for every thirty-three dwarves (0.100.254: no ceiling of six; the
+    owner, 2026-12-19: more squads as more dwarves live here)."""
+    return 0 if citizens < 10 else max(1, citizens // 33)
 
 
 def defence(steward, snapshot, act=False, size=0, gate=None, barracks=None, iron=False, squads=1, count_kit=False,
@@ -1401,13 +1402,13 @@ def defence(steward, snapshot, act=False, size=0, gate=None, barracks=None, iron
     return result
 
 
-VOLUNTEER_SQUADS = 4  # At most this many volunteers' squads of ten (0.95.0).
+VOLUNTEER_SQUADS = None  # 0.100.254 (owner, 2026-12-19 14:37: "let's not cap it at 40"): no ceiling.
 
 
 def volunteer_squads(citizens):
     """Volunteers' squads grow and shrink with the fort (0.100.61; owner, 2026-12-10 14:42): one squad
-    of ten for every forty dwarves, four at most (62 dwarves: one; 162: four)."""
-    return max(0, min(VOLUNTEER_SQUADS, (citizens or 0) // 40))
+    of ten for every forty dwarves (62 dwarves: one; 162: four; 240: six). Until 0.100.254 four at most."""
+    return max(0, (citizens or 0) // 40)
 ROTA = 4  # Miners and brewers who may drill with the volunteers at once, a season at a time (0.96.0).
 
 
@@ -1445,9 +1446,9 @@ def defence_step(controller, snapshot):
         return None
     citizens = snapshot.get('citizens', 0)
     count = squad_count(citizens)
-    if count:  # A charter of iron asks for one squad more (0.96.0), six at most.
+    if count:  # A charter of iron asks for one squad more (0.96.0).
         from fortress_charter import drive
-        count = min(6, count + int(drive(controller).get('squads', 0)))
+        count = count + int(drive(controller).get('squads', 0))
     size = 10 if count > 1 else squad_size(citizens)
     now = game_now(snapshot)
     # 0.100.174: a roll call of the squads (owner 2026-12-16: "make sure squads are checked for if they need new squad

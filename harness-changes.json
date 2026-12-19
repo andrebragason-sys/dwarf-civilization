@@ -4169,6 +4169,17 @@
       "learned": "A question with one sensible answer is not a decision. The model's turns belong where it can really choose.",
       "change": "fortress_autonomy.offered: automation is no longer offered once it has been applied; prioritize: the model is asked only when two or more areas with work are open; with one it is taken, with none nothing (event priority_not_asked, strategy 'no choice'). Test: test_fortress_priority_no_choice.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.254",
+      "date": "2026-12-19",
+      "time": "14:40",
+      "fort": "Brassvessels",
+      "title": "The stronger the fort, the readier its squads; no ceiling on squads",
+      "what_went_wrong": "The owner (14:37): Ollama should definitely send squads at enemies, the more the stronger the fort; and the squads should grow with the fort, not stop at 40. The war council offered 'hold inside' to a fort of any strength, and the squads stopped at six fighting and four volunteers' squads (Brassvessels: five of ten and four volunteers' squads, 40).",
+      "learned": "Strength decides what is open to the council: a fort with as many soldiers ready as enemies does not hide; a weaker one may still choose.",
+      "change": "fortress_threat.offered(): soldiers ready (armed, in iron) as many as the enemies or more: the squads go out, no question asked; half as many: fight or fight-if-strong; fewer: all three. The prompt carries the owner's rule. fortress_skills: a fighting squad of ten for every 33 dwarves and a volunteers' squad for every 40, no ceiling (was six and four); defence.lua drops its ceilings too. Squads are never sent at a dust or gas beast (unchanged). Test: test_fortress_strength_fights.py.",
+      "during_run": true
     }
   ]
 }

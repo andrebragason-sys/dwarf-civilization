@@ -219,8 +219,8 @@ do
   end
   return kept,surplus
  end
- local keep_f=math.max(1,math.min(6,tonumber(p.squads) or 1))
- local keep_v=math.max(0,math.min(4,tonumber(p.volunteers) or 0))
+ local keep_f=math.max(1,tonumber(p.squads) or 1)   -- 0.100.254: no ceiling (was six fighting, four volunteers')
+ local keep_v=math.max(0,tonumber(p.volunteers) or 0)
  local kf,sf=trim(squads,keep_f,true)
  local kv,sv=trim(vsquads,keep_v,false)
  out.surplus_squads=#sf+#sv
@@ -262,7 +262,7 @@ local function make_squad()
  end
  return pcall(dfhack.military.makeSquad,a.id)
 end
-while p.act and commander and captain_pos and #squads>0 and #squads<math.min(6,tonumber(p.squads) or 1) do
+while p.act and commander and captain_pos and #squads>0 and #squads<(tonumber(p.squads) or 1) do
  local ok,made=make_squad()
  if not (ok and made) then out.squad_error=tostring(made) break end
  table.insert(squads,made);out.squads_made=(out.squads_made or 0)+1
@@ -563,7 +563,7 @@ local function enlist(sq,u)
  end
  return false
 end
-local most=math.max(0,math.min(4,tonumber(p.volunteers) or 0))
+local most=math.max(0,tonumber(p.volunteers) or 0)
 local k=1
 -- 0.99.8: none join while the volunteers stand down (the hospital full); they join when it eases.
 if p.stand_down and #keen>0 then out.volunteers.waiting_to_join=#keen end
