@@ -49,6 +49,9 @@ for _,u in ipairs(cits) do
     end
    end end end
   end
+  -- 0.100.258: a dwarf shut out on cavern ground is let in only while no great beast is about (p.beast).
+  local cavern=dfhack.maps.getTileFlags(u.pos.x,u.pos.y,u.pos.z).feature_global
+  if wall and cavern and p.beast then rec.wall={x=wall.x,y=wall.y,z=wall.z} rec.held='a great beast is about' wall=nil end
   if wall then
    rec.wall={x=wall.x,y=wall.y,z=wall.z}
    if p.act then

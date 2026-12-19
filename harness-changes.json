@@ -4213,6 +4213,17 @@
       "learned": "Once a way into the cavern is given up, every part of it stays shut: the wall and the door both.",
       "change": "defence.lua: a cavern door (a door below the gate with revealed cavern on its level) is locked on every run, not only while a beast or a wild creature is near. In game the wall at 93,35 on level -30 stands again and the cavern is apart from the fort; one weaver, Muthkat Tundishmab, is cut off in a pocket of the cavern no path reaches. Test: test_fortress_cavern_door_seal.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.258",
+      "date": "2026-12-19",
+      "time": "19:22",
+      "fort": "Brassvessels",
+      "title": "The cavern wall is kept, and opened only when it is safe",
+      "what_went_wrong": "The wall sealing the cavern passage on level -30 was found taken down again and the door unlocked: the trapped-citizen rule (0.100.161) had opened it for the weaver Muthkat Tundishmab, shut out in the cavern, as it opens any built wall between a shut-in dwarf and the fort, and nothing built it again. Dwarves then went back out to gather webs.",
+      "learned": "Letting a dwarf home through a seal is right, but only while no great beast is about, and the seal must close behind them.",
+      "change": "defence.lua: behind each cavern door, on the far side from the stair, a stone-block wall is kept; if it is gone it is ordered again as soon as no citizen stands on cavern ground (out.cavern_walls). trapped.lua: a dwarf shut out on cavern ground is let in only while no great beast is in sight, shut out or lately announced (fortress_trapped passes defence's beast flag). Test: test_fortress_cavern_rewall.py.",
+      "during_run": true
     }
   ]
 }

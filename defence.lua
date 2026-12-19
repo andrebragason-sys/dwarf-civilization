@@ -798,6 +798,38 @@ do
     if h and not h.door_flags.forbidden then h.door_flags.forbidden=true;out.seals_locked=(out.seals_locked or 0)+1 end
    end
   end
+  -- 0.100.258: the wall behind each cavern door is kept. It stands on the far side of the door from the stair (the
+  -- passage); if it is gone (taken down to let a shut-out dwarf home, fortress_trapped), it is built again as soon as no
+  -- citizen stands on cavern ground. Brassvessels' wall at 93,35 on level -30 was taken down twice and stood open.
+  local outside=false
+  for _,c in ipairs(citizens) do
+   local f=dfhack.maps.getTileFlags(c.pos.x,c.pos.y,c.pos.z)
+   if f and f.feature_global then outside=true end
+  end
+  out.cavern_walls={}
+  for _,sp in ipairs(seals) do
+   if sp.door then
+    for _,d in ipairs({{1,0},{-1,0},{0,1},{0,-1}}) do
+     local tt=dfhack.maps.getTileType(sp.x+d[1],sp.y+d[2],sp.z)
+     local shape=tt and df.tiletype_shape[df.tiletype.attrs[tt].shape] or ''
+     if shape:find('STAIR') then
+      local wx,wy=sp.x-d[1],sp.y-d[2]
+      local wt=dfhack.maps.getTileType(wx,wy,sp.z)
+      local wshape=wt and df.tiletype_shape[df.tiletype.attrs[wt].shape] or ''
+      local state=(wshape=='WALL' or wshape=='FORTIFICATION') and 'standing' or 'open'
+      if state=='open' and dfhack.buildings.findAtTile(xyz2pos(wx,wy,sp.z)) then state='building' end
+      if state=='open' and outside then state='waiting for the dwarves outside' end
+      if state=='open' and p.act then
+       local ok=pcall(dfhack.buildings.constructBuilding,{type=df.building_type.Construction,subtype=df.construction_type.Wall,
+         pos=xyz2pos(wx,wy,sp.z),filters={{item_type=df.item_type.BLOCKS,vector_id=df.job_item_vector_id.BLOCKS,quantity=1}}})
+       state=ok and 'ordered' or 'could not order'
+      end
+      table.insert(out.cavern_walls,{x=wx,y=wy,z=sp.z,state=state})
+      break
+     end
+    end
+   end
+  end
  end
  out.beast_about=beast or nil
 end

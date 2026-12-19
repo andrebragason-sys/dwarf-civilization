@@ -14,9 +14,9 @@ SOURCE = (ROOT / 'trapped.lua').read_text(encoding='utf-8')
 PACE = 300
 
 
-def run(steward, snapshot, act):
+def run(steward, snapshot, act, beast=False):
     from fortress_autonomy import lua_string
-    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act}
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act, 'beast': bool(beast)}
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
     if 'TRAPPED_RESULT:' not in output:
         raise RuntimeError('No trapped receipt')
@@ -34,7 +34,8 @@ def step(controller, snapshot):
     if not due(memory, game_now(snapshot), PACE):
         return None
     try:
-        result = run(controller.steward, snapshot, True)
+        last = ((controller.a.get('skills') or {}).get('defence') or {}).get('last') or {}
+        result = run(controller.steward, snapshot, True, beast=last.get('beast_about') or last.get('threats'))
     except Exception as exc:
         controller.loop.event('trapped_failed', error=str(exc)[:300])
         return None
