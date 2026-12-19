@@ -8,7 +8,7 @@ class GemReachTests(unittest.TestCase):
         src = Path(__file__).with_name('direct_jobs.lua').read_text(encoding='utf-8')
         block = src[src.index('local function reachable_gem'):src.index('RECIPES.cut_gems')]
         self.assertIn('W.Jewelers', src[src.index('local jewel_group'):src.index('local function reachable_gem')])
-        self.assertEqual(block.count('reachable_gem(i)'), 2)   # Both the gem chosen and the count of its kind.
+        self.assertEqual(block.count('and reachable_gem(i)'), 2)   # Both the gem chosen and the count of its kind.
 
 
 if __name__ == '__main__':
