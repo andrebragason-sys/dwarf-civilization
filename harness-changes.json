@@ -4312,6 +4312,17 @@
       "learned": "Setting the World screen's focus site and its view mode to NEW_MISSION opens the mission panel for that site (Beakvigor, a human hamlet at war: Attack, Request workers), but the panel's mission list is filled by the real click, so the harness cannot yet go further safely (notes in _claude/world-ui-notes.md).",
       "change": "trade_screen select: the margin the fort offers over what it asks follows the council's stance (generous 1.30, fair 1.15, hard 1.08). fortress_variety.stock_scale: crafts kept a quarter higher while the council exports crafts. Test: test_fortress_world_trade.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.267",
+      "date": "2026-12-19",
+      "time": "22:15",
+      "fort": "Brassvessels",
+      "title": "Decision health: a question with one answer is flagged within a day",
+      "what_went_wrong": "The priority question was answered 'automation' 1,335 times over five days before anyone noticed. Nothing watched how the local model's answers were spread.",
+      "learned": "Read over the history now: the season council has said 'building' ten seasons running, the Moot 'watch' twelve trials running, and the world council 'none' four seasons (it wants to raze Beakvigor but no squad is fully armed and in iron).",
+      "change": "fortress_decision_health.py (service 'decision_health', once a game day): for each kind of decision (priority, season council, institutions, mood council, Moot, petitions, war council, world council, the Moot's plan) it keeps the spread of answers and the run of the same answer, in skills.decision_health; a run of 20 is flagged once (event decision_loop, a line in the overseer's report). Test: test_fortress_decision_health.py.",
+      "during_run": true
     }
   ]
 }

@@ -808,6 +808,8 @@ class AutonomousController:
         from fortress_seasoncouncil import step as seasoncouncil_step
         service('seasoncouncil', lambda: seasoncouncil_step(self, s))  # One council a season for the many choices.
         from fortress_world import step as world_step
+        from fortress_decision_health import step as decision_health_step
+        service('decision_health', lambda: decision_health_step(self, s))  # Loops of one answer flagged (0.100.267).
         service('world', lambda: world_step(self, s))  # Missions, trade, peoples and holdings, once a season (0.100.255).
         if self.rules_first:
             self.a['runtime']['services']['workdetails'] = 'retired'  # It paused the game and asked the model.
