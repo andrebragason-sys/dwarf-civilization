@@ -4180,6 +4180,17 @@
       "learned": "Strength decides what is open to the council: a fort with as many soldiers ready as enemies does not hide; a weaker one may still choose.",
       "change": "fortress_threat.offered(): soldiers ready (armed, in iron) as many as the enemies or more: the squads go out, no question asked; half as many: fight or fight-if-strong; fewer: all three. The prompt carries the owner's rule. fortress_skills: a fighting squad of ten for every 33 dwarves and a volunteers' squad for every 40, no ceiling (was six and four); defence.lua drops its ceilings too. Squads are never sent at a dust or gas beast (unchanged). Test: test_fortress_strength_fights.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.255",
+      "date": "2026-12-19",
+      "time": "15:37",
+      "fort": "Brassvessels",
+      "title": "A world council: missions, trade, peoples and holdings",
+      "what_went_wrong": "The owner (15:24): squads beyond the one or two kept home, when trained and geared, should go on every kind of world mission, chosen by the temper of the council and the highest-ranking dwarf, trying every type in time; and Ollama should decide the hold's dealings with its holdings, the other peoples and trade. The harness never looked beyond the map: no missions, no stance toward other peoples, no trade policy.",
+      "learned": "The fort knows its civilization's peoples (Brassvessels: at war with the goblins of The New Hatred and the humans of The Nation of Feasts), 66 sites (the nearest 71 days away, among them the hold's own fallen forts) and its squads' gear. A trial council of the local model, given the mayor's violent and greedy nature, chose to raid a town of The Nation of Feasts with the one squad free, trade fair, crafts first.",
+      "change": "world.lua (read only): peoples and relations, known sites by distance and kind (enemy, peace, no contact, unoccupied, ours), holdings, squads with members armed and in iron, and the highest-ranking dwarf's values and nature. fortress_world.py: once a season in the second half of its second month the council answers mission and target (attacks only on peoples at war; tribute anywhere foreign; explore the unoccupied), squads (two fully geared squads always stay home; only fighting squads all armed and in iron go), trade, exports, a stance for each people, and holdings. Untried kinds come first, and the rule sends the oldest untried kind after a season with none. Missions and worker requests wait as orders until the World screen steps are built. Test: test_fortress_world.py.",
+      "during_run": true
     }
   ]
 }

@@ -807,6 +807,8 @@ class AutonomousController:
         service('petitions', lambda: petitions_step(self, s))  # Residency within the share; guildhalls and temples.
         from fortress_seasoncouncil import step as seasoncouncil_step
         service('seasoncouncil', lambda: seasoncouncil_step(self, s))  # One council a season for the many choices.
+        from fortress_world import step as world_step
+        service('world', lambda: world_step(self, s))  # Missions, trade, peoples and holdings, once a season (0.100.255).
         if self.rules_first:
             self.a['runtime']['services']['workdetails'] = 'retired'  # It paused the game and asked the model.
         else:
