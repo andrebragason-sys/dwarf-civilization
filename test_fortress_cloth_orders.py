@@ -10,7 +10,8 @@ class ClothOrderTests(unittest.TestCase):
         self.assertIn('spider_web', src)                 # Webs are not thread.
         self.assertIn('>=15000', src)                   # Only whole thread a loom can use.
         self.assertIn('RESERVE', src)                   # Ten cloth of each kind kept for moods.
-        self.assertIn('o.amount_left=0', src)           # Closed as a player clicks it down, not deleted.
+        self.assertIn('o.amount_left=0', src)           # A one-time order runs out.
+        self.assertIn('manager_orders.all:erase', src)  # A repeating order is removed (a count of none did not stop it).
         self.assertEqual(fc.RESERVE, 10)
 
     def test_what_the_chronicle_is_told(self):

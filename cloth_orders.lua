@@ -80,9 +80,25 @@ for _,o in ipairs(df.global.world.manager_orders.all) do
   local rec={id=o.id,job=jt,left=o.amount_left,total=o.amount_total,needs=need,have=avail,
              repeats=(tonumber(o.frequency) or 0)~=0}
   table.insert(out.orders,rec)
-  if p.act and o.amount_left>0 then
-   if avail<=0 then o.amount_left=0 table.insert(out.closed,rec)
-   elseif avail<o.amount_left then o.amount_left=avail rec.cut_to=avail table.insert(out.trimmed,rec) end
+  if p.act then
+   if avail<=0 and (o.amount_left>0 or rec.repeats) then
+    local mc={} for k,v in pairs(o.material_category) do if v==true then mc[#mc+1]=k end end
+    rec.order={job=jt,material_category=mc,frequency=df.workquota_frequency_type and df.workquota_frequency_type[o.frequency] or nil}
+    if not rec.repeats then o.amount_left=0 end
+    table.insert(out.closed,rec)
+   elseif avail>0 and avail<o.amount_left then o.amount_left=avail rec.cut_to=avail table.insert(out.trimmed,rec) end
+  end
+ end
+end
+-- 0.100.239b: a repeating order is not stopped by setting its count to none: the game kept making its jobs and counted
+-- below nothing (order 6 stood at -23). It is removed instead; the fort's own rules make thread and cloth again when
+-- there is something to make them from.
+-- Removed the way DFHack's own workorder tool removes one (manager_orders.all:erase, then delete), by its id.
+for _,rec in ipairs(out.closed) do
+ if rec.repeats then
+  rec.removed=false
+  for idx,o in ipairs(df.global.world.manager_orders.all) do
+   if o.id==rec.id then df.global.world.manager_orders.all:erase(idx) o:delete() rec.removed=true break end
   end
  end
 end

@@ -4026,6 +4026,17 @@
       "learned": "Digging a tunnel shows the rock beside it. Tunnels every third tile, with two tiles of rock between, leave no rock tile unseen. The flooded magnetite on level 131 stays as it is, and the shafts already go round it (shaft I goes on from D's foot).",
       "change": "fortress_deep: search grids 'grid<L><k>' for each sound shaft level at least two levels below the first cavern's lowest seen floor (z117 at Brassvessels): tunnels every 3rd tile both ways, 9 tiles out from the stair (216 tiles a level, every rock tile beside a tunnel). They are in layout(), so in the dig plan. A grid's breach never moves the shaft. fortress_rooms: grids are wanted two at a time, shallowest first, once survival allows; the veins rule follows what they show. 34 levels qualify now (D7-D20, I1-I20). Test: test_fortress_search_grid.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.241",
+      "date": "2026-12-19",
+      "time": "09:30",
+      "fort": "Brassvessels",
+      "title": "A repeating order with nothing to work from is removed",
+      "what_went_wrong": "The plant and cloth review (0.100.239) closed orders by setting their count to none. That ends a one-time order, but these were daily repeating orders: the game kept making their jobs and counted below nothing (order 6 stood at -23).",
+      "learned": "A repeating manager order is only stopped by removing it. DFHack's own workorder tool removes one by erasing it from the manager orders, and only when its count is still above none, so it could not remove the orders already set to none.",
+      "change": "cloth_orders.lua: a repeating plant or cloth order with nothing to work from is removed by its id (manager_orders.all:erase, then delete, as DFHack's workorder tool does); a one-time order runs out as before. Done live: orders 14 (weave yarn), 26 (silk bags) and 28 (yarn bags) are gone; 6, 12, 13 and 27 have their inputs and stay. The weaving and plant cancels fell from about twenty to four in the last 400 reports. The fort's own rules make thread and cloth again when there is something to make them from.",
+      "during_run": true
     }
   ]
 }
