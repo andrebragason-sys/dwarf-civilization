@@ -19,6 +19,7 @@ speaks on how grave it is and what it deserves; then the Moot names the severity
 
 A cell to hold them for ever is not offered yet: the harness cannot yet build and lock one.
 """
+import hashlib
 import json
 import re
 
@@ -84,13 +85,13 @@ def proclaimed_exiles(ids, revealed, seen, cases):
 def prompt():
     from fortress_moot import SPEAKING
     return ('''The Moot of a dwarf fortress, the standing council of the fortress's own dwarves, sits in judgement over
-someone the fortress has found out. ''' + SPEAKING + ''' Here each member speaks first, on how grave the
-accused's deeds are and what they deserve, weighing the evidence and their own values: one who values law
-or family may be stern, one who values peace or mercy may be milder. Each member first names in calls_for the sentence
-they call for, from those offered, and their speech argues for it; a member calls only for a sentence
+someone the fortress has found out. ''' + SPEAKING + ''' Here every member first names in calls_for the
+sentence they call for, from those offered, weighing the evidence and their own values: one who values law
+or family may be stern, one who values peace or mercy may be milder. Only the members named in speakers give a
+speech, on how grave the accused's deeds are and what they deserve, arguing for their call; a member calls only for a sentence
 that is offered (the trial of 0.100.66's review had every member demand execution where death was not
 offered, then the Moot chose to watch). Then the Moot names the severity and
-the sentence, from those offered, and gives its reason in one or two sentences. The sentence must fit the
+the sentence, from those offered, and gives its reason in one sentence of 25 words at most. The sentence must fit the
 deeds: weigh the dead, the confession and the danger to the living. Death is only for grave harm (deaths
 tied to them) or for spying on behalf of a people at war with us; the sentences offered already follow this. The evidence is all the fortress knows:
 speak only of the deaths, the confession, the crimes accused and what the accused is; never claim a theft, a
@@ -194,7 +195,40 @@ def precedents(cases, exclude=None):
     return rows[-8:]
 
 
-def schema(members, sentences):
+def offered(facts):
+    """The sentences the evidence allows: watch always; exile for a citizen; death only for grave harm or an enemy
+    spy, and never for a dwarf of the hold (0.100.68, see banish_rule)."""
+    accused = facts.get('accused') or {}
+    sentences = ['watch', 'exile'] if accused.get('a_citizen') else ['watch']
+    if may_die(facts) and not accused.get('a_citizen'):
+        sentences.append('execute')
+    return sentences
+
+
+def fingerprint(facts):
+    """What a verdict rests on (0.100.261): a watched case is heard again after a season only if this changed.
+    The same eight accused were heard 148 times in five days, every verdict "watch", ~100 s of model time each."""
+    accused = facts.get('accused') or {}
+    keep = {'in_short': facts.get('in_short') or {},
+            'confessed': facts.get('confessed_under_questioning') or [],
+            'crimes': sorted(facts.get('crimes_the_fort_accuses_them_of') or []),
+            'accused': {k: accused.get(k) for k in ('what_they_are', 'a_citizen', 'their_people_at_war_with_us', 'cover')},
+            'offered': offered(facts)}
+    return hashlib.sha1(json.dumps(keep, sort_keys=True, default=str).encode('utf-8')).hexdigest()[:12]
+
+
+def brief(rows):
+    """Earlier sentences as one line each, for the model (fewer words to read than the records)."""
+    out = []
+    for r in rows:
+        crimes = ', '.join(r.get('accused_of') or []) or 'no crime named'
+        out.append('%s, %s; accused of %s; %d drained weighed: %s, %s' % (
+            r.get('who'), r.get('found_out_as') or 'found out', crimes, r.get('drained_dwarves_weighed') or 0,
+            r.get('severity') or 'no severity', r.get('sentence')))
+    return out
+
+
+def schema(members, sentences, speaking=None):
     from fortress_moot import speeches_schema
     # Each member first names the sentence they call for, from those offered (0.100.70: with a prose rule
     # alone, all six speeches at the 17:02 trial demanded an execution that was not offered).
@@ -203,7 +237,7 @@ def schema(members, sentences):
     return {'type': 'object', 'additionalProperties': False,
             'required': ['calls_for', 'speeches', 'severity', 'sentence', 'reason'],
             'properties': {'calls_for': calls,
-                           'speeches': speeches_schema(members),
+                           'speeches': speeches_schema(speaking or members),
                            'severity': {'type': 'string', 'enum': SEVERITY},
                            'sentence': {'type': 'string', 'enum': sentences},
                            'reason': {'type': 'string'}}}
@@ -226,16 +260,23 @@ def keep_to_offered(said, sentences):
     return out
 
 
-def judge(controller, members, facts, sentences):
-    from fortress_moot import clean_speeches, minutes
-    payload = dict(facts, members=members, sentences={k: SENTENCES[k] for k in sentences})
+def judge(controller, members, facts, sentences, key=0):
+    from fortress_moot import clean_speeches, minutes, sheet, speakers
+    # Every member votes; three speak (0.100.261). Those who only vote are given by name, post and values.
+    speaking = speakers(members, 3, key)
+    seats = {m['seat'] for m in speaking}
+    sheets = [sheet(m, brief=m['seat'] not in seats) for m in members]
+    payload = dict(facts, members=sheets, speakers=[m['seat'] for m in speaking],
+                   sentences={k: SENTENCES[k] for k in sentences})
+    if payload.get('earlier_sentences') and isinstance(payload['earlier_sentences'][0], dict):
+        payload['earlier_sentences'] = brief(payload['earlier_sentences'])
     response = controller.steward.client().chat(
-        model=controller.steward.model, think=False, format=schema(members, sentences),
-        options={'temperature': 0.4, 'num_predict': 900},
+        model=controller.steward.model, think=False, format=schema(members, sentences, speaking),
+        options={'temperature': 0.4, 'num_predict': 500},
         messages=[{'role': 'system', 'content': prompt()},
                   {'role': 'user', 'content': json.dumps(payload, default=str, ensure_ascii=False)}])
     answer = json.loads(response.message.content)
-    said = clean_speeches(members, answer.get('speeches'), clean)
+    said = clean_speeches(speaking, answer.get('speeches'), clean)
     if not said:
         raise ValueError('A member of the Moot said nothing')
     said = keep_to_offered(said, sentences)
@@ -244,7 +285,8 @@ def judge(controller, members, facts, sentences):
     if answer.get('sentence') not in sentences or answer.get('severity') not in SEVERITY:
         raise ValueError('No sentence')
     return {'severity': answer['severity'], 'sentence': answer['sentence'],
-            'reason': clean(str(answer.get('reason') or ''))[:400], 'moot': minutes(members, said)}
+            'reason': clean(str(answer.get('reason') or ''))[:400], 'moot': minutes(speaking, said),
+            'calls_for': {k: v for k, v in (answer.get('calls_for') or {}).items() if v in sentences}}
 
 
 ARTICLE_WAIT = 14 * DAY  # An execution not done in two game weeks is told as it stands.
@@ -481,21 +523,34 @@ def step(controller, snapshot):
             except Exception as exc:
                 controller.loop.event('tribunal_article_failed', error=str(exc)[:300])
     # The next case: alive and here, never judged, or watched for a season.
-    waiting = [i for i in ids if (seen.get(str(i)) or {}).get('alive') and (
-        str(i) not in cases or (cases[str(i)].get('sentence') == 'watch' and now - cases[str(i)].get('at', now) >= SEASON))]
+    waiting = []
+    for i in ids:
+        if not (seen.get(str(i)) or {}).get('alive'):
+            continue
+        case = cases.get(str(i))
+        if case is None:
+            waiting.append(i)
+            continue
+        if case.get('sentence') != 'watch' or now - case.get('at', now) < SEASON:
+            continue
+        # Nothing new since the last hearing: the watch goes on without the Moot sitting again (0.100.261).
+        # A Moot that could not agree (no severity) is heard again.
+        if case.get('severity') and case.get('evidence') and fingerprint(evidence(controller, i, seen)) == fingerprint(case['evidence']):
+            case['at'] = now
+            case['unchanged'] = case.get('unchanged', 0) + 1
+            controller.loop.event('moot_case_unchanged', unit=i, name=case.get('name'), sentence='watch', times=case['unchanged'])
+            continue
+        waiting.append(i)
     if waiting:
         unit_id = waiting[0]
         members = seat(controller, snapshot)
         if len(members) >= 3:
             facts = evidence(controller, unit_id, seen)
             facts['earlier_sentences'] = precedents(cases, unit_id)
-            sentences = ['watch', 'exile'] if facts['accused']['a_citizen'] else ['watch']
-            if may_die(facts) and not facts['accused']['a_citizen']:
-                # Death only for those the squads can kill: not a dwarf of the hold (0.100.68, see banish_rule).
-                sentences.append('execute')
+            sentences = offered(facts)  # Death only for those the squads can kill (0.100.68, see banish_rule).
             memory['tries'] = memory.get('tries', 0) + 1
             try:
-                verdict = judge(controller, members, facts, sentences)
+                verdict = judge(controller, members, facts, sentences, key=unit_id)
             except Exception as exc:
                 controller.loop.event('tribunal_failed', error=str(exc)[:300], unit=unit_id)
                 verdict = None

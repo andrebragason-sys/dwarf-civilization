@@ -224,6 +224,38 @@ def speeches_schema(members):
             'properties': {m['seat']: speech for m in members}}
 
 
+def sheet(m, brief=False):
+    """A member in one line of plain words (0.100.261): the same facts as member(), without the JSON keys repeated
+    for every dwarf and the fields that only repeat others (about a third fewer words to read). brief: name, post
+    and values only, for a member who votes but does not speak."""
+    head = '[%s] %s, %s' % (m.get('seat'), m.get('name'), m.get('post'))
+    if brief:
+        return head + ('. Values: ' + '; '.join(m['values']) if m.get('values') else '') + '.'
+    parts = [head + ', age %s%s; speaks for %s' % (m.get('age'), ', a soldier' if m.get('soldier') else '', m.get('speaks_for'))]
+    for label, key in (('Best at', 'best_skills'), ('Character', 'character'), ('Values', 'values'),
+                       ('Needs unmet', 'needs_unmet'), ('Lately felt', 'feelings_lately')):
+        if m.get(key):
+            parts.append('%s: %s' % (label, '; '.join(m[key])))
+    for label, key in (('Manner', 'manner'), ('Stress', 'stress'), ('Doing now', 'doing_now')):
+        if m.get(key):
+            parts.append('%s: %s' % (label, m[key]))
+    return '. '.join(parts) + '.'
+
+
+def speakers(members, count=3, key=0):
+    """Who speaks at a hearing where every member votes but only a few give a speech (0.100.261, owner 2026-12-19:
+    on this laptop the model writes ~4-5 words a second, and seven speeches cost ~100 s a trial). The leader always
+    speaks; the others take turns by key (the case), so a different pair is heard at each trial."""
+    if len(members) <= count:
+        return list(members)
+    lead = [m for m in members if m.get('seat') == 'leader'][:1]
+    rest = [m for m in members if m not in lead]
+    start = int(key or 0) % len(rest)
+    turn = (rest[start:] + rest[:start])[:count - len(lead)]
+    chosen = lead + turn
+    return [m for m in members if m in chosen]  # In seat order.
+
+
 def priorities_schema():
     return {'type': 'array', 'minItems': 3, 'maxItems': 3, 'items': {'type': 'string', 'enum': sorted(PRIORITIES)}}
 
@@ -286,8 +318,8 @@ def told(plan):
 
 SPEAKING = '''Each member of the Moot is a real dwarf of this fortress; members gives what the game shows of each:
 their post, what they speak for, their best skills, their character and manner, their values, their needs left unmet,
-their feelings of late, how they are, and what they are doing now. Each member speaks once, at most two
-short sentences (under 40 words) in the first person, never beginning "I speak for", saying what the
+their feelings of late, how they are, and what they are doing now. Each member speaks once: one or two
+short sentences, 25 words at most in all, in the first person, never beginning "I speak for", saying what the
 fortress should do this season about what they speak for,
 backed by the facts supplied. Their manner, character and values show in how they say it: a greedy dwarf counts the
 cost, a fearful one urges caution, a hot-tempered one speaks sharply, a cheerful one hopefully, one who holds

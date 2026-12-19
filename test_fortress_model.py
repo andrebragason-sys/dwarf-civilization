@@ -1,6 +1,6 @@
 import unittest
 from unittest.mock import Mock
-from fortress_model import NUM_CTX, ResilientLocalClient
+from fortress_model import NUM_CTX, NUM_CTX_LARGE, ResilientLocalClient
 
 
 class ModelRecoveryTests(unittest.TestCase):
@@ -20,6 +20,12 @@ class ModelRecoveryTests(unittest.TestCase):
         client.chat(model='local',options={'num_ctx':4096});client.chat(model='local',options={'num_ctx':16384},keep_alive='5m')
         self.assertEqual({c.kwargs['options']['num_ctx'] for c in inner.chat.call_args_list},{NUM_CTX})
         self.assertEqual([c.kwargs['keep_alive'] for c in inner.chat.call_args_list],['60m','5m'])
+
+    def test_a_long_prompt_gets_the_large_context(self):
+        inner=Mock();client=ResilientLocalClient(inner,{})
+        client.chat(model='local',messages=[{'role':'user','content':'x'*20000}],options={'num_predict':800})
+        client.chat(model='local',messages=[{'role':'user','content':'short'}],options={'num_predict':200})
+        self.assertEqual([c.kwargs['options']['num_ctx'] for c in inner.chat.call_args_list],[NUM_CTX_LARGE,NUM_CTX])
 
     def test_non_gpu_error_is_not_retried(self):
         for error in (TimeoutError('timeout'),RuntimeError('model not found')):

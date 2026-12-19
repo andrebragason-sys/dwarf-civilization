@@ -85,6 +85,53 @@ class TribunalTests(unittest.TestCase):
         finally:
             tribunal.run, moot.seat = real_run, real_seat
 
+    def test_a_watched_case_is_not_heard_again_while_nothing_changes(self):
+        # 0.100.261: the same eight accused were heard 148 times in five days, every verdict "watch".
+        answer = {'calls_for': {'militia': 'watch', 'steward': 'watch', 'healer': 'watch'}, 'speeches': {
+            'militia': 'He spied but harmed no one here; watch him closely.', 'steward': 'No blood was shed; keep him watched and working.',
+            'healer': 'I have tended no wound of his doing; let him be watched.'},
+            'severity': 'serious', 'sentence': 'watch', 'reason': 'A spy who harmed no one.'}
+        client = Client(answer)
+        real_run, real_seat = tribunal.run, moot.seat
+        tribunal.run = lambda steward, snapshot, payload: (
+            {'units': {'77': {'alive': True, 'citizen': False, 'profession': 'lord'}}} if payload['mode'] == 'facts' else {'status': 'watched'})
+        moot.seat = lambda controller, snapshot: MEMBERS
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                Path(d, 'revelations.json').write_text(json.dumps({'revealed': {'77': {
+                    'own': 'Ber Oguspngom', 'shown': 'Snamoz', 'role': 'agent', 'role_words': 'a spy, an agent sent against the hold',
+                    'date': '18 Timber, year 262', 'year': 262, 'tick': 1}}}), encoding='utf-8')
+                c = SimpleNamespace(a={'skills': {'tribunal': {'evidence_v2': True, 'grave_harm_rule': True, 'banish_rule': True,
+                                                               'vampire_edict': [262, 1]}}},
+                                    dry_run=False, saga=SimpleNamespace(data={'cast': {}, 'beats': []}, beat=lambda *a, **k: None),
+                                    loop=Loop(d), steward=SimpleNamespace(model='m', client=lambda: client, _run=None))
+                tribunal.step(c, {'year': 270, 'tick': 1200, 'save': 's', 'site': 1})
+                self.assertEqual(len(client.calls), 1)
+                case = c.a['skills']['tribunal']['cases']['77']
+                self.assertEqual(case['sentence'], 'watch')
+                tribunal.step(c, {'year': 270, 'tick': 1200 + tribunal.SEASON, 'save': 's', 'site': 1})
+                self.assertEqual(len(client.calls), 1)                      # Nothing new: no hearing.
+                self.assertEqual(case['unchanged'], 1)
+                self.assertIn('moot_case_unchanged', [k for k, _ in c.loop.events])
+                Path(d, 'justice.json').write_text(json.dumps({'crimes': [{'accused': 77, 'kind': 'Theft'}]}), encoding='utf-8')
+                tribunal.step(c, {'year': 270, 'tick': 1200 + 2 * tribunal.SEASON, 'save': 's', 'site': 1})
+                self.assertEqual(len(client.calls), 2)                      # A new crime: heard again.
+        finally:
+            tribunal.run, moot.seat = real_run, real_seat
+
+    def test_all_vote_but_three_speak(self):
+        seven = [moot.member({'seat': s['key'], 'name': 'D%d' % i, 'by': 'post', 'title': 'x'}) for i, s in enumerate(moot.SEATS)]
+        chosen = moot.speakers(seven, 3, key=5)
+        self.assertEqual(len(chosen), 3)
+        self.assertEqual(chosen[0]['seat'], 'leader')
+        self.assertNotEqual([m['seat'] for m in chosen], [m['seat'] for m in moot.speakers(seven, 3, key=6)])
+        form = tribunal.schema(seven, ['watch'], chosen)
+        self.assertEqual(len(form['properties']['calls_for']['required']), 7)
+        self.assertEqual(len(form['properties']['speeches']['required']), 3)
+        self.assertEqual(tribunal.brief([{'who': 'Togi', 'found_out_as': 'a spy', 'accused_of': ['Espionage'],
+                                          'drained_dwarves_weighed': 0, 'severity': 'serious', 'sentence': 'watch'}]),
+                         ['Togi, a spy; accused of Espionage; 0 drained weighed: serious, watch'])
+
     def test_a_condemned_citizen_is_banished_instead(self):
         # Owner, 17:31: "banish him" - kill orders on a citizen beat him and never killed him.
         calls, asked = [], []

@@ -73,8 +73,22 @@ def record_call(kwargs, started, response=None, error=None, caller='unknown'):
         pass
 
 
-# Large enough for the annual chronicle, the biggest prompt.
-NUM_CTX = 12288
+# Two context sizes (0.100.261). Most prompts are under 2,000 tokens; a 12,288 context for every call cost
+# ~1.2 GB more memory (7.2 GB against 6.0 GB, `ollama ps`) on a laptop where the model already runs on the CPU.
+# The large size is used only when a call needs it (the chronicle, the lessons review, long stories): each
+# switch reloads the model (30-45 s), so there are two sizes only, and the small one is the usual.
+NUM_CTX = 4096
+NUM_CTX_LARGE = 12288
+CHARS_PER_TOKEN = 3.0  # Measured 3.56 on 2,306 calls (p10 3.11): a safe overestimate of the tokens.
+
+
+def context_for(messages, num_predict=None):
+    """The smaller context if the prompt and the longest answer allowed fit in it, else the larger."""
+    chars = 0
+    for m in messages or []:
+        chars += len(_text(m.get('content') if isinstance(m, dict) else getattr(m, 'content', '')) or '')
+    need = chars / CHARS_PER_TOKEN + (num_predict or 512) + 64
+    return NUM_CTX if need <= NUM_CTX else NUM_CTX_LARGE
 KEEP_ALIVE = '60m'  # Stay loaded between calls; freed an hour after the overseer stops.
 
 
@@ -87,25 +101,27 @@ class ResilientLocalClient:
 
     def chat(self, **kwargs):
         started, caller = time.time(), _caller()
+        sent = {}  # The options really sent (num_ctx, num_gpu), for the call log (0.100.261).
         try:
-            response = self._chat(**kwargs)
+            response = self._chat(sent, **kwargs)
         except Exception as exc:
-            record_call(kwargs, started, error=exc, caller=caller)
+            record_call({**kwargs, **sent}, started, error=exc, caller=caller)
             raise
-        record_call(kwargs, started, response=response, caller=caller)
+        record_call({**kwargs, **sent}, started, response=response, caller=caller)
         return response
 
-    def _chat(self, **kwargs):
+    def _chat(self, sent, **kwargs):
         options = dict(kwargs.get('options') or {})
-        # One context size for every call: Ollama reloads the whole model (30-45 s
-        # on this laptop) whenever num_ctx changes between requests. And keep the
-        # model loaded between calls instead of unloading it after five minutes.
-        options['num_ctx'] = NUM_CTX
+        # The context size is chosen here, never by the caller: Ollama reloads the whole model
+        # (30-45 s on this laptop) whenever num_ctx changes between requests, so only two sizes
+        # are used. And keep the model loaded between calls instead of unloading it after five minutes.
+        options['num_ctx'] = context_for(kwargs.get('messages'), options.get('num_predict'))
         kwargs.setdefault('keep_alive', KEEP_ALIVE)
         cpu = self.clock() < self.state.get('cpu_until', 0)
         if cpu:
             options['num_gpu'] = 0
         request = {**kwargs, 'options': options}
+        sent['options'] = options
         try:
             return self.client.chat(**request)
         except Exception as exc:
@@ -118,4 +134,5 @@ class ResilientLocalClient:
             self.state['cpu_until'] = self.clock() + 600
             self.state['reason'] = 'GPU inference failed; using CPU for ten minutes'
             print('Dwarf Civilization: GPU inference failed; retrying locally on CPU.', flush=True)
-            return self.client.chat(**{**request, 'options': {**options, 'num_gpu': 0}})
+            sent['options'] = {**options, 'num_gpu': 0}
+            return self.client.chat(**{**request, 'options': sent['options']})

@@ -143,14 +143,14 @@ def ask(controller, line, members=None, moot=None):
         payload['remedies'] = {k: payload['remedies'][k] for k in top}
     form, prompt, length = schema(payload['remedies']), PROMPT, 200
     if members:
-        from fortress_moot import speeches_schema
-        payload['members'] = members
+        from fortress_moot import sheet, speeches_schema
+        payload['members'] = [sheet(m) for m in members]  # One line each (0.100.261).
         payload.update({k: v for k, v in (moot or {}).items() if k == 'the_moots_priorities'})
         # Speeches first: the model writes fields in this order, and at the Moot's first sitting
         # (09:13) the members, speaking after the remedies, only read the remedies out (0.100.45).
         form = dict(form, required=['speeches'] + form['required'],
                     properties=dict({'speeches': speeches_schema(members)}, **form['properties']))
-        prompt, length = moot_prompt(), 800
+        prompt, length = moot_prompt(), 600  # 0.100.261: speeches are 25 words at most now (was 800).
     try:
         response = controller.steward.client().chat(
             model=controller.steward.model, think=False, format=form,

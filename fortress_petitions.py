@@ -4,7 +4,7 @@ the petitions, our goal is that it can run the civilization independently"; the 
 Once a game day `petitions.lua` reads every petition waiting, with what a council needs to judge it. Each is decided:
 
   1. The owner's standing rules first (no question asked):
-     - dwarves asking to live here are welcome while the fort is under the population cap (200);
+     - dwarves asking to live here are welcome while the fort is under the population cap (300);
      - performers, mercenaries and monster slayers count against the visitor share; with the share full, denied;
      - a known agent or criminal (found out by the fort's justice) is denied;
      - no newcomer is let in while a threat is in sight.
@@ -31,7 +31,7 @@ SOURCE = (ROOT / 'petitions.lua').read_text(encoding='utf-8')
 ANSWER_SOURCE = (ROOT / 'petitions_answer.lua').read_text(encoding='utf-8')
 HALLS_SOURCE = (ROOT / 'guildhalls.lua').read_text(encoding='utf-8')
 DAY = 1200
-POP_CAP = 200
+POP_CAP = 300  # 0.100.261: the owner, 2026-12-19 (was 200).
 ANSWER_UI = True    # 0.100.217: answered on the game's Petitions screen (verified on a live petition 2026-12-18 00:45).
 UI_TRIES = 3        # Tries a day apart before a petition is left to the owner (or to expire).
 ASK_MOST = 6        # Petitions put to the council in one question.

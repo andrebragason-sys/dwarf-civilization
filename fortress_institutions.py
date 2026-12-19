@@ -2,7 +2,7 @@
 beds and walls (owner's request, 2026-12-07 18:25).
 
 Standing policy (the owner's):
-  - dwarf immigrants are always welcome, up to a population cap of 200 (1000 until 0.100.20);
+  - dwarf immigrants are always welcome, up to a population cap of 300 (200 from 0.100.20, 1000 before);
   - performers and monster slayers who ask to live here are taken while
     residents stay at or under 10% of the population; the council may move
     that share by up to 5 points either way, once a season, with a reason.
@@ -20,7 +20,7 @@ from fortress_ai import ROOT
 from fortress_rules import due, game_now, idle
 
 SOURCE = (ROOT / 'institutions.lua').read_text(encoding='utf-8')
-POPULATION_CAP = 200  # 0.100.20: the owner, 2026-12-09 12:53: "cap pop at 200 for now" (the game had slowed to 7 frames a second).
+POPULATION_CAP = 300  # 0.100.261: the owner, 2026-12-19: "Set the max population to 300" (was 200 since 0.100.20, when the game had slowed to 7 fps).
 VISITOR_SHARE = 0.10        # Performers and monster slayers, as a share of citizens.
 COUNCIL_RANGE = 0.05        # The council may move the share this far either way.
 SHARE_STEPS = [-0.05, -0.025, 0.0, 0.025, 0.05]
