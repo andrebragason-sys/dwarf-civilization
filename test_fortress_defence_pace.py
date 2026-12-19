@@ -9,6 +9,10 @@ class DefencePaceTest(unittest.TestCase):
         self.assertIn("(memory.get('last') or {}).get('beast_about')", SRC)
         self.assertIn('due(memory, now, 100 if fast else 300)', SRC)
 
+    def test_an_announced_beast_wakes_the_defence(self):
+        self.assertIn("'has come' in str(a.get('text')", SRC)
+        self.assertIn("memory['checked_at'] = None", SRC)
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -1468,6 +1468,10 @@ def defence_step(controller, snapshot):
     # last two days), else every 300 (was 600): four forgotten beasts reached Brassvessels' halls within a quarter day of
     # their arrival and the squads were never sent.
     fast = memory.get('status') == 'under_threat' or (memory.get('last') or {}).get('beast_about')
+    # 0.100.264: a great beast announced ("has come!") since the last cycle: the defence looks at once.
+    if any('has come' in str(a.get('text') or a.get('message') or a) for a in getattr(controller, 'fresh_announcements', None) or []):
+        memory['checked_at'] = None
+        memory['beast_announced_at'] = now
     if not roll and not due(memory, now, 100 if fast else 300):
         return None
     if roll:

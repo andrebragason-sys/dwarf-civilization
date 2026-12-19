@@ -4290,6 +4290,17 @@
       "learned": "A beast that arrives at the map's edge is inside before a half-day check notices it.",
       "change": "fortress_skills.defence_step: every 100 ticks while under threat or while a great beast is about (in sight, shut out or announced in the last two days), otherwise every 300 (was 600). Also: the hatch over the second stair at 120,36 on level -27 is built and locked; the wall below it waits for a body and three cloths to be moved off the tile. Test: test_fortress_defence_pace.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.265",
+      "date": "2026-12-19",
+      "time": "22:05",
+      "fort": "Brassvessels",
+      "title": "An announced beast wakes the defence at once",
+      "what_went_wrong": "The defence looked every 300 ticks at best (0.100.262), and only noticed a beast once it was in sight on its next look; a forgotten beast is announced the moment it arrives at the map's edge, and the harness already reads that announcement each cycle.",
+      "learned": "The announcement is the earliest warning the fort has. It should start the defence's look, not wait for the clock.",
+      "change": "fortress_skills.defence_step: any fresh announcement containing 'has come' (a forgotten beast, titan or megabeast arriving) makes the defence look in that same cycle, and then every 100 ticks while the beast is about. Test: test_fortress_defence_pace.py.",
+      "during_run": true
     }
   ]
 }
