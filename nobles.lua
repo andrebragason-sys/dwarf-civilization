@@ -20,6 +20,8 @@ local SKILLS={
  CAPTAIN_OF_THE_GUARD={'DISCIPLINE','JUDGING_INTENT','MELEE_COMBAT'},
  -- The hammerer (0.100.2): a steady hand with a hammer.
  HAMMERER={'HAMMER','DISCIPLINE','MELEE_COMBAT'},
+ -- The dungeon master (0.100.246): the fort's best animal trainer, who lets it tame wild beasts.
+ DUNGEON_MASTER={'ANIMALTRAIN','ANIMALCARE','DISSECT_VERMIN'},
 }
 local function name(u) return dfhack.units.getReadableName(u) end
 -- The officers of justice (0.100.8; the owner, 2026-12-09: interrogation pits the captain's

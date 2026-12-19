@@ -844,7 +844,9 @@ OFFICES = (('MANAGER', 1), ('BROKER', 1), ('BOOKKEEPER', 1), ('CHIEF_MEDICAL_DWA
            # Justice (0.67.0): 30 crimes stood on the record with nobody to judge them.
            ('SHERIFF', 20), ('CAPTAIN_OF_THE_GUARD', 50),
            # The hammerer (0.100.2): only when fortress_justice's metric is met (justice.hammerer_ok).
-           ('HAMMERER', 100))
+           ('HAMMERER', 100),
+           # The dungeon master (0.100.246): Brassvessels' barony opened the office and nobody filled it.
+           ('DUNGEON_MASTER', 100))
 
 
 def nobles(steward, snapshot, mode, assign=None):

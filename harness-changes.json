@@ -4081,6 +4081,17 @@
       "learned": "The justice service and the rooms' plan must agree on which levels are free. A level the quarter or the mine's top takes is no place for the jail.",
       "change": "fortress_justice: quarter_levels() gives the quarter's levels and the mine's top; jail_levels() skips them; a chosen jail level there that has not been begun is given up (event jail_level_taken) and another sought; no_jail_level is cleared when a level is found. Test: test_fortress_jail_quarter.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.246",
+      "date": "2026-12-19",
+      "time": "10:30",
+      "fort": "Brassvessels",
+      "title": "A dungeon master is appointed",
+      "what_went_wrong": "Brassvessels became a barony and the game opened the dungeon master's office, but the nobles service only knew the manager, broker, bookkeeper, chief medical dwarf and the officers of justice, so the office stood vacant on the nobles screen.",
+      "learned": "New offices open as the fort rises in rank. The service must know each one it can fill, with the skills that suit it.",
+      "change": "fortress_skills.OFFICES gains DUNGEON_MASTER from 100 dwarves; nobles.lua scores candidates by animal training, animal care and vermin dissection. Militia captains stay vacant on purpose (defence.lua: captains were taken away to lead new settlements). Test: test_fortress_dungeon_master.py.",
+      "during_run": true
     }
   ]
 }
