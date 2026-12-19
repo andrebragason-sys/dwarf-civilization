@@ -84,8 +84,17 @@ def read_cavern(steward, snapshot, columns, top):
     return result
 
 
+# 0.100.256: the passage is no longer made, and the one made is walled up. Brassvessels dug it (0.100.242) from shaft
+# D on level -30 straight onto the cavern floor; within two days three forgotten beasts came up through it (Nitig
+# Splatteredholes, Alu Shipshadow, Gistri Illnesssmouldered) and fourteen dwarves died, struck down, suffocated or
+# of the beasts' infections, the baroness among them. A locked door does not stop a beast that breaks buildings.
+WAY = False
+
+
 def way(skills, records):
-    """The passage to the cavern's ground floor ('cavern_way'), or {}."""
+    """The passage to the cavern's ground floor ('cavern_way'), or {} (always {} while WAY is False)."""
+    if not WAY:
+        return {}
     from fortress_deep import attempts, column, entrance_open, DEPTH
     cav = memory_of(skills).get('cavern') or {}
     floor, nearest = cav.get('floor_z'), cav.get('nearest') or []

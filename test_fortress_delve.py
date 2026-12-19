@@ -38,7 +38,7 @@ class DelveTests(unittest.TestCase):
         s = skills()
         s['delve'] = {'cavern': {'floor_z': 118, 'nearest': [{'x': 160, 'y': 183}]}}
         records = {'deepE%d' % k: {'status': 'done'} for k in range(0, 6)}
-        with mock.patch('fortress_deep.entrance_open', return_value=False):
+        with mock.patch('fortress_deep.entrance_open', return_value=False), mock.patch.object(delve, 'WAY', True):
             room = delve.way(s, records)['cavern_way']
             self.assertTrue(room['lock'])
             self.assertEqual(room['furniture'][0]['type'], 'Door')

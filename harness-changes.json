@@ -4191,6 +4191,17 @@
       "learned": "The fort knows its civilization's peoples (Brassvessels: at war with the goblins of The New Hatred and the humans of The Nation of Feasts), 66 sites (the nearest 71 days away, among them the hold's own fallen forts) and its squads' gear. A trial council of the local model, given the mayor's violent and greedy nature, chose to raid a town of The Nation of Feasts with the one squad free, trade fair, crafts first.",
       "change": "world.lua (read only): peoples and relations, known sites by distance and kind (enemy, peace, no contact, unoccupied, ours), holdings, squads with members armed and in iron, and the highest-ranking dwarf's values and nature. fortress_world.py: once a season in the second half of its second month the council answers mission and target (attacks only on peoples at war; tribute anywhere foreign; explore the unoccupied), squads (two fully geared squads always stay home; only fighting squads all armed and in iron go), trade, exports, a stance for each people, and holdings. Untried kinds come first, and the rule sends the oldest untried kind after a season with none. Missions and worker requests wait as orders until the World screen steps are built. Test: test_fortress_world.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.256",
+      "date": "2026-12-19",
+      "time": "16:10",
+      "fort": "Brassvessels",
+      "title": "The passage to the cavern floor is walled up",
+      "what_went_wrong": "Within two game days of the passage to the cavern's ground floor (0.100.242, from shaft D on level -30) three forgotten beasts came up through it. Alu Shipshadow arrived at the cavern's edge and was on level -27 a quarter of a day later; its boiling extract and the infections after it killed seven, the baroness Morul Alathalis among them. Gistri Illnesssmouldered suffocated a miner on level -21 before the siege engineer Bembul Tishiserith killed it. With Nitig Splatteredholes, fourteen dwarves dead. The door was unlocked for the monster slayers, and a beast that breaks buildings goes through a locked door in any case.",
+      "learned": "The cavern's forgotten beasts had stayed out for four years while the only way in was the hatch over the old mine stair. A new open passage gave them a road into the fort. A way into the cavern must be a wall unless the fort means to fight there.",
+      "change": "fortress_delve.WAY = False: the passage is no longer planned. In game the door was locked and a stone wall is being built in the passage (93,35, level -30). The cavern's one way stays the locked hatch over the mine stair. Tests: test_fortress_cavern_way_off.py; test_fortress_delve adjusted.",
+      "during_run": true
     }
   ]
 }
