@@ -60,4 +60,28 @@ for id,k in pairs(kinds) do
   surplus=surplus-1;left=left-1
  end
 end
+-- 0.100.286: gelding (owner, 2026-12-20 10:43, "implement the rest based on your best guess", after the question of
+-- gelding the male dogs and cats: 124 dogs, most of them pups, and 56 cats held the game at about 25 frames a second).
+-- Every male dog and cat that can be gelded is marked for gelding (the animal's sheet, as a player does; the game sets
+-- the job at the farmer's workshop for an animal caretaker), except one adult male of each kind kept whole, so the
+-- line does not end. The kennel cap still culls adults above fifty.
+out.gelding={}
+local GELD={DOG=true,CAT=true}
+local whole={}
+for _,u in ipairs(df.global.world.units.active) do
+ if dfhack.units.isActive(u) and not dfhack.units.isDead(u) and dfhack.units.isFortControlled(u)
+   and dfhack.units.isTame(u) and dfhack.units.isMale(u) and not dfhack.units.isCitizen(u) then
+  local r=df.creature_raw.find(u.race)
+  local id=r and r.creature_id or '?'
+  local cs=r and r.caste[u.caste]
+  if GELD[id] and cs and cs.flags.GELDABLE and not u.flags3.gelded then
+   if not whole[id] and dfhack.units.isAdult(u) and not u.flags3.marked_for_gelding then
+    whole[id]=u.id   -- the one kept whole
+   elseif not u.flags3.marked_for_gelding then
+    if p.act then u.flags3.marked_for_gelding=true end
+    out.gelding[id]=(out.gelding[id] or 0)+1
+   end
+  end
+ end
+end
 print('HERD_RESULT:'..json.encode(out))

@@ -4521,6 +4521,17 @@
       "learned": "A wall that hides the fort from its caverns also hides the caverns from its soldiers.",
       "change": "fortress_deep.CAVERN_SHUT = False (passed to defence.lua as p.cavern_shut). defence.lua: cavern seals stand open and are locked only while a dust or gas beast is in sight (or a wild creature is near a door / inside, 0.100.252); the wall behind the cavern door is rebuilt only while the cavern is shut; beasts in the cavern are reachable again and get the squads' kill orders (dust beasts: archers only, 0.100.269). pause_watch.lua: a forgotten beast's arrival locks nothing and sounds no alarm unless it is of dust or gas (then cavern seals locked and alarm, as before). cavern_breach and the cavern forbidding stop with CAVERN_SHUT. Tests: test_fortress_cavern_fight.py; older cavern tests patched to CAVERN_SHUT=True where they test the shut mode.",
       "during_run": true
+    },
+    {
+      "version": "0.100.286",
+      "date": "2026-12-20",
+      "time": "10:51",
+      "fort": "Brassvessels",
+      "title": "Male dogs and cats are gelded, one of each kept whole",
+      "what_went_wrong": "Brassvessels had 124 dogs (most of them pups, 38 young males) and 56 cats; the kennel cap of fifty only culls adults, so the pups kept coming and the game ran at about 25 frames a second. The owner approved gelding (2026-12-20 10:43: implement the rest on your best guess).",
+      "learned": "Stopping the breeding is kinder and cheaper than culling the litters.",
+      "change": "herd.lua: every geldable male dog and cat (caste GELDABLE, not yet gelded) is marked for gelding (unit flags3.marked_for_gelding, as on the animal's sheet; the game sets the job for an animal caretaker), except one adult male of each kind kept whole. fortress_herd reports herd_gelding. Test: test_fortress_gelding.py.",
+      "during_run": true
     }
   ]
 }

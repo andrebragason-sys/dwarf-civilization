@@ -54,10 +54,16 @@ def step(controller, snapshot):
         return None
     memory['kinds'] = result.get('kinds') or {}
     marked = result.get('marked') or []
+    gelding = result.get('gelding') if isinstance(result.get('gelding'), dict) else {}
     controller.loop.save()
+    note = None
+    if gelding:  # 0.100.286: male dogs and cats marked for gelding, one of each kept whole
+        controller.loop.event('herd_gelding', marked=gelding)
+        note = 'Herds: %s marked for gelding (one male of each kind is kept whole).' % ', '.join(
+            '%d %s%s' % (n, kind.lower(), 's' if n != 1 else '') for kind, n in sorted(gelding.items()))
     if marked:
         memory['marked'] = (memory.get('marked') or []) + [m.get('id') for m in marked]
         controller.loop.event('herd_culled', marked=marked)
         return 'Herds: %s from the surplus marked for the butcher (six adults of each kind are kept, and no more than %d dogs).' % (
-            words(marked), CAPS['DOG'])
-    return None
+            words(marked), CAPS['DOG']) + ((' ' + note) if note else '')
+    return note
