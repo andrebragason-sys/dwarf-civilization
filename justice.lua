@@ -454,10 +454,12 @@ local function held_in(z)
  return false
 end
 out.retired=0
+local keep={}
+for _,id in ipairs(p.keep_zones or {}) do keep[id]=true end  -- 0.100.279: zones of rooms the plans still hold
 for i=#df.global.world.buildings.other.ACTIVITY_ZONE-1,0,-1 do
  local z=df.global.world.buildings.other.ACTIVITY_ZONE[i]
  if df.civzone_type[z.type]=='Dungeon' then
-  if p.retire_z and z.z~=p.retire_z and not held_in(z) and p.act then
+  if p.retire_z and z.z~=p.retire_z and not keep[z.id] and not held_in(z) and p.act then
    -- The old jail: its chains taken down (the chain goes back to the stores) and its zone removed.
    for j=#z.contained_buildings-1,0,-1 do
     local b=z.contained_buildings[j]

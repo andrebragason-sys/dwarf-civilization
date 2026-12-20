@@ -4444,6 +4444,17 @@
       "learned": "A chain needs both its raw stone and an empty bag in hand before a job is posted, or the kiln cancels; all loose gypsum at Brassvessels has gone into polished walls.",
       "change": "fortress_stocks: stock 'plaster' (5 bags of plaster powder, made at the kiln, no floor of twenty) when a gypsum boulder and an empty cloth bag are free; counts gypsum_boulders and empty_bags. supply.lua classes @plaster and @gypsum (GYPSUM reaction class). direct_jobs: RECIPES.plaster = kiln reaction MAKE_PLASTER_POWDER (fuel added as for other furnace reactions). Test: test_fortress_plaster.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.279",
+      "date": "2026-12-20",
+      "time": "04:19",
+      "fort": "Brassvessels",
+      "title": "The district jail's zone is no longer taken down as the old jail",
+      "what_went_wrong": "Justice retired every Dungeon zone off the jail floor (level -13) as 'the old jail'. The civic district's own jail wing (dcivic_jail) was laid by the rooms pass, then taken down with its chains by justice, then laid again: 28 times in an hour.",
+      "learned": "A clean-up rule must know which buildings the plans still want, or it fights the builder.",
+      "change": "fortress_justice passes keep_zones (the zone of every room record except the old civic_jail); justice.lua never retires a zone in it. Test: test_fortress_jail_keep_zone.py.",
+      "during_run": true
     }
   ]
 }

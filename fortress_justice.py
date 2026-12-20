@@ -375,6 +375,13 @@ def step(controller, snapshot):
             payload['guard'] = GUARD_SIZE  # The fortress guard (0.100.7).
         if jail_done:
             payload['retire_z'] = memory['jail_z']
+            # 0.100.279: a jail room the plans still hold (the civic district's jail wing) keeps its zone; only the
+            # old civic floor's jail is retired (year 277: the district jail's zone was laid and taken down every few
+            # minutes, chains and all, 28 times in an hour).
+            rooms = ((controller.a.get('skills') or {}).get('rooms') or {}).get('rooms') or {}
+            payload['keep_zones'] = sorted({r['zone'] for n, r in rooms.items()
+                                            if isinstance(r, dict) and isinstance(r.get('zone'), int)
+                                            and n != 'civic_jail'})
         state = run(controller.steward, snapshot, payload)
     except Exception as exc:
         controller.loop.event('justice_failed', error=str(exc)[:300])
