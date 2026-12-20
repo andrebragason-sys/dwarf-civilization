@@ -680,6 +680,20 @@ for _,u in ipairs(df.global.world.units.active) do
    -- year 257, killed a dwarf, and the squad was never sent).
    local ok,danger=pcall(dfhack.units.isDanger,u)
    if ok and danger then kind='night creature' end
+   -- 0.100.277: a wild predator in sight within fifteen tiles of a citizen out on cavern ground is met by the squads
+   -- (year 277: Mestthos Baldgalley, a performer, was killed by a cave crocodile on level -31 while the cavern stood
+   -- open for shut-out dwarves to come home).
+   if not kind and u.civ_id<0 and not dfhack.units.isTame(u) then
+    local cr=df.creature_raw.find(u.race)
+    local cs=cr and cr.caste[u.caste]
+    if cs and cs.flags.LARGE_PREDATOR then
+     for _,c in ipairs(citizens) do
+      local f=dfhack.maps.getTileFlags(c.pos.x,c.pos.y,c.pos.z)
+      if f and f.feature_global and math.abs(c.pos.x-u.pos.x)<=15 and math.abs(c.pos.y-u.pos.y)<=15
+        and math.abs(c.pos.z-u.pos.z)<=2 then kind='predator near our dwarves' end
+     end
+    end
+   end
   end
   if kind and not reachable(u) then
    if #out.shut_out<10 then table.insert(out.shut_out,{name=name(u),kind=kind}) end

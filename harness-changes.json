@@ -4422,6 +4422,17 @@
       "learned": "Shutting a door is not enough while the fort still has errands on the far side; a player forbids what lies in the caverns and stops gathering there.",
       "change": "forage.lua (with fortress_forage passing cavern_shut from fortress_deep.CAVERN_SHUT): no shrub on cavern ground is marked while the cavern is shut, and old marks there are taken off. cavern_breach.lua: every run first forbids loose items lying on revealed cavern ground (out.forbidden). Test: test_fortress_cavern_lure.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.277",
+      "date": "2026-12-20",
+      "time": "02:04",
+      "fort": "Brassvessels",
+      "title": "The squads meet predators near dwarves in the cavern",
+      "what_went_wrong": "While the cavern stood open for shut-out dwarves to come home, Mestthos Baldgalley, a performer, was killed by a cave crocodile at 106,74 on level -31. A wild crocodile was no threat by the defence rules (not a great beast, invader, undead or night creature) until after it had killed.",
+      "learned": "Dwarves out in the cavern need the squads to clear predators near them before the first death, not after.",
+      "change": "defence.lua: a seen wild, untamed creature whose caste is LARGE_PREDATOR within fifteen tiles (two levels) of a citizen on cavern ground is a threat, kind 'predator near our dwarves', and gets the squads' kill order if reachable. Test: test_fortress_cavern_home.py.",
+      "during_run": true
     }
   ]
 }

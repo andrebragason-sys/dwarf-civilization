@@ -27,6 +27,12 @@ class CavernHomeTest(unittest.TestCase):
         self.assertIn('(wx-cx)*d[1]>=0', part)
         self.assertIn("state='waiting for the dwarves outside'", part)
 
+    def test_predators_near_dwarves_in_the_cavern_are_met(self):
+        part = DEF.split('0.100.277', 1)[1].split('if kind and not reachable(u)', 1)[0]
+        self.assertIn('cs.flags.LARGE_PREDATOR', part)
+        self.assertIn('f.feature_global', part)
+        self.assertIn("kind='predator near our dwarves'", part)
+
     def test_beast_still_holds_the_wall(self):
         self.assertIn('wall and cavern and p.beast', TRAP)
 
