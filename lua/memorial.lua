@@ -128,4 +128,7 @@ for _,it in ipairs(ready) do
  end
 end
 out.ready=#ready
+-- 0.100.309: free places left (the rooms pass lays the next memorial hall before they run out).
+out.free_places=0
+for k=i,#(p.places or {}) do if free(p.places[k]) then out.free_places=out.free_places+1 end end
 print('MEMORIAL_RESULT:'..json.encode(out))

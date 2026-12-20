@@ -46,11 +46,14 @@ class MemorialHallTest(unittest.TestCase):
     def test_planned_only_on_whole_rock_and_when_short(self):
         self.assertIn("if not solid_ground(controller, room):", ROOMS)
         self.assertIn("short = ((skills.get('memorial') or {}).get('short'))", ROOMS)
-        self.assertIn("memory['short'] = bool(result.get('ready')) and not result.get('placed')", MEM)
+        self.assertIn("memory['short'] = (bool(result.get('ready')) and not result.get('placed'))", MEM)
 
-    def test_hallways_only_until_a_hall_is_begun(self):
-        self.assertIn("rest = [t for t in rest if t in crypt_places(skills) or t in hall_of_dead(skills)]", MEM)
-        self.assertIn("return first + rest", MEM)
+    def test_never_in_hallways(self):   # 0.100.309
+        self.assertIn("return hall_places(skills) + hall_of_dead(skills) + crypt_places(skills)", MEM)
+        part = MEM.split('def places(skills):', 1)[1].split('\ndef ', 1)[0]
+        self.assertNotIn('elsewhere(', part)
+        self.assertNotIn('old_places(', part)
+        self.assertIn("(result.get('free_places') or 0) < 10", MEM)
 
 
 class GridVeinsTest(unittest.TestCase):

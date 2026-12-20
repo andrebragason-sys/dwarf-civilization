@@ -35,14 +35,12 @@ def hall_places(skills):
 
 
 def places(skills):
-    """Where memorials may stand, best first (0.100.305; owner 2026-12-20 22:40: not in the hallways): the memorial halls,
-    then the hall of the dead and the crypts; the temple's and halls' edges only while no memorial hall has been begun."""
-    halls = (skills.get('rooms') or {}).get('memorial_halls') or {}
-    first = hall_places(skills)
-    rest = old_places(skills)
-    if halls:
-        rest = [t for t in rest if t in crypt_places(skills) or t in hall_of_dead(skills)]
-    return first + rest
+    """Where memorials may stand, best first: the memorial halls, then the hall of the dead and the crypts; never the
+    temple's, halls' or hallways' edges (0.100.309)."""
+    # 0.100.309 (owner 2026-12-20 23:37: "never put memorial slabs into a hallway, if we have to place memorials, make
+    # sure a memorial hall gets built for it"): only rooms of the dead: the memorial halls, the hall of the dead and the
+    # crypts between their coffins. A carved memorial with nowhere to stand waits for the next memorial hall.
+    return hall_places(skills) + hall_of_dead(skills) + crypt_places(skills)
 
 
 def hall_of_dead(skills):
@@ -178,7 +176,9 @@ def step(controller, snapshot):
         return None
     memory['last'] = {k: result.get(k) for k in ('ghosts', 'unrested', 'blank', 'memorials', 'built', 'engraving', 'ready', 'nameless')}
     # 0.100.305: memorials carved and waiting with none set up this pass: nowhere to stand; the rooms pass lays a memorial hall.
-    memory['short'] = bool(result.get('ready')) and not result.get('placed')
+    # 0.100.309: and ahead of need: fewer than ten free places while any of the dead wait for a memorial.
+    memory['short'] = (bool(result.get('ready')) and not result.get('placed')) or \
+        ((result.get('free_places') or 0) < 10 and bool(result.get('unrested') or result.get('ghosts')))
     nameless_before = memory.get('nameless')
     memory['nameless'] = result.get('nameless', 0)
     if nameless_before is not None and result.get('nameless', 0) > nameless_before and not memory.get('halted'):

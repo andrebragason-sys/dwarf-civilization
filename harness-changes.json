@@ -4774,6 +4774,17 @@
       "learned": "A tool needed to repair the system must not depend on the system being up.",
       "change": "Keep Dwarf Civilization Running.cmd starts '!Claude Job.cmd' minimised when it starts (the runner closes itself when another is already answering), so any stop and fresh start of the fort brings it back; the overseer's own restart of it (fortress_runner) stays as before.",
       "during_run": true
+    },
+    {
+      "version": "0.100.309",
+      "date": "2026-12-20",
+      "time": "23:40",
+      "fort": "Brassvessels",
+      "title": "Memorials never in a hallway: a memorial hall is built for them",
+      "what_went_wrong": "0.100.305 still let memorials go to the edges of the temple, great halls, library and tavern until the first memorial hall was begun. The owner (2026-12-20 23:37): \"never put memorial slabs into a hallway, if we have to place memorials, make sure a memorial hall gets built for it.\"",
+      "learned": "When the owner says never, remove the fallback, not just its priority.",
+      "change": "fortress_memorial.places: only the memorial halls, the hall of the dead and the crypts between their coffins; the hallway and room-edge places (elsewhere) are no longer offered at all, so a carved memorial waits for its hall. memorial.lua reports free_places; memorial.short (which makes the rooms pass lay the next memorial hall) is set when a carved memorial found no place, and ahead of need when fewer than ten places are free while any dead wait for one. Tests: test_fortress_ranges_halls_veins.",
+      "during_run": true
     }
   ]
 }
