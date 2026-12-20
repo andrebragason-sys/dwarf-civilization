@@ -8,6 +8,9 @@ set PYTHONUTF8=1
 set PYTHONIOENCODING=utf-8
 title Dwarf Civilization (kept running)
 if exist autonomy-runtime\stop del autonomy-runtime\stop
+rem 0.100.308: the job runner Claude uses on this computer is started here too (it closes itself when one is already
+rem running), so a stop and a fresh start of the fort never leave it down (it went with the overseer on 2026-12-20).
+start "Claude job runner" /min "%~dp0!Claude Job.cmd"
 :again
 if exist autonomy-runtime\stop goto done
 ".venv\Scripts\python.exe" -u harness\fortress_whichfort.py

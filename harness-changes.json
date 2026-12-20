@@ -4763,6 +4763,17 @@
       "learned": "Where the game has an order for a product, keep one standing while the ingredients are there; let the game choose the items.",
       "change": "New lua/chains.lua and fortress_chains.py (service 'chains', once a game day): one manager order (workorder script) kept for each product while its ingredients lie in store, its workshop stands and fewer than ten are made: bone, horn and shell crafts at the craftsdwarf's (5 or more of the material), green glass vials and goblets at the glass furnace (4 or more bags of sand), milling at the quern or millstone (5 or more millable plants, 3 empty bags). Tried in game 22:59: every order is accepted by the workorder script; musical instruments are not (MakeInstrument is not a manager job) and wait. Tests: test_fortress_chains.py; test_fortress_autonomy service list.",
       "during_run": true
+    },
+    {
+      "version": "0.100.308",
+      "date": "2026-12-20",
+      "time": "23:08",
+      "fort": "Brassvessels",
+      "title": "The job runner starts with the fort",
+      "what_went_wrong": "When the overseer was stopped for the folder move (2026-12-20 15:02) the job runner Claude uses on this computer went down with it, and nothing could be run until the fort was started again by hand from File Explorer (clean-up phase 5).",
+      "learned": "A tool needed to repair the system must not depend on the system being up.",
+      "change": "Keep Dwarf Civilization Running.cmd starts '!Claude Job.cmd' minimised when it starts (the runner closes itself when another is already answering), so any stop and fresh start of the fort brings it back; the overseer's own restart of it (fortress_runner) stays as before.",
+      "during_run": true
     }
   ]
 }
