@@ -4532,6 +4532,17 @@
       "learned": "Stopping the breeding is kinder and cheaper than culling the litters.",
       "change": "herd.lua: every geldable male dog and cat (caste GELDABLE, not yet gelded) is marked for gelding (unit flags3.marked_for_gelding, as on the animal's sheet; the game sets the job for an animal caretaker), except one adult male of each kind kept whole. fortress_herd reports herd_gelding. Test: test_fortress_gelding.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.287",
+      "date": "2026-12-20",
+      "time": "10:54",
+      "fort": "Brassvessels",
+      "title": "A failed picture is logged instead of crashing its own report",
+      "what_went_wrong": "fortress_pictures.py passed kind= to loop.event, whose own first argument is kind, so every failed picture raised TypeError and was lost (the same mistake as the shadow drafts, 0.100.280). The storyteller was told at 08:40; the owner then asked for it to be fixed (10:43).",
+      "learned": "A test over the whole code base catches a mistake that one file’s test cannot.",
+      "change": "fortress_pictures.py: picture_failed carries picture_kind. New test_fortress_picture_failed_event.py checks no fortress_*.py calls .event(..., kind=...).",
+      "during_run": true
     }
   ]
 }
