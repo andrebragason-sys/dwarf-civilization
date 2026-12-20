@@ -24,8 +24,8 @@ tells what your dwarves know (a vampire stays hidden until they find out).
 5. If Claude writes the stories: make a scheduled task in the Claude app with the prompt in `STORYTELLER-TASK.md`.
    If the local model writes them, nothing more is needed.
 
-The site is built in this folder (`Dwarf Civilization Blog.html` and the pages beside it); with publishing on, it
-goes to your GitHub Pages address too.
+The site is built in the `site` folder (open `site/Dwarf Civilization Blog.html`, or run `Open Blog.cmd`); with
+publishing on, it goes to your GitHub Pages address too.
 
 ## How it works
 `fortress_watch.py` looks at the game once a minute through DFHack, read only, and keeps the fort's record in

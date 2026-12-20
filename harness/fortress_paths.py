@@ -6,6 +6,7 @@ HARNESS = ROOT / 'harness'
 LUA = ROOT / 'lua'
 FORTS = ROOT / 'forts'
 RUNTIME = ROOT / 'autonomy-runtime'
+SITE = ROOT / 'site'   # the web pages, built and published here (clean-up phase 2)
 
 
 def glob2(root, pattern):

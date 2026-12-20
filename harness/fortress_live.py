@@ -45,11 +45,12 @@ import time
 ROOT = Path(__file__).resolve().parent.parent
 RUNTIME = ROOT / 'autonomy-runtime'
 PAGE_NAME = 'live-history.html'
-DASHBOARD = ROOT / 'Dwarf Civilization Live.html'
+SITE = ROOT / 'site'  # The web pages (clean-up phase 2): built here by fortress_blog and published from here.
+DASHBOARD = SITE / 'Dwarf Civilization Live.html'
 LOCK = RUNTIME / 'live-sync-2.json'
 NOTIFY_STATE = RUNTIME / 'live-notify.json'
 NOTIFY_LOG = RUNTIME / 'notifications.jsonl'
-PAGES_DIR = RUNTIME / 'pages'
+PAGES_DIR = SITE
 YEAR_TICKS = 403200
 SEASON_TICKS = 100800
 MONTHS = ['Granite', 'Slate', 'Felsite', 'Hematite', 'Malachite', 'Galena',
@@ -1056,6 +1057,7 @@ def with_months(page):
 
 
 def write_dashboard_page():
+    SITE.mkdir(exist_ok=True)
     atomic(DASHBOARD, with_months((ROOT / 'dashboard_template.html').read_text(encoding='utf-8')))
 
 
@@ -1147,16 +1149,21 @@ PAGE_FILES = (PAGE_NAME, 'history.js', 'status.js', 'calls.js', 'series.js', 'ca
 
 
 def export_pages(forts):
-    """Copy the blog, dashboard and every fort's pages to autonomy-runtime/pages,
-    with the Windows user name taken out of any file path."""
-    if PAGES_DIR.exists():
-        shutil.rmtree(PAGES_DIR, ignore_errors=True)
+    """Make site/ the whole site: the pages fortress_blog built there, scrubbed in place (the Windows user name
+    taken out of any file path, fair play), and every fort's pages, maps and pictures copied in, each fort's
+    folder afresh. (Until the clean-up's phase 2 this copied everything to autonomy-runtime/pages.)"""
     PAGES_DIR.mkdir(parents=True, exist_ok=True)
+    for fort in forts:
+        shutil.rmtree(PAGES_DIR / fort.dir.name, ignore_errors=True)
+    for old in ROOT.glob('Dwarf Civilization *.html'):  # Pages still written at the top level by a process started before
+        new = SITE / old.name                               # phase 2 (the harness, until its next restart): the newer wins.
+        if 'capability audit' not in old.name and (not new.exists() or old.stat().st_mtime > new.stat().st_mtime + 1):
+            shutil.copyfile(old, new)
 
     def copy(src, dest):
         if not src.exists():
             return
-        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.parent.mkdir(parents=True, exist_ok=True)  # src may be dest (a page built in site/): scrubbed in place.
         text = PATH_PATTERN.sub(r'\1you', src.read_text(encoding='utf-8', errors='replace'))
         try:  # Fair play on the public site too: no killer named for a death by drained blood.
             from fortress_grave import public
@@ -1165,20 +1172,20 @@ def export_pages(forts):
             pass
         dest.write_text(text, encoding='utf-8')
 
-    blog = ROOT / 'Dwarf Civilization Blog.html'
+    blog = SITE / 'Dwarf Civilization Blog.html'
     copy(blog, PAGES_DIR / 'index.html')
     copy(blog, PAGES_DIR / 'Dwarf Civilization Blog.html')
-    copy(ROOT / 'Dwarf Civilization Charts.html', PAGES_DIR / 'Dwarf Civilization Charts.html')
-    if (ROOT / 'Dwarf Civilization Goals.html').exists():  # fortress_goalpage
-        copy(ROOT / 'Dwarf Civilization Goals.html', PAGES_DIR / 'Dwarf Civilization Goals.html')
-    copy(ROOT / 'Dwarf Civilization Older Forts.html', PAGES_DIR / 'Dwarf Civilization Older Forts.html')
-    if (ROOT / 'Dwarf Civilization Year in Review.html').exists():  # fortress_site.year_in_review
-        copy(ROOT / 'Dwarf Civilization Year in Review.html', PAGES_DIR / 'Dwarf Civilization Year in Review.html')
+    copy(SITE / 'Dwarf Civilization Charts.html', PAGES_DIR / 'Dwarf Civilization Charts.html')
+    if (SITE / 'Dwarf Civilization Goals.html').exists():  # fortress_goalpage
+        copy(SITE / 'Dwarf Civilization Goals.html', PAGES_DIR / 'Dwarf Civilization Goals.html')
+    copy(SITE / 'Dwarf Civilization Older Forts.html', PAGES_DIR / 'Dwarf Civilization Older Forts.html')
+    if (SITE / 'Dwarf Civilization Year in Review.html').exists():  # fortress_site.year_in_review
+        copy(SITE / 'Dwarf Civilization Year in Review.html', PAGES_DIR / 'Dwarf Civilization Year in Review.html')
     for name in ('Dwarf Civilization World.html', 'Dwarf Civilization Artifacts.html', 'Dwarf Civilization Wars.html',
                  'Dwarf Civilization Justice.html', 'Dwarf Civilization Battles.html',
                  'Dwarf Civilization Through Time.html'):
-        if (ROOT / name).exists():  # fortress_legends, fortress_almanac
-            copy(ROOT / name, PAGES_DIR / name)
+        if (SITE / name).exists():  # fortress_legends, fortress_almanac
+            copy(SITE / name, PAGES_DIR / name)
     copy(DASHBOARD, PAGES_DIR / 'Dwarf Civilization Live.html')
     copy(ROOT / 'live-dashboard.js', PAGES_DIR / 'live-dashboard.js')
     for fort in forts:
@@ -1510,6 +1517,8 @@ if __name__ == '__main__':
         watch()
     elif '--publish' in sys.argv:
         print(publish_pages(refresh()))
+    elif '--export' in sys.argv:  # Open Blog.cmd: the whole site in site/, to open locally.
+        print(export_pages(refresh()))
     else:
         for fort in refresh():
             print(fort.dir / PAGE_NAME)

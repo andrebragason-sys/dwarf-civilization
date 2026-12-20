@@ -14,7 +14,8 @@ import time
 
 from fortress_ai import ROOT
 
-PAGE = ROOT / 'Dwarf Civilization Blog.html'
+SITE = ROOT / 'site'  # The pages build here (clean-up phase 2, 2026-12-20); the syncer publishes this folder.
+PAGE = SITE / 'Dwarf Civilization Blog.html'
 STATE_DIRS = ('play-progress', 'season-test-progress', 'season-test-automation-progress', 'city-autonomy-progress')
 
 STYLE = '''
@@ -493,6 +494,7 @@ def numbers_html(directories):
 
 
 def render():
+    SITE.mkdir(exist_ok=True)
     found = {p.parent for p in __import__('fortress_paths').glob2(ROOT, '*-progress/saga.json')} | {ROOT / 'forts' / n for n in STATE_DIRS if (ROOT / 'forts' / n).is_dir()}
     directories = sorted(found, key=lambda d: (d / 'progress.json').stat().st_mtime if (d / 'progress.json').exists() else 0,
                          reverse=True)
@@ -526,7 +528,7 @@ def render():
         goals = fortress_goals.goals_page(directories, ''.join(status_card(d) for d in directories[:1]), extra.get('now'),
                                           extra.get('race'), extra.get('goals_nav') or '', STYLE + (extra.get('style') or ''),
                                           time.strftime('%Y-%m-%d %H:%M'))
-        goals_path = ROOT / 'Dwarf Civilization Goals.html'
+        goals_path = SITE / 'Dwarf Civilization Goals.html'
         goals_temp = goals_path.with_suffix('.tmp')
         goals_temp.write_text(months(goals), encoding='utf-8')
         goals_temp.replace(goals_path)
@@ -581,7 +583,7 @@ def render():
             archive = fortress_blog_extras.shareable(archive)
         except Exception as exc:
             print('archive share buttons skipped: %s' % exc)
-        archive_path = ROOT / 'Dwarf Civilization Older Forts.html'
+        archive_path = SITE / 'Dwarf Civilization Older Forts.html'
         archive_temp = archive_path.with_suffix('.tmp')
         archive_temp.write_text(months(archive), encoding='utf-8')
         archive_temp.replace(archive_path)
@@ -592,7 +594,7 @@ def render():
                   '<meta name="viewport" content="width=device-width,initial-scale=1">'
                   '<title>DF Chronicles: charts</title><style>%s</style></head><body>%s</body></html>') % (
             STYLE + (extra.get('style') or ''), charts_body)
-        charts_path = ROOT / 'Dwarf Civilization Charts.html'
+        charts_path = SITE / 'Dwarf Civilization Charts.html'
         charts_temp = charts_path.with_suffix('.tmp')
         charts_temp.write_text(months(charts), encoding='utf-8')
         charts_temp.replace(charts_path)
@@ -603,7 +605,7 @@ def render():
         import fortress_site
         page = fortress_site.review_link(page)
         articles = fortress_site.story_index(page, 'Dwarf Civilization Blog.html')
-        old = ROOT / 'Dwarf Civilization Older Forts.html'
+        old = SITE / 'Dwarf Civilization Older Forts.html'
         if old.exists():
             older = old.read_text(encoding='utf-8')
             if 'fortress_site.py' not in older:
@@ -612,7 +614,7 @@ def render():
             articles += fortress_site.story_index(older, 'Dwarf Civilization Older Forts.html')
         fortress_site.write_story_links(directories, articles)
         review = fortress_site.year_in_review(directories, articles, STYLE + (extra.get('style') or ''), saga_title)
-        review_path = ROOT / fortress_site.REVIEW_PAGE
+        review_path = SITE / fortress_site.REVIEW_PAGE
         review_temp = review_path.with_suffix('.tmp')
         review_temp.write_text(months(review), encoding='utf-8')
         review_temp.replace(review_path)
@@ -626,11 +628,11 @@ def render():
         print('navigation skipped: %s' % exc)
     try:  # The world, the artifacts and the wars; names in the stories link to them (fortress_legends).
         import fortress_legends
-        for path in fortress_legends.write_pages(ROOT, directories, articles, STYLE + (extra.get('style') or '')):
+        for path in fortress_legends.write_pages(SITE, directories, articles, STYLE + (extra.get('style') or '')):
             path.write_text(months(path.read_text(encoding='utf-8')), encoding='utf-8')
         try:  # Every fight from the game's combat reports (fortress_almanac, owner 2026-12-20).
             import fortress_almanac
-            battles = fortress_almanac.write_battles(ROOT, directories, STYLE + (extra.get('style') or ''))
+            battles = fortress_almanac.write_battles(SITE, directories, STYLE + (extra.get('style') or ''))
             if battles:
                 battles.write_text(months(battles.read_text(encoding='utf-8')), encoding='utf-8')
         except Exception as exc:
@@ -639,7 +641,7 @@ def render():
         import fortress_settings  # Chronicle only: no links to the pages the playing AI fills.
         page = fortress_settings.trim_ai(page)
         for name in ('Dwarf Civilization Charts.html', 'Dwarf Civilization Goals.html', 'Dwarf Civilization Older Forts.html', 'Dwarf Civilization Year in Review.html'):
-            other = ROOT / name
+            other = SITE / name
             if other.exists():
                 text = other.read_text(encoding='utf-8')
                 new = fortress_settings.trim_ai(fortress_legends.add_nav(text))
@@ -659,7 +661,7 @@ def render():
                     except Exception as exc:
                         print('bonds through the years skipped: %s' % exc)
                     try:  # The hologram time-lapse in its own window (fortress_stack, owner 2026-12-20).
-                        viewer = fortress_stack.write_viewer(ROOT, __import__('fortress_paths').fort_dir(current, ROOT), about.get('name'),
+                        viewer = fortress_stack.write_viewer(SITE, __import__('fortress_paths').fort_dir(current, ROOT), about.get('name'),
                                                              STYLE + (extra.get('style') or ''))
                         if viewer:
                             viewer.write_text(months(viewer.read_text(encoding='utf-8')), encoding='utf-8')
