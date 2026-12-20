@@ -85,6 +85,15 @@ def season_key(year, tick):
     return '%d-%d' % (year, min(3, (tick or 0) // SEASON))
 
 
+def month_key(year, tick):
+    return '%d-%02d' % (year, min(11, (tick or 0) // MONTH))
+
+
+def month_label(key):
+    year, m = key.split('-')
+    return '%s %s' % (MONTHS[int(m)], year)
+
+
 def season_label(key):
     year, s = key.split('-')
     return '%s %s' % (SEASONS[int(s)], year)
@@ -160,6 +169,10 @@ def gather_steps(fort):
     if isinstance(found.get('region_z'), int):
         data['offset'] = found['region_z'] - 100
     heat = data['heat'].setdefault(str(year), {})
+    if 'heat_m' not in data:  # Month by month for the playback (owner, 2026-12-20); what came before, in its first month.
+        first = data.get('first') or [year, tick_]
+        data['heat_m'] = {month_key(*first): json.loads(json.dumps(data['heat'].get(str(first[0])) or {}))}
+    month = data['heat_m'].setdefault(month_key(year, tick_), {})
     days = data['days'].setdefault(season_key(year, tick_), {})
     for u in found.get('units') or []:
         x, y, z, what = (list(u) + [None] * 4)[:4]
@@ -167,6 +180,8 @@ def gather_steps(fort):
             continue
         key = '%d,%d' % (x - ox, y - oy)
         floor = heat.setdefault(str(z), {})
+        floor[key] = floor.get(key, 0) + 1
+        floor = month.setdefault(str(z), {})
         floor[key] = floor.get(key, 0) + 1
         cat = category(what)
         days[cat] = days.get(cat, 0) + 1
@@ -634,62 +649,125 @@ def migrants_section(directory):
 
 
 def footsteps_section(directory):
+    """Where the dwarves go (owner, 2026-12-20 17:29: "Default this to 3d view, make it more like a heat map if
+    possible. Allow playback through time, similar speed and stuff as others"): every floor walked on, stacked as in
+    the 3D fort, a glowing heat map on each, month by month with Play; or one floor seen from above."""
     steps = read_json(Path(directory) / 'steps.json', {}) or {}
-    heat = steps.get('heat') or {}
-    if not heat:
+    months = steps.get('heat_m') or {}
+    if not months and steps.get('heat'):  # Before the months were kept: each year as one step.
+        months = {'%s-00' % y: v for y, v in steps['heat'].items()}
+    if not months:
         return ''
     stack = read_json(Path(directory) / 'stack.json', {}) or {}
     rows_by_z = {str(l['z']): l['rows'] for l in stack.get('levels') or []}
     off = offset(directory)
-    years = sorted(heat, key=int)
+    keys = sorted(months)
     floors = {}
-    for y in years:
-        for z, tiles in heat[y].items():
+    for k in keys:
+        for z, tiles in months[k].items():
             floors[z] = floors.get(z, 0) + sum(tiles.values())
     total = sum(floors.values()) or 1
-    keep = [z for z, n in sorted(floors.items(), key=lambda kv: -kv[1]) if n >= total * 0.01][:24]
-    data = {'years': years, 'floors': [{'z': int(z), 'name': floor_name(int(z), off), 'steps': floors[z]} for z in keep],
-            'heat': {y: {z: [[int(k.split(',')[0]), int(k.split(',')[1]), n] for k, n in heat[y].get(z, {}).items()]
-                         for z in keep if heat[y].get(z)} for y in years},
+    keep = sorted([z for z, n in sorted(floors.items(), key=lambda kv: -kv[1]) if n >= total * 0.005][:30], key=int)
+    data = {'months': keys, 'labels': [month_label(k) if steps.get('heat_m') else 'year ' + k.split('-')[0] for k in keys],
+            'floors': [{'z': int(z), 'name': floor_name(int(z), off), 'steps': floors[z]} for z in keep],
+            'heat': {k: {z: [[int(t.split(',')[0]), int(t.split(',')[1]), n] for t, n in months[k].get(z, {}).items()]
+                         for z in keep if months[k].get(z)} for k in keys},
             'rows': {z: rows_by_z.get(z) for z in keep if rows_by_z.get(z)}}
-    return section('footsteps', 'Where the dwarves go', 'Where every dwarf stood, read every two minutes since %s, '
-                   'by floor: bright is busy, dark is seldom walked. A RimWorld mod draws the same for colonists, and '
-                   'Oxygen Not Included players have asked for it.' % esc(date(*(steps.get('first') or [None, None])) or 'counting began'),
-                   '<div class="steprow"><div class="stepwrap"><canvas id="steps-map" width="760" height="760" aria-label="Where the dwarves walk, one floor"></canvas></div>'
-                   '<div class="stepctl"><label>Floor <select id="steps-floor"></select></label>'
-                   '<label>Year <select id="steps-year"></select></label><p class="note" id="steps-info"></p></div></div>'
+    return section('footsteps', 'Where the dwarves go', 'Where every dwarf stood, read every two minutes since %s: '
+                   'every floor they walk, stacked as in the 3D fort, glowing where the feet are many, dark where they '
+                   'are few. Play goes through it month by month; untick 3D for one floor seen from above. A RimWorld mod '
+                   'draws the same for colonists, and Oxygen Not Included players have asked for it.' %
+                   esc(date(*(steps.get('first') or [None, None])) or 'counting began'),
+                   '<div class="steprow"><div class="stepwrap"><canvas id="steps-map" width="900" height="720" '
+                   'aria-label="Where the dwarves walk, floor above floor"></canvas><div class="zoomctl">'
+                   '<button type="button" id="sp-zin" title="Zoom in" aria-label="Zoom in">+</button>'
+                   '<button type="button" id="sp-zout" title="Zoom out" aria-label="Zoom out">&minus;</button>'
+                   '<button type="button" id="sp-zfit" title="Fit" aria-label="Fit">&#10530;</button></div></div>'
+                   '<div class="stepctl"><label class="chk"><input type="checkbox" id="sp-3d" checked> 3D</label>'
+                   '<label id="sp-floorrow">Floor <select id="sp-floor"></select></label>'
+                   '<label id="sp-rotrow">Turn <input type="range" id="sp-rot" min="0" max="359" value="35"></label>'
+                   '<label id="sp-gaprow">Floor height <input type="range" id="sp-gap" min="2" max="30" value="12"></label>'
+                   '<label class="chk" id="sp-spinrow"><input type="checkbox" id="sp-spin"> Spin</label>'
+                   '<label class="chk"><input type="checkbox" id="sp-sum" checked> Add up the months before</label>'
+                   '<div class="lapse"><label>Through time <input type="range" id="sp-time" min="0" max="0" value="0"> '
+                   '<span id="sp-when"></span></label><button type="button" id="sp-play">Play</button>'
+                   '<label>Play speed <input type="range" id="sp-pace" min="1" max="10" value="4"></label></div>'
+                   '<p class="note" id="sp-info"></p></div></div>'
+                   '<p class="heatkey"><span>Seldom</span><em class="heatbar"></em><span>Busy</span></p>'
                    '<script>var STEPS=%s;</script><script>%s</script>' % (json.dumps(data, separators=(',', ':')), STEPS_SCRIPT))
 
 
-STEPS_SCRIPT = r'''
+STEPS_SCRIPT = r"""
 (function(){
 var cv=document.getElementById('steps-map'); if(!cv||!window.STEPS||!STEPS.floors.length) return;
-var ctx=cv.getContext('2d'), fl=document.getElementById('steps-floor'), yr=document.getElementById('steps-year'), info=document.getElementById('steps-info');
-STEPS.floors.forEach(function(f,i){ var o=document.createElement('option'); o.value=i; o.textContent=f.name+' ('+f.steps.toLocaleString()+')'; fl.appendChild(o); });
-var a=document.createElement('option'); a.value='all'; a.textContent='All years'; yr.appendChild(a);
-STEPS.years.slice().reverse().forEach(function(y){ var o=document.createElement('option'); o.value=y; o.textContent='Year '+y; yr.appendChild(o); });
+var ctx=cv.getContext('2d'), F=STEPS.floors, M=STEPS.months;
 function unrle(r){ return r.replace(/(\D)(\d*)/g,function(m,c,n){ return c.repeat(n?+n:1); }); }
-var WALL={'#':1,'%':1,'=':1}, CLEAR={'?':1,' ':1};
-function draw(){
-  var f=STEPS.floors[+fl.value], z=String(f.z), rows=(STEPS.rows[z]||[]).map(unrle), pts=[];
-  (yr.value==='all'?STEPS.years:[yr.value]).forEach(function(y){ ((STEPS.heat[y]||{})[z]||[]).forEach(function(p){ pts.push(p); }); });
-  var xs=[],ys=[]; pts.forEach(function(p){ xs.push(p[0]); ys.push(p[1]); });
-  rows.forEach(function(r,j){ for(var i=0;i<r.length;i++) if(!CLEAR[r[i]]&&!WALL[r[i]]){ xs.push(i); ys.push(j); } });
-  if(!xs.length){ ctx.clearRect(0,0,cv.width,cv.height); info.textContent='Nobody has walked here in that time.'; return; }
-  var x0=Math.max(0,Math.min.apply(null,xs)-3), x1=Math.max.apply(null,xs)+3, y0=Math.max(0,Math.min.apply(null,ys)-3), y1=Math.max.apply(null,ys)+3;
-  var s=Math.max(1,Math.floor(Math.min(cv.width/(x1-x0+1),cv.height/(y1-y0+1))));
-  ctx.fillStyle='#101418'; ctx.fillRect(0,0,cv.width,cv.height);
-  for(var j=y0;j<=y1;j++){ var r=rows[j]||''; for(var i=x0;i<=x1;i++){ var c=r[i]; if(!c||CLEAR[c]) continue;
-    ctx.fillStyle=WALL[c]?'#2a2f36':'#3b4250'; ctx.fillRect((i-x0)*s,(j-y0)*s,s,s); } }
-  var top=1, sum={}; pts.forEach(function(p){ var k=p[0]+','+p[1]; sum[k]=(sum[k]||0)+p[2]; if(sum[k]>top) top=sum[k]; });
-  var n=0; Object.keys(sum).forEach(function(k){ var p=k.split(','), v=Math.log(1+sum[k])/Math.log(1+top); n+=sum[k];
-    var r=Math.round(255*Math.min(1,v*1.6)), g=Math.round(255*Math.max(0,Math.min(1,v*1.6-0.6))), b=Math.round(80*(1-v));
-    ctx.fillStyle='rgba('+r+','+g+','+b+','+(0.35+0.65*v)+')'; ctx.fillRect((+p[0]-x0)*s,(+p[1]-y0)*s,s,s); });
-  info.textContent=n.toLocaleString()+' footsteps counted here.';
-}
-fl.addEventListener('change',draw); yr.addEventListener('change',draw); draw();
+var ROWS={}; Object.keys(STEPS.rows).forEach(function(z){ ROWS[z]=STEPS.rows[z].map(unrle); });
+var W=0,H=0; Object.keys(ROWS).forEach(function(z){ H=Math.max(H,ROWS[z].length); W=Math.max(W,(ROWS[z][0]||'').length); });
+Object.keys(STEPS.heat).forEach(function(k){ Object.keys(STEPS.heat[k]).forEach(function(z){ STEPS.heat[k][z].forEach(function(p){ W=Math.max(W,p[0]+1); H=Math.max(H,p[1]+1); }); }); });
+var WALL={'#':1,'%':1,'=':1,'|':1}, CLEAR={'?':1,' ':1,',':1,'"':1,'T':1,'~':1};  // Grass, shrubs, trees and water: not the fort's plan.
+var $=function(id){ return document.getElementById(id); };
+var d3=$('sp-3d'), fl=$('sp-floor'), rot=$('sp-rot'), gap=$('sp-gap'), spin=$('sp-spin'), sum=$('sp-sum'), time=$('sp-time'),
+    when=$('sp-when'), play=$('sp-play'), pace=$('sp-pace'), info=$('sp-info');
+F.slice().reverse().forEach(function(f){ var o=document.createElement('option'); o.value=F.indexOf(f); o.textContent=f.name+' ('+f.steps.toLocaleString()+')'; fl.appendChild(o); });
+var busiest=F.reduce(function(a,f,i){ return f.steps>F[a].steps?i:a; },0); fl.value=busiest;
+time.max=M.length-1; time.value=M.length-1;
+// The heat colours: dark violet, red, orange, yellow, white.
+var STOPS=[[0,[40,10,90]],[0.3,[150,20,120]],[0.55,[230,60,40]],[0.75,[255,150,30]],[0.9,[255,230,90]],[1,[255,255,230]]];
+function heatCol(v){ for(var i=1;i<STOPS.length;i++){ if(v<=STOPS[i][0]){ var a=STOPS[i-1],b=STOPS[i],f=(v-a[0])/(b[0]-a[0]);
+  return [a[1][0]+(b[1][0]-a[1][0])*f,a[1][1]+(b[1][1]-a[1][1])*f,a[1][2]+(b[1][2]-a[1][2])*f]; } } return STOPS[STOPS.length-1][1]; }
+function blur(g){ var t=new Float32Array(W*H), i, j;
+  for(var pass=0;pass<2;pass++){
+    for(j=0;j<H;j++) for(i=0;i<W;i++){ var s=0,n=0; for(var k=-1;k<=1;k++){ var x=i+k; if(x>=0&&x<W){ s+=g[j*W+x]; n++; } } t[j*W+i]=s/n; }
+    for(j=0;j<H;j++) for(i=0;i<W;i++){ var s2=0,n2=0; for(var k2=-1;k2<=1;k2++){ var y=j+k2; if(y>=0&&y<H){ s2+=t[y*W+i]; n2++; } } g[j*W+i]=s2/n2; } }
+  return g; }
+var grids=[], top=1, sprites=[];
+function gather(){ var t=+time.value, from=sum.checked?0:t, total=0;
+  grids=F.map(function(f){ var g=new Float32Array(W*H), z=String(f.z);
+    for(var m=from;m<=t;m++){ ((STEPS.heat[M[m]]||{})[z]||[]).forEach(function(p){ g[p[1]*W+p[0]]+=p[2]; total+=p[2]; }); }
+    return blur(g); });
+  top=0; grids.forEach(function(g){ for(var i=0;i<g.length;i++) if(g[i]>top) top=g[i]; }); top=top||1;
+  when.textContent=STEPS.labels[t]+(sum.checked&&t>0?' (and before)':'');
+  info.textContent=total.toLocaleString()+' footsteps counted'+(sum.checked?' up to then.':' that month.');
+  sprites=F.map(function(f,i){ return sprite(f,grids[i]); }); }
+function sprite(f,g){ var c=document.createElement('canvas'); c.width=W; c.height=H; var x=c.getContext('2d'), im=x.createImageData(W,H), d=im.data;
+  var rows=ROWS[String(f.z)]||[], lt=Math.log(1+top);
+  for(var j=0;j<H;j++){ var r=rows[j]||''; for(var i=0;i<W;i++){ var o=(j*W+i)*4, ch=r[i], v=g[j*W+i];
+    if(v>top*0.002){ var q=Math.log(1+v)/lt, k=heatCol(q); d[o]=k[0];d[o+1]=k[1];d[o+2]=k[2];d[o+3]=Math.round(110+145*Math.min(1,q*1.3)); }
+    else if(ch&&!CLEAR[ch]){ if(WALL[ch]){ d[o]=40;d[o+1]=70;d[o+2]=120;d[o+3]=50; } else { d[o]=70;d[o+1]=110;d[o+2]=170;d[o+3]=90; } } } }
+  x.putImageData(im,0,0); return c; }
+// The centre and fit: where the feet are, the middle 80% (stray walks do not pull it).
+function core(){ var pts=[], tot=0; grids.forEach(function(g,fi){ for(var i=0;i<g.length;i++) if(g[i]>0){ pts.push([i%W,(i/W)|0,fi,g[i]]); tot+=g[i]; } });
+  if(!pts.length) return {x:W/2,y:H/2,span:Math.max(W,H),f0:0,f1:F.length-1};
+  function q(k,f){ var s=pts.slice().sort(function(a,b){ return a[k]-b[k]; }), acc=0; for(var i=0;i<s.length;i++){ acc+=s[i][3]; if(acc>=f*tot) return s[i][k]; } return s[s.length-1][k]; }
+  var x0=q(0,.1),x1=q(0,.9),y0=q(1,.1),y1=q(1,.9); return {x:(x0+x1)/2,y:(y0+y1)/2,span:Math.max(16,(x1-x0)*1.6,(y1-y0)*1.6),f0:q(2,.1),f1:q(2,.9)}; }
+var CORE=null, ZOOM=1, angle=+rot.value*Math.PI/180;
+function draw(){ if(!sprites.length) return; if(!CORE) CORE=core();
+  ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle='#07080f'; ctx.fillRect(0,0,cv.width,cv.height); ctx.imageSmoothingEnabled=false;
+  if(!d3.checked){ var fi=+fl.value, sp=sprites[fi], s=Math.min(cv.width/(CORE.span*1.1),cv.height/(CORE.span*1.1))*ZOOM;
+    ctx.setTransform(s,0,0,s,cv.width/2-CORE.x*s,cv.height/2-CORE.y*s); ctx.drawImage(sp,0,0); return; }
+  var g=+gap.value, G=g*ZOOM, depth=CORE.f1-CORE.f0, mid=(CORE.f0+CORE.f1)/2;
+  var scale=Math.max(1,Math.min(cv.width*0.92/(CORE.span*1.45),Math.max(cv.height*0.3,cv.height*0.9-depth*g)/(CORE.span*0.75)))*ZOOM;
+  var base=cv.height/2+mid*G;
+  for(var i=0;i<sprites.length;i++){ ctx.setTransform(1,0,0,1,cv.width/2,base-i*G); ctx.scale(scale,scale*0.5); ctx.rotate(angle); ctx.drawImage(sprites[i],-CORE.x,-CORE.y); } }
+function mode(){ var on=d3.checked; ['sp-rotrow','sp-gaprow','sp-spinrow'].forEach(function(id){ $(id).style.display=on?'':'none'; }); $('sp-floorrow').style.display=on?'none':''; draw(); }
+var dragging=false, lastX=0;
+cv.addEventListener('pointerdown',function(e){ if(!d3.checked) return; dragging=true; lastX=e.clientX; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove',function(e){ if(!dragging) return; angle+=(e.clientX-lastX)*0.01; lastX=e.clientX; rot.value=Math.round(((angle*180/Math.PI)%360+360)%360); draw(); });
+cv.addEventListener('pointerup',function(){ dragging=false; });
+rot.addEventListener('input',function(){ angle=+rot.value*Math.PI/180; draw(); }); gap.addEventListener('input',draw);
+fl.addEventListener('change',draw); d3.addEventListener('change',mode);
+[time,sum].forEach(function(el){ el.addEventListener(el===time?'input':'change',function(){ gather(); draw(); }); });
+function zoom(f){ ZOOM=f?Math.max(0.3,Math.min(8,ZOOM*f)):1; draw(); }
+$('sp-zin').addEventListener('click',function(){ zoom(1.25); }); $('sp-zout').addEventListener('click',function(){ zoom(0.8); }); $('sp-zfit').addEventListener('click',function(){ zoom(0); });
+var playing=false, next=0;
+play.addEventListener('click',function(){ playing=!playing; play.textContent=playing?'Pause':'Play'; if(playing&&+time.value>=M.length-1){ time.value=0; gather(); draw(); } next=0; });
+(function tick(ts){ if(spin.checked&&d3.checked){ angle+=0.002; rot.value=Math.round(((angle*180/Math.PI)%360+360)%360); draw(); }
+  if(playing&&ts>=next){ next=ts+2200/(+pace.value); if(+time.value<M.length-1){ time.value=+time.value+1; gather(); draw(); } else { playing=false; play.textContent='Play'; } }
+  requestAnimationFrame(tick); })(0);
+gather(); mode();
 })();
-'''
+"""
 
 
 def days_section(directory):
@@ -890,11 +968,19 @@ STYLE = ('.survey{margin:2rem 0}.survey h3{margin-top:1.2rem}'
          '.survey .loves h4{margin:.8rem 0 .2rem}'
          '.survey .famwrap{overflow-x:auto;padding:.5rem 0}.survey .famwrap svg{max-width:none}'
          '.survey .steprow{display:flex;flex-wrap:wrap;gap:1rem;align-items:flex-start}'
-         '.survey .stepwrap{flex:1;min-width:280px;max-width:760px;border:1px solid var(--line);border-radius:10px;overflow:hidden}'
+         '.survey .stepwrap{flex:1;min-width:280px;max-width:900px;border:1px solid var(--line);border-radius:10px;overflow:hidden}'
          '.survey .stepwrap canvas{width:100%;height:auto;display:block;image-rendering:pixelated}'
          '.survey .stepctl{display:flex;flex-direction:column;gap:.8rem;min-width:200px}'
          '.survey .stepctl label{display:flex;flex-direction:column;gap:.3rem}'
-         '.survey select{accent-color:var(--accent)}'
+         '.survey select{accent-color:var(--accent)}.survey input{accent-color:var(--accent)}'
+         '.survey .stepwrap{position:relative;background:#07080f}'
+         '.survey .stepctl label.chk{flex-direction:row;align-items:center;gap:.4rem}'
+         '.survey .lapse{display:flex;flex-direction:column;gap:.5rem;border-top:1px solid var(--line);padding-top:.6rem}'
+         '.survey .lapse button{align-self:flex-start;padding:.3rem 1rem;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--accent);cursor:pointer}'
+         '.survey .zoomctl{position:absolute;top:8px;right:8px;display:flex;gap:4px}'
+         '.survey .zoomctl button{width:30px;height:30px;padding:0;font-size:17px;line-height:28px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--accent);cursor:pointer;opacity:.9}'
+         '.survey .heatkey{display:flex;align-items:center;gap:.5rem;font-size:.85rem;color:var(--muted)}.survey .heatbar{display:inline-block;width:180px;height:.8rem;border-radius:3px;'
+         'background:linear-gradient(90deg,#280a5a,#961478,#e63c28,#ff961e,#ffe65a,#ffffe6)}'
          '.survey .wcal{display:flex;flex-direction:column;gap:.4rem;overflow-x:auto}'
          '.survey .wyear{display:flex;gap:.6rem;align-items:center;font-size:.8rem}.survey .wyear b{min-width:4.5rem;font-weight:normal;color:var(--muted)}'
          '.survey .wcells{display:grid;grid-template-columns:repeat(336,4px);gap:0;min-width:1344px}'
