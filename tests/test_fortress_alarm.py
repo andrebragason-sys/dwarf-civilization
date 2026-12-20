@@ -13,7 +13,7 @@ class AlarmTests(unittest.TestCase):
 
     def test_lifted_after_calm(self):
         self.assertIn('now-st.last_seen>=600', SRC)
-        self.assertIn('(inside or (#targets==0 and calm))', SRC)
+        self.assertIn('(inside or (#targets==0 and calm) or (quiet and alarm_on))', SRC)
 
 
     def test_berserk_citizen_is_a_target(self):

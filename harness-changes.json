@@ -4642,6 +4642,17 @@
       "learned": "A big move is safest scripted, rehearsed on a copy against the same tests, and done in one announced window while the other sessions hold their edits.",
       "change": "Code moved: harness/ (141 Python modules, plus fortress_paths.py: ROOT, HARNESS, LUA, FORTS, RUNTIME, glob2() and fort_dir() find a fort folder under forts/ or, if not moved, the top level), lua/ (113 scripts), tests/ (198 test files, each puts harness/ on sys.path), docs/ (CHRONICLE.md, PRODUCTION_CHAINS.md, STORYTELLER-TASK.md, native_military_notes.txt), forts/<name>-progress (every fort). Small entry scripts stay at the top (fortress_loop, story_queue, fortress_blog, fortress_watch, setup_wizard, fortress_live, fortress_whichfort, fortress_ai) so old commands keep working. Launchers: Keep Running and Check Setup run harness\\..., --state-dir forts\\%FORT%; Run Tests discovers tests/. Only path lines changed in the code (also in the storyteller's files; its uncommitted work was moved with them, still uncommitted). Tests on a copy: the same three known failures as before.",
       "during_run": true
+    },
+    {
+      "version": "0.100.297",
+      "date": "2026-12-20",
+      "time": "16:35",
+      "fort": "Brassvessels",
+      "title": "The alarm never keeps the dwarves from drink",
+      "what_went_wrong": "176 dwarves of Brassvessels died of thirst in Malachite 279 (243 citizens at 15:02 UTC, 76 at 16:25). The civilian alarm had been sounded (the werekangaroo) and was never lifted: since 0.100.293 it was cleared only when no foe at all was in sight, and with the cavern open (0.100.285) some lesser foe always was. The alarm keeps civilians in the Refuge and Inside burrows; the Refuge held 2 drinks and every drink stockpile lay outside both, so every 'Drink' job was cancelled ('Forbidden area') for weeks. Nothing in the harness watched thirst. The overseer's own change (0.100.293) caused it; the storyteller saw the deaths at 15:54 and raised it; the alarm was cleared by hand at 16:26.",
+      "learned": "An alarm that confines people must have a way out that does not depend on the danger going away: lift it for thirst and hunger first, and give it a time limit.",
+      "change": "defence.lua 4: citizens with thirst_timer >= 30000 or hunger_timer >= 60000 are counted (out.thirsty); while any are, the alarm is lifted (and not sounded) and the gate hatch opens unless a foe is at the gate. The alarm is also lifted half a day (600 ticks) after the last serious foe was seen (st.last_serious), whatever lesser foes remain in sight (the squads deal with them). Tests: test_fortress_alarm_thirst.py (new); test_fortress_alarm, test_fortress_alarm_inside updated.",
+      "during_run": true
     }
   ]
 }

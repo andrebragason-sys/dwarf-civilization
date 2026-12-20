@@ -7,13 +7,13 @@ DEF = (ROOT / 'lua' / 'defence.lua').read_text(encoding='utf-8')
 
 
 class AlarmInsideTest(unittest.TestCase):
-    """0.100.293: a serious foe inside the hold sounds the alarm; it is cleared only with no foe in sight."""
+    """0.100.293: a serious foe inside the hold sounds the alarm; (0.100.297: cleared with no foe in sight, or half a day after the last serious one)."""
 
     def test_serious_inside_sounds(self):
         part = DEF.split('0.100.293', 1)[1].split('0.100.177', 1)[0]
         self.assertIn('if #targets>0 and serious then', part)
         self.assertNotIn('if #targets>0 and not inside and serious then', DEF)
-        self.assertIn("if #targets==0 and ok and alert.can_clear_alarm()", part)
+        self.assertIn("if (#targets==0 or quiet) and alarm_on and ok and alert.can_clear_alarm()", part)
 
 
 class FlyerReachTest(unittest.TestCase):
