@@ -4752,6 +4752,17 @@
       "learned": "Something run every few seconds must touch only what it needs.",
       "change": "survival_safety.lua walks only the item lists that hold food or drink (DRINK, FOOD, MEAT, FISH, CHEESE, PLANT, PLANT_GROWTH): 0.057 s instead of 0.209 s, the same totals (food 2,961, drink 1,787 for 97 citizens in one group).",
       "during_run": true
+    },
+    {
+      "version": "0.100.307",
+      "date": "2026-12-20",
+      "time": "23:05",
+      "fort": "Brassvessels",
+      "title": "More production chains by standing work orders",
+      "what_went_wrong": "Several production chains were still unrun (owner 2026-12-20 22:38: \"continue on ... the remaining production chains\"): bones piled up from the butchers (183 at Brassvessels), glass made only windows (no vials or goblets), and milling ran only when another order happened to ask for it.",
+      "learned": "Where the game has an order for a product, keep one standing while the ingredients are there; let the game choose the items.",
+      "change": "New lua/chains.lua and fortress_chains.py (service 'chains', once a game day): one manager order (workorder script) kept for each product while its ingredients lie in store, its workshop stands and fewer than ten are made: bone, horn and shell crafts at the craftsdwarf's (5 or more of the material), green glass vials and goblets at the glass furnace (4 or more bags of sand), milling at the quern or millstone (5 or more millable plants, 3 empty bags). Tried in game 22:59: every order is accepted by the workorder script; musical instruments are not (MakeInstrument is not a manager job) and wait. Tests: test_fortress_chains.py; test_fortress_autonomy service list.",
+      "during_run": true
     }
   ]
 }

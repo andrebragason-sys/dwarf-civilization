@@ -771,6 +771,8 @@ class AutonomousController:
         service('faith', lambda: faith_step(self, s))  # A temple of its own for the god most left unanswered.
         from fortress_memorial import step as memorial_step
         service('memorial', lambda: memorial_step(self, s))  # Memorial slabs for the ghosts of the fort.
+        from fortress_chains import step as chains_step
+        service('chains', lambda: chains_step(self, s))  # 0.100.307: bone crafts, glass vials and goblets, milling.
         from fortress_mourning import step as mourning_step
         service('mourning', lambda: mourning_step(self, s))  # 0.100.300: after a mass death, the council chooses slabs or graves.
         from fortress_pictures import step as pictures_step
