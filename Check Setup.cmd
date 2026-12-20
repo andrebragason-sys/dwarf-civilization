@@ -1,4 +1,4 @@
 @echo off
 cd /d "%~dp0"
-".venv\Scripts\python.exe" fortress_ai.py --check
+".venv\Scripts\python.exe" harness\fortress_ai.py --check
 pause

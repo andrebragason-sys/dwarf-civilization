@@ -1,6 +1,6 @@
 @echo off
 rem Start or continue a fort (0.100.84). Load a saved fort or embark a new one in Dwarf Fortress,
-rem then run this. Before every start it asks the game which fort is loaded (fortress_whichfort.py):
+rem then run this. Before every start it asks the game which fort is loaded (harness\fortress_whichfort.py):
 rem the same fort continues in its own folder; a new fort gets a new folder, and the storyteller
 rem and the blog pick it up from there. Stop with "Stop Dwarf Civilization.cmd".
 cd /d "%~dp0"
@@ -10,7 +10,7 @@ title Dwarf Civilization (kept running)
 if exist autonomy-runtime\stop del autonomy-runtime\stop
 :again
 if exist autonomy-runtime\stop goto done
-".venv\Scripts\python.exe" -u fortress_whichfort.py
+".venv\Scripts\python.exe" -u harness\fortress_whichfort.py
 if errorlevel 1 (
  echo %date% %time% Waiting for a fort; asking again in 30 seconds.
  timeout /t 30 /nobreak >nul
@@ -19,7 +19,7 @@ if errorlevel 1 (
 set /p FORT=<autonomy-runtime\current-fort.txt
 title Dwarf Civilization - %FORT% (kept running)
 echo %date% %time% Starting the overseer for %FORT%.
-".venv\Scripts\python.exe" -u fortress_loop.py --autonomous --automation --state-dir %FORT% %*
+".venv\Scripts\python.exe" -u harness\fortress_loop.py --autonomous --automation --state-dir forts\%FORT% %*
 if exist autonomy-runtime\stop goto done
 echo %date% %time% The overseer exited; restarting in 15 seconds.
 timeout /t 15 /nobreak >nul
