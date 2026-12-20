@@ -4664,6 +4664,17 @@
       "learned": "Confine people only while the danger can actually reach them, put what they need to live where they are sent, and give every alarm an end.",
       "change": "refuge.lua 1b: every stockpile under the roof that holds drink or food, and every roofed well with the tiles around it, joins the Refuge burrow (first look: 10 stockpiles, 134 tiles, 1 well). defence.lua 4: the alarm is needed only while a serious foe is under the roof within 25 tiles and 6 levels of a civilian (not a soldier), within 10 tiles of one, or in the open while civilians are out or the gate is open; it is sounded only then and lifted half a day after it was last needed. It is never on longer than two days: then lifted and not sounded again for a day unless a foe comes within 10 tiles of a civilian (dust beasts too). Thirst and hunger still lift it first (0.100.297). out: alarm_needed, civilians_out, alarm_on_for, alarm_held. Tests: test_fortress_alarm_safeguards.py (new); test_fortress_alarm_thirst updated.",
       "during_run": true
+    },
+    {
+      "version": "0.100.299",
+      "date": "2026-12-20",
+      "time": "17:20",
+      "fort": "Brassvessels",
+      "title": "The drink waiting at the stills counts for the Refuge",
+      "what_went_wrong": "The first run of the Refuge's cellar (0.100.298) took 9 food stockpiles into it but the Refuge still held only 2 drinks: 2,749 of the fort's 2,768 drinks stood in barrels at the two stills (88,83 and 88,87, Elevation 12), not in any stockpile, so only stockpiles were looked for.",
+      "learned": "Look where the thing actually is before deciding where it should be.",
+      "change": "refuge.lua 1b: a workshop with drink or food waiting in it is taken into the Refuge whole, and any other drink or food lying under the roof by its own tile. Run by hand at 17:16: the Refuge now holds 2,750 drinks and 7,615 food and is ready, so the alarm sends the dwarves to the Refuge alone. Test: test_fortress_alarm_safeguards (workshop).",
+      "during_run": true
     }
   ]
 }

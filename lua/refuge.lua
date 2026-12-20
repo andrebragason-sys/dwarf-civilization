@@ -36,8 +36,9 @@ if refuge then
  -- 1b. The cellar and the larder inside the Refuge (0.100.298; owner 2026-12-20 17:10: "ensure now that the drink stock
  --     is replenished"). In Malachite 279 the Refuge held 2 drinks, every drink lay outside it and the Inside burrow,
  --     and 176 dwarves died of thirst while the alarm kept them there. Every stockpile under the roof of the hold
- --     that holds drink or food, and every well under the roof (with the tiles around it, where a dwarf stands to
- --     draw), is taken into the Refuge, so an alarm can never cut the dwarves off from drink.
+ --     that holds drink or food, every workshop with drink waiting in it (the stills) and the tile of any other drink
+ --     or food lying under the roof, and every well under the roof (with the tiles around it, where a dwarf stands
+ --     to draw), is taken into the Refuge, so an alarm can never cut the dwarves off from drink.
  local function roofed(x,y,z) local f=dfhack.maps.getTileFlags(x,y,z) return f and not f.outside end
  local function take(x,y,z)
   local pos=xyz2pos(x,y,z)
@@ -51,15 +52,22 @@ if refuge then
   local x,y,z=dfhack.items.getPosition(i)
   if not x or x<0 or not roofed(x,y,z) then return end
   local b=dfhack.buildings.findAtTile(xyz2pos(x,y,z))
-  if b and b:getType()==df.building_type.Stockpile then piles[b.id]=b end
+  if b and b:getType()==df.building_type.Stockpile then piles[b.id]=b
+  elseif b and b:getType()==df.building_type.Workshop then   -- drink waiting at the still (2,749 at Brassvessels)
+   if not piles['w'..b.id] then
+    piles['w'..b.id]=true
+    for wx=b.x1,b.x2 do for wy=b.y1,b.y2 do take(wx,wy,b.z) end end
+    out.cellar_workshops=(out.cellar_workshops or 0)+1
+   end
+  else take(x,y,z) end
  end
  for _,i in ipairs(df.global.world.items.other.DRINK) do if not i.flags.forbid then pile_of(i) end end
  for _,i in ipairs(df.global.world.items.other.ANY_GOOD_FOOD) do if not i.flags.forbid and not i.flags.rotten then pile_of(i) end end
  local np=0
- for _,b in pairs(piles) do
+ for k,b in pairs(piles) do if b~=true then
   np=np+1
   for x=b.x1,b.x2 do for y=b.y1,b.y2 do if dfhack.buildings.containsTile(b,x,y) then take(x,y,b.z) end end end
- end
+ end end
  out.cellar_piles=np
  for _,w in ipairs(df.global.world.buildings.other.WELL) do
   if roofed(w.centerx,w.centery,w.z) then

@@ -42,6 +42,7 @@ class RefugeCellarTest(unittest.TestCase):
         self.assertIn('df.global.world.items.other.ANY_GOOD_FOOD', part)
         self.assertIn('df.building_type.Stockpile', part)
         self.assertIn('dfhack.buildings.containsTile(b,x,y)', part)
+        self.assertIn('df.building_type.Workshop', part)   # drink waiting at the still
         self.assertIn('df.global.world.buildings.other.WELL', part)
         self.assertIn('not f.outside', part)   # only under the roof of the hold
         self.assertIn('if p.act then dfhack.burrows.setAssignedTile(refuge,pos,true) end', part)
