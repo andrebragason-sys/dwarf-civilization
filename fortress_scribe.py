@@ -365,7 +365,7 @@ def start_shadow(controller, record):
         with open(directory / 'shadow.jsonl', 'a', encoding='utf-8') as handle:
             handle.write(json.dumps({'id': record['id'], 'kind': record['kind'], 'time': time.time(),
                                      'words': len(text.split()), 'problems': problems[:6]}, ensure_ascii=False) + '\n')
-        controller.loop.event('shadow_draft', story=record['id'], kind=record['kind'], passed=not problems)
+        controller.loop.event('shadow_draft', story=record['id'], story_kind=record['kind'], passed=not problems)
         return None
 
     def failed():

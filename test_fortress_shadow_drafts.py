@@ -17,7 +17,10 @@ class ShadowTest(unittest.TestCase):
         def write(name, work, done, fail=None):
             calls['name'] = name
             return done('A short dispatch from the hold.')
-        c = types.SimpleNamespace(scribe=scribe, loop=types.SimpleNamespace(directory=d, event=lambda *a, **k: None), write=write)
+        events = []
+        def event(kind, **data):  # the real GoalLoop.event signature (0.100.280: a 'kind=' keyword clashed with it)
+            events.append((kind, data))
+        c = types.SimpleNamespace(scribe=scribe, loop=types.SimpleNamespace(directory=d, event=event), write=write)
         orig = fs.local_work
         fs.local_work = lambda controller, rec: (lambda: 'x')
         try:
@@ -30,6 +33,8 @@ class ShadowTest(unittest.TestCase):
         stats = fs.shadow_stats(d)
         self.assertEqual((stats['drafts'], stats['passed']), (1, 0))
         self.assertIn('Shadow draft', calls['name'])
+        self.assertEqual(events[-1][0], 'shadow_draft')
+        self.assertEqual(events[-1][1]['story_kind'], 'dispatch')
 
     def test_only_routine_kinds(self):
         self.assertEqual(fs.SHADOW_KINDS, ('entry', 'dispatch', 'epitaph', 'voice'))

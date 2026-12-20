@@ -4455,6 +4455,17 @@
       "learned": "A clean-up rule must know which buildings the plans still want, or it fights the builder.",
       "change": "fortress_justice passes keep_zones (the zone of every room record except the old civic_jail); justice.lua never retires a zone in it. Test: test_fortress_jail_keep_zone.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.280",
+      "date": "2026-12-20",
+      "time": "05:25",
+      "fort": "Brassvessels",
+      "title": "Shadow drafts are logged again",
+      "what_went_wrong": "Every shadow draft ended in writing_failed: \"GoalLoop.event() got multiple values for argument 'kind'\". The draft and its checks were kept, but the event that records it named its story kind 'kind', which is the event's own first argument. The test stubbed event() loosely and missed it.",
+      "learned": "Test stubs must keep the real signature of what they stand in for.",
+      "change": "fortress_scribe.start_shadow: the shadow_draft event carries story_kind. test_fortress_shadow_drafts uses the real event(kind, **data) signature.",
+      "during_run": true
     }
   ]
 }
