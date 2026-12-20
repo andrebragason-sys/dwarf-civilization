@@ -36,6 +36,13 @@ class ShadowTest(unittest.TestCase):
         self.assertEqual(events[-1][0], 'shadow_draft')
         self.assertEqual(events[-1][1]['story_kind'], 'dispatch')
 
+    def test_stats_count_each_draft_once(self):
+        d = Path(tempfile.mkdtemp())
+        rows = [{'id': 'v1', 'kind': 'voice', 'problems': []}, {'id': 'v1', 'kind': 'voice', 'problems': ['the local model failed']}]
+        (d / 'shadow.jsonl').write_text('\n'.join(json.dumps(r) for r in rows) + '\n', encoding='utf-8')
+        stats = fs.shadow_stats(d)
+        self.assertEqual((stats['drafts'], stats['passed']), (1, 1))
+
     def test_only_routine_kinds(self):
         self.assertEqual(fs.SHADOW_KINDS, ('entry', 'dispatch', 'epitaph', 'voice'))
 

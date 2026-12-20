@@ -343,6 +343,12 @@ def shadow_stats(directory, last=100):
             rows.append(json.loads(line))
         except ValueError:
             pass
+    # 0.100.281: one row per draft, the first (until 0.100.280 a failed event wrote a second 'the local model failed'
+    # row after the real one).
+    first = {}
+    for r in rows:
+        first.setdefault(r.get('id'), r)
+    rows = list(first.values())
     kinds = {}
     for r in rows:
         k = kinds.setdefault(r.get('kind'), {'drafts': 0, 'passed': 0})
