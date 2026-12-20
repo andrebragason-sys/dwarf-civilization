@@ -5,6 +5,9 @@ from unittest import mock
 
 import fortress_strangemood as fs
 
+# 0.100.302: the wool chain runs in every step; these tests watch the moods alone.
+fs.wool = lambda steward, snapshot, act, for_mood: {'queued': []}
+
 SNAP = {'save': 'x', 'site': 1, 'year': 262, 'tick': 1000}
 
 
