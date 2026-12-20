@@ -1897,9 +1897,9 @@ def step(controller, snapshot):
                     continue
                 slots[cname] = [n, sx, -1]
                 plan[cname] = overflow_crypt(quarry_plan, n, memory['quarter_top'], side=sx, name=cname)
+                count += 1   # 0.100.301: crypts already begun count toward the council's number too (six were dug for 'both').
                 if not begun:
                     plan[cname]['urgent'] = True
-                    count += 1
                 if cname not in want:
                     want.append(cname)
         if wanted_crypts and 'burial_hall' in plan:

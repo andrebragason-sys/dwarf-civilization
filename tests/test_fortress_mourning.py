@@ -118,6 +118,9 @@ class WiringTest(unittest.TestCase):
         self.assertIn("from fortress_mourning import crypts_wanted", src)
         self.assertIn("plan[cname]['urgent'] = True", src)
         self.assertIn("plan['burial_hall'] = dict(plan['burial_hall'], urgent=True)", src)
+        # 0.100.301: begun crypts count toward the number chosen (six were dug when 'both' asked for three).
+        part = src.split('from fortress_mourning import crypts_wanted', 1)[1].split("if wanted_crypts and 'burial_hall'", 1)[0]
+        self.assertLess(part.index('count += 1'), part.index('if not begun:\n'))
 
 
 if __name__ == '__main__':

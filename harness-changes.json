@@ -4686,6 +4686,17 @@
       "learned": "A disaster needs its own pace: when the ordinary rate of work cannot catch up, change the rate and let the fort decide how.",
       "change": "New fortress_mourning.py (service 'mourning', every 600 ticks): when the dead without rest (memorial service count) reach 10 or a quarter of the living, the fort goes into mourning and the council (local model) chooses memorials (12 memorials carved at once), graves (up to six overflow crypts of 20 graves beside the mine galleries, urgent, with the hall of the dead urgent; coffins follow as room furniture) or both (8 at once, three crypts); without an answer the character decides. Asked again if the unrested grow by half; ends at three or fewer. fortress_memorial engraves and orders slabs at the mourning rate; fortress_rooms.overflow_crypt can lay a crypt north-west (side=-1). Tests: test_fortress_mourning.py; test_fortress_autonomy service list.",
       "during_run": true
+    },
+    {
+      "version": "0.100.301",
+      "date": "2026-12-20",
+      "time": "18:40",
+      "fort": "Brassvessels",
+      "title": "Mourning crypts: the council's number is kept",
+      "what_went_wrong": "The council chose 'both' (three crypts) at 17:31, but the rooms pass counted only crypts not yet begun toward that number, so each pass planned three more: six crypts (120 graves) were dug and furnished within the hour. No harm done this time (the dead needed them: 153 coffins now stand, 143 unrested fell to 21), but the number chosen was not kept.",
+      "learned": "A cap must count what is already under way, not only what is new.",
+      "change": "fortress_rooms: every mourning crypt planned or begun counts toward crypts_wanted; begun ones are still always finished. Test: test_fortress_mourning (count before the begun check).",
+      "during_run": true
     }
   ]
 }
