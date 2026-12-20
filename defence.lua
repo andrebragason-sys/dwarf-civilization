@@ -655,7 +655,17 @@ out.shut_out={}
 local function reachable(u)
  if not home then return true end
  local ok,walk=pcall(dfhack.maps.canWalkBetween,home,u.pos)
- return not ok or walk
+ if not ok or walk then return true end
+ -- 0.100.293: a flyer hangs over open space, where nothing walks: it can be reached if the ground beside or below it
+ -- can (Reb Soakedwaved, a flying forgotten beast, killed five at Brassvessels while counted out of reach).
+ for dz=-1,0 do for dx=-1,1 do for dy=-1,1 do
+  local q=xyz2pos(u.pos.x+dx,u.pos.y+dy,u.pos.z+dz)
+  if dfhack.maps.isValidTilePos(q) and dfhack.maps.getWalkableGroup(q)>0 then
+   local ok2,w2=pcall(dfhack.maps.canWalkBetween,home,q)
+   if ok2 and w2 then return true end
+  end
+ end end end
+ return false
 end
 for _,u in ipairs(df.global.world.units.active) do
  if dfhack.units.isActive(u) and dfhack.units.isAlive(u) and not dfhack.units.isCitizen(u)
@@ -1035,17 +1045,21 @@ if p.gate then
   if #targets>0 then st.last_seen=now end
   local calm=not st.last_seen or now-st.last_seen>=600
   out.alarm_reason=serious and 'serious' or (#targets>0 and 'watched' or nil)
-  if #targets>0 and not inside and serious then
+  -- 0.100.293: a serious foe inside the hold (a forgotten beast come up from the open cavern) sounds the alarm too;
+  -- before, a foe inside cleared it, and with the cavern open (0.100.285) a forgotten beast killed a planter and two
+  -- miners at the old cavern passage on level -30 while everyone went on working round it. The hatch still opens for
+  -- the squads when the foe is inside.
+  if #targets>0 and serious then
    if p.act then
-    if ok and alert.can_sound_alarm() then alert.sound_alarm();out.alarm='sounded' end
-    if p.stance=='fight' then hatch.door_flags.forbidden=false  -- The squads go out through it.
+    if ok and alert.can_sound_alarm() then alert.sound_alarm();out.alarm=inside and 'sounded (foe inside)' or 'sounded' end
+    if inside or p.stance=='fight' then hatch.door_flags.forbidden=false  -- The squads go out through it, or in.
     elseif outside==0 or near_gate then hatch.door_flags.forbidden=true end
    end
   elseif p.act and next(dusty) then   -- 0.100.198: a dust or gas beast: everyone to the Refuge, inside or out
    if ok and alert.can_sound_alarm() then alert.sound_alarm();out.alarm='sounded (dust)' end
-  elseif p.act and (inside or (#targets==0 and calm)) then   -- a foe inside: the hatch opens for the squads, as before
+  elseif p.act and (inside or (#targets==0 and calm)) then   -- a lesser foe inside: the hatch opens for the squads
    hatch.door_flags.forbidden=false
-   if ok and alert.can_clear_alarm() then alert.clear_alarm();out.alarm='cleared' end
+   if #targets==0 and ok and alert.can_clear_alarm() then alert.clear_alarm();out.alarm='cleared' end
   elseif p.act and #targets>0 and not serious and not inside then
    out.alarm='not sounded: one or two foes far from the gate'   -- the squads deal with it; the hatch stays as it is
   end

@@ -4598,6 +4598,17 @@
       "learned": "The site panel only needs what the click would set (the site, its tile and the buttons shown); every other step is a click on the game’s own buttons, found by their words and checked on the screen.",
       "change": "New world_ui.lua (open / read / click / clear) and fortress_world_ui.py (service 'world_ui'): an order is carried out as the DF wiki describes - world screen, the site focused, Attack, the mission's kind, each squad clicked and checked 'On this mission', the title checked; on any failed check the draft is removed and the squads' orders taken off (two tries). Exploring is not done yet. Tested in the game at Brassvessels with dry runs (pillage, tribute, raze, conquer, demand surrender on Vilemite, each undone). Test: test_fortress_world_ui.py; test_fortress_autonomy service list.",
       "during_run": true
+    },
+    {
+      "version": "0.100.293",
+      "date": "2026-12-20",
+      "time": "12:38",
+      "fort": "Brassvessels",
+      "title": "A forgotten beast inside sounds the alarm, and a flyer counts as within reach",
+      "what_went_wrong": "After the cavern was opened (0.100.285) the flying forgotten beast Soakedwaved killed a planter and two miners at the old cavern passage on level -30 (and the two dwarves who had been shut out with it) before the manager struck it down with his pick. The alarm logic cleared the civilian alarm whenever a foe was 'inside' the hold, so nobody was called away; and a flyer over open space counted as out of reach, so the squads were not sent.",
+      "learned": "Fighting what comes up means calling the civilians in and sending the soldiers the moment it is in sight, wherever it stands.",
+      "change": "defence.lua: a serious foe (great beast, invader, three or more) in sight sounds the alarm inside the hold as well as outside, and the alarm is cleared only when no foe is in sight; the hatch opens for the squads when the foe is inside. reachable(): a unit is within reach if the ground beside or below it can be walked to (flyers). Test: test_fortress_alarm_inside.py.",
+      "during_run": true
     }
   ]
 }
