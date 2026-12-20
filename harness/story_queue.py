@@ -78,7 +78,8 @@ def reader_words(value):
 
 
 def queues():
-    return sorted(p for p in ROOT.glob('*/story-queue') if (p / 'pending').is_dir())
+    # 0.100.304: the forts live in forts/ since the 2026-12-20 layout; this glob saw none of them and 241 stories waited unseen.
+    return sorted(p for p in __import__('fortress_paths').glob2(ROOT, '*/story-queue') if (p / 'pending').is_dir())
 
 
 def waiting():

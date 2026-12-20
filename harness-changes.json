@@ -4719,6 +4719,17 @@
       "learned": "When a store of places runs out, look for the next place the fort has just built.",
       "change": "fortress_memorial.crypt_places: the finished overflow crypts (ocrypt2 and every mourning crypt mcrypt*) offer the tiles between the coffins of each coffin row, the aisles kept clear: 140 more places at Brassvessels (503 in all). Test: test_fortress_mourning CryptPlacesTest.",
       "during_run": true
+    },
+    {
+      "version": "0.100.304",
+      "date": "2026-12-20",
+      "time": "20:55",
+      "fort": "Brassvessels",
+      "title": "The story queue finds the forts under forts/",
+      "what_went_wrong": "Since the 2026-12-20 folder move (0.100.296, 15:17) story_queue.py looked for '*/story-queue' at the top level only (a glob the move's rewrite did not catch), so the scheduled storyteller was told 'NOTHING WAITING' every hour while 241 stories piled up: the tidings of the thirst, 176 epitaphs and mourning voices, the chapters for summer and autumn 279, the year-279 chronicle and spring 280. The overseer's own move broke it; found at the 20:40 check-in when the year chronicle was missing.",
+      "learned": "After moving files, follow each consumer end to end (here: the queue the writer reads), not only the tests.",
+      "change": "harness/story_queue.queues() uses fortress_paths.glob2(ROOT, '*/story-queue') (forts/ first, then the top level): list now shows 242 waiting. Test: test_story_queue_forts.py.",
+      "during_run": true
     }
   ]
 }
