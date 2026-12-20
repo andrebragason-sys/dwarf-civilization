@@ -240,6 +240,8 @@ def section(directory, fort_name=None):
             '<span id="st-when"></span></label><button type="button" id="st-play">Play</button>'
             '<label>Play speed <input type="range" id="st-pace" min="1" max="10" value="4"></label></div></div></div>'
             '<p class="legend" id="st-legend">%s</p><p class="legend" id="st-hololegend" hidden>%s</p>'
+            '<p class="openview"><a href="Dwarf Civilization Through Time.html" target="_blank" rel="noopener">'
+            'Open the hologram time-lapse in its own window &#8599;</a></p>'
             '<script>var STACK=%s;</script><script>%s</script></section>') % (
         esc(fort_name or 'The hold'), esc(data.get('label') or ''), len(keep), fname(keep[0]['z']), fname(keep[-1]['z']),
         len(keep), start, max(2, min(7, round(260 / max(1, len(keep))))), legend, holo, json.dumps(payload, ensure_ascii=False, separators=(',', ':')), SCRIPT)
@@ -303,6 +305,55 @@ def esc(text):
     return str(text).replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
 
 
+# The hologram time-lapse in a window of its own (owner, 2026-12-20 14:58: "I dont see the hologram mode for seeing the
+# fort build out over time, maybe this should be a separate window"). The same view as the charts page's, full size,
+# opening in hologram mode, slowly turning, with the years and Play beneath it.
+VIEWER_PAGE = 'Dwarf Civilization Through Time.html'
+VIEWER_STYLE = ('.fort3d.viewer .stackrow{display:block}.fort3d.viewer .stackwrap{max-width:none;background:#050b18;border-color:#1b2a44}'
+                '.fort3d.viewer .stackctl{display:flex;flex-direction:row;flex-wrap:wrap;width:auto;gap:.6rem 1.6rem;margin:.8rem 0}'
+                '.fort3d.viewer .stackctl label{display:flex;flex-direction:column;gap:.3rem}'
+                '.fort3d.viewer .stackctl label.chk{flex-direction:row;align-items:center}'
+                '.fort3d.viewer .lapse{order:-1;flex-basis:100%;flex-direction:row;flex-wrap:wrap;align-items:center;gap:.6rem 1.4rem;'
+                'border:0;border-bottom:1px solid var(--line);padding:0 0 .8rem}'
+                '.fort3d.viewer .lapse label:first-child{flex:1;min-width:260px}.fort3d.viewer #st-time{width:100%}'
+                '.fort3d.viewer #st-when{font-size:1.3rem;color:var(--accent)}'
+                '.fort3d.viewer .lapse button{font-size:1.05rem;padding:.45rem 1.6rem}'
+                'main.lore:has(.viewer){max-width:1500px}')
+
+
+def viewer_html(directory, fort_name=None):
+    """The viewer's body: the 3D section, opened in hologram mode, turning, at full size."""
+    html = section(directory, fort_name)
+    if not html:
+        return ''
+    html = html.replace('<section id="fort3d" class="fort3d">', '<section id="fort3d" class="fort3d viewer">', 1)
+    html = html.replace('<h2>The fort in 3D</h2>', '', 1)
+    html = html.replace('width="900" height="720"', 'width="1400" height="960"', 1)
+    html = html.replace('id="st-holo">', 'id="st-holo" checked>', 1)
+    html = html.replace('id="st-spin">', 'id="st-spin" checked>', 1)
+    html = html.replace('id="st-speed" min="1" max="20" value="5"', 'id="st-speed" min="1" max="20" value="2"', 1)
+    html = html.replace('<button type="button" id="st-play">Play</button>', '<button type="button" id="st-play">Play</button>', 1)
+    return html
+
+
+def write_viewer(root, directory, fort_name, style):
+    """Write the viewer page next to the others; None when the fort has no whole-fort reading yet."""
+    body = viewer_html(directory, fort_name)
+    if not body:
+        return None
+    import fortress_legends
+    text = fortress_legends.page('%s through time' % (fort_name or 'The fort'),
+                                 'The whole fort as a hologram, floor above floor, rooms and workshops lit by kind. '
+                                 'Press Play to watch it dug out and built season by season, or drag the years. '
+                                 'Drag the fort to turn it; untick Hologram for the plain colours.',
+                                 body, VIEWER_PAGE, style + STYLE + VIEWER_STYLE)
+    path = Path(root) / VIEWER_PAGE
+    temp = path.with_suffix('.tmp')
+    temp.write_text(text, encoding='utf-8')
+    temp.replace(path)
+    return path
+
+
 STYLE = ('.fort3d .stackwrap{max-width:900px;border:1px solid var(--line);border-radius:10px;background:var(--card);overflow:hidden}'
          '.fort3d canvas{width:100%;height:auto;display:block;cursor:grab;touch-action:none}'
          '.fort3d canvas:active{cursor:grabbing}'
@@ -314,6 +365,9 @@ STYLE = ('.fort3d .stackwrap{max-width:900px;border:1px solid var(--line);border
          '.fort3d .stackctl label{display:flex;flex-direction:column;gap:.3rem}'
          '.fort3d .stackctl label.chk{flex-direction:row;align-items:center}}'
          '.fort3d .legend{margin-top:.8rem}.fort3d .legend[hidden]{display:none}'
+         '.fort3d .openview a{display:inline-block;margin:.4rem 0;padding:.5rem 1.1rem;border:1px solid var(--accent);'
+         'border-radius:8px;color:var(--accent);text-decoration:none;font-weight:600}'
+         '.fort3d.viewer .openview{display:none}'
          '.fort3d .lapse{display:flex;flex-direction:column;gap:.5rem;border-top:1px solid var(--line);padding-top:.6rem}'
          '.fort3d .lapse button{align-self:flex-start;padding:.3rem 1rem;border:1px solid var(--line);border-radius:6px;'
          'background:var(--card);color:var(--accent);cursor:pointer}'
@@ -358,18 +412,19 @@ var rot=document.getElementById('st-rot'), top=document.getElementById('st-top')
 if(!(STACK.caverns||[]).length||!L.some(function(l){ return inCave(l.z); })) cave.parentNode.style.display='none';
 if(STAMPS.length<2) document.getElementById('st-lapse').style.display='none';
 time.max=LAST; time.value=LAST;
-var sprites=[];
+var sprites=[], frame=null;
 function build(){ var t=+time.value, h=holo.checked;
   sprites=L.map(function(l){ return sprite(l,!cave.checked&&inCave(l.z),t,h); });
+  if(t>=LAST) frame=sprites.map(function(s){ return s.box; });
   when.textContent=STAMPS.length?STAMPS[t]:'';
   document.getElementById('st-legend').hidden=h; document.getElementById('st-hololegend').hidden=!h; }
 var angle=+rot.value*Math.PI/180;
-function draw(){
+function draw(){ if(!sprites.length) return;
   var n=+top.value, g=+gap.value, h=holo.checked;
   ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,cv.width,cv.height); ctx.imageSmoothingEnabled=false;
   if(h){ ctx.fillStyle='#050b18'; ctx.fillRect(0,0,cv.width,cv.height); }
   var base=cv.height/2+n*g/2, b0=W,b1=H,b2=0,b3=0;  // Turn about the middle of the floors shown.
-  for(var q=0;q<n;q++){ var bx=sprites[q].box; if(bx[2]<0) continue; b0=Math.min(b0,bx[0]); b1=Math.min(b1,bx[1]); b2=Math.max(b2,bx[2]); b3=Math.max(b3,bx[3]); }
+  for(var q=0;q<n;q++){ var bx=frame?frame[q]:sprites[q].box; if(bx[2]<0) continue; b0=Math.min(b0,bx[0]); b1=Math.min(b1,bx[1]); b2=Math.max(b2,bx[2]); b3=Math.max(b3,bx[3]); }
   if(b2<b0){ b0=0;b1=0;b2=W-1;b3=H-1; }
   var mx=(b0+b2+1)/2, my=(b1+b3+1)/2, span=Math.max(b2-b0+1,b3-b1+1,8);
   var scale=Math.max(2,Math.min(cv.width/(span*1.45),(cv.height-40-n*g)/(span*0.75)));

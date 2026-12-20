@@ -1175,7 +1175,8 @@ def export_pages(forts):
     if (ROOT / 'Dwarf Civilization Year in Review.html').exists():  # fortress_site.year_in_review
         copy(ROOT / 'Dwarf Civilization Year in Review.html', PAGES_DIR / 'Dwarf Civilization Year in Review.html')
     for name in ('Dwarf Civilization World.html', 'Dwarf Civilization Artifacts.html', 'Dwarf Civilization Wars.html',
-                 'Dwarf Civilization Justice.html', 'Dwarf Civilization Battles.html'):
+                 'Dwarf Civilization Justice.html', 'Dwarf Civilization Battles.html',
+                 'Dwarf Civilization Through Time.html'):
         if (ROOT / name).exists():  # fortress_legends, fortress_almanac
             copy(ROOT / name, PAGES_DIR / name)
     copy(DASHBOARD, PAGES_DIR / 'Dwarf Civilization Live.html')

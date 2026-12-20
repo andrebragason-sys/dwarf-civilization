@@ -29,7 +29,7 @@ goes to your GitHub Pages address too.
 
 ## How it works
 `fortress_watch.py` looks at the game once a minute through DFHack, read only, and keeps the fort's record in
-`<fort>-progress/` (the dwarves, the story's moments, sieges, caravans, moods). It asks for stories in
-`<fort>-progress/story-queue/`; the writer writes them (`story_queue.py`); the site is rebuilt and the live-page
+`forts/<fort>-progress/` (the dwarves, the story's moments, sieges, caravans, moods). It asks for stories in
+`forts/<fort>-progress/story-queue/`; the writer writes them (`story_queue.py`); the site is rebuilt and the live-page
 syncer (`fortress_live.py`) adds the maps, the 3D fort, the world and the charts. The parts that need the AI
 playing (the council's plans and goals, the Moot's trials) are left off the site in chronicle-only mode.

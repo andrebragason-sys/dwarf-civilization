@@ -320,7 +320,7 @@ def nav(here):
     links = [('Dwarf Civilization Blog.html', '&larr; Back to the story'), (WORLD_PAGE, 'The world'),
              (ARTIFACTS_PAGE, 'Artifacts'), (WARS_PAGE, 'Wars'), ('Dwarf Civilization Justice.html', 'Justice'),
              ('Dwarf Civilization Battles.html', 'Battles'), ('Dwarf Civilization Goals.html', 'Goals'),
-             ('Dwarf Civilization Charts.html', 'Charts')]
+             ('Dwarf Civilization Charts.html', 'Charts'), ('Dwarf Civilization Through Time.html', 'The fort through time')]
     return '<nav class="topnav">%s</nav>' % ''.join('<a href="%s">%s</a>' % (esc(h), t) for h, t in links if h != here)
 
 

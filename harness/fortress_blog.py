@@ -658,6 +658,13 @@ def render():
                         new = fortress_bonds.inject(new, __import__('fortress_paths').fort_dir(current, ROOT), about.get('name'))
                     except Exception as exc:
                         print('bonds through the years skipped: %s' % exc)
+                    try:  # The hologram time-lapse in its own window (fortress_stack, owner 2026-12-20).
+                        viewer = fortress_stack.write_viewer(ROOT, __import__('fortress_paths').fort_dir(current, ROOT), about.get('name'),
+                                                             STYLE + (extra.get('style') or ''))
+                        if viewer:
+                            viewer.write_text(months(viewer.read_text(encoding='utf-8')), encoding='utf-8')
+                    except Exception as exc:
+                        print('fort through time skipped: %s' % exc)
                     try:  # Longings, feelings, loves, larders, rooms, infirmary, fighters, migrants, footsteps,
                         import fortress_almanac  # days, families and weather (owner, 2026-12-20).
                         new = fortress_almanac.inject(new, __import__('fortress_paths').fort_dir(current, ROOT), about.get('name'))
