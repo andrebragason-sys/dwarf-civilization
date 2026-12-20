@@ -4708,6 +4708,17 @@
       "learned": "A watcher that can only report a lack is half a cure: every demand a mood can make needs a way to be met.",
       "change": "New lua/wool.lua, run by fortress_strangemood every half day: keeps one manager order (workorder script) for each step while it can be done: shear while tame shearable animals live, spin while raw wool (HAIR material, not clothing) lies in store, weave yarn cloth while yarn lies in store and a mood demands yarn or fewer than 10 yarn cloths are in store. Event wool_orders; memory strangemood.wool. Tried in game 20:42 (ShearCreature, SpinThread and WeaveCloth yarn orders accepted). Test: test_fortress_wool.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.303",
+      "date": "2026-12-20",
+      "time": "20:50",
+      "fort": "Brassvessels",
+      "title": "Memorials in the crypts when the halls are full",
+      "what_went_wrong": "After the thirst every one of the 363 memorial places in the temple and halls was taken (342 memorials stood), and nine carved memorials waited from about 19:18 with nowhere to go while eight of the dead still had no rest and a ghost (Avuz Idenumril) walked again; mourning could not end.",
+      "learned": "When a store of places runs out, look for the next place the fort has just built.",
+      "change": "fortress_memorial.crypt_places: the finished overflow crypts (ocrypt2 and every mourning crypt mcrypt*) offer the tiles between the coffins of each coffin row, the aisles kept clear: 140 more places at Brassvessels (503 in all). Test: test_fortress_mourning CryptPlacesTest.",
+      "during_run": true
     }
   ]
 }

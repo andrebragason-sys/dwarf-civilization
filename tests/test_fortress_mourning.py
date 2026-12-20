@@ -123,5 +123,20 @@ class WiringTest(unittest.TestCase):
         self.assertLess(part.index('count += 1'), part.index('if not begun:\n'))
 
 
+class CryptPlacesTest(unittest.TestCase):
+    def test_memorials_between_the_coffins_of_finished_crypts(self):
+        import fortress_memorial
+        sk = {'quarry': {'plan': {'start': {'x': 100, 'y': 100, 'z': 120}, 'mine_z': 110}},
+              'rooms': {'quarter_top': 130, 'overflow_slots': {'mcrypt3w': [3, -1, -1], 'mcrypt4e': [4, 1, -1]},
+                        'rooms': {'mcrypt3w': {'status': 'done'}, 'mcrypt4e': {'status': 'digging'}}}}
+        got = fortress_memorial.crypt_places(sk)
+        self.assertEqual(len(got), 20)   # Only the finished crypt; four coffin rows, five gaps each.
+        import fortress_rooms
+        crypt = fortress_rooms.overflow_crypt(sk['quarry']['plan'], 3, 130, side=-1, name='mcrypt3w')
+        graves = {(f['x'], f['y']) for f in crypt['furniture']}
+        self.assertFalse(any((t['x'], t['y']) in graves for t in got))
+        self.assertTrue(all(t['x'] in {g[0] for g in graves} for t in got))   # Aisles kept clear.
+
+
 if __name__ == '__main__':
     unittest.main()

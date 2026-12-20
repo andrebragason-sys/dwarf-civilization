@@ -28,13 +28,39 @@ def places(skills):
     from fortress_burial import layout
     hall = layout(skills).get('burial_hall')
     if not hall:
-        return elsewhere(skills)
+        return elsewhere(skills) + crypt_places(skills)
     stair = hall['tiles'][0]
     used = {(f['x'], f['y']) for f in hall.get('furniture') or []}
     near = {(stair['x'] + dx, stair['y'] + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)}  # Keep the landing clear.
     out = [t for t in hall['tiles'][1:] if (t['x'], t['y']) not in used and (t['x'], t['y']) not in near]
     out.sort(key=lambda t: (abs(t['x'] - stair['x']) + abs(t['y'] - stair['y']), t['y'], t['x']))
-    return [{'x': t['x'], 'y': t['y'], 'z': t['z']} for t in out[:60]]
+    return [{'x': t['x'], 'y': t['y'], 'z': t['z']} for t in out[:60]] + crypt_places(skills)
+
+
+def crypt_places(skills):
+    """Memorials in the finished overflow crypts (0.100.302): between the coffins of each coffin row, the aisles between
+    the rows kept clear. At Brassvessels all 363 places in the halls were taken after the thirst (342 memorials stood)
+    and nine carved memorials waited with nowhere to go while eight of the dead had no rest."""
+    rooms = skills.get('rooms') or {}
+    records = rooms.get('rooms') or {}
+    quarry = (skills.get('quarry') or {}).get('plan') or {}
+    top = rooms.get('quarter_top')
+    if not (quarry.get('start') and top):
+        return []
+    from fortress_rooms import overflow_crypt
+    crypts = []
+    if (records.get('ocrypt2') or {}).get('status') == 'done':
+        crypts.append(overflow_crypt(quarry, 2, top))
+    for name, slot in sorted((rooms.get('overflow_slots') or {}).items()):
+        if name.startswith('mcrypt') and (records.get(name) or {}).get('status') == 'done':
+            crypts.append(overflow_crypt(quarry, slot[0], top, side=slot[1], name=name))
+    out = []
+    for c in crypts:
+        graves = {(f['x'], f['y']) for f in c.get('furniture') or []}
+        xs, ys = {g[0] for g in graves}, {g[1] for g in graves}
+        out += [{'x': t['x'], 'y': t['y'], 'z': t['z']} for t in c['tiles']
+                if t['x'] in xs and t['y'] not in ys and (t['x'], t['y']) not in graves]
+    return out
 
 
 def elsewhere(skills):
