@@ -24,7 +24,7 @@ def run(steward, snapshot, act):
     if 'HOUSING_RESULT:' not in output:
         raise RuntimeError('No housing receipt')
     result = json.JSONDecoder().raw_decode(output.split('HOUSING_RESULT:', 1)[1].lstrip())[0]
-    for key in ('freed', 'given', 'moved'):
+    for key in ('freed', 'given', 'moved', 'released'):
         if result.get(key) == {}:
             result[key] = []
     return result
@@ -34,6 +34,9 @@ def describe(result):
     parts = []
     if result.get('freed'):
         parts.append('%d bedroom%s of the dead and departed freed' % (len(result['freed']), '' if len(result['freed']) == 1 else 's'))
+    if result.get('released'):  # 0.100.283: a noble in a finished suite gives up the old bedroom
+        parts.append('%d old bedroom%s given up by nobles in their new suites' % (
+            len(result['released']), '' if len(result['released']) == 1 else 's'))
     if result.get('moved'):
         parts.append('%s moved into the rulers\' rooms' % ', '.join(n.split(',')[0].split(' "')[0] for n in result['moved'][:5]))
     if result.get('given'):
@@ -58,7 +61,8 @@ def step(controller, snapshot):
         controller.loop.event('housing_failed', error=str(exc))
         return None
     memory['last'] = {k: result.get(k) for k in ('rooms', 'free', 'without')}
-    if result.get('freed') or result.get('given') or result.get('moved'):
-        controller.loop.event('housing', freed=result.get('freed'), given=result.get('given'), moved=result.get('moved'))
+    if result.get('freed') or result.get('given') or result.get('moved') or result.get('released'):
+        controller.loop.event('housing', freed=result.get('freed'), given=result.get('given'), moved=result.get('moved'),
+                              released=result.get('released'))
     controller.loop.save()
     return describe(result)

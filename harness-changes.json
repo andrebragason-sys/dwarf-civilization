@@ -4488,6 +4488,17 @@
       "learned": "Recipes that draw on one store need one budget.",
       "change": "direct_jobs.lua: flex (clothier) recipes draw from one budget per run: the spare cloth of the chosen kind minus clothier jobs already queued. Test: test_fortress_cloth_budget.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.283",
+      "date": "2026-12-20",
+      "time": "08:38",
+      "fort": "Brassvessels",
+      "title": "Nobles give up their old bedrooms once their suites are built",
+      "what_went_wrong": "Five nobles (mayor, manager, bookkeeper, captain of the guard, dungeon master) kept their old 3x3 bedrooms on levels -11 to -6 after moving into their 7x7 suites on level -25, so five bedrooms stood empty while held. The owner asked that nobles not stay assigned to old bedrooms once the new suites are built.",
+      "learned": "Giving a dwarf a better room must take the old one back.",
+      "change": "housing.lua: a dwarf who owns more than one bedroom keeps the largest once a bed stands in it; every other bedroom they own is freed for others (out.released; fortress_housing reports it). Test: test_fortress_noble_old_bedrooms.py.",
+      "during_run": true
     }
   ]
 }
