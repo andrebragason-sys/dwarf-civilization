@@ -26,11 +26,12 @@ It has three parts:
 
 | Piece | What it does |
 |---|---|
-| `fortress_ai.py`, `fortress_loop.py`, `fortress_autonomy.py` | The main loop: reads the game through DFHack, runs the services in turn, asks the local model when a choice is its to make. |
-| `fortress_*.py` (about 120 modules) | One concern each: rooms, districts, well, quarry, deep shafts, stocks, metal, military, gatehouse, killbox, justice, moods, memorials, councils, chronicle feeds. |
-| `*.lua` (about 110 scripts) | Run inside DFHack to read and act on the game: plan and dig rooms, place jobs at workshops, assign squads, seal aquifers, lock hatches, pull levers. |
-| `pause_watch.lua`, `water_watch.lua`, `seal_watch.lua` | In-game watchers that run every few frames: keep the game unpaused, react to arrivals at once, seal water as it is met. |
-| `test_*.py` (about 140 files) | Unit tests for the rules, run before every change is deployed. |
+| `harness/fortress_ai.py`, `harness/fortress_loop.py`, `harness/fortress_autonomy.py` | The main loop: reads the game through DFHack, runs the services in turn, asks the local model when a choice is its to make. |
+| `harness/fortress_*.py` (about 140 modules) | One concern each: rooms, districts, well, quarry, deep shafts, stocks, metal, military, gatehouse, killbox, justice, moods, memorials, councils, chronicle feeds. |
+| `lua/*.lua` (about 115 scripts) | Run inside DFHack to read and act on the game: plan and dig rooms, place jobs at workshops, assign squads, seal aquifers, lock hatches, pull levers. |
+| `lua/pause_watch.lua`, `lua/water_watch.lua`, `lua/seal_watch.lua` | In-game watchers that run every few frames: keep the game unpaused, react to arrivals at once, seal water as it is met. |
+| `tests/test_*.py` (about 200 files) | Unit tests for the rules, run before every change is deployed. |
+| `forts/<name>-progress/` | Each fort's own folder: its state, history, story queue, diary and chronicles (not in git). |
 | `harness-changes.json` | Every harness version: what went wrong, what was learned, what changed. |
 | `Start Dwarf Civilization.cmd` / `Stop Dwarf Civilization.cmd` | Start or continue a fort (the launcher works out which fort is loaded and follows it), and stop it. |
 
@@ -41,7 +42,7 @@ Requirements: Windows, Dwarf Fortress (Steam, v50+) with DFHack, Python 3 with t
 ## Forts so far
 
 - **Phantomstandard**: the first long-running fort; ended when the game crashed, and was eulogised in-world on the blog.
-- **Brassvessels**: the current fort, now into year 270 with a five-floor city above the first cavern, a walled courtyard with a wagon drawbridge, a killbox with archers, and a long list of lessons learned the hard way (read them on the blog).
+- **Brassvessels**: the current fort, now into year 280 with a five-floor city above the first cavern, a walled courtyard with a wagon drawbridge, a killbox with archers, and a long list of lessons learned the hard way (read them on the blog).
 
 ---
 
@@ -49,7 +50,8 @@ Requirements: Windows, Dwarf Fortress (Steam, v50+) with DFHack, Python 3 with t
 
 - [Development history](docs/history.md): the harness's early development notes (versions up to 0.75).
 - `harness-changes.json`: every harness version since, with what went wrong, what was learned and what changed.
-- [`PRODUCTION_CHAINS.md`](PRODUCTION_CHAINS.md) and [`STORYTELLER.md`](STORYTELLER.md): the production-chain checklist and the chronicler's standing instructions.
+- [Where things are](docs/where-things-are.md): the folder layout since 2026-12-20, and where to look for what.
+- [`docs/PRODUCTION_CHAINS.md`](docs/PRODUCTION_CHAINS.md) and [`STORYTELLER.md`](STORYTELLER.md): the production-chain checklist and the chronicler's standing instructions.
 
 ## License
 
