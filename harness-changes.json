@@ -4565,6 +4565,17 @@
       "learned": "Measure before cutting.",
       "change": "fortress_rooms.rooms(): wall time, payload size and the Lua side's decode and work seconds go into skills.rooms.timing; a rooms_slow event when the pass takes two seconds or more. Test: test_fortress_rooms_timing.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.290",
+      "date": "2026-12-20",
+      "time": "11:16",
+      "fort": "Brassvessels",
+      "title": "Finished rooms are looked over a few at a time",
+      "what_went_wrong": "The rooms pass timing (0.100.289) showed 177 rooms sent on every pass, 1.2 MB of tiles, 0.5 s to decode and 5.2 s of work, all with the game held still: most of them finished rooms looked over again every cycle.",
+      "learned": "A finished room needs a glance a day, not a look every minute.",
+      "change": "fortress_rooms.step: rooms with status done are included only when due (DONE_RECHECK = 1200 ticks since their last look), at most DONE_PER_PASS = 20 a pass, oldest first (memory done_checked). Furnishing and digging rooms are sent as before. Test: test_fortress_rooms_timing.py.",
+      "during_run": true
     }
   ]
 }

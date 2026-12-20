@@ -1358,6 +1358,8 @@ MAX_DROPS = 4  # Levels the stone quarter may move down past wet ground.
 STALL = 2 * 1200
 STILL_LOOKS = 3
 RECHECK = 28 * 1200
+DONE_RECHECK = 1200   # 0.100.290: a finished room is looked over about once a game day
+DONE_PER_PASS = 20
 RECHECK_MINE = 7 * 1200
 BED_ROOMS = ('dorm', 'homes', 'lower', 'city_homes')
 FOOD_ROOMS = set(FARMS) | {'larder', 'pantry', 'kitchen0', 'kitchens', 'farmwork'}
@@ -1973,8 +1975,20 @@ def step(controller, snapshot):
         limit = max(1, min(limit, int(choice(skills, 'crews', limit) or limit)))
     limit += memory.get('crew_bonus', 0)  # More rooms at once, by a way round (0.100.121).
     held_back = 0
+    # 0.100.290: finished rooms are looked over a few at a time, each about once a game day, not all on every pass: with
+    # 177 rooms the pass sent 1.2 MB and held the game still for 5-6 seconds every cycle (owner, 2026-12-20: "the game
+    # seems to be stalling every couple of seconds").
+    done_seen = memory.setdefault('done_checked', {})
+    done_due = sorted((n for n in want if (records.get(n) or {}).get('status') == 'done'
+                       and not (0 <= (now_tick or 0) - done_seen.get(n, -10 ** 9) < DONE_RECHECK)),
+                      key=lambda n: done_seen.get(n, -10 ** 9))[:DONE_PER_PASS]
+    for n in done_due:
+        done_seen[n] = now_tick or 0
+    done_due = set(done_due)
     for name in want:
         status = (records.get(name) or {}).get('status')
+        if status == 'done' and name not in done_due:
+            continue
         if status in ('furnishing', 'done'):
             active.append(name)
         elif status == 'digging' and stalled(memory, name, now_tick):

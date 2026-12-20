@@ -16,5 +16,15 @@ class RoomsTimingTest(unittest.TestCase):
         self.assertTrue(RL.startswith("rawset(_G,'claude_rooms_t0',os.clock())"))
 
 
+class DoneRoomsPacedTest(unittest.TestCase):
+    """0.100.290: finished rooms are rechecked a few at a time."""
+
+    def test_constants_and_rule(self):
+        import fortress_rooms as fr
+        self.assertEqual(fr.DONE_PER_PASS, 20)
+        self.assertEqual(fr.DONE_RECHECK, 1200)
+        self.assertIn("if status == 'done' and name not in done_due:", RP)
+
+
 if __name__ == '__main__':
     unittest.main()
