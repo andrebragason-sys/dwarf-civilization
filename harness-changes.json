@@ -4587,6 +4587,17 @@
       "learned": "Shelter is only safe if the way to it is.",
       "change": "defence.lua 3c: while a dust or gas beast is in sight, the burrow 'Away' is drawn as the Refuge less every tile within twenty tiles and four levels of any such beast (redrawn when one moves four tiles), and the civilian alert points at it alone; when no such beast is in sight the alert points at the Refuge again. Test: test_fortress_away_burrow.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.292",
+      "date": "2026-12-20",
+      "time": "11:33",
+      "fort": "Brassvessels",
+      "title": "The world council's missions are sent on the world screen",
+      "what_went_wrong": "Since 0.100.255 the world council chose missions (raid, pillage, raze, tribute, conquest) but its orders only waited ('awaiting_ui'): no part of the harness could work the world screen. A click on a site cannot be simulated, and an earlier attempt to read the screen's mission data crashed the game.",
+      "learned": "The site panel only needs what the click would set (the site, its tile and the buttons shown); every other step is a click on the game’s own buttons, found by their words and checked on the screen.",
+      "change": "New world_ui.lua (open / read / click / clear) and fortress_world_ui.py (service 'world_ui'): an order is carried out as the DF wiki describes - world screen, the site focused, Attack, the mission's kind, each squad clicked and checked 'On this mission', the title checked; on any failed check the draft is removed and the squads' orders taken off (two tries). Exploring is not done yet. Tested in the game at Brassvessels with dry runs (pillage, tribute, raze, conquer, demand surrender on Vilemite, each undone). Test: test_fortress_world_ui.py; test_fortress_autonomy service list.",
+      "during_run": true
     }
   ]
 }

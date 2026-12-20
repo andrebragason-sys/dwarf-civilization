@@ -1,0 +1,59 @@
+-- World missions through the world screen (0.100.292; the owner, 2026-12-19: send squads beyond the one or two kept
+-- home on every kind of mission; 2026-12-20 10:43: "implement the rest based on your best guess + the information you
+-- can find online"). The steps a player takes (DF wiki, "Raid"): open the world screen, click a site, Attack, pick the
+-- mission's kind, click the squads; the mission sets out when the game runs. A click on a site cannot be made through
+-- DFHack (the map takes no simulated clicks), so the site is focused as the click would (focus_site, the site's world
+-- tile and the panel's statuses, Attack and Diplomacy shown, as the game shows them for a site at war); every other
+-- step is a click on the game's own buttons. `p`: save, site, mode, and per mode: target (site id), x, y, squads.
+--   open   - world screen, site panel (world/NEW_MISSION)      read  - the screen's text lines
+--   click  - a left click at cell x,y                         clear - squad orders taken off p.squads (an undo)
+-- Never reads vs.new_mission deeper than its 26 statuses, and never walks the viewscreen (a dump crashed the game).
+if not dfhack.isMapLoaded() or not dfhack.world.isFortressMode() then error('No fortress loaded') end
+if df.global.world.cur_savegame.save_dir~=p.save or df.global.plotinfo.site_id~=p.site then error('Different fortress loaded') end
+local json=require('json')
+local gui=require('gui')
+local out={mode=p.mode}
+local function focus() return dfhack.gui.getCurFocus(true)[1] or '' end
+local function world_vs()
+ local vs=dfhack.gui.getCurViewscreen(true)
+ while vs and not df.viewscreen_worldst:is_instance(vs) do vs=vs.parent end
+ return vs
+end
+if p.mode=='open' then
+ if focus():find('^dwarfmode/Default') then gui.simulateInput(dfhack.gui.getCurViewscreen(true),'D_WORLD') end
+ local vs=world_vs()
+ local site=df.world_site.find(p.target or -1)
+ if not vs then out.error='no world screen: '..focus()
+ elseif not site then out.error='no such site'
+ else
+  vs.focus_site=site;vs.focus_ax=site.pos.x;vs.focus_ay=site.pos.y
+  for i=0,25 do vs.new_mission[i]=df.world_new_mission_type.NOT_DISPLAYED end
+  vs.new_mission[2]=df.world_new_mission_type.OKAY      -- Attack
+  vs.new_mission[25]=df.world_new_mission_type.OKAY     -- Diplomacy
+  vs.view_mode=8
+  out.site=dfhack.df2utf(dfhack.translation.translateName(site.name,true))
+ end
+elseif p.mode=='read' then
+ local w,h=dfhack.screen.getWindowSize()
+ out.lines={}
+ for y=0,h-1 do local line={} for x=0,w-1 do local t=dfhack.screen.readTile(x,y,false) local ch=t and t.ch or 32 if ch<32 or ch>126 then ch=32 end line[#line+1]=string.char(ch) end
+  local s=table.concat(line):gsub('%s+$','') if s:find('%a%a') then out.lines[#out.lines+1]={y=y,text=s} end end
+ out.squads={}
+ for _,id in ipairs(p.squads or {}) do local sq=df.squad.find(id) if sq then out.squads[tostring(id)]=dfhack.df2utf(dfhack.translation.translateName(sq.name,true)) end end
+elseif p.mode=='click' then
+ local vs=dfhack.gui.getCurViewscreen(true)
+ local gps=df.global.gps local sw,sh=dfhack.screen.getWindowSize()
+ local px,py=gps.screen_pixel_x or 1920,gps.screen_pixel_y or 1080
+ gps.mouse_x=p.x gps.mouse_y=p.y gps.precise_mouse_x=math.floor((p.x+0.5)*px/sw) gps.precise_mouse_y=math.floor((p.y+0.5)*py/sh)
+ gui.simulateInput(vs,'_MOUSE_L')
+elseif p.mode=='clear' then
+ out.cleared={}
+ for _,id in ipairs(p.squads or {}) do
+  local sq=df.squad.find(id)
+  if sq then
+   for i=#sq.orders-1,0,-1 do local o=sq.orders[i] sq.orders:erase(i) o:delete() out.cleared[#out.cleared+1]=id end
+  end
+ end
+end
+out.focus=focus()
+print('WORLD_UI_RESULT:'..json.encode(out))

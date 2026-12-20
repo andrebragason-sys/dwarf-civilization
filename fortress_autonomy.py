@@ -811,6 +811,8 @@ class AutonomousController:
         from fortress_decision_health import step as decision_health_step
         service('decision_health', lambda: decision_health_step(self, s))  # Loops of one answer flagged (0.100.267).
         service('world', lambda: world_step(self, s))  # Missions, trade, peoples and holdings, once a season (0.100.255).
+        from fortress_world_ui import step as world_ui_step
+        service('world_ui', lambda: world_ui_step(self, s))  # The council's missions sent on the world screen (0.100.292).
         if self.rules_first:
             self.a['runtime']['services']['workdetails'] = 'retired'  # It paused the game and asked the model.
         else:
