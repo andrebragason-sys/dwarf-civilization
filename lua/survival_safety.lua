@@ -19,7 +19,14 @@ local function survival_safety()
  -- Prepared fish and butchered meat are edible item classes; their creature
  -- material flags are not a raw-plant edibility test. FISH_RAW is excluded.
  local prepared_types={FOOD=true,MEAT=true,FISH=true,CHEESE=true}
- for _,i in ipairs(df.global.world.items.all) do
+ -- 0.100.305: only the item lists that can hold food or drink, not every item in the world. Run every three seconds,
+ -- the walk over all 46,000 items held the game still for a fifth of a second each time: a stall every few seconds.
+ local lists={}
+ for _,k in ipairs({'DRINK','FOOD','MEAT','FISH','CHEESE','PLANT','PLANT_GROWTH'}) do
+  local v=df.global.world.items.other[k]
+  if v then table.insert(lists,v) end
+ end
+ for _,list in ipairs(lists) do for _,i in ipairs(list) do
   local kind=df.item_type[i:getType()];local f=i.flags
   if (kind=='DRINK' or prepared_types[kind] or raw_types[kind]) and not
    (f.forbid or f.dump or f.removed or f.garbage_collect or f.trader or f.hostile or f.on_fire or f.rotten or f.owned or f.in_job) then
@@ -36,7 +43,7 @@ local function survival_safety()
     end
    end
   end
- end
+ end end
  if #citizens==0 then result.safe=false end
  for _,g in ipairs(result.groups) do
   g.minimum_food=math.max(2,#g.citizens*2);g.minimum_drink=math.max(2,#g.citizens*2)

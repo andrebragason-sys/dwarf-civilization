@@ -4741,6 +4741,17 @@
       "learned": "A rest counted in game time must be measured against how fast the game runs; any walk over the whole map must go in slices.",
       "change": "direct_jobs.lua: a fruitless sand search rests a season (100,800 ticks), and the walk goes in slices of under half a second a pass, resuming where it stopped. archery.lua: every archery range with targets is turned to shoot toward them (dir from the zone's centre to the targets' middle); run every killbox pass, with or without a range of our own; the Elevation -3 range turned to shoot west at 22:52. fortress_rooms.memorial_hall: round (radius 11) or diamond (14) memorial halls off the mine galleries past the quarters, planned one at a time while carved memorials have nowhere to stand (memorial.short), only on whole rock (revealed tiles checked; hidden ones dug blind), shape after the fort's character, alternating; fortress_memorial places memorials in the halls first and in hallways no longer once a hall is begun. prospect.lua auto: the game's dig_auto (automated vein and gem mining) set on ore and gem tiles found by each finished search grid, four grids a pass, once each. Tests: test_fortress_ranges_halls_veins.py, test_fortress_stall_scans updated.",
       "during_run": true
+    },
+    {
+      "version": "0.100.306",
+      "date": "2026-12-20",
+      "time": "23:00",
+      "fort": "Brassvessels",
+      "title": "The safety check every three seconds reads only food and drink",
+      "what_went_wrong": "The play monitor runs the survival check every three seconds, and it walked every item in the world (46,286 at Brassvessels) to find food and drink: 0.21 s with the game held still each time, a small stall every few seconds on top of the long freezes (owner 2026-12-20 22:38: \"the game is still stalling a lot\").",
+      "learned": "Something run every few seconds must touch only what it needs.",
+      "change": "survival_safety.lua walks only the item lists that hold food or drink (DRINK, FOOD, MEAT, FISH, CHEESE, PLANT, PLANT_GROWTH): 0.057 s instead of 0.209 s, the same totals (food 2,961, drink 1,787 for 97 citizens in one group).",
+      "during_run": true
     }
   ]
 }
