@@ -205,6 +205,8 @@ for _,i in ipairs(df.global.world.items.other.BAR) do
 end
 -- Alloys at a smelter from bars (0.100.248; production chain 'bronze, brass and other alloys').
 RECIPES.alloy_bronze={furnace='Smelter',reaction='BRONZE_MAKING2',max=1}
+-- 0.100.278: plaster powder for casts, at the kiln, from a gypsum boulder into an empty bag (MAKE_PLASTER_POWDER).
+RECIPES.plaster={furnace='Kiln',reaction='MAKE_PLASTER_POWDER',max=1}
 RECIPES.alloy_brass={furnace='Smelter',reaction='BRASS_MAKING2',max=1}
 for _,i in ipairs(df.global.world.items.other.ROUGH) do if free(i) and not i.flags.in_building then metal.rough_gems=metal.rough_gems+1 end end
 for _,i in ipairs(df.global.world.items.other.ANVIL) do if not i.flags.trader then metal.anvils=metal.anvils+1 end end

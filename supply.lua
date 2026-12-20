@@ -112,6 +112,11 @@ for name,types in pairs(p.count or {}) do
    elseif cls=='plant' then return mi.plant~=nil and not mi.material.flags.SILK
    elseif cls=='thread' then return mi.plant~=nil and mi.plant.flags.THREAD
    elseif cls=='metal' then return mi.inorganic~=nil
+   -- 0.100.278: plaster powder, and gypsum (any stone of the GYPSUM reaction class) for it.
+   elseif cls=='plaster' then return mi.inorganic~=nil and mi.inorganic.id=='PLASTER'
+   elseif cls=='gypsum' then
+    for _,c in ipairs(mi.material.reaction_class) do if c.value=='GYPSUM' then return true end end
+    return false
    end
    return false
   end

@@ -4433,6 +4433,17 @@
       "learned": "Dwarves out in the cavern need the squads to clear predators near them before the first death, not after.",
       "change": "defence.lua: a seen wild, untamed creature whose caste is LARGE_PREDATOR within fifteen tiles (two levels) of a citizen on cavern ground is a threat, kind 'predator near our dwarves', and gets the squads' kill order if reachable. Test: test_fortress_cavern_home.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.278",
+      "date": "2026-12-20",
+      "time": "03:13",
+      "fort": "Brassvessels",
+      "title": "Plaster for the hospital, burnt from gypsum at the kiln",
+      "what_went_wrong": "The production chains list had 'Plaster for casts (gypsum)' open: the hospital set bones without casts, and nothing ever made plaster powder although the fort has two kilns and has quarried gypsum.",
+      "learned": "A chain needs both its raw stone and an empty bag in hand before a job is posted, or the kiln cancels; all loose gypsum at Brassvessels has gone into polished walls.",
+      "change": "fortress_stocks: stock 'plaster' (5 bags of plaster powder, made at the kiln, no floor of twenty) when a gypsum boulder and an empty cloth bag are free; counts gypsum_boulders and empty_bags. supply.lua classes @plaster and @gypsum (GYPSUM reaction class). direct_jobs: RECIPES.plaster = kiln reaction MAKE_PLASTER_POWDER (fuel added as for other furnace reactions). Test: test_fortress_plaster.py.",
+      "during_run": true
     }
   ]
 }

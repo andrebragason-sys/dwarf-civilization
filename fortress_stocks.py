@@ -85,6 +85,9 @@ STOCKS = (
     {'key': 'silk_cloth', 'recipe': 'weave_silk', 'items': ['CLOTH@silk'], 'need': 10, 'priority': 3, 'when': 'silk_thread', 'resource': True},
     {'key': 'plant_cloth', 'recipe': 'weave_plant', 'items': ['CLOTH@plant'], 'need': 10, 'priority': 3, 'when': 'plant_thread', 'resource': True},
     {'key': 'plant_thread', 'recipe': 'process_thread', 'items': ['THREAD@plant'], 'need': 10, 'priority': 3, 'when': 'thread_plants', 'resource': True},
+    # 0.100.278: plaster powder for the hospital's casts (production chains: 'Plaster for casts (gypsum)'), burnt from
+    # gypsum boulders at the kiln into empty cloth bags.
+    {'key': 'plaster', 'recipe': 'plaster', 'items': ['POWDER_MISC@plaster'], 'need': 5, 'priority': 4, 'when': 'gypsum'},
     {'key': 'yarn_cloth', 'recipe': None, 'items': ['CLOTH@yarn'], 'need': 10, 'priority': 9, 'resource': True},
     {'key': 'leather', 'recipe': None, 'items': ['SKIN_TANNED'], 'need': 10, 'priority': 9, 'resource': True},
     {'key': 'rough_gems', 'recipe': None, 'items': ['ROUGH'], 'need': 10, 'priority': 9, 'resource': True},
@@ -95,9 +98,12 @@ STOCKS = (
     {'key': 'silk_thread', 'recipe': None, 'items': ['THREAD@silk'], 'need': 0, 'priority': 9, 'count_only': True},
     {'key': 'thread_plants', 'recipe': None, 'items': ['PLANT@thread'], 'need': 0, 'priority': 9, 'count_only': True},
     {'key': 'any_cloth', 'recipe': None, 'items': ['CLOTH'], 'need': 0, 'priority': 9, 'count_only': True},
+    {'key': 'gypsum_boulders', 'recipe': None, 'items': ['BOULDER@gypsum'], 'need': 0, 'priority': 9, 'count_only': True},
+    {'key': 'empty_bags', 'recipe': None, 'items': ['EMPTY:BOX@plant', 'EMPTY:BOX@silk', 'EMPTY:BOX@yarn'], 'need': 0,
+     'priority': 9, 'count_only': True},
 )
 FLOOR = 20  # Twenty of every made thing whose amount nobody set...
-NO_FLOOR = ('wheelbarrow', 'barrel', 'bin', 'flask', 'goblet', 'chain', 'traction_bench')  # ...except what the owner set (wheelbarrows, barrels,
+NO_FLOOR = ('wheelbarrow', 'barrel', 'bin', 'flask', 'goblet', 'chain', 'traction_bench', 'plaster')  # ...except what the owner set (wheelbarrows, barrels,
 # bins, waterskins, goblets) and iron chains (iron goes to the squads' kit first).
 FLOOR_STEP = 5  # A stock raised only by the floor is queued five at a time, so twenty kinds do not flood the workshops.
 STONE_MADE = ('door', 'chest', 'cabinet', 'coffin', 'crafts', 'table', 'chair', 'hatch')  # Made of stone at the stoneworker's once the fort has hard stone.
@@ -108,7 +114,7 @@ SHOPS = {'mechanism': 'mechanic', 'crafts': 'craftsdwarf', 'goblet': 'craftsdwar
          'stone_table': 'mason', 'stone_chair': 'mason', 'stone_hatch': 'mason', 'floodgate': 'mason', 'grate': 'mason',
          'millstone': 'mason', 'altar': 'mason', 'pedestal': 'mason', 'large_pot': 'stonecrafter', 'nest_box': 'stonecrafter',
          'scroll_rollers': 'stonecrafter', 'rope': 'clothier', 'bag': 'clothier', 'backpack': 'leatherworks',
-         'quiver': 'leatherworks', 'weave_silk': 'loom', 'weave_plant': 'loom', 'process_thread': 'farmer'}  # Everything else is the carpenter's.
+         'quiver': 'leatherworks', 'weave_silk': 'loom', 'weave_plant': 'loom', 'process_thread': 'farmer', 'plaster': 'kiln'}  # Everything else is the carpenter's.
 MIN_LOGS = 5  # Keep a few logs back for walls and the depot.
 
 
@@ -145,6 +151,7 @@ def conditions(controller, state):
         'silk_thread': _free(state, 'silk_thread') >= 1,
         'plant_thread': _free(state, 'plant_thread') >= 1,
         'thread_plants': _free(state, 'thread_plants') >= 1,
+        'gypsum': _free(state, 'gypsum_boulders') >= 1 and _free(state, 'empty_bags') >= 1,  # 0.100.278
     }
 
 
