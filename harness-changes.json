@@ -4609,6 +4609,17 @@
       "learned": "Fighting what comes up means calling the civilians in and sending the soldiers the moment it is in sight, wherever it stands.",
       "change": "defence.lua: a serious foe (great beast, invader, three or more) in sight sounds the alarm inside the hold as well as outside, and the alarm is cleared only when no foe is in sight; the hatch opens for the squads when the foe is inside. reachable(): a unit is within reach if the ground beside or below it can be walked to (flyers). Test: test_fortress_alarm_inside.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.294",
+      "date": "2026-12-20",
+      "time": "12:42",
+      "fort": "Brassvessels",
+      "title": "Stale mission orders lapse, busy squads and the archers stay home",
+      "what_went_wrong": "When the world screen first worked (0.100.292) it carried out two orders left from earlier seasons: the archer squad 381 was put on a raze of the human town Beakvigor, and the second, failed order's undo then took the first mission's orders off again (the squad never left). The orders were two seasons old, the squad was already under orders, and the archers are the fort's only answer to a dust beast.",
+      "learned": "An order belongs to its season; a check before acting must cover what changed since it was given.",
+      "change": "fortress_world_ui: orders lapse unless carried out in the season they were given; a squad that already has orders is not taken (and nothing is undone for it); world_ui.lua read reports each squad's order count. fortress_world: archer squads (killbox archers and archers_extra) are never free for missions. Tests: test_fortress_world_ui.py.",
+      "during_run": true
     }
   ]
 }

@@ -13,6 +13,7 @@ import time
 
 from fortress_ai import ROOT
 from fortress_rules import game_now, idle
+from fortress_world import SEASON
 
 SOURCE = (ROOT / 'world_ui.lua').read_text(encoding='utf-8')
 KINDS = {'raid': 'Raid (squads', 'pillage': 'Pillage (openly', 'raze': 'Raze (openly',
@@ -75,9 +76,13 @@ def carry_out(steward, snapshot, order, sleep=time.sleep, dry=False):
             pass
         return 'failed', why
 
-    first = call(steward, snapshot, 'read')
+    first = call(steward, snapshot, 'read', squads=squads)
     if not first.get('focus', '').startswith('dwarfmode/Default'):
         return 'waiting', 'the screen is busy (%s)' % first.get('focus')
+    # 0.100.294: a squad that already has orders (out on a mission, or sent) is not taken; nothing is undone for it.
+    busy = [s for s in squads if (first.get('busy') or {}).get(str(s))]
+    if busy:
+        return 'failed', 'squad%s %s already under orders' % ('s' if len(busy) > 1 else '', ', '.join(map(str, busy)))
     opened = call(steward, snapshot, 'open', target=order['site'])
     if opened.get('error'):
         return undo(opened['error'])
@@ -130,6 +135,13 @@ def step(controller, snapshot):
     memory = skills.setdefault('world', {})
     if idle(controller) or not getattr(controller, 'steward', None):
         return None
+    # 0.100.294: an order is carried out in the season it was given, or it lapses (an order two seasons old sent the
+    # archers on a raze when the world screen first worked).
+    season = game_now(snapshot) // SEASON
+    for o in memory.get('orders') or []:
+        if o.get('kind') == 'mission' and o.get('status') == 'awaiting_ui' and o.get('season') is not None \
+                and o['season'] != season:
+            o['status'] = 'lapsed'
     order = next((o for o in memory.get('orders') or [] if o.get('kind') == 'mission' and o.get('status') == 'awaiting_ui'),
                  None)
     if not order:

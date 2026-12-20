@@ -38,8 +38,11 @@ elseif p.mode=='read' then
  out.lines={}
  for y=0,h-1 do local line={} for x=0,w-1 do local t=dfhack.screen.readTile(x,y,false) local ch=t and t.ch or 32 if ch<32 or ch>126 then ch=32 end line[#line+1]=string.char(ch) end
   local s=table.concat(line):gsub('%s+$','') if s:find('%a%a') then out.lines[#out.lines+1]={y=y,text=s} end end
- out.squads={}
- for _,id in ipairs(p.squads or {}) do local sq=df.squad.find(id) if sq then out.squads[tostring(id)]=dfhack.df2utf(dfhack.translation.translateName(sq.name,true)) end end
+ out.squads={};out.busy={}
+ for _,id in ipairs(p.squads or {}) do local sq=df.squad.find(id) if sq then
+  out.squads[tostring(id)]=dfhack.df2utf(dfhack.translation.translateName(sq.name,true))
+  out.busy[tostring(id)]=#sq.orders   -- 0.100.294: a squad with orders (a mission already) is not sent again
+ end end
 elseif p.mode=='click' then
  local vs=dfhack.gui.getCurViewscreen(true)
  local gps=df.global.gps local sw,sh=dfhack.screen.getWindowSize()

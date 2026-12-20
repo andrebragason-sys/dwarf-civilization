@@ -192,6 +192,10 @@ def step(controller, snapshot):
         controller.loop.event('world_read_failed', error=str(exc)[:300])
         return None
     free = free_squads(world)
+    # 0.100.294: the archer squads stay home (they are the only answer to a beast of dust or gas, 0.100.269).
+    kb = skills.get('killbox') or {}
+    archers = {kb.get('archers')} | set(kb.get('archers_extra') or [])
+    free = [sq for sq in free if sq.get('id') not in archers]
     types, open_ = offered(memory, world)
     civs = world.get('civs') or []
     holdings = world.get('holdings') or []

@@ -80,12 +80,33 @@ class WorldUiTest(unittest.TestCase):
         self.assertEqual(status, 'tested')
         self.assertTrue(state['cleared'])
 
+    def test_busy_squad_not_taken(self):
+        state, call = screens()
+        def busy_call(steward, snapshot, mode, **kw):
+            out = call(steward, snapshot, mode, **kw)
+            if mode == 'read':
+                out['busy'] = {'366': 1}
+            return out
+        with mock.patch.object(w, 'call', busy_call):
+            status, why = w.carry_out(None, {'save': 's', 'site': 1}, dict(self.order), sleep=lambda s: None)
+        self.assertEqual(status, 'failed')
+        self.assertIn('already under orders', why)
+        self.assertFalse(state['cleared'])
+
+    def test_old_orders_lapse(self):
+        old = dict(self.order, status='awaiting_ui', season=1)
+        c = types.SimpleNamespace(a={'skills': {'world': {'orders': [old]}}}, steward=object(),
+                                  loop=types.SimpleNamespace(event=lambda kind, **d: None, save=lambda: None))
+        with mock.patch.object(w, 'idle', lambda c: False):
+            self.assertIsNone(w.step(c, {'tick': 1, 'year': 278}))
+        self.assertEqual(old['status'], 'lapsed')
+
     def test_explore_not_done_yet(self):
         status, why = w.carry_out(None, {}, dict(self.order, mission='explore'))
         self.assertEqual(status, 'failed')
 
     def test_step_marks_the_order(self):
-        order = dict(self.order, status='awaiting_ui')
+        order = dict(self.order, status='awaiting_ui', season=(278 * 403200 + 1) // w.SEASON)
         c = types.SimpleNamespace(a={'skills': {'world': {'orders': [order]}}}, steward=object(),
                                   loop=types.SimpleNamespace(event=lambda kind, **d: None, save=lambda: None))
         with mock.patch.object(w, 'carry_out', lambda *a, **k: ('sent', 'Pillage Vilemite')), \
@@ -93,6 +114,13 @@ class WorldUiTest(unittest.TestCase):
             note = w.step(c, {'tick': 1, 'year': 278})
         self.assertEqual(order['status'], 'sent')
         self.assertIn('sent to pillage Vilemite', note)
+
+
+class ArchersHomeTest(unittest.TestCase):
+    def test_archers_never_free(self):
+        from pathlib import Path
+        src = (Path(__file__).resolve().parent / 'fortress_world.py').read_text(encoding='utf-8')
+        self.assertIn("free = [sq for sq in free if sq.get('id') not in archers]", src)
 
 
 if __name__ == '__main__':
