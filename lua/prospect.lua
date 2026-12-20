@@ -1,7 +1,8 @@
 -- Follow what the miners have uncovered: every ore or gem tile the dwarves can
 -- see in the stone quarter is marked for digging, so a vein is followed as it
 -- is revealed. Fair play: a tile still hidden is never looked at.
--- `p`: save, site, designate, box = {x1,y1,x2,y2,z1,z2}.
+-- `p`: save, site, designate, box = {x1,y1,x2,y2,z1,z2}, auto (0.100.305: the game's own "automated vein and gem mining"
+-- set on each tile marked, so the miners follow the vein on as it opens up; for the deep search grids).
 if not dfhack.isMapLoaded() or not dfhack.world.isFortressMode() then error('No fortress loaded') end
 if df.global.world.cur_savegame.save_dir~=p.save or df.global.plotinfo.site_id~=p.site then
  error('Different fortress loaded') end
@@ -47,6 +48,10 @@ for z=b.z1,b.z2 do
          if keep[wx..','..wy..','..z] then out.kept=out.kept+1;beside=false end
          if beside and d.dig==df.tile_dig_designation.No and d.flow_size==0 and p.designate then
           d.dig=df.tile_dig_designation.Default;block.flags.designated=true;out.marked=out.marked+1
+         end
+         if p.auto and p.designate and d.dig~=df.tile_dig_designation.No then
+          local occ=block.occupancy[x][y]
+          if pcall(function() if not occ.dig_auto then occ.dig_auto=true;out.auto=(out.auto or 0)+1 end end) then else out.auto_failed=true end
          end
         end
        end

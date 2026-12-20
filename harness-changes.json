@@ -4730,6 +4730,17 @@
       "learned": "After moving files, follow each consumer end to end (here: the queue the writer reads), not only the tests.",
       "change": "harness/story_queue.queues() uses fortress_paths.glob2(ROOT, '*/story-queue') (forts/ first, then the top level): list now shows 242 waiting. Test: test_story_queue_forts.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.305",
+      "date": "2026-12-20",
+      "time": "22:55",
+      "fort": "Brassvessels",
+      "title": "No more two-minute freezes; ranges shoot at their targets; memorial halls; the grid veins mined by the game",
+      "what_went_wrong": "The owner (2026-12-20 22:38): the game still stalls a lot; the archery range must fire toward its targets; 22:40: memorial slabs fill the hallways (Elevation 15), they belong in large round or diamond memorial rooms; 22:42: the range on Elevation -3 had its targets on the west edge and shot east; 22:47: the deep search grids' veins should be left to the game's automated vein and gem mining. Measured: the game froze 61 s, 88 s and 138 s at 22:27, 22:36 and 22:45, every nine minutes and longer each time: direct_jobs' sand search walked every tile of the map with a biome lookup each, and its five-day rest (0.100.288) was under seven minutes of play; the deep grids had opened more map each time.",
+      "learned": "A rest counted in game time must be measured against how fast the game runs; any walk over the whole map must go in slices.",
+      "change": "direct_jobs.lua: a fruitless sand search rests a season (100,800 ticks), and the walk goes in slices of under half a second a pass, resuming where it stopped. archery.lua: every archery range with targets is turned to shoot toward them (dir from the zone's centre to the targets' middle); run every killbox pass, with or without a range of our own; the Elevation -3 range turned to shoot west at 22:52. fortress_rooms.memorial_hall: round (radius 11) or diamond (14) memorial halls off the mine galleries past the quarters, planned one at a time while carved memorials have nowhere to stand (memorial.short), only on whole rock (revealed tiles checked; hidden ones dug blind), shape after the fort's character, alternating; fortress_memorial places memorials in the halls first and in hallways no longer once a hall is begun. prospect.lua auto: the game's dig_auto (automated vein and gem mining) set on ore and gem tiles found by each finished search grid, four grids a pass, once each. Tests: test_fortress_ranges_halls_veins.py, test_fortress_stall_scans updated.",
+      "during_run": true
     }
   ]
 }

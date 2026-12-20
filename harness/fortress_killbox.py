@@ -98,16 +98,21 @@ def step(controller, snapshot):
             kept.append(more['squad'])
         memory['archers_extra'] = kept
         rng = (memory.get('range') or RANGES.get(snapshot.get('site'))) if RANGE_ENABLED else None
-        if rng:
-            try:
-                rr = lua(controller.steward, ARCHERY, {'save': snapshot['save'], 'site': snapshot['site'], 'act': True,
-                                                     'squad': bows['squad'], 'range': rng, 'shoot_from': 'north',
-                                                     'targets': 3}, 'ARCHERY_RESULT:')
+        # 0.100.305: run every pass, with or without a range of our own, so every range in the fort shoots at its targets.
+        try:
+            payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': True, 'squad': bows['squad'],
+                       'shoot_from': 'north', 'targets': 3}
+            if rng:
+                payload['range'] = rng
+            rr = lua(controller.steward, ARCHERY, payload, 'ARCHERY_RESULT:')
+            if rng:
                 memory['range'] = rng
-                if rr.get('zone_made') or rr.get('planned'):
-                    controller.loop.event('archery_range', **rr)
-            except Exception as exc:
-                controller.loop.event('archery_failed', error=str(exc)[:300])
+            if rr.get('zone_made') or rr.get('planned'):
+                controller.loop.event('archery_range', **rr)
+            if rr.get('turned') and rr['turned'] != {}:
+                controller.loop.event('archery_turned', turned=rr['turned'])
+        except Exception as exc:
+            controller.loop.event('archery_failed', error=str(exc)[:300])
     before = memory.get('last') or {}
     memory['last'] = result
     controller.loop.save()

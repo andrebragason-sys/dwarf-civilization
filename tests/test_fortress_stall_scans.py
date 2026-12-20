@@ -13,8 +13,12 @@ class StallScansTest(unittest.TestCase):
     def test_sand_search_rests_when_nothing_found(self):
         part = DJ.split('0.100.288', 1)[1]
         self.assertIn("rawget(_G,'claude_sand_search')", part)
-        self.assertIn('now-last.at<6000', part)
+        self.assertIn('now-last.at<100800', part)   # 0.100.305: a season (five days were under seven minutes of play)
         self.assertIn("rawset(_G,'claude_sand_search',{at=now,found=best~=nil})", DJ)
+
+    def test_sand_walk_in_slices(self):   # 0.100.305: never more than about half a second a pass
+        self.assertIn("while scan.i<#blocks and os.clock()-t0<0.4 do", DJ)
+        self.assertIn("if scan.i<#blocks then best=nil", DJ)
 
     def test_water_map_not_searched_when_shore_known(self):
         self.assertIn('(shore and -1 or math.min(MZ-1,anchor.z+4))', WA)

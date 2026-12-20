@@ -23,7 +23,35 @@ EVERY = 600
 PLACES_MOST = 400  # 0.100.203: 120 were all taken after the dust (112 memorials stood); ghosts waited with their slabs carved.
 
 
+def hall_places(skills):
+    """Places in the finished memorial halls (0.100.305), nearest each hall's middle first."""
+    from fortress_rooms import memorial_halls
+    records = (skills.get('rooms') or {}).get('rooms') or {}
+    out = []
+    for room in memorial_halls(skills):
+        if (records.get(room['name']) or {}).get('status') == 'done':
+            out += room['places']
+    return out
+
+
 def places(skills):
+    """Where memorials may stand, best first (0.100.305; owner 2026-12-20 22:40: not in the hallways): the memorial halls,
+    then the hall of the dead and the crypts; the temple's and halls' edges only while no memorial hall has been begun."""
+    halls = (skills.get('rooms') or {}).get('memorial_halls') or {}
+    first = hall_places(skills)
+    rest = old_places(skills)
+    if halls:
+        rest = [t for t in rest if t in crypt_places(skills) or t in hall_of_dead(skills)]
+    return first + rest
+
+
+def hall_of_dead(skills):
+    from fortress_burial import layout
+    hall = layout(skills).get('burial_hall')
+    return [{'x': t['x'], 'y': t['y'], 'z': t['z']} for t in (hall or {}).get('tiles', [])[1:]]
+
+
+def old_places(skills):
     """Free floor in the hall of the dead for memorials: nearest the stair first."""
     from fortress_burial import layout
     hall = layout(skills).get('burial_hall')
@@ -149,6 +177,8 @@ def step(controller, snapshot):
         controller.loop.event('memorial_failed', error=str(exc))
         return None
     memory['last'] = {k: result.get(k) for k in ('ghosts', 'unrested', 'blank', 'memorials', 'built', 'engraving', 'ready', 'nameless')}
+    # 0.100.305: memorials carved and waiting with none set up this pass: nowhere to stand; the rooms pass lays a memorial hall.
+    memory['short'] = bool(result.get('ready')) and not result.get('placed')
     nameless_before = memory.get('nameless')
     memory['nameless'] = result.get('nameless', 0)
     if nameless_before is not None and result.get('nameless', 0) > nameless_before and not memory.get('halted'):

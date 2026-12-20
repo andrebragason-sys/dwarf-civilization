@@ -397,9 +397,10 @@ def bedroom_walls(plan):
     return sorted(keep)
 
 
-def prospect(steward, snapshot, area, keep=(), only=None):
+def prospect(steward, snapshot, area, keep=(), only=None, auto=False):
     from fortress_autonomy import lua_string
-    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'designate': True, 'box': area, 'keep': list(keep)}
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'designate': True, 'box': area, 'keep': list(keep),
+               'auto': auto}
     if only in ('ores', 'gems'):
         payload['only'] = only
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + PROSPECT)
@@ -448,6 +449,75 @@ def overflow_crypt(quarry_plan, n, top, side=1, name=None):
     graves = [{'x': x, 'y': y, 'z': z} for x in xs[1::2] for y in ys[::2]]
     return {'name': name or 'ocrypt%d' % n, 'tiles': tiles, 'furniture': [dict(g, type='Coffin') for g in graves],
             'zones': [dict(g, w=1, h=1, code='T', type='Tomb') for g in graves]}
+
+
+def memorial_hall(quarry_plan, n, top, side, shape):
+    """A memorial hall (0.100.305; owner 2026-12-20 22:40: "there seem to be a lot of memorial slabs in the hallways ...
+    lets not make this a habit, but place them in large/huge round or diamond shaped memorial rooms"). On mine level n,
+    off the gallery along the free column between its quarters (side -1 north, 1 south), past the quarters: a round hall
+    (radius 11) or a diamond (14 tiles to each point), memorial slabs in rows on every other tile, the aisle from the door
+    to the far side and a ring along the walls kept clear. Returns the room; its 'places' are where slabs stand."""
+    s = quarry_plan['start']
+    z = mine_z(dict(quarry_plan, mine_z=quarry_plan.get('mine_z') or top - 6)) - n
+    reach = 11 if shape == 'round' else 14
+    cy = s['y'] + side * (14 + reach)
+    inside = (lambda u, v: u * u + v * v <= reach * reach + reach) if shape == 'round' else \
+        (lambda u, v: abs(u) + abs(v) <= reach)
+    cells = [(u, v) for u in range(-reach, reach + 1) for v in range(-reach, reach + 1) if inside(u, v)]
+    way = [{'x': s['x'], 'y': s['y'] + side * d, 'z': z} for d in range(3, 14)]
+    hall = [{'x': s['x'] + u, 'y': cy + v, 'z': z} for u, v in cells]
+    rim = {(u, v) for u, v in cells if any(not inside(u + a, v + b) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)))}
+    places = [{'x': s['x'] + u, 'y': cy + v, 'z': z} for u, v in cells
+              if u % 2 == 0 and v % 2 == 0 and u != 0 and (u, v) not in rim]
+    places.sort(key=lambda t: (abs(t['x'] - s['x']) + abs(t['y'] - cy), t['y'], t['x']))
+    door = way[-1]
+    name = 'memhall%d%s' % (n, 'n' if side < 0 else 's')
+    return {'name': name, 'tiles': way + hall, 'furniture': [dict(door, type='Door')], 'places': places,
+            'shape': shape, 'memorial': True, 'urgent': True,
+            'label': 'a %s memorial hall on mine level %d, room for %d memorials' % (shape, n, len(places))}
+
+
+SOLID = """local t=require('json').decode(%s) local bad,seen=0,0
+for _,c in ipairs(t) do
+ local f=dfhack.maps.getTileFlags(c.x,c.y,c.z)
+ if not f then bad=bad+1 elseif not f.hidden then
+  seen=seen+1
+  local tt=dfhack.maps.getTileType(c.x,c.y,c.z)
+  local sh=tt and df.tiletype_shape[df.tiletype.attrs[tt].shape]
+  if sh~='WALL' or dfhack.buildings.findAtTile(c.x,c.y,c.z) or dfhack.constructions.findAtTile(c.x,c.y,c.z) then bad=bad+1 end
+ end
+end
+print('SOLID_RESULT:'..bad..' '..seen)"""
+
+
+def solid_ground(controller, room):
+    """True when every tile the dwarves can see of a memorial hall and the ring around it is whole natural rock, nothing
+    dug, built or constructed (0.100.305): a hall must not cut into rooms already there. Hidden tiles are dug blind; what
+    they hold is not looked at (fair play)."""
+    from fortress_autonomy import lua_string
+    cells = {(t['x'], t['y'], t['z']) for t in room['tiles'][11:]}   # The hall; the way in may cross dug ground.
+    ring = {(x + a, y + b, z) for x, y, z in cells for a in (-1, 0, 1) for b in (-1, 0, 1)}
+    tiles = [{'x': x, 'y': y, 'z': z} for x, y, z in sorted(ring)]
+    try:
+        out = controller.steward._run('lua', SOLID % lua_string(json.dumps(tiles)))
+        bad = int(out.split('SOLID_RESULT:', 1)[1].split()[0])
+    except Exception as exc:
+        controller.loop.event('memorial_hall_check_failed', error=str(exc)[:200])
+        return False
+    return bad == 0
+
+
+def memorial_halls(skills):
+    """The memorial halls begun or planned (records), as rooms, in the order they are laid."""
+    rooms = skills.get('rooms') or {}
+    quarry = (skills.get('quarry') or {}).get('plan') or {}
+    top = rooms.get('quarter_top')
+    if not (quarry.get('start') and top):
+        return []
+    out = []
+    for name, spec in sorted((rooms.get('memorial_halls') or {}).items()):
+        out.append(memorial_hall(quarry, spec['n'], top, spec['side'], spec['shape']))
+    return out
 
 
 def overflow_slot(memory, records, name):
@@ -1904,6 +1974,44 @@ def step(controller, snapshot):
                     want.append(cname)
         if wanted_crypts and 'burial_hall' in plan:
             plan['burial_hall'] = dict(plan['burial_hall'], urgent=True)
+        # 0.100.305: memorial halls, round or diamond, one at a time while the memorials have nowhere to stand
+        # (fortress_memorial sets memorial.short); every hall begun is finished.
+        halls = memory.setdefault('memorial_halls', {})
+        short = ((skills.get('memorial') or {}).get('short'))
+        pending = [n for n in halls if not halls[n].get('refused') and
+                   (records.get(n) or {}).get('status') not in ('done', 'flooded', 'skipped', 'breached')]
+        if short and not pending and len([h for h in halls.values() if not h.get('refused')]) < 8:
+            from fortress_variety import lean
+            for n in range(1, 5):
+                if (records.get(MINES[n - 1]) or {}).get('status') not in ('furnishing', 'done'):
+                    continue
+                for side in (-1, 1):
+                    hname = 'memhall%d%s' % (n, 'n' if side < 0 else 's')
+                    if hname in halls:
+                        continue
+                    # Round for a splendid or devout hold, diamond for a martial or deep one; else they alternate.
+                    shape = 'round' if max(lean(skills, 'splendour'), lean(skills, 'faith')) > \
+                        max(lean(skills, 'arms'), lean(skills, 'depth')) else 'diamond'
+                    if len(halls) % 2:
+                        shape = 'diamond' if shape == 'round' else 'round'
+                    room = memorial_hall(quarry_plan, n, memory['quarter_top'], side, shape)
+                    if not solid_ground(controller, room):
+                        halls[hname] = {'n': n, 'side': side, 'shape': shape, 'refused': True}
+                        controller.loop.event('memorial_hall_refused', hall=hname, shape=shape)
+                        continue
+                    halls[hname] = {'n': n, 'side': side, 'shape': shape}
+                    controller.loop.event('memorial_hall_planned', hall=hname, shape=shape, places=len(room['places']))
+                    break
+                else:
+                    continue
+                break
+        for hname, spec in halls.items():
+            if spec.get('refused') or (records.get(hname) or {}).get('status') in ('flooded', 'skipped', 'breached'):
+                continue
+            room = memorial_hall(quarry_plan, spec['n'], memory['quarter_top'], spec['side'], spec['shape'])
+            plan[hname] = {k: v for k, v in room.items() if k != 'places'}
+            if hname not in want:
+                want.append(hname)
     # 0.100.182: stone stores beside the stone workshops (fortress_stonestore finds the rock). One that would cut into a
     # room of the plan is refused, and its tiles kept out of the next search.
     from fortress_stonestore import rooms_of
@@ -2132,6 +2240,32 @@ def step(controller, snapshot):
                 kinds.update(below.get('kinds') if isinstance(below.get('kinds'), dict) else {})
                 found = {'ore': found.get('ore', 0) + below.get('ore', 0), 'gems': found.get('gems', 0) + below.get('gems', 0),
                          'marked': found.get('marked', 0) + below.get('marked', 0), 'kinds': kinds}
+            # 0.100.305 (owner 2026-12-20 22:47: "when digging the exploratory grid pattern in the deep, we should use the
+            # auto mine minerals (apply that to the mineral tiles found once the initial grid is done) and let the dwarves
+            # mine those veins automatically"): each finished search grid's ore and gems are marked with the game's own
+            # automated vein and gem mining, so the miners follow each vein on as it opens.
+            from fortress_deep import grids as deep_grids
+            gdone = memory.setdefault('grid_auto', {})   # Once a grid's veins carry the auto mark the game follows them on.
+            gleft = 4                                     # A few grids a pass: each is a call into the game.
+            for gname, groom in deep_grids(skills, records).items():
+                if (records.get(gname) or {}).get('status') != 'done' or gname in gdone or gleft <= 0:
+                    continue
+                gleft -= 1
+                gdone[gname] = game_now(snapshot)
+                gt = groom.get('tiles') or []
+                if not gt:
+                    continue
+                garea = {'x1': min(t['x'] for t in gt) - 1, 'x2': max(t['x'] for t in gt) + 1,
+                         'y1': min(t['y'] for t in gt) - 1, 'y2': max(t['y'] for t in gt) + 1,
+                         'z1': gt[0]['z'], 'z2': gt[0]['z']}
+                got = prospect(controller.steward, snapshot, garea, keep, veins, auto=True)
+                if got.get('marked') or got.get('auto'):
+                    controller.loop.event('grid_veins_auto', grid=gname, marked=got.get('marked'), auto=got.get('auto'),
+                                          kinds=got.get('kinds'))
+                    found['marked'] = found.get('marked', 0) + (got.get('marked') or 0)
+                    kinds = dict(found.get('kinds') if isinstance(found.get('kinds'), dict) else {})
+                    kinds.update(got.get('kinds') if isinstance(got.get('kinds'), dict) else {})
+                    found['kinds'] = kinds
             if found.get('marked'):
                 controller.loop.event('veins_followed', found=found)
                 kinds = found.get('kinds') if isinstance(found.get('kinds'), dict) else {}

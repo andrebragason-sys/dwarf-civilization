@@ -586,11 +586,22 @@ do
   -- days while nothing is found.
   local now=df.global.cur_year*403200+df.global.cur_year_tick
   local last=rawget(_G,'claude_sand_search')
-  if last and not last.found and now-last.at>=0 and now-last.at<6000 then
+  -- 0.100.305: the five days were under seven minutes of play, and as the deep grids opened more of the map the walk
+  -- took two minutes, the game frozen the whole time, every nine minutes (owner 2026-12-20 22:38: "the game is still
+  -- stalling a lot"). Now a fruitless search rests a season, and the walk goes a slice at a time (under half a second a
+  -- pass, from where it stopped) until the whole map has been looked at.
+  if last and not last.found and now-last.at>=0 and now-last.at<100800 then
    group=nil;out.sand_search='skipped (none found lately)'
   end
+  local scan
   if group then
-   for _,blk in ipairs(df.global.world.map.map_blocks) do
+   scan=rawget(_G,'claude_sand_scan')
+   if not scan or scan.group~=group then scan={i=0,group=group} rawset(_G,'claude_sand_scan',scan) end
+   best,bd=scan.best,scan.bd
+   local blocks=df.global.world.map.map_blocks
+   local t0=os.clock()
+   while scan.i<#blocks and os.clock()-t0<0.4 do
+    local blk=blocks[scan.i];scan.i=scan.i+1
     for x=0,15 do for y=0,15 do
      local d=blk.designation[x][y]
      local a=df.tiletype.attrs[blk.tiletype[x][y]]
@@ -602,13 +613,16 @@ do
       if ok and id and id:find('SAND') and dfhack.maps.getWalkableGroup(pos)==group
         and bare_count(pos.x-2,pos.y-2,pos.x+2,pos.y+2,pos.z)>=SAND_BARE then   -- 0.100.228: room for a zone that lasts
        local dist=math.abs(pos.x-gf.centerx)+math.abs(pos.y-gf.centery)+3*math.abs(pos.z-gf.z)
-       if not bd or dist<bd then best,bd=pos,dist end
+       if not bd or dist<bd then best,bd={x=pos.x,y=pos.y,z=pos.z},dist end
       end
      end
     end end
    end
+   scan.best,scan.bd=best,bd
+   out.sand_scan={looked=scan.i,of=#blocks}
+   if scan.i<#blocks then best=nil   -- Not through the map yet: go on from here next pass.
+   else rawset(_G,'claude_sand_scan',nil);rawset(_G,'claude_sand_search',{at=now,found=best~=nil}) end
   end
-  if group then rawset(_G,'claude_sand_search',{at=now,found=best~=nil}) end
   if best then
    -- 0.100.226: a 5x5 zone round the sand found, so grass growing over one tile does not leave it without sand
    -- (two one-tile zones were grown over within an hour).
