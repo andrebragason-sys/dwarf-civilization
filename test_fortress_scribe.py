@@ -96,8 +96,10 @@ class ScribeTests(unittest.TestCase):
         self.assertFalse((self.c.scribe.done / 'dispatch-255-001200.md').exists())
 
     def test_a_late_story_never_moves_the_diary_back(self):
-        request_diary(self.c, diary_job(tick=1200, cursor=3))
-        request_diary(self.c, diary_job(tick=40000, cursor=9))
+        from unittest import mock
+        with mock.patch('fortress_chronicler.story_rules', return_value=(0, True)):  # Every entry is asked for.
+            request_diary(self.c, diary_job(tick=1200, cursor=3))
+            request_diary(self.c, diary_job(tick=40000, cursor=9))
         (self.c.scribe.done / 'entry-255-001200.md').write_text('I write of the first week.', encoding='utf-8')
         settle(self.c.scribe)
         step(self.c, {})

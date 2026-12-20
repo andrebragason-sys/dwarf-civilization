@@ -330,6 +330,11 @@ def page(title, intro, body, here, style):
             '<body><main class="lore"><header><h1>%s</h1><p>%s</p>%s</header>%s'
             '<footer><p class="sub">Written by fortress_legends.py from what the hold knows (ideas from weblegends).</p></footer>'
             '</main></body></html>') % (esc(title), style + STYLE, esc(title), intro, nav(here), body)
+    try:
+        import fortress_settings
+        text = fortress_settings.trim_ai(text)
+    except Exception:
+        pass
     return public(text)
 
 

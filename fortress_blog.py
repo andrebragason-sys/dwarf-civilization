@@ -629,11 +629,13 @@ def render():
         for path in fortress_legends.write_pages(ROOT, directories, articles, STYLE + (extra.get('style') or '')):
             path.write_text(months(path.read_text(encoding='utf-8')), encoding='utf-8')
         page = fortress_legends.linkify(fortress_legends.add_nav(page), directories)
+        import fortress_settings  # Chronicle only: no links to the pages the playing AI fills.
+        page = fortress_settings.trim_ai(page)
         for name in ('Dwarf Civilization Charts.html', 'Dwarf Civilization Goals.html', 'Dwarf Civilization Older Forts.html', 'Dwarf Civilization Year in Review.html'):
             other = ROOT / name
             if other.exists():
                 text = other.read_text(encoding='utf-8')
-                new = fortress_legends.add_nav(text)
+                new = fortress_settings.trim_ai(fortress_legends.add_nav(text))
                 if name == 'Dwarf Civilization Year in Review.html':
                     new = fortress_legends.linkify(new, directories)
                 if name == 'Dwarf Civilization Charts.html':

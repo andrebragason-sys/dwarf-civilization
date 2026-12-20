@@ -420,7 +420,9 @@ def step(controller, snapshot):
                 if result:
                     messages.append(result)
                 break  # One at a time: the local model is slow.
-    if SHADOW and getattr(controller, 'background_writing', False) and not getattr(controller, '_writing', None):
+    # A controller can turn the shadow drafts off (chronicle-only mode with Claude alone writing has no local model).
+    if SHADOW and getattr(controller, 'shadow', True) and getattr(controller, 'background_writing', False) \
+            and not getattr(controller, '_writing', None):
         shadowed = controller.a.setdefault('shadowed', [])
         for record in scribe.waiting():
             if record['kind'] in SHADOW_KINDS and record['id'] not in shadowed:

@@ -23,6 +23,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 YEAR, SEASON, MONTH, DAY = 403200, 100800, 33600, 1200
 LOW_VOICES = ('at-the-season-s-reckoning', 'a-masterwork', 'a-new-post')
+
+
+def story_rules():
+    """How many stories (setup_wizard, chronicle-settings.json): the diary's spacing and the routine pages."""
+    try:
+        import fortress_settings
+        rules = fortress_settings.stories()
+        return rules['entry_ticks'], rules['low_voices']
+    except Exception:
+        return SEASON, False
 KEEP_WHEN_FALLEN = ('epitaph', 'dispatch', 'tidings', 'year')
 
 
@@ -295,14 +305,15 @@ def worth_queueing(kind, job_id, job=None, queue=None):
     masterwork and new-post pages are not asked for; a diary entry at most once a season (dispatches
     carry the news in between)."""
     job_id = str(job_id)
-    if kind == 'voice' and any(k in job_id for k in LOW_VOICES):
+    spacing, low_voices = story_rules()
+    if kind == 'voice' and not low_voices and any(k in job_id for k in LOW_VOICES):
         return False
     if kind == 'entry' and queue is not None and job:
         here = stamp(job.get('year'), job.get('tick'))
         for folder in ('pending', 'archive'):
             for path in Path(queue, folder).glob('entry-*.json'):
                 m = re.match(r'entry-(\d+)-(\d+)\.json$', path.name)
-                if m and 0 <= here - stamp(m.group(1), m.group(2)) < SEASON:
+                if m and 0 <= here - stamp(m.group(1), m.group(2)) < spacing:
                     return False
     return True
 
@@ -321,11 +332,12 @@ def trim(queue_root=ROOT, dry=False):
             record = read_json(path, {}) or {}
             kind, rid = record.get('kind'), str(record.get('id') or path.stem)
             if playing:  # The fort being played: the same rules as the gate, for what already waits.
-                keep = not (kind == 'voice' and any(k in rid for k in LOW_VOICES))
+                spacing, low_voices = story_rules()
+                keep = low_voices or not (kind == 'voice' and any(k in rid for k in LOW_VOICES))
                 m = re.match(r'entry-(\d+)-(\d+)$', rid)
                 if keep and m:
                     here = stamp(m.group(1), m.group(2))
-                    keep = not any(0 <= here - t < SEASON for t in kept_entries)
+                    keep = not any(0 <= here - t < spacing for t in kept_entries)
                     if keep:
                         kept_entries.append(here)
             else:
