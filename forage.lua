@@ -60,7 +60,14 @@ local shrubs={}
 for _,pl in ipairs(df.global.world.plants.all) do
  if pl.type==df.plant_type.DRY_PLANT or pl.type==df.plant_type.WET_PLANT then
   local f=dfhack.maps.getTileFlags(pl.pos)
-  if f and not f.hidden then
+  -- 0.100.276: while the cavern is shut no shrub on cavern ground is marked, and old marks there are taken off (year
+  -- 277: herbalists walked out to cavern shrubs whenever the seal stood open to let shut-out dwarves home, and the wall
+  -- could not go back up behind them).
+  if f and not f.hidden and f.feature_global and p.cavern_shut then
+   if dfhack.designations.isPlantMarked(pl) then
+    if p.act then dfhack.designations.unmarkPlant(pl) end;out.unmarked_cavern=(out.unmarked_cavern or 0)+1
+   end
+  elseif f and not f.hidden then
    if dfhack.designations.isPlantMarked(pl) and dead_shrub(pl) then
     if p.act then dfhack.designations.unmarkPlant(pl) end;out.unmarked_dead=(out.unmarked_dead or 0)+1
    elseif dead_shrub(pl) then

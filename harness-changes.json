@@ -4411,6 +4411,17 @@
       "learned": "Outside means beyond the wall line, not only on cavern ground.",
       "change": "defence.lua: the wall behind a cavern door waits while any citizen stands on its level within eight tiles beyond the wall line (three to either side). Test: test_fortress_cavern_home.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.276",
+      "date": "2026-12-20",
+      "time": "00:57",
+      "fort": "Brassvessels",
+      "title": "Nothing sends dwarves out into the shut cavern",
+      "what_went_wrong": "With the cavern seal open to let shut-out dwarves home, nine more dwarves went out onto cavern ground within the hour: herbalists to marked cavern shrubs, carpenters and a charcoal burner fetching wood, a hauler with a barrel, a peasant for webs. The wall behind the door waits for nobody to be outside, so it could stay open for good.",
+      "learned": "Shutting a door is not enough while the fort still has errands on the far side; a player forbids what lies in the caverns and stops gathering there.",
+      "change": "forage.lua (with fortress_forage passing cavern_shut from fortress_deep.CAVERN_SHUT): no shrub on cavern ground is marked while the cavern is shut, and old marks there are taken off. cavern_breach.lua: every run first forbids loose items lying on revealed cavern ground (out.forbidden). Test: test_fortress_cavern_lure.py.",
+      "during_run": true
     }
   ]
 }

@@ -11,6 +11,18 @@ local out={breaches={},walled=0,status='sealed'}
 local home=p.home and xyz2pos(p.home.x,p.home.y,p.home.z)
 local G=home and dfhack.maps.getWalkableGroup(home) or 0
 if G==0 then out.status='no home' print('CAVERN_BREACH_RESULT:'..json.encode(out)) return end
+-- 0.100.276: loose items lying on revealed cavern ground are forbidden, so no hauler or workshop job sends a dwarf out
+-- into the cavern (year 277: with the seal open to let shut-out dwarves home, carpenters fetched wood, haulers barrels
+-- and peasants webs from the cavern, and the wall could not go back up behind them).
+if p.act then
+ for _,i in ipairs(df.global.world.items.other.IN_PLAY) do
+  local fl=i.flags
+  if fl.on_ground and not fl.forbid and not fl.in_job and not fl.in_building and not fl.construction then
+   local f=dfhack.maps.getTileFlags(i.pos.x,i.pos.y,i.pos.z)
+   if f and f.feature_global and not f.hidden then fl.forbid=true;out.forbidden=(out.forbidden or 0)+1 end
+  end
+ end
+end
 -- A citizen on cavern ground: wait.
 for _,u in ipairs(dfhack.units.getCitizens(true,true)) do
  local f=dfhack.maps.getTileFlags(u.pos.x,u.pos.y,u.pos.z)
