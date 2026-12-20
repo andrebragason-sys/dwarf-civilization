@@ -958,6 +958,60 @@ if false and p.act and #targets==0 then
  end
 end
 
+-- 3c. Away from the dust (0.100.291; owner 2026-12-20: "implement the rest based on your best guess", after the open
+-- question of keeping the Refuge alarm from routing dwarves past a beast of dust or gas). While such a beast is in
+-- sight, the civilian alert sends everyone to "Away": the Refuge less every tile within twenty tiles (and four levels)
+-- of it, redrawn when the beast moves. A dwarf near the beast then makes for the far side of the Refuge, not for the
+-- nearest room past it. When the beast is gone the alert points at the Refuge again.
+do
+ local civ=df.global.plotinfo.alerts.list[1]
+ local function named(n) for _,b in ipairs(df.global.plotinfo.burrows.list) do if b.name==n then return b end end end
+ local refuge=named('Refuge')
+ local foul={}
+ for id in pairs(dusty) do local u=df.unit.find(id) if u and dfhack.units.isAlive(u) then foul[#foul+1]={x=u.pos.x,y=u.pos.y,z=u.pos.z} end end
+ if p.act and civ and refuge and #foul>0 then
+  local away=named('Away')
+  if not away then
+   local blocks=dfhack.burrows.listBlocks(refuge)
+   local b=blocks and blocks[1]
+   if b then
+    local qf=reqscript('quickfort')
+    pcall(qf.apply_blueprint,{mode='burrow',data='a{name="Away" create=true}(1x1)',pos=xyz2pos(b.map_pos.x,b.map_pos.y,b.map_pos.z)})
+    away=named('Away')
+   end
+  end
+  if away then
+   local key={} for _,f in ipairs(foul) do key[#key+1]=(f.x//4)..','..(f.y//4)..','..f.z end
+   key=table.concat(key,';')
+   local st=rawget(_G,'claude_away') or {} rawset(_G,'claude_away',st)
+   if st.key~=key then
+    st.key=key
+    dfhack.burrows.clearTiles(away)
+    local kept=0
+    for _,blk in ipairs(dfhack.burrows.listBlocks(refuge)) do
+     for x=0,15 do for y=0,15 do
+      if dfhack.burrows.isAssignedBlockTile(refuge,blk,x,y) then
+       local tx,ty,tz=blk.map_pos.x+x,blk.map_pos.y+y,blk.map_pos.z
+       local far=true
+       for _,f in ipairs(foul) do
+        if math.abs(tx-f.x)<=20 and math.abs(ty-f.y)<=20 and math.abs(tz-f.z)<=4 then far=false end
+       end
+       if far then dfhack.burrows.setAssignedTile(away,xyz2pos(tx,ty,tz),true);kept=kept+1 end
+      end
+     end end
+    end
+    st.kept=kept
+   end
+   out.away={tiles=st.kept,beasts=#foul}
+   if (st.kept or 0)>0 and not (#civ.burrows==1 and civ.burrows[0]==away.id) then
+    civ.burrows:resize(0);civ.burrows:insert('#',away.id);out.away.alert='Away'
+   end
+  end
+ elseif p.act and civ and refuge and #civ.burrows==1 then
+  local away=named('Away')
+  if away and civ.burrows[0]==away.id then civ.burrows:resize(0);civ.burrows:insert('#',refuge.id);out.away={alert='Refuge again'} end
+ end
+end
 -- 4. The hatch over the entrance stair and the civilian alert. Under threat the
 -- alert calls everyone into the "Inside" burrow; the hatch is locked once nobody
 -- is left above ground or the enemy is close, and unlocked when the threat is gone.

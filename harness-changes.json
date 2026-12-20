@@ -4576,6 +4576,17 @@
       "learned": "A finished room needs a glance a day, not a look every minute.",
       "change": "fortress_rooms.step: rooms with status done are included only when due (DONE_RECHECK = 1200 ticks since their last look), at most DONE_PER_PASS = 20 a pass, oldest first (memory done_checked). Furnishing and digging rooms are sent as before. Test: test_fortress_rooms_timing.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.291",
+      "date": "2026-12-20",
+      "time": "11:24",
+      "fort": "Brassvessels",
+      "title": "With a dust beast about, the alarm sends dwarves away from it",
+      "what_went_wrong": "Open since 0.100.198: a beast of dust or gas sounds the civilian alarm, and every civilian walks to the nearest tile of the Refuge, which can lead right past the beast (One, a forgotten tick, killed 31 at Brassvessels when its dust was carried through the fort). The owner asked for the rest to be done on best guess.",
+      "learned": "Shelter is only safe if the way to it is.",
+      "change": "defence.lua 3c: while a dust or gas beast is in sight, the burrow 'Away' is drawn as the Refuge less every tile within twenty tiles and four levels of any such beast (redrawn when one moves four tiles), and the civilian alert points at it alone; when no such beast is in sight the alert points at the Refuge again. Test: test_fortress_away_burrow.py.",
+      "during_run": true
     }
   ]
 }
