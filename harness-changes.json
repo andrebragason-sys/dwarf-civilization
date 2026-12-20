@@ -4499,6 +4499,17 @@
       "learned": "Giving a dwarf a better room must take the old one back.",
       "change": "housing.lua: a dwarf who owns more than one bedroom keeps the largest once a bed stands in it; every other bedroom they own is freed for others (out.released; fortress_housing reports it). Test: test_fortress_noble_old_bedrooms.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.284",
+      "date": "2026-12-20",
+      "time": "09:45",
+      "fort": "Brassvessels",
+      "title": "No hunting while a great beast is about",
+      "what_went_wrong": "Year 278: hunter Reg Crestink was killed by the forgotten beast Soakedwaved on cavern ground (136,116, level -29), and the hammerer was found hunting small creatures in the cavern with the beast there. The beast was shut out, but hunters still reached the cavern (how is not yet known: the cavern and fort walkable groups were apart and no wall was opened).",
+      "learned": "Until the way in is found, the safest rule is the one a player uses: call the hunters in while a forgotten beast is about.",
+      "change": "fortress_hunt.step: want = 0 (hunting labour taken away) while defence.last.beast_about, memory['held']; it returns the next game day after. Test: test_fortress_hunt_beast.py.",
+      "during_run": true
     }
   ]
 }

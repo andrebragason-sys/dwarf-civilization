@@ -43,6 +43,15 @@ def step(controller, snapshot):
         return None
     ranged = ((controller.a.get('skills') or {}).get('supply') or {}).get('ranged') or {}
     want = wanted(snapshot.get('citizens'), ranged.get('crossbows') or 0)
+    # 0.100.284: no hunting while a great beast is about, even one shut out in the cavern (year 278: hunter Reg
+    # Crestink was killed by the forgotten beast Soakedwaved on cavern ground at 136,116 on level -29, and the
+    # hammerer was out there hunting small creatures with it). The labour comes back the day after it is gone.
+    last = (((controller.a.get('skills') or {}).get('defence') or {}).get('last') or {})
+    if want and last.get('beast_about'):
+        want = 0
+        memory['held'] = 'a great beast is about'
+    else:
+        memory.pop('held', None)
     try:
         result = run(controller.steward, snapshot, want, True)
     except Exception as exc:
