@@ -628,6 +628,13 @@ def render():
         import fortress_legends
         for path in fortress_legends.write_pages(ROOT, directories, articles, STYLE + (extra.get('style') or '')):
             path.write_text(months(path.read_text(encoding='utf-8')), encoding='utf-8')
+        try:  # Every fight from the game's combat reports (fortress_almanac, owner 2026-12-20).
+            import fortress_almanac
+            battles = fortress_almanac.write_battles(ROOT, directories, STYLE + (extra.get('style') or ''))
+            if battles:
+                battles.write_text(months(battles.read_text(encoding='utf-8')), encoding='utf-8')
+        except Exception as exc:
+            print('battles page skipped: %s' % exc)
         page = fortress_legends.linkify(fortress_legends.add_nav(page), directories)
         import fortress_settings  # Chronicle only: no links to the pages the playing AI fills.
         page = fortress_settings.trim_ai(page)
@@ -651,6 +658,11 @@ def render():
                         new = fortress_bonds.inject(new, ROOT / current, about.get('name'))
                     except Exception as exc:
                         print('bonds through the years skipped: %s' % exc)
+                    try:  # Longings, feelings, loves, larders, rooms, infirmary, fighters, migrants, footsteps,
+                        import fortress_almanac  # days, families and weather (owner, 2026-12-20).
+                        new = fortress_almanac.inject(new, ROOT / current, about.get('name'))
+                    except Exception as exc:
+                        print('almanac skipped: %s' % exc)
                 if new != text:
                     other.write_text(new, encoding='utf-8')
     except Exception as exc:

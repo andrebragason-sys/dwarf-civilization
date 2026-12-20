@@ -406,6 +406,16 @@ function loreLists(p){ var L=p.lore||{}, out='';
   if(squads.length) out+='<details><summary>Squads ('+squads.length+')</summary><ul><li>'+squads.join('</li><li>')+'</li></ul></details>';
   if(ties.length) out+='<details><summary>Gods, masters and pets ('+ties.length+')</summary><ul><li>'+ties.join('</li><li>')+'</li></ul></details>';
   return out; }
+/* Treatments, parts lost, their room and their old home (fortress_almanac, owner 2026-12-20). */
+function almanac(p){ var out='', h=p.health;
+  if(p.came_from) out+='<p class="note">Came from '+esc(p.came_from.site)+(p.came_from.kind?' ('+esc(p.came_from.kind)+')':'')+'.</p>';
+  if(p.room) out+='<p class="note">Their '+esc(p.room.kind)+': '+p.room.tiles+' tiles on '+esc(p.room.floor)+', worth about '+Number(p.room.value).toLocaleString()+'&#9788;.</p>';
+  if(h&&((h.ops||[]).length||(h.lost||[]).length||h.wounds)){
+    var items=(h.ops||[]).map(function(o){ return '<li><span class="note">'+esc(o.date)+'</span> '+esc(o.what)+(o.by?' by '+esc(o.by):'')+'</li>'; });
+    if((h.lost||[]).length) items.unshift('<li><b>Lost for good:</b> '+esc(h.lost.join('; '))+'</li>');
+    if(h.wounds) items.unshift('<li>Wounds now: '+h.wounds+'</li>');
+    out+='<details><summary>Wounds and care ('+items.length+')</summary><ul>'+items.join('')+'</ul></details>'; }
+  return out; }
 function person(p){ var d=p.death||{};
   var skills=(p.skills||[]).slice(0,4).map(function(s){return '<span>'+esc(human(s.name.toLowerCase()))+' '+s.rating+'</span>';}).join('');
   var traits=(p.traits||[]).slice(0,4).map(function(t){return '<span>'+esc(human(t.name.toLowerCase()))+'</span>';}).join('');
@@ -429,7 +439,7 @@ function person(p){ var d=p.death||{};
    (feel?'<p class="note">Lately: '+feel+'</p>':'')+
    (fam.length?'<details open><summary>Family ('+fam.length+')</summary><ul><li>'+fam.join('</li><li>')+'</li></ul></details>':'')+
    (friends.length||grudges.length?'<details><summary>Friends'+(grudges.length?' and grudges':'')+' ('+(friends.length+grudges.length)+')</summary><ul>'+friends.concat(grudges).map(function(x){return '<li>'+x+'</li>';}).join('')+'</ul></details>':'')+
-   loreLists(p)+'<details><summary>Their life ('+life.length+')</summary><ul class="life">'+life.join('')+'</ul></details>'+
+   loreLists(p)+almanac(p)+'<details><summary>Their life ('+life.length+')</summary><ul class="life">'+life.join('')+'</ul></details>'+
    (stories?'<details><summary>Stories that tell of them ('+p.stories.length+')</summary><ul>'+stories+'</ul></details>':'')+
    (mentions?'<details><summary>In the overseer\'s diary ('+p.mentions.length+')</summary>'+mentions+'</details>':'')+'</div>'; }
 function drawCast(){ if(!CAST||!CAST.length) return; var alive=CAST.filter(function(p){return p.alive;}), dead=CAST.filter(function(p){return !p.alive;});

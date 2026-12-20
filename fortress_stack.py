@@ -35,12 +35,116 @@ def store(directory, found):
         return None
     import time
     out = {'taken': time.time(), 'year': found.get('year'), 'tick': found.get('tick'), 'gate': found.get('gate'),
+           'x0': (found.get('x') or 0) - (found.get('radius') or 0), 'y0': (found.get('y') or 0) - (found.get('radius') or 0),
+           'offset': found['region_z'] - 100 if isinstance(found.get('region_z'), int) else None,
+           'buildings': found.get('buildings') or [],
            'levels': [{'z': l['z'], 'rows': [rle(r) for r in l['rows']]} for l in found['levels']]}
+    if out['buildings'] == {}:
+        out['buildings'] = []
     path = Path(directory) / 'stack.json'
     temp = path.with_suffix('.tmp')
     temp.write_text(json.dumps(out, separators=(',', ':')), encoding='utf-8')
     temp.replace(path)
+    try:  # The time-lapse: when each tile was first uncovered and when it last changed (owner, 2026-12-20).
+        timelapse(directory, found, out['x0'], out['y0'])
+    except Exception as exc:
+        print('time-lapse skipped: %s' % exc)
     return path
+
+
+# ---------------------------------------------------------------- the time-lapse
+# Owner, 2026-12-20: "For the fort growing. Timelapse it would be cool to see like we currently see the 3d preview, but
+# also to have a holographic mode so it's generally blue colored and see through with zones and workshops by type
+# standing out by coloration against the blue." <fort>/stack-age.json keeps, for every tile of the whole embark, the
+# letter it shows now, the season it was first uncovered, the season it last changed and the letter before that. It is
+# seeded once from the seasonal map snapshots (<fort>/maps/<year>-<season>.js, a smaller window round the halls) and
+# moved on by each whole-fort reading. Seasons are kept as one character each (chr(256 + n): never a digit, so the
+# rows pack with rle()).
+CLEAR = '? '
+
+
+def season_of(year, tick):
+    return [int(year), min(3, int(tick or 0) // 100800)]
+
+
+def age_char(n):
+    return chr(256 + n)
+
+
+def age_of(ch):
+    return ord(ch) - 256 if ch and ord(ch) >= 256 else None
+
+
+def load_ages(directory):
+    try:
+        data = json.loads(Path(directory, 'stack-age.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return None
+    for l in data.get('levels', {}).values():
+        for key in ('cur', 'first', 'since', 'prev'):
+            l[key] = [list(unrle(r)) for r in l[key]]
+    return data
+
+
+def save_ages(directory, data):
+    out = {'stamps': data['stamps'], 'width': data['width'], 'height': data['height'], 'levels': {}}
+    for z, l in data['levels'].items():
+        out['levels'][z] = {key: [rle(''.join(r)) for r in l[key]] for key in ('cur', 'first', 'since', 'prev')}
+    path = Path(directory) / 'stack-age.json'
+    temp = path.with_suffix('.tmp')
+    temp.write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    temp.replace(path)
+
+
+def apply_reading(data, when, levels, dx=0, dy=0):
+    """Move the time-lapse on by one reading: levels [{'z', 'rows'}] whose (0, 0) is (dx, dy) on the whole embark."""
+    if when not in data['stamps']:
+        data['stamps'].append(when)
+        data['stamps'].sort()
+    idx = age_char(data['stamps'].index(when))
+    W, H = data['width'], data['height']
+    for level in levels:
+        z = str(level['z'])
+        l = data['levels'].get(z)
+        if l is None:
+            l = data['levels'][z] = {key: [[' '] * W for _ in range(H)] for key in ('cur', 'first', 'since', 'prev')}
+        for j, row in enumerate(level['rows']):
+            y = j + dy
+            if not 0 <= y < H:
+                continue
+            cur, first, since, prev = l['cur'][y], l['first'][y], l['since'][y], l['prev'][y]
+            for i, ch in enumerate(row):
+                if ch in CLEAR:
+                    continue
+                x = i + dx
+                if not 0 <= x < W:
+                    continue
+                old = cur[x]
+                if old in CLEAR:
+                    cur[x], first[x], since[x], prev[x] = ch, idx, idx, ' '
+                elif old != ch:
+                    prev[x], cur[x], since[x] = old, ch, idx
+
+
+def timelapse(directory, found, x0, y0):
+    levels = found.get('levels') or []
+    if not levels:
+        return
+    W, H = len(levels[0]['rows'][0]), len(levels[0]['rows'])
+    data = load_ages(directory)
+    if not data or data.get('width') != W or data.get('height') != H:
+        data = {'stamps': [], 'width': W, 'height': H, 'levels': {}}
+        for snap in sorted(Path(directory, 'maps').glob('*.js'), key=lambda p: [int(x) for x in p.stem.split('-')[:2]]):
+            try:
+                text = snap.read_text(encoding='utf-8')
+                old = json.loads(text[text.index('(') + 1:text.rindex(')')])
+                year, season = [int(x) for x in snap.stem.split('-')[:2]]
+            except (OSError, ValueError):
+                continue
+            r = old.get('radius') or 0
+            apply_reading(data, [year, season], old.get('levels') or [], (old.get('x') or 0) - r - x0, (old.get('y') or 0) - r - y0)
+    apply_reading(data, season_of(found.get('year'), found.get('tick')), levels)
+    save_ages(directory, data)
 
 
 def refresh(fort, gate_z=None):
@@ -108,23 +212,91 @@ def section(directory, fort_name=None):
     except Exception:
         pass
     payload = {'caverns': caverns, 'levels': [{'z': l['z'], 'rows': [rle(r) for r in l['rows']]} for l in keep], 'gate': data.get('z'),
-               'palette': {k: v for k, v in PALETTE.items() if v}}
+               'palette': {k: v for k, v in PALETTE.items() if v}, 'offset': elevation_offset(directory, data)}
+    try:  # The time-lapse and the hologram's rooms (owner, 2026-12-20).
+        lapse(payload, directory, data, x0, x1, y0, y1)
+    except Exception as exc:
+        print('time-lapse not shown: %s' % exc)
     legend = ''.join('<span><i style="background:%s"></i>%s</span>' % c for c in LEGEND)
+    holo = ''.join('<span><i style="background:%s"></i>%s</span>' % (c, n) for n, c in HOLO_LEGEND)
+    off = payload.get('offset')
+    fname = lambda z: ('Elevation %d' % (z + off)) if off is not None else 'level %s' % z
     gate = data.get('z')  # Open on the halls: the floors below the surface, the surface a slide away.
     start = max([i + 1 for i, l in enumerate(keep) if gate is not None and l['z'] < gate] or [len(keep)])
     return ('<section id="fort3d" class="fort3d"><h2>The fort in 3D</h2>'
-            '<p class="note">%s as the map stood %s: one layer for each floor, %d floors from level %s to %s. '
-            'Drag to turn it. It opens on the halls below the surface; slide the top floor up to lay the land back on, or down to look inside. Open air and rock not yet dug are left clear.</p>'
+            '<p class="note">%s as the map stood %s: one layer for each floor, %d floors from %s to %s. '
+            'Drag to turn it. It opens on the halls below the surface; slide the top floor up to lay the land back on, or down to look inside. Open air and rock not yet dug are left clear. '
+            '<b>Hologram</b> turns it see-through blue, with rooms and workshops lit by kind; <b>Through the years</b> and Play show the fort growing season by season. '
+            'The early seasons were mapped only round the halls, so deeper floors appear once the whole fort began to be mapped.</p>'
             '<div class="stackrow"><div class="stackwrap"><canvas id="stack3d" width="900" height="720" aria-label="A turnable 3D view of the fort, one layer per floor"></canvas></div>'
             '<div class="stackctl"><label>Turn <input type="range" id="st-rot" min="0" max="359" value="35"></label>'
             '<label>Top floor <input type="range" id="st-top" min="1" max="%d" value="%d"> <span id="st-topz"></span></label>'
             '<label>Floor height <input type="range" id="st-gap" min="1" max="14" value="%d"></label>'
             '<label>Spin speed <input type="range" id="st-speed" min="1" max="20" value="5"></label>'
             '<label class="chk"><input type="checkbox" id="st-spin"> Spin</label>'
-            '<label class="chk"><input type="checkbox" id="st-cave" checked> Caverns</label></div></div>'
-            '<p class="legend">%s</p><script>var STACK=%s;</script><script>%s</script></section>') % (
-        esc(fort_name or 'The hold'), esc(data.get('label') or ''), len(keep), keep[0]['z'], keep[-1]['z'],
-        len(keep), start, max(2, min(7, round(260 / max(1, len(keep))))), legend, json.dumps(payload, separators=(',', ':')), SCRIPT)
+            '<label class="chk"><input type="checkbox" id="st-cave" checked> Caverns</label>'
+            '<label class="chk"><input type="checkbox" id="st-holo"> Hologram</label>'
+            '<div class="lapse" id="st-lapse"><label>Through the years <input type="range" id="st-time" min="0" max="0" value="0"> '
+            '<span id="st-when"></span></label><button type="button" id="st-play">Play</button>'
+            '<label>Play speed <input type="range" id="st-pace" min="1" max="10" value="4"></label></div></div></div>'
+            '<p class="legend" id="st-legend">%s</p><p class="legend" id="st-hololegend" hidden>%s</p>'
+            '<script>var STACK=%s;</script><script>%s</script></section>') % (
+        esc(fort_name or 'The hold'), esc(data.get('label') or ''), len(keep), fname(keep[0]['z']), fname(keep[-1]['z']),
+        len(keep), start, max(2, min(7, round(260 / max(1, len(keep))))), legend, holo, json.dumps(payload, ensure_ascii=False, separators=(',', ':')), SCRIPT)
+
+
+# The hologram's colours for rooms and workshops by kind (owner, 2026-12-20).
+HOLO = {'Bedroom': '#c77dff', 'Dormitory': '#c77dff', 'DiningHall': '#ffb703', 'MeetingHall': '#ffb703',
+        'INN_TAVERN': '#ff8c42', 'TEMPLE': '#ffe066', 'LIBRARY': '#2ec4b6', 'HOSPITAL': '#ff4d6d', 'GUILDHALL': '#9ef01a',
+        'Office': '#e0fbfc', 'Tomb': '#cdd3d8', 'Barracks': '#ef233c', 'ArcheryRange': '#ef233c', 'Dungeon': '#9d0208',
+        'AnimalTraining': '#a68a64', 'Pen': '#a68a64', 'Pasture': '#a68a64', 'Dump': '#6c757d', 'FishingArea': '#48cae4',
+        'workshop': '#ff9f1c', 'furnace': '#ff5400', 'stockpile': '#e9c46a', 'farm': '#52b788', 'TradeDepot': '#f72585'}
+HOLO_LEGEND = [('Bedrooms', '#c77dff'), ('Halls', '#ffb703'), ('Tavern', '#ff8c42'), ('Temples', '#ffe066'),
+               ('Library', '#2ec4b6'), ('Hospital', '#ff4d6d'), ('Guildhalls', '#9ef01a'), ('Offices', '#e0fbfc'),
+               ('Tombs', '#cdd3d8'), ('Barracks', '#ef233c'), ('Workshops', '#ff9f1c'), ('Furnaces', '#ff5400'),
+               ('Stockpiles', '#e9c46a'), ('Farms', '#52b788'), ('Trade depot', '#f72585'), ('Animals', '#a68a64')]
+
+
+def elevation_offset(directory, data):
+    if isinstance(data.get('offset'), int):
+        return data['offset']
+    for name in ('steps.json', 'survey.json'):
+        try:
+            v = json.loads(Path(directory, name).read_text(encoding='utf-8')).get('offset')
+        except (OSError, ValueError):
+            v = None
+        if isinstance(v, int):
+            return v
+    return None
+
+
+def lapse(payload, directory, data, x0, x1, y0, y1):
+    """Add the time-lapse (each tile's first season, last change and the letter before) and the rooms and workshops
+    by kind, cropped like the floors, to the 3D view's payload."""
+    ages = load_ages(directory)
+    if ages and data.get('levels') and len(ages['stamps']) > 1:
+        for l in payload['levels']:
+            a = ages['levels'].get(str(l['z']))
+            if not a:
+                n = len(unrle(l['rows'][0])) if l['rows'] else 0
+                l['first'] = [rle(age_char(0) * n)] * len(l['rows'])
+                continue
+            for key in ('first', 'since', 'prev'):
+                l[key] = [rle(''.join(r[x0:x1])) for r in a[key][y0:y1]]
+        payload['stamps'] = ['%s %d' % (('spring', 'summer', 'autumn', 'winter')[s], y) for y, s in ages['stamps']]
+    now = (data.get('year') or 0) * 403200 + (data.get('tick') or 0)
+    stamps = (ages or {}).get('stamps') or []
+    zs = {l['z'] for l in payload['levels']}
+    blds = []
+    for b in data.get('buildings') or []:
+        if b.get('z') not in zs:
+            continue
+        built = now - (b.get('age') or 0)
+        key = season_of(built // 403200, built % 403200)
+        when = next((i for i, st in enumerate(stamps) if st >= key), len(stamps) - 1) if stamps else 0
+        colour = HOLO.get(b.get('t')) or HOLO.get(b.get('k')) or '#ffffff'
+        blds.append([b['z'], b['x1'] - x0, b['y1'] - y0, b['x2'] - x0, b['y2'] - y0, colour, max(0, when), b.get('t')])
+    payload['buildings'] = blds
 
 
 def esc(text):
@@ -141,51 +313,74 @@ STYLE = ('.fort3d .stackwrap{max-width:900px;border:1px solid var(--line);border
          '.fort3d .stackctl{flex-direction:column;flex-wrap:nowrap;align-items:stretch;width:190px;margin:0;gap:1rem}'
          '.fort3d .stackctl label{display:flex;flex-direction:column;gap:.3rem}'
          '.fort3d .stackctl label.chk{flex-direction:row;align-items:center}}'
-         '.fort3d .legend{margin-top:.8rem}'
+         '.fort3d .legend{margin-top:.8rem}.fort3d .legend[hidden]{display:none}'
+         '.fort3d .lapse{display:flex;flex-direction:column;gap:.5rem;border-top:1px solid var(--line);padding-top:.6rem}'
+         '.fort3d .lapse button{align-self:flex-start;padding:.3rem 1rem;border:1px solid var(--line);border-radius:6px;'
+         'background:var(--card);color:var(--accent);cursor:pointer}'
          '.fort3d .legend span{display:inline-block;margin:0 .8rem .3rem 0;font-size:.85rem}'
          '.fort3d .legend i{display:inline-block;width:.9rem;height:.9rem;border-radius:2px;vertical-align:-2px;margin-right:.3rem}')
 
 SCRIPT = r'''
 (function(){
 var cv=document.getElementById('stack3d'); if(!cv||!window.STACK) return;
-var ctx=cv.getContext('2d'), L=STACK.levels, P=STACK.palette;
+var ctx=cv.getContext('2d'), L=STACK.levels, P=STACK.palette, OFF=STACK.offset;
 function unrle(r){ return r.replace(/(\D)(\d*)/g,function(m,c,n){ return c.repeat(n?+n:1); }); }
-L.forEach(function(l){ l.rows=l.rows.map(unrle); });
-var W=L[0].rows[0].length, H=L[0].rows.length;
+L.forEach(function(l){ l.rows=l.rows.map(unrle); ['first','since','prev'].forEach(function(k){ if(l[k]) l[k]=l[k].map(unrle); }); });
+var W=L[0].rows[0].length, H=L[0].rows.length, STAMPS=STACK.stamps||[], LAST=Math.max(0,STAMPS.length-1), BLD=STACK.buildings||[];
 function hex(h){return [parseInt(h.substr(1,2),16),parseInt(h.substr(3,2),16),parseInt(h.substr(5,2),16)];}
 var cache={}; function col(ch){ if(!(ch in cache)) cache[ch]=P[ch]?hex(P[ch]):null; return cache[ch]; }
-// One sprite per floor; a darker copy for the sides of the slab.
 var NATURAL={'.':1,',':1,'"':1,'T':1,'#':1,'%':1,'~':1,'^':1,'v':1};
+var HWALL={'#':1,'%':1,'=':1,'|':1}, HSOFT={',':1,'"':1,'T':1,'^':1,'v':1}, HWATER={'~':1};
 function inCave(z){ return (STACK.caverns||[]).some(function(c){ return z<=c[0]&&z>=c[1]; }); }
-function sprite(l,hide){
+function age(ch){ return ch?ch.charCodeAt(0)-256:0; }
+// The letter a tile showed at season t: clear before it was uncovered, the old letter before its last change.
+function at(l,j,i,t){ var ch=l.rows[j][i]; if(t>=LAST||!l.first) return ch;
+  var f=age(l.first[j][i]); if(l.first[j][i]===' '||f>t) return ' ';
+  var s=l.since?age(l.since[j][i]):f; if(s>t){ var p=l.prev?l.prev[j][i]:' '; return p===' '?'.':p; } return ch; }
+function holoCol(ch){ if(ch==='!') return [255,110,40,200]; if(HWATER[ch]) return [90,200,255,110];
+  if(HWALL[ch]) return [40,110,230,40]; if(HSOFT[ch]) return [40,90,200,18]; return [80,170,255,95]; }
+function sprite(l,hide,t,holo){
   var c=document.createElement('canvas'); c.width=W; c.height=H; var x=c.getContext('2d'), im=x.createImageData(W,H), d=im.data;
   var s=document.createElement('canvas'); s.width=W; s.height=H; var y=s.getContext('2d'), jm=y.createImageData(W,H), e=jm.data;
-  for(var j=0;j<H;j++){ var row=l.rows[j]||''; for(var i=0;i<W;i++){ var k=col(row[i]); if(!k||(hide&&NATURAL[row[i]])) continue; var o=(j*W+i)*4;
-    d[o]=k[0];d[o+1]=k[1];d[o+2]=k[2];d[o+3]=255; e[o]=k[0]*.62;e[o+1]=k[1]*.62;e[o+2]=k[2]*.62;e[o+3]=255; } }
   var bx0=W,bx1=-1,by0=H,by1=-1;
-  for(var jj=0;jj<H;jj++){ var rr=l.rows[jj]||''; for(var ii=0;ii<W;ii++){ if(col(rr[ii])&&!(hide&&NATURAL[rr[ii]])){ if(ii<bx0)bx0=ii; if(ii>bx1)bx1=ii; if(jj<by0)by0=jj; if(jj>by1)by1=jj; } } }
-  x.putImageData(im,0,0); y.putImageData(jm,0,0); return {top:c, side:s, z:l.z, box:[bx0,by0,bx1,by1]}; }
-var full=L.map(function(l){ return sprite(l,false); });
-var nocave=L.map(function(l,i){ return inCave(l.z)?sprite(l,true):full[i]; });
-var cave=document.getElementById('st-cave'), sprites=full;
-if(!(STACK.caverns||[]).length||!L.some(function(l){ return inCave(l.z); })) cave.parentNode.style.display='none';
-cave.addEventListener('change',function(){ sprites=cave.checked?full:nocave; draw(); });
+  for(var j=0;j<H;j++){ for(var i=0;i<W;i++){ var ch=at(l,j,i,t), k=col(ch); if(!k||(hide&&NATURAL[ch])) continue; var o=(j*W+i)*4;
+    if(holo){ var h=holoCol(ch); d[o]=h[0];d[o+1]=h[1];d[o+2]=h[2];d[o+3]=h[3]; }
+    else { d[o]=k[0];d[o+1]=k[1];d[o+2]=k[2];d[o+3]=255; e[o]=k[0]*.62;e[o+1]=k[1]*.62;e[o+2]=k[2]*.62;e[o+3]=255; }
+    if(i<bx0)bx0=i; if(i>bx1)bx1=i; if(j<by0)by0=j; if(j>by1)by1=j; } }
+  x.putImageData(im,0,0); y.putImageData(jm,0,0);
+  if(holo){ BLD.forEach(function(b){ if(b[0]!==l.z||b[6]>t) return; x.fillStyle=b[5]; x.globalAlpha=0.8;
+    x.fillRect(b[1],b[2],b[3]-b[1]+1,b[4]-b[2]+1); }); x.globalAlpha=1; }
+  return {top:c, side:s, z:l.z, box:[bx0,by0,bx1,by1]}; }
 var rot=document.getElementById('st-rot'), top=document.getElementById('st-top'), gap=document.getElementById('st-gap'),
-    spin=document.getElementById('st-spin'), speed=document.getElementById('st-speed'), topz=document.getElementById('st-topz');
+    spin=document.getElementById('st-spin'), speed=document.getElementById('st-speed'), topz=document.getElementById('st-topz'),
+    cave=document.getElementById('st-cave'), holo=document.getElementById('st-holo'), time=document.getElementById('st-time'),
+    when=document.getElementById('st-when'), play=document.getElementById('st-play'), pace=document.getElementById('st-pace');
+if(!(STACK.caverns||[]).length||!L.some(function(l){ return inCave(l.z); })) cave.parentNode.style.display='none';
+if(STAMPS.length<2) document.getElementById('st-lapse').style.display='none';
+time.max=LAST; time.value=LAST;
+var sprites=[];
+function build(){ var t=+time.value, h=holo.checked;
+  sprites=L.map(function(l){ return sprite(l,!cave.checked&&inCave(l.z),t,h); });
+  when.textContent=STAMPS.length?STAMPS[t]:'';
+  document.getElementById('st-legend').hidden=h; document.getElementById('st-hololegend').hidden=!h; }
 var angle=+rot.value*Math.PI/180;
 function draw(){
-  var n=+top.value, g=+gap.value, scale=Math.min(cv.width/(W*1.45), (cv.height-40-n*g)/(H*0.75));
-  scale=Math.max(2,scale);
+  var n=+top.value, g=+gap.value, h=holo.checked;
   ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,cv.width,cv.height); ctx.imageSmoothingEnabled=false;
+  if(h){ ctx.fillStyle='#050b18'; ctx.fillRect(0,0,cv.width,cv.height); }
   var base=cv.height/2+n*g/2, b0=W,b1=H,b2=0,b3=0;  // Turn about the middle of the floors shown.
   for(var q=0;q<n;q++){ var bx=sprites[q].box; if(bx[2]<0) continue; b0=Math.min(b0,bx[0]); b1=Math.min(b1,bx[1]); b2=Math.max(b2,bx[2]); b3=Math.max(b3,bx[3]); }
+  if(b2<b0){ b0=0;b1=0;b2=W-1;b3=H-1; }
   var mx=(b0+b2+1)/2, my=(b1+b3+1)/2, span=Math.max(b2-b0+1,b3-b1+1,8);
-  scale=Math.max(2,Math.min(cv.width/(span*1.45),(cv.height-40-n*g)/(span*0.75)));
-  for(var i=0;i<n;i++){ var sp=sprites[i], slices=Math.max(1,g-1);
-    for(var t=0;t<slices;t++){ var lift=i*g+t, img=(t===slices-1)?sp.top:sp.side;
+  var scale=Math.max(2,Math.min(cv.width/(span*1.45),(cv.height-40-n*g)/(span*0.75)));
+  // The hologram: each floor see-through over the dark, so the rooms and workshops shine through the blue.
+  for(var i=0;i<n;i++){ var sp=sprites[i], slices=h?1:Math.max(1,g-1);
+    for(var t=0;t<slices;t++){ var lift=i*g+(h?g-1:t), img=(h||t===slices-1)?sp.top:sp.side;
       ctx.setTransform(1,0,0,1,cv.width/2,base-lift); ctx.scale(scale,scale*0.5); ctx.rotate(angle);
       ctx.drawImage(img,-mx,-my); } }
-  topz.textContent='level '+sprites[n-1].z+(STACK.gate&&sprites[n-1].z==STACK.gate?' (the gate)':'');
+  ctx.globalCompositeOperation='source-over';
+  var z=sprites[n-1].z;
+  topz.textContent=(OFF!=null?'Elevation '+(z+OFF):'level '+z)+(STACK.gate&&z==STACK.gate?' (the gate)':'');
 }
 var dragging=false, lastX=0;
 cv.addEventListener('pointerdown',function(e){dragging=true;lastX=e.clientX;cv.setPointerCapture(e.pointerId);});
@@ -194,8 +389,16 @@ cv.addEventListener('pointermove',function(e){ if(!dragging) return; angle+=(e.c
 cv.addEventListener('pointerup',function(){dragging=false;});
 rot.addEventListener('input',function(){angle=+rot.value*Math.PI/180; draw();});
 top.addEventListener('input',draw); gap.addEventListener('input',draw);
-(function tick(){ if(spin.checked){ angle+=(+speed.value)*0.001; rot.value=Math.round(((angle*180/Math.PI)%360+360)%360); draw(); } requestAnimationFrame(tick); })();
-draw();
+[cave,holo,time].forEach(function(el){ el.addEventListener(el===time?'input':'change',function(){ build(); draw(); }); });
+var playing=false, next=0;
+play.addEventListener('click',function(){ playing=!playing; play.textContent=playing?'Pause':'Play';
+  if(playing&&+time.value>=LAST){ time.value=0; build(); draw(); } next=0; });
+(function tick(ts){
+  if(spin.checked){ angle+=(+speed.value)*0.001; rot.value=Math.round(((angle*180/Math.PI)%360+360)%360); draw(); }
+  if(playing&&ts>=next){ next=ts+2200/(+pace.value);
+    if(+time.value<LAST){ time.value=+time.value+1; build(); draw(); } else { playing=false; play.textContent='Play'; } }
+  requestAnimationFrame(tick); })(0);
+build(); draw();
 })();
 '''
 

@@ -90,4 +90,29 @@ for z=cz+1,cz-depth,-1 do
   out.levels[#out.levels+1]={z=z,rows=rows,citizens=units}
  end
 end
+-- The holographic view's rooms and workshops (owner, 2026-12-20: "zones and workshops by type standing out by
+-- coloration"): each zone, workshop, furnace, stockpile and farm plot with its kind, its tiles' box on this map, its
+-- floor and its age in ticks (so the time-lapse can raise it when it was built).
+out.region_z=df.global.world.map.region_z
+out.buildings={}
+local ox,oy=cx-r,cy-r
+pcall(function()
+ local site=df.world_site.find(df.global.plotinfo.site_id)
+ local locs={}
+ if site then for _,a in ipairs(site.buildings) do locs[a.id]=df.abstract_building_type[a:getType()] end end
+ for _,b in ipairs(df.global.world.buildings.all) do
+  if b.z<=cz+1 and b.z>=cz-depth then
+   local kind,what=nil,nil
+   if df.building_civzonest:is_instance(b) then kind='zone' what=(b.location_id>=0 and locs[b.location_id]) or df.civzone_type[b.type]
+   elseif df.building_workshopst:is_instance(b) then kind='workshop' what=df.workshop_type[b.type]
+   elseif df.building_furnacest:is_instance(b) then kind='furnace' what=df.furnace_type[b.type]
+   elseif df.building_stockpilest:is_instance(b) then kind='stockpile' what='Stockpile'
+   elseif df.building_farmplotst:is_instance(b) then kind='farm' what='FarmPlot'
+   elseif df.building_tradedepotst:is_instance(b) then kind='workshop' what='TradeDepot' end
+   if kind then
+    out.buildings[#out.buildings+1]={k=kind,t=tostring(what),z=b.z,x1=b.x1-ox,y1=b.y1-oy,x2=b.x2-ox,y2=b.y2-oy,age=b.age}
+   end
+  end
+ end
+end)
 print('STACK_RESULT:'..require('json').encode(out))

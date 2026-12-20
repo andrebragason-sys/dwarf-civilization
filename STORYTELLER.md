@@ -102,6 +102,8 @@ When the leader is condemned (owner, 2026-12-10), the diary passes to the counci
 `the_moots_register` (owner, 2026-12-11) is the Moot's own record: who is under sentence and who has had their sentence carried out (put to death, banished, gone from the hold, a death set aside), with the date. Keep to it: never say a sentence was done that it does not show as done, and say when one still waits.
 
 The chronicler's desk (owner, 2026-12-15, fortress_chronicler):
+- `what_the_hold_longs_for` (owner, 2026-12-20): how many dwarves go without the things they miss most (family, a drink, prayer...). Use it now and then, when it fits what the narrator would notice; never as a list.
+- `the_latest_fight`: the newest fight read from the game's combat reports (the date, the creatures named "the ..." on the other side, our dwarves in it, how many fell). Tell it only if the story's time reaches it, and only as the facts give it.
 - `loose_ends_with_news`: loose ends (someone missing, a strange mood, a sentence not yet done, a beast still about) that have news since the last story: newly opened, moved on, or resolved. Tell that news. Never bring up a loose end that is not in this list: one with no news is not mentioned again.
 - `the_holds_before_us`: the holds played before this one, oldest first, and how each ended. The dwarves know of them; refer to them where today's news echoes one (thirst again, a beast again), in the order they fell, at most once in a story, never as a list of lessons.
 - `the_last_days`: the hold is down to its last few. Write those days as such, plainly; do not foretell the end.

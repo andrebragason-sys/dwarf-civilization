@@ -352,6 +352,12 @@ def enrich(record, fort):
         facts = fortress_chronicler.enrich(facts, fort, record.get('kind'), record.get('id') or '')
     except Exception as exc:
         facts['chronicler_error'] = str(exc)[:200]
+    if record.get('kind') in ('entry', 'dispatch', 'season', 'year', 'voice'):
+        try:  # What the hold longs for most, and its latest fight (fortress_almanac, owner 2026-12-20).
+            import fortress_almanac
+            facts.update(fortress_almanac.writer_facts(fort))
+        except Exception as exc:
+            facts['almanac_error'] = str(exc)[:200]
     try:  # The Moot's register: open sentences and sentences done (owner, 2026-12-11: notes kept).
         import fortress_register
         register = fortress_register.facts(fort)

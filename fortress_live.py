@@ -572,7 +572,7 @@ class Fort:
         stamp = (mtime(self.dir / 'saga.json'), mtime(self.dir / 'diary.jsonl'), mtime(self.dir / 'people.json'),
                  mtime(self.dir / 'revelations.json'),
                  mtime(self.dir / 'portraits.json'), mtime(self.dir / 'story-links.json'), mtime(self.dir / 'world.json'),
-                 mtime(self.dir / 'sentences.json'))
+                 mtime(self.dir / 'sentences.json'), mtime(self.dir / 'survey.json'))
         if self._cast[0] == stamp:
             return self._cast[1]
         saga = read_json(self.dir / 'saga.json', {})
@@ -623,6 +623,11 @@ class Fort:
                 people[-1]['lore'] = fortress_legends.person_lore(world, c.get('id'), c.get('name'), cast_ids)
             except Exception as exc:
                 people[-1]['lore_error'] = str(exc)[:120]
+            try:  # Treatments, parts lost, their room and their old home (fortress_almanac).
+                import fortress_almanac
+                people[-1].update(fortress_almanac.person(self.dir, c.get('id')))
+            except Exception as exc:
+                people[-1]['almanac_error'] = str(exc)[:120]
             case = register.get(str(c.get('id')))
             if case:  # The Moot's sentences on them, and what was done (fortress_register).
                 people[-1]['judged'] = [{'date': h.get('date'), 'sentence': h.get('sentence')} for h in case.get('hearings') or []]
@@ -1170,8 +1175,8 @@ def export_pages(forts):
     if (ROOT / 'Dwarf Civilization Year in Review.html').exists():  # fortress_site.year_in_review
         copy(ROOT / 'Dwarf Civilization Year in Review.html', PAGES_DIR / 'Dwarf Civilization Year in Review.html')
     for name in ('Dwarf Civilization World.html', 'Dwarf Civilization Artifacts.html', 'Dwarf Civilization Wars.html',
-                 'Dwarf Civilization Justice.html'):
-        if (ROOT / name).exists():  # fortress_legends
+                 'Dwarf Civilization Justice.html', 'Dwarf Civilization Battles.html'):
+        if (ROOT / name).exists():  # fortress_legends, fortress_almanac
             copy(ROOT / name, PAGES_DIR / name)
     copy(DASHBOARD, PAGES_DIR / 'Dwarf Civilization Live.html')
     copy(ROOT / 'live-dashboard.js', PAGES_DIR / 'live-dashboard.js')
@@ -1399,6 +1404,12 @@ def watch(interval=2.0, idle_exit=6 * 3600):
                     stamps[job + '_error'] = None
                 except Exception as exc:
                     stamps[job + '_error'] = ('%s: %s' % (type(exc).__name__, exc))[-300:]
+        if active and not active.info.get('fallen') and os.name == 'nt':
+            try:  # Footsteps, battles, needs, rooms, stores and more for the charts page (fortress_almanac).
+                import fortress_almanac
+                fortress_almanac.tick(active, stamps, now)
+            except Exception as exc:
+                stamps['almanac_error'] = ('%s: %s' % (type(exc).__name__, exc))[-300:]
         if active and not active.info.get('fallen') and os.name == 'nt' and now - stamps.get('numbers_at', 0) > 1800:
             stamps['numbers_at'] = now
             try:  # Wealth, deaths and crimes for the charts page (fortress_numbers).

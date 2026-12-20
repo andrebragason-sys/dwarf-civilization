@@ -319,7 +319,7 @@ LAND = {'o': ('#2f5f8f', 'Ocean'), 'l': ('#4d8fc9', 'Lake'), 'f': ('#3f6f35', 'F
 def nav(here):
     links = [('Dwarf Civilization Blog.html', '&larr; Back to the story'), (WORLD_PAGE, 'The world'),
              (ARTIFACTS_PAGE, 'Artifacts'), (WARS_PAGE, 'Wars'), ('Dwarf Civilization Justice.html', 'Justice'),
-             ('Dwarf Civilization Goals.html', 'Goals'),
+             ('Dwarf Civilization Battles.html', 'Battles'), ('Dwarf Civilization Goals.html', 'Goals'),
              ('Dwarf Civilization Charts.html', 'Charts')]
     return '<nav class="topnav">%s</nav>' % ''.join('<a href="%s">%s</a>' % (esc(h), t) for h, t in links if h != here)
 
@@ -638,12 +638,13 @@ def linkify(page_html, directories):
 
 def add_nav(page_html):
     """The world, the artifacts and the wars in a page's top menu."""
-    if 'Dwarf Civilization Justice.html' in page_html:
+    if 'Dwarf Civilization Battles.html' in page_html:
         return page_html
-    page_html = re.sub(r'<a href="%s">The world</a><a href="%s">Artifacts</a><a href="%s">Wars</a>' % (
-        re.escape(WORLD_PAGE), re.escape(ARTIFACTS_PAGE), re.escape(WARS_PAGE)), '', page_html, count=1)
-    links = '<a href="%s">The world</a><a href="%s">Artifacts</a><a href="%s">Wars</a><a href="%s">Justice</a>' % (
-        WORLD_PAGE, ARTIFACTS_PAGE, WARS_PAGE, 'Dwarf Civilization Justice.html')
+    page_html = re.sub(r'<a href="%s">The world</a><a href="%s">Artifacts</a><a href="%s">Wars</a>(<a href="%s">Justice</a>)?' % (
+        re.escape(WORLD_PAGE), re.escape(ARTIFACTS_PAGE), re.escape(WARS_PAGE), re.escape('Dwarf Civilization Justice.html')),
+        '', page_html, count=1)
+    links = '<a href="%s">The world</a><a href="%s">Artifacts</a><a href="%s">Wars</a><a href="%s">Justice</a><a href="%s">Battles</a>' % (
+        WORLD_PAGE, ARTIFACTS_PAGE, WARS_PAGE, 'Dwarf Civilization Justice.html', 'Dwarf Civilization Battles.html')
     return re.sub(r'(<nav class="topnav">.*?)(</nav>)', lambda m: m.group(1) + links + m.group(2), page_html, count=1, flags=re.S)
 
 
