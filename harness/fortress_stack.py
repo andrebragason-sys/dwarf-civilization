@@ -226,9 +226,12 @@ def section(directory, fort_name=None):
     return ('<section id="fort3d" class="fort3d"><h2>The fort in 3D</h2>'
             '<p class="note">%s as the map stood %s: one layer for each floor, %d floors from %s to %s. '
             'Drag to turn it. It opens on the halls below the surface; slide the top floor up to lay the land back on, or down to look inside. Open air and rock not yet dug are left clear. '
-            '<b>Hologram</b> turns it see-through blue, with rooms and workshops lit by kind; <b>Through the years</b> and Play show the fort growing season by season. '
+            '<b>Hologram</b> turns it see-through blue, with rooms and workshops lit by kind; <b>Construction history</b> and Play show the fort being dug out and built, season by season. The view centres on the halls, rooms and workshops; the zoom buttons at its top right bring it closer or take it back. '
             'The early seasons were mapped only round the halls, so deeper floors appear once the whole fort began to be mapped.</p>'
-            '<div class="stackrow"><div class="stackwrap"><canvas id="stack3d" width="900" height="720" aria-label="A turnable 3D view of the fort, one layer per floor"></canvas></div>'
+            '<div class="stackrow"><div class="stackwrap"><canvas id="stack3d" width="900" height="720" aria-label="A turnable 3D view of the fort, one layer per floor"></canvas>'
+            '<div class="zoomctl"><button type="button" id="st-zin" title="Zoom in" aria-label="Zoom in">+</button>'
+            '<button type="button" id="st-zout" title="Zoom out" aria-label="Zoom out">&minus;</button>'
+            '<button type="button" id="st-zfit" title="Fit the fort" aria-label="Fit the fort">&#10530;</button></div></div>'
             '<div class="stackctl"><label>Turn <input type="range" id="st-rot" min="0" max="359" value="35"></label>'
             '<label>Top floor <input type="range" id="st-top" min="1" max="%d" value="%d"> <span id="st-topz"></span></label>'
             '<label>Floor height <input type="range" id="st-gap" min="1" max="14" value="%d"></label>'
@@ -236,7 +239,7 @@ def section(directory, fort_name=None):
             '<label class="chk"><input type="checkbox" id="st-spin"> Spin</label>'
             '<label class="chk"><input type="checkbox" id="st-cave" checked> Caverns</label>'
             '<label class="chk"><input type="checkbox" id="st-holo"> Hologram</label>'
-            '<div class="lapse" id="st-lapse"><label>Through the years <input type="range" id="st-time" min="0" max="0" value="0"> '
+            '<div class="lapse" id="st-lapse"><label>Construction history <input type="range" id="st-time" min="0" max="0" value="0"> '
             '<span id="st-when"></span></label><button type="button" id="st-play">Play</button>'
             '<label>Play speed <input type="range" id="st-pace" min="1" max="10" value="4"></label></div></div></div>'
             '<p class="legend" id="st-legend">%s</p><p class="legend" id="st-hololegend" hidden>%s</p>'
@@ -307,7 +310,7 @@ def esc(text):
 
 # The hologram time-lapse in a window of its own (owner, 2026-12-20 14:58: "I dont see the hologram mode for seeing the
 # fort build out over time, maybe this should be a separate window"). The same view as the charts page's, full size,
-# opening in hologram mode, slowly turning, with the years and Play beneath it.
+# opening in hologram mode, slowly turning, with its construction history and Play beneath it.
 VIEWER_PAGE = 'Dwarf Civilization Through Time.html'
 VIEWER_STYLE = ('.fort3d.viewer .stackrow{display:block}.fort3d.viewer .stackwrap{max-width:none;background:#050b18;border-color:#1b2a44}'
                 '.fort3d.viewer .stackctl{display:flex;flex-direction:row;flex-wrap:wrap;width:auto;gap:.6rem 1.6rem;margin:.8rem 0}'
@@ -344,7 +347,7 @@ def write_viewer(root, directory, fort_name, style):
     import fortress_legends
     text = fortress_legends.page('%s through time' % (fort_name or 'The fort'),
                                  'The whole fort as a hologram, floor above floor, rooms and workshops lit by kind. '
-                                 'Press Play to watch it dug out and built season by season, or drag the years. '
+                                 'Press Play to watch its construction history, season by season, or drag the slider; the buttons at the top right zoom. '
                                  'Drag the fort to turn it; untick Hologram for the plain colours.',
                                  body, VIEWER_PAGE, style + STYLE + VIEWER_STYLE)
     path = Path(root) / VIEWER_PAGE
@@ -354,7 +357,11 @@ def write_viewer(root, directory, fort_name, style):
     return path
 
 
-STYLE = ('.fort3d .stackwrap{max-width:900px;border:1px solid var(--line);border-radius:10px;background:var(--card);overflow:hidden}'
+STYLE = ('.fort3d .stackwrap{position:relative;max-width:900px;border:1px solid var(--line);border-radius:10px;background:var(--card);overflow:hidden}'
+         '.fort3d .zoomctl{position:absolute;top:8px;right:8px;display:flex;gap:4px}'
+         '.fort3d .zoomctl button{width:30px;height:30px;padding:0;font-size:17px;line-height:28px;border:1px solid var(--line);'
+         'border-radius:6px;background:var(--card);color:var(--accent);cursor:pointer;opacity:.9}'
+         '.fort3d .zoomctl button:hover{opacity:1}'
          '.fort3d canvas{width:100%;height:auto;display:block;cursor:grab;touch-action:none}'
          '.fort3d canvas:active{cursor:grabbing}'
          '.fort3d input{accent-color:var(--accent)}'
@@ -412,7 +419,22 @@ var rot=document.getElementById('st-rot'), top=document.getElementById('st-top')
 if(!(STACK.caverns||[]).length||!L.some(function(l){ return inCave(l.z); })) cave.parentNode.style.display='none';
 if(STAMPS.length<2) document.getElementById('st-lapse').style.display='none';
 time.max=LAST; time.value=LAST;
-var sprites=[], frame=null;
+var sprites=[], frame=null, ZOOM=1;
+// The fort's centre of mass (owner, 2026-12-20): its rooms and workshops by area, the middle 80% of them on each axis
+// and in height, so far stairs, tunnels and pastures neither pull the view nor shrink the fort in its frame.
+var OUTDOOR={AnimalTraining:1,Pen:1,Pasture:1,FishingArea:1,Dump:1,WaterSource:1};
+var CORE=(function(){ var idx={}, pts=[]; L.forEach(function(l,i){ idx[l.z]=i; });
+  BLD.forEach(function(b){ if(OUTDOOR[b[7]]||!(b[0] in idx)) return;
+    pts.push([(b[1]+b[3]+1)/2,(b[2]+b[4]+1)/2,idx[b[0]],Math.min(400,(b[3]-b[1]+1)*(b[4]-b[2]+1))]); });
+  if(pts.length<3) return null;
+  function q(k,f){ var s=pts.slice().sort(function(a,b){ return a[k]-b[k]; }), tot=0, acc=0;
+    s.forEach(function(p){ tot+=p[3]; }); for(var i=0;i<s.length;i++){ acc+=s[i][3]; if(acc>=f*tot) return s[i][k]; } return s[s.length-1][k]; }
+  var x0=q(0,.1),x1=q(0,.9),y0=q(1,.1),y1=q(1,.9);
+  return {x:(x0+x1)/2, y:(y0+y1)/2, span:Math.max(16,(x1-x0)*1.5,(y1-y0)*1.5), f0:q(2,.1), f1:q(2,.9)}; })();
+function zoom(f){ ZOOM=f?Math.max(0.3,Math.min(8,ZOOM*f)):1; draw(); }
+document.getElementById('st-zin').addEventListener('click',function(){ zoom(1.25); });
+document.getElementById('st-zout').addEventListener('click',function(){ zoom(0.8); });
+document.getElementById('st-zfit').addEventListener('click',function(){ zoom(0); });
 function build(){ var t=+time.value, h=holo.checked;
   sprites=L.map(function(l){ return sprite(l,!cave.checked&&inCave(l.z),t,h); });
   if(t>=LAST) frame=sprites.map(function(s){ return s.box; });
@@ -420,17 +442,20 @@ function build(){ var t=+time.value, h=holo.checked;
   document.getElementById('st-legend').hidden=h; document.getElementById('st-hololegend').hidden=!h; }
 var angle=+rot.value*Math.PI/180;
 function draw(){ if(!sprites.length) return;
-  var n=+top.value, g=+gap.value, h=holo.checked;
+  var n=+top.value, g=+gap.value, G=g*ZOOM, h=holo.checked;
   ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,cv.width,cv.height); ctx.imageSmoothingEnabled=false;
   if(h){ ctx.fillStyle='#050b18'; ctx.fillRect(0,0,cv.width,cv.height); }
-  var base=cv.height/2+n*g/2, b0=W,b1=H,b2=0,b3=0;  // Turn about the middle of the floors shown.
-  for(var q=0;q<n;q++){ var bx=frame?frame[q]:sprites[q].box; if(bx[2]<0) continue; b0=Math.min(b0,bx[0]); b1=Math.min(b1,bx[1]); b2=Math.max(b2,bx[2]); b3=Math.max(b3,bx[3]); }
-  if(b2<b0){ b0=0;b1=0;b2=W-1;b3=H-1; }
-  var mx=(b0+b2+1)/2, my=(b1+b3+1)/2, span=Math.max(b2-b0+1,b3-b1+1,8);
-  var scale=Math.max(2,Math.min(cv.width/(span*1.45),(cv.height-40-n*g)/(span*0.75)));
+  var mx, my, span, mid, depth;
+  if(CORE){ mx=CORE.x; my=CORE.y; span=CORE.span; var f1=Math.min(CORE.f1,n-1), f0=Math.min(CORE.f0,f1); mid=(f0+f1)/2; depth=f1-f0; }
+  else { var b0=W,b1=H,b2=0,b3=0;  // No rooms known: turn about the middle of the floors shown.
+    for(var q=0;q<n;q++){ var bx=frame?frame[q]:sprites[q].box; if(bx[2]<0) continue; b0=Math.min(b0,bx[0]); b1=Math.min(b1,bx[1]); b2=Math.max(b2,bx[2]); b3=Math.max(b3,bx[3]); }
+    if(b2<b0){ b0=0;b1=0;b2=W-1;b3=H-1; }
+    mx=(b0+b2+1)/2; my=(b1+b3+1)/2; span=Math.max(b2-b0+1,b3-b1+1,8); mid=(n-1)/2; depth=n; }
+  var scale=Math.max(1,Math.min(cv.width*0.92/(span*1.45),Math.max(cv.height*0.3,cv.height*0.9-depth*g)/(span*0.75)))*ZOOM;
+  var base=cv.height/2+mid*G;  // The core's middle floor at the middle of the view.
   // The hologram: each floor see-through over the dark, so the rooms and workshops shine through the blue.
-  for(var i=0;i<n;i++){ var sp=sprites[i], slices=h?1:Math.max(1,g-1);
-    for(var t=0;t<slices;t++){ var lift=i*g+(h?g-1:t), img=(h||t===slices-1)?sp.top:sp.side;
+  for(var i=0;i<n;i++){ var sp=sprites[i], slices=h?1:Math.max(1,Math.min(24,Math.round(G)-1));
+    for(var t=0;t<slices;t++){ var lift=i*G+(h?G-1:t), img=(h||t===slices-1)?sp.top:sp.side;
       ctx.setTransform(1,0,0,1,cv.width/2,base-lift); ctx.scale(scale,scale*0.5); ctx.rotate(angle);
       ctx.drawImage(img,-mx,-my); } }
   ctx.globalCompositeOperation='source-over';
