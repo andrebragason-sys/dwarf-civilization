@@ -35,14 +35,14 @@ class PriorityTests(unittest.TestCase):
         self.model.chat.return_value.message.content = json.dumps({'focus': focus, 'reason': 'test'})
 
     def test_model_may_wait(self):
-        self.answer('wait')
-        self.assertEqual(self.c.prioritize(self.s, ['production']), 'wait')
+        self.answer('wait')  # 0.100.253: the model is asked only with two choices or more
+        self.assertEqual(self.c.prioritize(self.s, ['production', 'farming']), 'wait')
 
     def test_unoffered_or_failed_choice_keeps_default_order(self):
         self.answer('dig_to_magma')
-        self.assertIsNone(self.c.prioritize(self.s, ['production']))
+        self.assertIsNone(self.c.prioritize(self.s, ['production', 'farming']))
         self.model.chat.side_effect = TimeoutError()
-        self.assertIsNone(self.c.prioritize(self.s, ['production']))
+        self.assertIsNone(self.c.prioritize(self.s, ['production', 'farming']))
 
     def test_backoff_or_disabled_planner_makes_no_call(self):
         self.c.model_budget = 0

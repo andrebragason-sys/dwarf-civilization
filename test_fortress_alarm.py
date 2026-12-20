@@ -8,7 +8,7 @@ SRC = (Path(__file__).resolve().parent / 'defence.lua').read_text(encoding='utf-
 class AlarmTests(unittest.TestCase):
     def test_serious_only(self):
         self.assertIn('local serious=#targets>=3 or near_gate', SRC)
-        self.assertIn("if #targets>0 and not inside and serious then", SRC)
+        self.assertIn("if #targets>0 and serious then", SRC)  # 0.100.293: inside too
 
     def test_lifted_after_calm(self):
         self.assertIn('now-st.last_seen>=600', SRC)
