@@ -12,6 +12,8 @@ from fortress_ai import ROOT
 from fortress_rules import due, game_now, idle
 
 SOURCE = (ROOT / 'lua' / 'strangemood.lua').read_text(encoding='utf-8')
+WOOL = (ROOT / 'lua' / 'wool.lua').read_text(encoding='utf-8')
+KEEP_YARN_CLOTH = 10  # 0.100.302: yarn cloth woven while fewer than this are in store (or a mood wants it).
 PACE = 600
 KEEP_PLANT_CLOTH = 10  # 0.100.192: thread plants gathered while fewer plant cloths than this are in store.
 
@@ -25,6 +27,20 @@ def run(steward, snapshot, act, keep_plant=False):
     result = json.JSONDecoder().raw_decode(output.split('MOOD_RESULT:', 1)[1].lstrip())[0]
     if result.get('moods') == {}:
         result['moods'] = []
+    return result
+
+
+def wool(steward, snapshot, act, for_mood):
+    """The wool chain (0.100.302, lua/wool.lua): shear, spin and weave yarn cloth by manager orders."""
+    from fortress_autonomy import lua_string
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act, 'for_mood': bool(for_mood),
+               'keep': KEEP_YARN_CLOTH}
+    output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + WOOL)
+    if 'WOOL_RESULT:' not in output:
+        raise RuntimeError('No wool receipt')
+    result = json.JSONDecoder().raw_decode(output.split('WOOL_RESULT:', 1)[1].lstrip())[0]
+    if result.get('queued') == {}:
+        result['queued'] = []
     return result
 
 
@@ -87,6 +103,18 @@ def step(controller, snapshot):
             messages.append('Mood: a %s is kept free for the mood (%d waiting job(s) taken off it).' % (
                 str(r.get('kind')).lower(), r.get('cleared') or 0))
     memory['plant'] = {'thread_plants': result.get('thread_plants') or 0, 'plant_thread': result.get('plant_thread') or 0}
+    # 0.100.302: the wool chain, and yarn cloth woven at once for a mood that demands it (two moods failed for want of it).
+    for_mood = any('yarn' in str(w) for m in seen.values() for w in (m.get('short') or []))
+    try:
+        w = wool(controller.steward, snapshot, True, for_mood)
+        memory['wool'] = {k: w.get(k) for k in ('shearable', 'raw_wool', 'yarn', 'yarn_cloth', 'orders')}
+        if w.get('queued'):
+            controller.loop.event('wool_orders', queued=w['queued'], for_mood=for_mood, **memory['wool'])
+            if for_mood:
+                messages.append('Mood: yarn for the mood: %s ordered (%d shearable animals, %d yarn in store).' % (
+                    ', '.join(w['queued']), w.get('shearable') or 0, w.get('yarn') or 0))
+    except Exception as exc:
+        controller.loop.event('wool_failed', error=str(exc)[:300])
     if result.get('thread_marked'):   # 0.100.190: thread plants gathered for a mood demanding plant cloth.
         controller.loop.event('strange_mood_thread_plants', marked=result['thread_marked'], already=result.get('thread_already'))
         messages.append('Mood: %d thread plant(s) (%s) marked for gathering, to be made into thread and woven for the mood.' % (

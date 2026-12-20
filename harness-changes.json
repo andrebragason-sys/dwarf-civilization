@@ -4697,6 +4697,17 @@
       "learned": "A cap must count what is already under way, not only what is new.",
       "change": "fortress_rooms: every mourning crypt planned or begun counts toward crypts_wanted; begun ones are still always finished. Test: test_fortress_mourning (count before the begun check).",
       "during_run": true
+    },
+    {
+      "version": "0.100.302",
+      "date": "2026-12-20",
+      "time": "20:45",
+      "fort": "Brassvessels",
+      "title": "The wool chain: shearing, spinning and yarn cloth",
+      "what_went_wrong": "Two strange moods at Brassvessels demanded yarn cloth, which the fort had no way to make (fortress_stocks yarn_cloth had no recipe; nothing sheared, spun or wove wool). Zuglar Zasgidthur's fey mood failed (melancholy, died of thirst late 279) and Rimtar Mengsuvas's secretive mood failed (stark raving, died of thirst early 280). The strange-mood watcher told the chronicle what was lacking but nothing could answer it. The fort has two llamas.",
+      "learned": "A watcher that can only report a lack is half a cure: every demand a mood can make needs a way to be met.",
+      "change": "New lua/wool.lua, run by fortress_strangemood every half day: keeps one manager order (workorder script) for each step while it can be done: shear while tame shearable animals live, spin while raw wool (HAIR material, not clothing) lies in store, weave yarn cloth while yarn lies in store and a mood demands yarn or fewer than 10 yarn cloths are in store. Event wool_orders; memory strangemood.wool. Tried in game 20:42 (ShearCreature, SpinThread and WeaveCloth yarn orders accepted). Test: test_fortress_wool.py.",
+      "during_run": true
     }
   ]
 }
