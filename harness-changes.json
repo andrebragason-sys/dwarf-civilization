@@ -4675,6 +4675,17 @@
       "learned": "Look where the thing actually is before deciding where it should be.",
       "change": "refuge.lua 1b: a workshop with drink or food waiting in it is taken into the Refuge whole, and any other drink or food lying under the roof by its own tile. Run by hand at 17:16: the Refuge now holds 2,750 drinks and 7,615 food and is ready, so the alarm sends the dwarves to the Refuge alone. Test: test_fortress_alarm_safeguards (workshop).",
       "during_run": true
+    },
+    {
+      "version": "0.100.300",
+      "date": "2026-12-20",
+      "time": "17:35",
+      "fort": "Brassvessels",
+      "title": "Mourning: after a mass death the council chooses slabs, graves or both",
+      "what_went_wrong": "After 176 dwarves died of thirst the fort went on as if nothing had happened: memorial slabs carved three at a time, the hall of the dead still being dug (269 tiles left), 27 coffins with nowhere to stand, 146 dead with neither coffin nor memorial, two ghosts already walking. The owner (2026-12-20 17:25): \"For mass casualty events the fort should probably kick into high gear making resting places for the dead, what is the fort doing about that right now? (This can be an ollama decision through the council)\".",
+      "learned": "A disaster needs its own pace: when the ordinary rate of work cannot catch up, change the rate and let the fort decide how.",
+      "change": "New fortress_mourning.py (service 'mourning', every 600 ticks): when the dead without rest (memorial service count) reach 10 or a quarter of the living, the fort goes into mourning and the council (local model) chooses memorials (12 memorials carved at once), graves (up to six overflow crypts of 20 graves beside the mine galleries, urgent, with the hall of the dead urgent; coffins follow as room furniture) or both (8 at once, three crypts); without an answer the character decides. Asked again if the unrested grow by half; ends at three or fewer. fortress_memorial engraves and orders slabs at the mourning rate; fortress_rooms.overflow_crypt can lay a crypt north-west (side=-1). Tests: test_fortress_mourning.py; test_fortress_autonomy service list.",
+      "during_run": true
     }
   ]
 }

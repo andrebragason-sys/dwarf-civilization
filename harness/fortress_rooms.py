@@ -436,17 +436,17 @@ def overflow_dorm(quarry_plan, n, top):
     return {'name': 'odorm%d' % n, 'tiles': tiles, 'zones': [zone], 'furniture': beds}
 
 
-def overflow_crypt(quarry_plan, n, top):
+def overflow_crypt(quarry_plan, n, top, side=1, name=None):
     """An overflow crypt (0.100.132) on mine level n, north of the gallery (the dormitories lie south): a 9x10 room with
     twenty coffins, each its own tomb. Brassvessels' tombs were lost with the shallow wing and eighteen of its dead lay
-    unburied in the halls: miasma, grief and ghosts."""
+    unburied in the halls: miasma, grief and ghosts. `side` -1 lays it north-west (0.100.300, mourning)."""
     s = quarry_plan['start']
     z = mine_z(dict(quarry_plan, mine_z=quarry_plan.get('mine_z') or top - 6)) - n
-    xs = [s['x'] + dx for dx in range(1, 10)]
+    xs = [s['x'] + side * dx for dx in range(1, 10)]
     ys = [s['y'] - dy for dy in range(3, 13)]
     tiles = [{'x': x, 'y': y, 'z': z} for x in xs for y in ys]
     graves = [{'x': x, 'y': y, 'z': z} for x in xs[1::2] for y in ys[::2]]
-    return {'name': 'ocrypt%d' % n, 'tiles': tiles, 'furniture': [dict(g, type='Coffin') for g in graves],
+    return {'name': name or 'ocrypt%d' % n, 'tiles': tiles, 'furniture': [dict(g, type='Coffin') for g in graves],
             'zones': [dict(g, w=1, h=1, code='T', type='Tomb') for g in graves]}
 
 
@@ -1879,6 +1879,31 @@ def step(controller, snapshot):
         plan['ocrypt2'] = overflow_crypt(quarry_plan, 2, memory['quarter_top'])
         if 'ocrypt2' not in want:
             want.append('ocrypt2')
+    # 0.100.300: in mourning (fortress_mourning), as the council chose: more overflow crypts in the free northern quarters
+    # of the dug mine levels, twenty graves each, dug first (urgent) with the hall of the dead; their coffins are ordered as
+    # furniture the rooms wait for. One begun is always finished.
+    from fortress_mourning import crypts_wanted
+    wanted_crypts = crypts_wanted(skills)
+    if quarry_plan.get('start') and memory.get('quarter_top'):
+        slots = memory.setdefault('overflow_slots', {})
+        taken = {tuple(v) for k, v in slots.items() if not k.startswith('mcrypt')} | {(2, 1, -1)}
+        count = 0
+        for n in range(1, 5):
+            for sx in (1, -1):
+                cname = 'mcrypt%d%s' % (n, 'e' if sx > 0 else 'w')
+                begun = (records.get(cname) or {}).get('status') in BEGUN
+                if not begun and (count >= wanted_crypts or (n, sx, -1) in taken or
+                                  (records.get(MINES[n - 1]) or {}).get('status') not in ('furnishing', 'done')):
+                    continue
+                slots[cname] = [n, sx, -1]
+                plan[cname] = overflow_crypt(quarry_plan, n, memory['quarter_top'], side=sx, name=cname)
+                if not begun:
+                    plan[cname]['urgent'] = True
+                    count += 1
+                if cname not in want:
+                    want.append(cname)
+        if wanted_crypts and 'burial_hall' in plan:
+            plan['burial_hall'] = dict(plan['burial_hall'], urgent=True)
     # 0.100.182: stone stores beside the stone workshops (fortress_stonestore finds the rock). One that would cut into a
     # room of the plan is refused, and its tiles kept out of the next search.
     from fortress_stonestore import rooms_of

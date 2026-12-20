@@ -82,9 +82,9 @@ def elsewhere(skills):
     return out[:PLACES_MOST]
 
 
-def run(steward, snapshot, act, where):
+def run(steward, snapshot, act, where, most=3):
     from fortress_autonomy import lua_string
-    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act, 'places': where, 'most': 3}
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act, 'places': where, 'most': most}
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
     if 'MEMORIAL_RESULT:' not in output:
         raise RuntimeError('No memorial receipt')
@@ -97,11 +97,14 @@ def run(steward, snapshot, act, where):
 
 def wants(controller):
     """Blank slabs for the ghosts still waiting for one."""
-    last = ((controller.a.get('skills') or {}).get('memorial') or {}).get('last') or {}
+    skills = controller.a.get('skills') or {}
+    last = (skills.get('memorial') or {}).get('last') or {}
+    from fortress_mourning import memorials_at_once
+    most = memorials_at_once(skills)   # 0.100.300: up to twelve in mourning, as the council chose; else three.
     waiting = len([g for g in last.get('ghosts') or [] if not g.get('queued')])
-    waiting += min(last.get('unrested') or 0, 3)   # 0.100.170: the unburied dead, before they rise.
+    waiting += min(last.get('unrested') or 0, most)   # 0.100.170: the unburied dead, before they rise.
     need = waiting - (last.get('blank') or 0)
-    return {'slab': min(need, 3)} if need > 0 else {}
+    return {'slab': min(need, most)} if need > 0 else {}
 
 
 def step(controller, snapshot):
@@ -114,7 +117,8 @@ def step(controller, snapshot):
     # A guard (0.86.1): if memorials are carved but carry no name, stop carving and say so.
     act = not memory.get('halted')
     try:
-        result = run(controller.steward, snapshot, act, places(skills))
+        from fortress_mourning import memorials_at_once
+        result = run(controller.steward, snapshot, act, places(skills), memorials_at_once(skills))
     except Exception as exc:
         controller.loop.event('memorial_failed', error=str(exc))
         return None
