@@ -1386,6 +1386,8 @@ def defence(steward, snapshot, act=False, size=0, gate=None, barracks=None, iron
     payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act, 'size': size, 'squads': squads,
                'count_kit': count_kit,
                'gate': gate, 'barracks': barracks, 'iron': iron, 'volunteers': volunteers}
+    from fortress_deep import CAVERN_SHUT  # 0.100.285: seals locked and walls rebuilt only while the cavern is shut
+    payload['cavern_shut'] = bool(CAVERN_SHUT)
     if keep_miners is not None:
         payload['keep_miners'] = keep_miners  # The miners the digging needs stay out of the squads (0.100.23).
     if rota is not None:

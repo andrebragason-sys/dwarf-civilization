@@ -42,7 +42,29 @@ if #reps>0 and reps[#reps-1].id>s.last_report then
   -- each locked the gate, raised the wagon drawbridge and sounded the civilian alarm. Dwarves were sent from their
   -- food, drink and beds ("Forbidden area"), stranded on the gate wall, and the bridge was lowered again and again.
   local job_report=text:find(' cancels ',1,true) or text:find(', siege',1,true)
-  if not job_report and (text:find('has come!',1,true) or text:find('vile force of darkness',1,true)
+  -- 0.100.285: a forgotten beast comes from below and is fought there (the owner: fight what comes up, do not hide):
+  -- its arrival locks nothing and sounds no alarm (defence.lua sends the squads and calls the civilians in once it is
+  -- in sight and can be reached), unless it is a beast of dust or gas: then the cavern seals are locked and the alarm
+  -- sounded at once, as before. Its arrival used to lock the gate and send everyone to the burrows ("Forbidden area").
+  local beast_below=text:find('forgotten beast',1,true) and text:find('has come!',1,true)
+  if beast_below and not job_report then
+   local foul=false
+   for _,w in ipairs({'dust','gas','vapor','vapour','smoke','secretion','noxious'}) do if text:find(w,1,true) then foul=true end end
+   if foul then
+    local acted={}
+    for _,t in ipairs(rawget(_G,'claude_cavern_seals') or {}) do
+     local h=dfhack.buildings.findAtTile(t.x,t.y,t.z)
+     local kind=h and h:getType()
+     if h and (kind==df.building_type.Hatch or kind==df.building_type.Door) and not h.door_flags.forbidden then
+      h.door_flags.forbidden=true;acted[#acted+1]='cavern seal locked (dust)'
+     end
+    end
+    local ok,alert=pcall(reqscript,'gui/civ-alert')
+    if ok and alert.can_sound_alarm and alert.can_sound_alarm() then pcall(alert.sound_alarm);acted[#acted+1]='alarm (dust)' end
+    s.reflexes=s.reflexes or {}
+    if #s.reflexes<20 then table.insert(s.reflexes,{year=r.year,tick=r.time,text=dfhack.df2utf(r.text),acted=acted}) end
+   end
+  elseif not job_report and (text:find('has come!',1,true) or text:find('vile force of darkness',1,true)
     or text:find('an ambush',1,true) or text:find('laying siege',1,true)) then
    local acted={}
    local g=rawget(_G,'claude_gate')

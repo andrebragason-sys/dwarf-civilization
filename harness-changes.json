@@ -4510,6 +4510,17 @@
       "learned": "Until the way in is found, the safest rule is the one a player uses: call the hunters in while a forgotten beast is about.",
       "change": "fortress_hunt.step: want = 0 (hunting labour taken away) while defence.last.beast_about, memory['held']; it returns the next game day after. Test: test_fortress_hunt_beast.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.285",
+      "date": "2026-12-20",
+      "time": "10:48",
+      "fort": "Brassvessels",
+      "title": "The caverns are open again: the squads fight what comes up",
+      "what_went_wrong": "The owner, 2026-12-20 10:43: \"Maybe just stop sealing caverns?, we should be fighting the monsters that come up from below, not hiding from them.\" The sealed cavern still cost lives (a performer, a hunter and an elf in year 277-278, all on cavern ground they somehow reached), shut dwarves out for hours, kept beasts unreachable for the squads, and every forgotten beast's arrival locked the gate and sent the fort to its burrows ('Forbidden area').",
+      "learned": "A wall that hides the fort from its caverns also hides the caverns from its soldiers.",
+      "change": "fortress_deep.CAVERN_SHUT = False (passed to defence.lua as p.cavern_shut). defence.lua: cavern seals stand open and are locked only while a dust or gas beast is in sight (or a wild creature is near a door / inside, 0.100.252); the wall behind the cavern door is rebuilt only while the cavern is shut; beasts in the cavern are reachable again and get the squads' kill orders (dust beasts: archers only, 0.100.269). pause_watch.lua: a forgotten beast's arrival locks nothing and sounds no alarm unless it is of dust or gas (then cavern seals locked and alarm, as before). cavern_breach and the cavern forbidding stop with CAVERN_SHUT. Tests: test_fortress_cavern_fight.py; older cavern tests patched to CAVERN_SHUT=True where they test the shut mode.",
+      "during_run": true
     }
   ]
 }

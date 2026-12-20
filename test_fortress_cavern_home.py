@@ -13,7 +13,7 @@ class CavernHomeTest(unittest.TestCase):
         part = DEF.split('0.100.272', 1)[1].split('0.100.258', 1)[0]
         self.assertIn('let_home=shut_out and not beast', part)
         self.assertIn('h.door_flags.forbidden=false', part)
-        self.assertIn('local near=(not let_home) or inside_wild', part)
+        self.assertIn('local near=(p.cavern_shut and not let_home) or inside_wild or foul_seen', DEF)
         self.assertNotIn('local near=true or inside_wild', DEF)
 
     def test_walk_goes_through_a_walled_pocket(self):

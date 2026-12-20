@@ -21,7 +21,8 @@ class CavernBreachTest(unittest.TestCase):
         events = []
         c = types.SimpleNamespace(a={'skills': {'quarry': {'plan': {'start': {'x': 1, 'y': 2, 'z': 3}}}}}, steward=Steward(),
                                   loop=types.SimpleNamespace(event=lambda n, **k: events.append(n)))
-        note = ft.seal_breaches(c, {'save': 's', 'site': 1}, {})
+        with mock.patch('fortress_deep.CAVERN_SHUT', True):  # 0.100.285: only while the cavern is shut
+            note = ft.seal_breaches(c, {'save': 's', 'site': 1}, {})
         self.assertIn('2 walls ordered', note)
         self.assertEqual(events, ['cavern_breach_walled'])
         with mock.patch('fortress_deep.CAVERN_SHUT', False):

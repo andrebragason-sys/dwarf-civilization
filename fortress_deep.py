@@ -263,7 +263,10 @@ def slayers_present(skills):
         k.endswith(':MONSTER_SLAYER') and v for k, v in staff.items())
 
 
-CAVERN_SHUT = True
+# 0.100.285: the caverns are no longer sealed (owner, 2026-12-20 10:43: "Maybe just stop sealing caverns?, we should be
+# fighting the monsters that come up from below, not hiding from them"). The squads meet what comes up; only a beast of
+# dust or gas keeps the cavern doors locked while it is in sight (defence.lua).
+CAVERN_SHUT = False
 
 
 def entrance_open(skills):

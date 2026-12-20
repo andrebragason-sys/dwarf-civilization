@@ -810,13 +810,18 @@ do
  end
  local let_home=shut_out and not beast
  out.seals_open_for_home=let_home or nil
- -- 0.100.259: every cavern seal is locked at all times (four forgotten beasts came up from the cavern in year 275-276).
+ -- 0.100.259: every cavern seal was locked at all times while the cavern was shut (four forgotten beasts came up in
+ -- year 275-276). 0.100.285: the cavern is open again (the owner: fight what comes up, do not hide). The seals stand
+ -- open for the squads; they are locked only while a beast of dust or gas is in sight (melee would carry it back up),
+ -- or, if the cavern is ever shut again (p.cavern_shut), as before.
+ local foul_seen=next(dusty)~=nil
+ out.seals_locked_for_dust=foul_seen or nil
  if p.act then
   for _,sp in ipairs(seals) do
    local h=dfhack.buildings.findAtTile(sp.x,sp.y,sp.z)
-   if h and let_home and sp.door then
-    if h.door_flags.forbidden then h.door_flags.forbidden=false;out.seals_unlocked=(out.seals_unlocked or 0)+1 end
-   elseif h and not h.door_flags.forbidden then h.door_flags.forbidden=true;out.seals_locked=(out.seals_locked or 0)+1 end
+   local lock=foul_seen or (p.cavern_shut and not (let_home and sp.door))
+   if h and lock and not h.door_flags.forbidden then h.door_flags.forbidden=true;out.seals_locked=(out.seals_locked or 0)+1
+   elseif h and not lock and h.door_flags.forbidden then h.door_flags.forbidden=false;out.seals_unlocked=(out.seals_unlocked or 0)+1 end
   end
  end
  -- 0.100.252: a cavern door is locked too while a wild creature (not tame, not of any civilization) is in sight
@@ -840,7 +845,7 @@ do
   for _,sp in ipairs(seals) do
    if sp.door then
     -- 0.100.257: the cavern's doors stay locked at all times now (the passage is walled; fortress_delve.WAY is off).
-    local near=(not let_home) or inside_wild
+    local near=(p.cavern_shut and not let_home) or inside_wild or foul_seen  -- 0.100.285
     for _,u in ipairs(wild) do
      if not near and math.abs(u.pos.x-sp.x)<=12 and math.abs(u.pos.y-sp.y)<=12 and math.abs(u.pos.z-sp.z)<=2 then near=true end
     end
@@ -858,7 +863,7 @@ do
   end
   out.cavern_walls={}
   for _,sp in ipairs(seals) do
-   if sp.door then
+   if sp.door and p.cavern_shut then  -- 0.100.285: the wall behind the door is kept only while the cavern is shut
     for _,d in ipairs({{1,0},{-1,0},{0,1},{0,-1}}) do
      local tt=dfhack.maps.getTileType(sp.x+d[1],sp.y+d[2],sp.z)
      local shape=tt and df.tiletype_shape[df.tiletype.attrs[tt].shape] or ''
