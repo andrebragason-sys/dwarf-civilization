@@ -4477,6 +4477,17 @@
       "learned": "A measure that decides trust must be cleaned of the harness’s own faults.",
       "change": "fortress_scribe.shadow_stats keeps the first row per draft id. Test: test_fortress_shadow_drafts.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.282",
+      "date": "2026-12-20",
+      "time": "07:31",
+      "fort": "Brassvessels",
+      "title": "The clothier's jobs share the spare cloth",
+      "what_went_wrong": "Clothiers kept cancelling 'Make pair of cloth socks / shoes: Needs cloth'. Each clothier recipe (clothes, rope, bags) was capped on its own, so one run set five bags, three pairs of socks and a pair of shoes with only a couple of cloth to spare over the ten kept for moods.",
+      "learned": "Recipes that draw on one store need one budget.",
+      "change": "direct_jobs.lua: flex (clothier) recipes draw from one budget per run: the spare cloth of the chosen kind minus clothier jobs already queued. Test: test_fortress_cloth_budget.py.",
+      "during_run": true
     }
   ]
 }

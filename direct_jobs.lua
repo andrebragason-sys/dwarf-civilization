@@ -407,6 +407,7 @@ local out={jobs={},added={},missing={},metal=metal,meals=0,brewed={},unplaced={}
 -- 0.100.197: clothes, rope and bags of whichever cloth the fort has more of, plant or silk, keeping ten plant cloth
 -- for moods. The webs' silk ran short (12 cloth, clothiers waiting) while the looms wove 272 plant cloth.
 local cloth_choice
+local flex_budget  -- 0.100.282: spare cloth left for clothier jobs this run
 local function cloth_kind()
  if cloth_choice then return cloth_choice end
  -- 0.100.229: a strange mood still waits for cloth: none is spent on clothes until it has it (strangemood.lua).
@@ -726,6 +727,18 @@ for name,count in pairs(p.want or {}) do
    out.thread_plants=n
   end
   if r.flex and cloth_kind()=='none' then add=0;out.no_cloth=out.no_cloth or {};table.insert(out.no_cloth,name) end
+  -- 0.100.282: all the clothier's jobs together (clothes, rope, bags) take no more cloth than is spare: one run set
+  -- five bags, three pairs of socks and a pair of shoes on two spare cloth ("Make pair of cloth socks: Needs cloth").
+  if r.flex and add>0 then
+   if not flex_budget then
+    local k=cloth_kind()
+    flex_budget=(k=='cloth' and out.cloth_spare.plant) or (k=='silk' and out.cloth_spare.silk) or 0
+    for fname,fr in pairs(RECIPES) do if fr.flex then flex_budget=flex_budget-(out.jobs[fname] or 0) end end
+    flex_budget=math.max(0,flex_budget)
+   end
+   add=math.min(add,flex_budget);flex_budget=flex_budget-add
+   out.cloth_budget_left=flex_budget
+  end
   for _=1,add do
    ws=workshop(r) or ws
    local job=df.job:new()
