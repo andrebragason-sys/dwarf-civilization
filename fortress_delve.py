@@ -128,7 +128,7 @@ def way(skills, records):
         return {'cavern_way': {'name': 'cavern_way', 'tiles': path, 'finish': False,
                                'furniture': [dict(path[0], type='Door')],
                                'lock': not opened, 'unlock': opened, 'shaft': att['letter'],
-                               'label': "the way down to the cavern's floor (%d tiles at level %d)" % (len(path), floor)}}
+                               'label': "the way down to the cavern's floor (%d tiles at %s)" % (len(path), __import__('fortress_rules').level_name(floor, None))}}
     return {}
 
 

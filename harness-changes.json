@@ -4620,6 +4620,17 @@
       "learned": "An order belongs to its season; a check before acting must cover what changed since it was given.",
       "change": "fortress_world_ui: orders lapse unless carried out in the season they were given; a squad that already has orders is not taken (and nothing is undone for it); world_ui.lua read reports each squad's order count. fortress_world: archer squads (killbox archers and archers_extra) are never free for missions. Tests: test_fortress_world_ui.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.295",
+      "date": "2026-12-20",
+      "time": "13:20",
+      "fort": "Brassvessels",
+      "title": "Floors are named by the Elevation the player sees",
+      "what_went_wrong": "The harness named floors counted from the surface (level 0, -1 ...) or by raw map z, but the game's own readout is 'Elevation', z + region_z - 100: at Brassvessels the surface reads Elevation 22 and z115 reads -14. The owner asked about rooms on 'floor -14' and the overseer looked 36 floors too high. The owner (2026-12-20 13:13): \"Always use the elevation numbers the player sees in game.\"",
+      "learned": "Name things the way the person looking at the game sees them.",
+      "change": "fortress_ai.STATE reads region_z; Steward.state() sets fortress_rules.ELEVATION_OFFSET = region_z - 100; fortress_rules.elevation(z) and level_name() give 'elevation N' (the surface count only until the game has been asked). Messages naming a floor by raw z (search grid, cavern way, jail, stone quarter) use level_name. Tests: test_fortress_elevation.py; test_fortress_wellhouse updated.",
+      "during_run": true
     }
   ]
 }

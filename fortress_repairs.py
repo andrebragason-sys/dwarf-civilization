@@ -57,7 +57,7 @@ def stone_quarter_repair(skills):
     if not walls:
         return None
     b, s = box(quarry_plan), quarry_plan['start']
-    return {'z': quarry_plan['quarry_z'], 'label': 'the rooms of the stone quarter on level %d' % quarry_plan['quarry_z'],
+    return {'z': quarry_plan['quarry_z'], 'label': 'the rooms of the stone quarter on %s' % __import__('fortress_rules').level_name(quarry_plan['quarry_z'], None),
             'walls': walls, 'doors': doors, 'start': [[s['x'], s['y']]],
             'x1': b['x1'], 'y1': b['y1'], 'x2': b['x2'], 'y2': b['y2']}
 

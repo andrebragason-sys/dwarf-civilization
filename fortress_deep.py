@@ -174,7 +174,7 @@ def grids(skills, records):
                 continue
             name = 'grid%s%d' % (att['letter'], k)
             found.append((-z, name, {'name': name, 'tiles': grid_tiles(c['x'], c['y'], z), 'mine': True, 'finish': False,
-                                     'label': 'a search grid of tunnels at level %d, two tiles apart, for veins and gems' % z}))
+                                     'label': 'a search grid of tunnels at %s, two tiles apart, for veins and gems' % __import__('fortress_rules').level_name(z, None)}))
     found.sort(key=lambda t: t[0])
     return {name: room for _, name, room in found}
 

@@ -1,6 +1,7 @@
 """0.100.87: a well house dug from inside the fort, the room above the aquifer, the stair opposite the door."""
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -138,5 +139,9 @@ class OldPlan(NoHold):
 class Levels(unittest.TestCase):
     def test_levels_are_counted_from_the_surface(self):
         from fortress_rules import level_name
-        self.assertEqual(level_name(128, 129), 'level -1')   # The floor directly below the surface.
-        self.assertEqual(level_name(129, 129), 'level 0')    # Where the caravan arrives.
+        import fortress_rules
+        with mock.patch.object(fortress_rules, 'ELEVATION_OFFSET', None):   # before the game has been asked
+            self.assertEqual(level_name(128, 129), 'level -1')
+            self.assertEqual(level_name(129, 129), 'level 0')
+        with mock.patch.object(fortress_rules, 'ELEVATION_OFFSET', -129):   # 0.100.295: the game's Elevation
+            self.assertEqual(level_name(115, 151), 'elevation -14')

@@ -18,7 +18,8 @@ JOBS = {'bed': 'ConstructBed', 'door': 'ConstructDoor',
 STATE = ('print(require("json").encode({loaded=dfhack.isMapLoaded(),'
          'fort=dfhack.world.isFortressMode(),paused=df.global.pause_state,'
          'save=df.global.world.cur_savegame.save_dir,'
-         'site=df.global.plotinfo.site_id}))')
+         'site=df.global.plotinfo.site_id,'
+         'region_z=dfhack.isMapLoaded() and df.global.world.map.region_z or nil}))')  # 0.100.295: for Elevation
 PROMPT = '''You are a local Dwarf Fortress steward. Return only JSON with exactly
 message (plain text), item (bed, door, table, chair, or empty string), and amount
 (integer 1-100 for an order; 0 for conversation). Propose at most one order.
@@ -224,7 +225,13 @@ class Steward:
         return result.stdout.strip()
 
     def state(self):
-        return json.loads(self._run('lua', STATE))
+        result = json.loads(self._run('lua', STATE))
+        if isinstance(result.get('region_z'), int):
+            # 0.100.295: the game's Elevation readout is z + region_z - 100 (Brassvessels: z115 reads "Elevation -14",
+            # region_z -29); levels are named by it (owner, 2026-12-20 13:13).
+            import fortress_rules
+            fortress_rules.ELEVATION_OFFSET = result['region_z'] - 100
+        return result
 
     def check_dfhack(self):
         self._run('help', 'workorder')

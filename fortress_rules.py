@@ -64,10 +64,24 @@ def fort_name():
         return ''
 
 
+ELEVATION_OFFSET = None  # 0.100.295: z + this = the game's Elevation readout (set from region_z by Steward.state)
+
+
+def elevation(z):
+    """The Elevation the player sees in the game for map level z, or None when not known yet."""
+    if z is None or ELEVATION_OFFSET is None:
+        return None
+    return z + ELEVATION_OFFSET
+
+
 def level_name(z, surface_z):
-    """A level as the game's own screen counts it (owner 2026-12-13: "always consider the surface to be level
-    0, and anything below that to be level minus value, the floor directly below the surface is -1, the
-    caravan arrives on level 0"): 'level -2' for two floors below the surface."""
-    if z is None or surface_z is None:
+    """A level by the Elevation number the player sees in the game (owner, 2026-12-20 13:13: "Always use the
+    elevation numbers the player sees in game"; the game reads z + region_z - 100). Before the game has been asked,
+    the older count from the surface (level 0) stands in."""
+    if z is None:
+        return 'level %s' % z
+    if ELEVATION_OFFSET is not None:
+        return 'elevation %d' % (z + ELEVATION_OFFSET)
+    if surface_z is None:
         return 'level %s' % z
     return 'level %d' % (z - surface_z)

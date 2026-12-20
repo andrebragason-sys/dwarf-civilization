@@ -331,14 +331,14 @@ def step(controller, snapshot):
         if memory.get('jail_z') and (records.get(room_name(memory)) or {}).get('status') == 'flooded':
             memory.setdefault('bad_levels', []).append(memory['jail_z'])
             controller.loop.event('jail_floor_flooded', z=memory['jail_z'])
-            messages.append('Justice: the jail\'s level %d is wet; another level is sought.' % memory['jail_z'])
+            messages.append('Justice: the jail\'s %s is wet; another level is sought.' % __import__('fortress_rules').level_name(memory['jail_z'], None))
             for k in ('jail_z', 'entry', 'below_z'):
                 memory.pop(k, None)
         # A jail level the quarter has taken is given up before it is begun (0.100.245).
         if memory.get('jail_z') in quarter_levels(skills) and not (records.get(room_name(memory)) or {}).get('status'):
             memory.setdefault('bad_levels', []).append(memory['jail_z'])
             controller.loop.event('jail_level_taken', z=memory['jail_z'])
-            messages.append('Justice: the jail\'s level %d belongs to the quarter; another level is sought.' % memory['jail_z'])
+            messages.append('Justice: the jail\'s %s belongs to the quarter; another level is sought.' % __import__('fortress_rules').level_name(memory['jail_z'], None))
             for k in ('jail_z', 'entry', 'below_z'):
                 memory.pop(k, None)
         if not memory.get('entry'):
@@ -352,8 +352,8 @@ def step(controller, snapshot):
                     memory['jail_z'] = found['entry']['z']
                     memory.pop('no_jail_level', None)
                     controller.loop.event('jail_floor_chosen', z=memory['jail_z'], entry=found['entry'])
-                    messages.append('Justice: the jail is to have level %d to itself, dry stone, reached by a shaft from level %d.' % (
-                        memory['jail_z'], found['entry']['top']))
+                    messages.append('Justice: the jail is to have %s to itself, dry stone, reached by a shaft from %s.' % (
+                        __import__('fortress_rules').level_name(memory['jail_z'], None), __import__('fortress_rules').level_name(found['entry']['top'], None)))
                 else:
                     memory['no_jail_level'] = True
         jail_done = (records.get(room_name(memory)) or {}).get('status') == 'done'
