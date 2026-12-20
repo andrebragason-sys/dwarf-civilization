@@ -580,6 +580,15 @@ do
   end
   local group=gf and dfhack.maps.getWalkableGroup(xyz2pos(gf.centerx,gf.centery,gf.z))
   local best,bd
+  -- 0.100.288: the search for sand walks every tile of the map with a biome lookup each; with no sand to be found it
+  -- ran on every supply pass and held the game still for up to half a minute every couple of minutes (owner,
+  -- 2026-12-20 10:53: "the game seems to be stalling every couple of seconds"). It now runs at most once in five game
+  -- days while nothing is found.
+  local now=df.global.cur_year*403200+df.global.cur_year_tick
+  local last=rawget(_G,'claude_sand_search')
+  if last and not last.found and now-last.at>=0 and now-last.at<6000 then
+   group=nil;out.sand_search='skipped (none found lately)'
+  end
   if group then
    for _,blk in ipairs(df.global.world.map.map_blocks) do
     for x=0,15 do for y=0,15 do
@@ -599,6 +608,7 @@ do
     end end
    end
   end
+  if group then rawset(_G,'claude_sand_search',{at=now,found=best~=nil}) end
   if best then
    -- 0.100.226: a 5x5 zone round the sand found, so grass growing over one tile does not leave it without sand
    -- (two one-tile zones were grown over within an hour).

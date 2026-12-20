@@ -42,7 +42,9 @@ end
 -- looked for: the search reached two levels and forty tiles).
 local MX,MY,MZ=dfhack.maps.getTileSize()
 local seen_water=0
-for z=math.max(0,anchor.z-12),math.min(MZ-1,anchor.z+4) do for x=1,MX-2 do for y=1,MY-2 do
+-- 0.100.288: once the known shore is still reachable the map is not searched again (17 levels of 190x190 tiles, about
+-- six seconds with the game held still, on every water check: the owner saw the game stall, 2026-12-20).
+for z=math.max(0,anchor.z-12),(shore and -1 or math.min(MZ-1,anchor.z+4)) do for x=1,MX-2 do for y=1,MY-2 do
  local w={x=x,y=y,z=z}
  local fresh=fresh_water(w)
  if fresh then seen_water=seen_water+1 end

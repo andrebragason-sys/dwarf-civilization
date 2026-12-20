@@ -4543,6 +4543,17 @@
       "learned": "A test over the whole code base catches a mistake that one file’s test cannot.",
       "change": "fortress_pictures.py: picture_failed carries picture_kind. New test_fortress_picture_failed_event.py checks no fortress_*.py calls .event(..., kind=...).",
       "during_run": true
+    },
+    {
+      "version": "0.100.288",
+      "date": "2026-12-20",
+      "time": "11:00",
+      "fort": "Brassvessels",
+      "title": "Two whole-map searches no longer hold the game still",
+      "what_went_wrong": "The owner (10:53): the game stalls every couple of seconds. Timing the game's answers showed it held still for 29 seconds during the supply pass: direct_jobs searched every tile of the map, with a biome lookup each, for sand to collect, on every pass while glass was wanted and no sand zone existed (none is found). The water check also searched 17 levels of 190x190 tiles (about 6 seconds) every time though the shore it knows is still reachable.",
+      "learned": "A search that finds nothing must remember that it found nothing.",
+      "change": "direct_jobs.lua: the sand search runs at most once in five game days while nothing is found (claude_sand_search). water_access.lua: no map search while the known shore is reachable. Test: test_fortress_stall_scans.py.",
+      "during_run": true
     }
   ]
 }
