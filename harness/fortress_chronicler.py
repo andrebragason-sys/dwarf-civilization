@@ -398,6 +398,13 @@ def commit_offline(queue_root=ROOT):
             if not text:
                 continue
             controller = controller or Offline(queue.parent)
+            (queue / 'archive').mkdir(exist_ok=True)  # An old fort's queue may never have had one (Aquagorges).
+            job = record.get('job') if isinstance(record.get('job'), dict) else None
+            if job and job.get('path'):  # Chapters queued with a path relative to the old layout (Windows): this fort's own.
+                old = str(job['path']).replace('\\', '/')
+                if not Path(old).is_absolute():
+                    job['path'] = str(queue.parent / Path(old).parent.name / Path(old).name) if Path(old).parent.name == 'chronicles' \
+                        else str(queue.parent / Path(old).name)
             try:
                 import contextlib
                 import io

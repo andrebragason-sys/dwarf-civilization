@@ -1354,8 +1354,11 @@ def watch(interval=2.0, idle_exit=6 * 3600):
             return
         atomic(LOCK, json.dumps({'pid': os.getpid(), 'beat': now, 'started': stamps['started'],
                                  'map_error': stamps.get('map_error')}))
-        for directory in fort_folders():
+        present = fort_folders()
+        for directory in present:
             forts.setdefault(directory, Fort(directory))
+        for directory in [d for d in forts if d not in present]:  # A fort folder deleted or moved: forget it, never
+            del forts[directory]                                    # write into it again (old test folders came back).
         listed = list(forts.values())
         active = active_folder(listed)
         for fort in listed:
