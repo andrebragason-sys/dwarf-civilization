@@ -959,11 +959,19 @@ def label(name, plan=None):
 
 def rooms(steward, snapshot, specs, designate):
     from fortress_autonomy import lua_string
+    import time
     payload = {'save': snapshot['save'], 'site': snapshot['site'], 'designate': designate, 'rooms': specs}
-    output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
+    text = json.dumps(payload)
+    started = time.time()
+    # 0.100.289: timed, to find what holds the game still (owner, 2026-12-20 10:53: stalls every couple of seconds):
+    # the Lua side reports its own seconds (decode and work) beside the wall time and the payload's size.
+    output = steward._run('lua', 'local __t0=os.clock();local p=require("json").decode(' + lua_string(text) + ');'
+                          'rawset(_G,"claude_rooms_decode",os.clock()-__t0);\n' + SOURCE)
     if 'ROOMS_RESULT:' not in output:
         raise RuntimeError('No rooms receipt')
     result = json.JSONDecoder().raw_decode(output.split('ROOMS_RESULT:', 1)[1].lstrip())[0]
+    result['timing'] = {'wall': round(time.time() - started, 2), 'payload_kb': len(text) // 1024,
+                        'decode': result.get('decode_secs'), 'lua': result.get('lua_secs')}
     if not isinstance(result.get('rooms'), dict):
         result['rooms'] = {}
     return result
@@ -2007,6 +2015,10 @@ def step(controller, snapshot):
     if cur.get('phase') in ('dig', 'build'):
         specs = [dict(sp, polishing=True) if sp.get('name') == cur.get('room') else sp for sp in specs]
     state = rooms(controller.steward, snapshot, specs, designate=True)
+    timing = state.get('timing') or {}
+    memory['timing'] = dict(timing, rooms=len(specs))  # 0.100.289
+    if (timing.get('wall') or 0) >= 2:
+        controller.loop.event('rooms_slow', rooms=len(specs), **timing)
     messages = list(messages_pre)
     for name in left_rooms:
         messages.append('%s is left: nobody can reach its ground' % label(name, plan))

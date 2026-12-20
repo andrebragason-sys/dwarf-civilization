@@ -1,3 +1,4 @@
+rawset(_G,'claude_rooms_t0',os.clock())  -- 0.100.289: timing
 -- Rooms the fortress grows into, from a list (the layout is data, after df-ai).
 -- `p`: save, site, designate, rooms = list of
 --   {name, tiles={{x,y,z},..}            ground to dig (room and its access)
@@ -695,4 +696,5 @@ local mine_all=room.mine and room.tiles or nil  -- The gallery as planned, befor
  end
  out.rooms[room.name]=r
 end
+out.decode_secs=rawget(_G,'claude_rooms_decode');out.lua_secs=os.clock()-(rawget(_G,'claude_rooms_t0') or os.clock())  -- 0.100.289
 print('ROOMS_RESULT:'..json.encode(out))

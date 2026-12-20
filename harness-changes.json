@@ -4554,6 +4554,17 @@
       "learned": "A search that finds nothing must remember that it found nothing.",
       "change": "direct_jobs.lua: the sand search runs at most once in five game days while nothing is found (claude_sand_search). water_access.lua: no map search while the known shore is reachable. Test: test_fortress_stall_scans.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.289",
+      "date": "2026-12-20",
+      "time": "11:08",
+      "fort": "Brassvessels",
+      "title": "The rooms pass reports how long it holds the game",
+      "what_went_wrong": "After 0.100.288 the game still held still for 4-5 seconds once a cycle, during the rooms pass (rooms.lua with the aquifer rules). Whether the time goes into decoding the large payload of room tiles or into the work itself was not known.",
+      "learned": "Measure before cutting.",
+      "change": "fortress_rooms.rooms(): wall time, payload size and the Lua side's decode and work seconds go into skills.rooms.timing; a rooms_slow event when the pass takes two seconds or more. Test: test_fortress_rooms_timing.py.",
+      "during_run": true
     }
   ]
 }
