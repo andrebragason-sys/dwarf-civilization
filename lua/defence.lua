@@ -1048,8 +1048,35 @@ if p.gate then
   -- at once while any citizen is thirsty or starving. Since 0.100.293 it was cleared only with no foe at all in sight;
   -- with the cavern open some foe was always in sight, the alarm stayed on for weeks, every drink lay outside the
   -- Refuge and Inside ("Drink: Forbidden area"), and 176 dwarves of Brassvessels died of thirst (279, Malachite).
-  if serious and #targets>0 then st.last_serious=now end
+  -- 0.100.298 (owner 2026-12-20 17:10: "put in safeguards that check the alarm isn't on too long (and does it need to
+  -- be on if the inside of the fort is relatively safe)"). The alarm is NEEDED only while a serious foe can reach the
+  -- civilians: one under the roof within 25 tiles and 6 levels of a dwarf who is not a soldier, or one in the open
+  -- while civilians are still out on the surface or the gate stands open. With everyone in and the gate shut, or the
+  -- foe far down in the cavern, the hold goes on working and the squads deal with it. The alarm is lifted half a day
+  -- after it was last needed, and it is never kept on longer than two days: then it is lifted and not sounded again
+  -- for a day, unless a foe comes within 10 tiles of a civilian.
+  local civ_near,at_hand,outdoor,civ_out=false,false,false,0
+  for _,c in ipairs(citizens) do
+   if (not c.military or c.military.squad_id<0) and p.gate and c.pos.z>=p.gate.z then civ_out=civ_out+1 end
+  end
+  for _,id in ipairs(targets) do
+   local u=df.unit.find(id)
+   if u then
+    if not within(u.pos) then outdoor=true end
+    for _,c in ipairs(citizens) do
+     if (not c.military or c.military.squad_id<0) and c.id~=u.id then
+      local dx,dy,dz=math.abs(c.pos.x-u.pos.x),math.abs(c.pos.y-u.pos.y),math.abs(c.pos.z-u.pos.z)
+      if dx<=25 and dy<=25 and dz<=6 and within(u.pos) then civ_near=true end
+      if dx<=10 and dy<=10 and dz<=3 then at_hand=true end
+     end
+    end
+   end
+  end
+  local needed=#targets>0 and serious and (civ_near or at_hand or (outdoor and (civ_out>0 or not hatch.door_flags.forbidden)))
+  if needed or next(dusty) then st.last_serious=now end
   local quiet=not st.last_serious or now-st.last_serious>=600
+  out.alarm_needed=needed or nil
+  out.civilians_out=civ_out
   local thirsty={}
   for _,u in ipairs(citizens) do
    local c=u.counters2
@@ -1057,6 +1084,11 @@ if p.gate then
   end
   out.thirsty=#thirsty
   local alarm_on=df.global.plotinfo.alerts.civ_alert_idx~=0
+  if alarm_on then st.alarm_since=st.alarm_since or now else st.alarm_since=nil end
+  if alarm_on and now-st.alarm_since>=2400 then st.hold_until=now+1200 end   -- two days on: lifted, held off a day
+  local held=st.hold_until and now<st.hold_until and not at_hand
+  out.alarm_on_for=alarm_on and (now-st.alarm_since) or nil
+  out.alarm_held=held or nil
   out.alarm_reason=serious and 'serious' or (#targets>0 and 'watched' or nil)
   -- 0.100.293: a serious foe inside the hold (a forgotten beast come up from the open cavern) sounds the alarm too;
   -- before, a foe inside cleared it, and with the cavern open (0.100.285) a forgotten beast killed a planter and two
@@ -1069,12 +1101,20 @@ if p.gate then
    end
   elseif #targets>0 and serious then
    if p.act then
-    if ok and alert.can_sound_alarm() then alert.sound_alarm();out.alarm=inside and 'sounded (foe inside)' or 'sounded' end
+    if needed and not held then
+     if ok and alert.can_sound_alarm() then alert.sound_alarm();out.alarm=inside and 'sounded (foe inside)' or 'sounded' end
+    elseif alarm_on and (held or quiet) and ok and alert.can_clear_alarm() then
+     alert.clear_alarm()
+     out.alarm=held and 'lifted: on two days; not sounded again for a day unless a foe comes close'
+      or 'lifted: the hold is safe inside (everyone in and the gate shut, or the foe far off)'
+    end
     if inside or p.stance=='fight' then hatch.door_flags.forbidden=false  -- The squads go out through it, or in.
     elseif outside==0 or near_gate then hatch.door_flags.forbidden=true end
    end
   elseif p.act and next(dusty) then   -- 0.100.198: a dust or gas beast: everyone to the Refuge, inside or out
-   if ok and alert.can_sound_alarm() then alert.sound_alarm();out.alarm='sounded (dust)' end
+   if held then
+    if alarm_on and ok and alert.can_clear_alarm() then alert.clear_alarm();out.alarm='lifted: on two days (dust beast far off)' end
+   elseif ok and alert.can_sound_alarm() then alert.sound_alarm();out.alarm='sounded (dust)' end
   elseif p.act and (inside or (#targets==0 and calm) or (quiet and alarm_on)) then   -- a lesser foe inside: the hatch opens for the squads
    hatch.door_flags.forbidden=false
    if (#targets==0 or quiet) and alarm_on and ok and alert.can_clear_alarm() then alert.clear_alarm();out.alarm=#targets==0 and 'cleared' or 'cleared (only lesser foes, the squads deal with them)' end

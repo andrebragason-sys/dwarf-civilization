@@ -33,6 +33,40 @@ if refuge then
   end
   out.tiles=out.tiles+1
  end
+ -- 1b. The cellar and the larder inside the Refuge (0.100.298; owner 2026-12-20 17:10: "ensure now that the drink stock
+ --     is replenished"). In Malachite 279 the Refuge held 2 drinks, every drink lay outside it and the Inside burrow,
+ --     and 176 dwarves died of thirst while the alarm kept them there. Every stockpile under the roof of the hold
+ --     that holds drink or food, and every well under the roof (with the tiles around it, where a dwarf stands to
+ --     draw), is taken into the Refuge, so an alarm can never cut the dwarves off from drink.
+ local function roofed(x,y,z) local f=dfhack.maps.getTileFlags(x,y,z) return f and not f.outside end
+ local function take(x,y,z)
+  local pos=xyz2pos(x,y,z)
+  if dfhack.maps.isValidTilePos(pos) and roofed(x,y,z) and not dfhack.burrows.isAssignedTile(refuge,pos) then
+   if p.act then dfhack.burrows.setAssignedTile(refuge,pos,true) end
+   out.cellar_tiles=(out.cellar_tiles or 0)+1
+  end
+ end
+ local piles={}
+ local function pile_of(i)
+  local x,y,z=dfhack.items.getPosition(i)
+  if not x or x<0 or not roofed(x,y,z) then return end
+  local b=dfhack.buildings.findAtTile(xyz2pos(x,y,z))
+  if b and b:getType()==df.building_type.Stockpile then piles[b.id]=b end
+ end
+ for _,i in ipairs(df.global.world.items.other.DRINK) do if not i.flags.forbid then pile_of(i) end end
+ for _,i in ipairs(df.global.world.items.other.ANY_GOOD_FOOD) do if not i.flags.forbid and not i.flags.rotten then pile_of(i) end end
+ local np=0
+ for _,b in pairs(piles) do
+  np=np+1
+  for x=b.x1,b.x2 do for y=b.y1,b.y2 do if dfhack.buildings.containsTile(b,x,y) then take(x,y,b.z) end end end
+ end
+ out.cellar_piles=np
+ for _,w in ipairs(df.global.world.buildings.other.WELL) do
+  if roofed(w.centerx,w.centery,w.z) then
+   out.wells=(out.wells or 0)+1
+   for dx=-1,1 do for dy=-1,1 do take(w.centerx+dx,w.centery+dy,w.z) end end
+  end
+ end
  local food,drink,beds=0,0,0
  local function inside(i) local x,y,z=dfhack.items.getPosition(i) return x and x>=0 and dfhack.burrows.isAssignedTile(refuge,xyz2pos(x,y,z)) end
  for _,i in ipairs(df.global.world.items.other.ANY_GOOD_FOOD) do if not i.flags.rotten and inside(i) then food=food+i.stack_size end end

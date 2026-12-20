@@ -27,7 +27,7 @@ class AlarmThirstTest(unittest.TestCase):
         self.assertNotIn('sound_alarm', branch)
 
     def test_lifted_half_a_day_after_the_last_serious_foe(self):
-        self.assertIn('if serious and #targets>0 then st.last_serious=now end', PART)
+        self.assertIn('if needed or next(dusty) then st.last_serious=now end', PART)  # 0.100.298: 'needed'
         self.assertIn('now-st.last_serious>=600', PART)
         self.assertIn('(quiet and alarm_on)', PART)
 

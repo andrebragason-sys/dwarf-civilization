@@ -4653,6 +4653,17 @@
       "learned": "An alarm that confines people must have a way out that does not depend on the danger going away: lift it for thirst and hunger first, and give it a time limit.",
       "change": "defence.lua 4: citizens with thirst_timer >= 30000 or hunger_timer >= 60000 are counted (out.thirsty); while any are, the alarm is lifted (and not sounded) and the gate hatch opens unless a foe is at the gate. The alarm is also lifted half a day (600 ticks) after the last serious foe was seen (st.last_serious), whatever lesser foes remain in sight (the squads deal with them). Tests: test_fortress_alarm_thirst.py (new); test_fortress_alarm, test_fortress_alarm_inside updated.",
       "during_run": true
+    },
+    {
+      "version": "0.100.298",
+      "date": "2026-12-20",
+      "time": "17:15",
+      "fort": "Brassvessels",
+      "title": "Drink in the Refuge, and an alarm only while the danger can reach the civilians",
+      "what_went_wrong": "After the 176 thirst deaths (0.100.297) the owner asked (2026-12-20 17:10): \"Ensure now that the drink stock is replenished and put in safeguards that check the alarm isn't on too long (and does it need to be on if the inside of the fort is relatively safe)\". The Refuge still held 2 drinks (every drink and most food lay in stockpiles outside it), the alarm had no time limit, and it was sounded for any serious foe anywhere under the roof, even far down in the open cavern, or outside with everyone already in behind a shut gate.",
+      "learned": "Confine people only while the danger can actually reach them, put what they need to live where they are sent, and give every alarm an end.",
+      "change": "refuge.lua 1b: every stockpile under the roof that holds drink or food, and every roofed well with the tiles around it, joins the Refuge burrow (first look: 10 stockpiles, 134 tiles, 1 well). defence.lua 4: the alarm is needed only while a serious foe is under the roof within 25 tiles and 6 levels of a civilian (not a soldier), within 10 tiles of one, or in the open while civilians are out or the gate is open; it is sounded only then and lifted half a day after it was last needed. It is never on longer than two days: then lifted and not sounded again for a day unless a foe comes within 10 tiles of a civilian (dust beasts too). Thirst and hunger still lift it first (0.100.297). out: alarm_needed, civilians_out, alarm_on_for, alarm_held. Tests: test_fortress_alarm_safeguards.py (new); test_fortress_alarm_thirst updated.",
+      "during_run": true
     }
   ]
 }
