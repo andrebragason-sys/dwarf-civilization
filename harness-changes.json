@@ -4796,6 +4796,17 @@
       "learned": "A test for who counts as one of ours must look at what the creature is, not only whose it is.",
       "change": "refuse.lua: a person is one of our race or a thinking creature (CAN_LEARN) of our civilization, never a pet; the dump takes every item dumped but the bodies of our people (no longer kept by dead_dwarf). New lua/springclean.lua and fortress_springclean.py (service 'springclean'): once a year early in spring, and at once the first time: counts what lies about under the roof by kind and Elevation, lets our dead be carried to their tombs, marks every other body, part, remains and worn clothing for the dump at once, and records graves_needed (our dead lying less empty coffins: 212 now); fortress_rooms lays round or diamond crypt halls (memorial_hall kind 'crypt': a coffin and tomb on every place, about 78 a hall) one at a time while graves are needed, sharing the eight hall places off the mine galleries with the memorial halls. Tests: test_fortress_springclean.py; test_fortress_autonomy service list.",
       "during_run": true
+    },
+    {
+      "version": "0.100.311",
+      "date": "2026-12-21",
+      "time": "10:40",
+      "fort": "Brassvessels",
+      "title": "The steel chain",
+      "what_went_wrong": "Steel, the best metal the forge can work, was never made (production chain 'steel'; owner 2026-12-21 10:06: \"implement everything that is left\"). The kit was forged in iron, or bronze when iron ran short.",
+      "learned": "Wire the whole chain even when the fort lacks an ingredient today; it runs the day the ingredient comes in.",
+      "change": "direct_jobs.lua: pig_iron and steel recipes (the game's PIG_IRON_MAKING and STEEL_MAKING at the smelter), flux stones counted (boulders whose material has the FLUX reaction class, reachable from a smelter), and every kit piece also as a steel recipe. fortress_metal: pig iron, then steel, while flux is at hand, steel bars are under 20 and two or more iron bars are spare beyond what the kit needs; the kit is forged in steel first while steel bars last, then iron, then bronze; queued steel pieces count as made. Brassvessels has 1 iron bar and no flux in reach today. Test: test_fortress_steel.py.",
+      "during_run": true
     }
   ]
 }

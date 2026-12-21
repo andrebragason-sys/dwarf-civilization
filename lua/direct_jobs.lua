@@ -127,9 +127,15 @@ local KIT={
  iron_high_boots={job='MakeShoes',sub=subtype(defs.shoes,'ITEM_SHOES_BOOTS'),bars=1,kind='SHOES'},
 }
 local BRONZE=inorganic('BRONZE')
+local STEEL=inorganic('STEEL')   -- 0.100.311
 for name,k in pairs(KIT) do
  RECIPES[name]={ws=W.MetalsmithsForge,job=k.job,sub=k.sub,mat=IRON,fuel=true,
   items={{item='BAR',mat_type=0,mat_index=IRON,quantity=150*k.bars,min_dimension=150}}}
+ -- 0.100.311: the same piece in steel, the best the forge can make, while steel bars are in store.
+ if STEEL and STEEL>=0 then
+  RECIPES['steel'..name:sub(5)]={ws=W.MetalsmithsForge,job=k.job,sub=k.sub,mat=STEEL,fuel=true,
+   items={{item='BAR',mat_type=0,mat_index=STEEL,quantity=150*k.bars,min_dimension=150}}}
+ end
  -- 0.100.270: the same piece in bronze, when iron runs short.
  if BRONZE and BRONZE>=0 then
   RECIPES['bronze'..name:sub(5)]={ws=W.MetalsmithsForge,job=k.job,sub=k.sub,mat=BRONZE,fuel=true,
@@ -186,9 +192,13 @@ local function reachable_ore(i)
  local x,y,z=dfhack.items.getPosition(i)
  return x~=nil and dfhack.maps.getWalkableGroup(xyz2pos(x,y,z))==smelt_group
 end
+metal.flux=0   -- 0.100.311: flux stones (limestone, dolomite, calcite, chalk, marble) a smelter can reach, for steel.
 for _,i in ipairs(df.global.world.items.other.BOULDER) do
  if free(i) and not i.flags.in_building and reachable_ore(i) then
   local mi=dfhack.matinfo.decode(i)
+  if mi and mi.inorganic then
+   for _,c in ipairs(mi.material.reaction_class) do if c.value=='FLUX' then metal.flux=metal.flux+1 break end end
+  end
   if mi and mi.inorganic and #mi.inorganic.metal_ore.mat_index>0 then metal.ores[mi.inorganic.id]=(metal.ores[mi.inorganic.id] or 0)+1 end
  end
 end
@@ -208,6 +218,10 @@ RECIPES.alloy_bronze={furnace='Smelter',reaction='BRONZE_MAKING2',max=1}
 -- 0.100.278: plaster powder for casts, at the kiln, from a gypsum boulder into an empty bag (MAKE_PLASTER_POWDER).
 RECIPES.plaster={furnace='Kiln',reaction='MAKE_PLASTER_POWDER',max=1}
 RECIPES.alloy_brass={furnace='Smelter',reaction='BRASS_MAKING2',max=1}
+-- 0.100.311 (production chain 'steel'): pig iron from an iron bar, a flux stone and charcoal; steel from pig iron, an
+-- iron bar, a flux stone and charcoal (the game's PIG_IRON_MAKING and STEEL_MAKING at the smelter).
+RECIPES.pig_iron={furnace='Smelter',reaction='PIG_IRON_MAKING',max=1}
+RECIPES.steel={furnace='Smelter',reaction='STEEL_MAKING',max=1}
 for _,i in ipairs(df.global.world.items.other.ROUGH) do if free(i) and not i.flags.in_building then metal.rough_gems=metal.rough_gems+1 end end
 for _,i in ipairs(df.global.world.items.other.ANVIL) do if not i.flags.trader then metal.anvils=metal.anvils+1 end end
 -- 0.100.138: anvils not yet in a forge, and forges planned that still wait for one (Brassvessels' overflow forge

@@ -93,9 +93,11 @@ def wants(controller, state):
     worn = defence.get('kit') or defence.get('last')
     from fortress_variety import reserve  # Ten spare pieces at least; a martial fort keeps up to fifteen.
     bronze_name = lambda n: 'bronze' + n[4:] if n.startswith('iron_') else None
-    missing = [(name, cost, count - queued.get(name, 0) - queued.get(bronze_name(name), 0))
+    steel_name = lambda n: 'steel' + n[4:] if n.startswith('iron_') else None   # 0.100.311
+    waiting = lambda n: queued.get(n, 0) + queued.get(bronze_name(n), 0) + queued.get(steel_name(n), 0)
+    missing = [(name, cost, count - waiting(name))
                for name, cost, count in kit_missing(metal, members(controller), worn, reserve(controller.a.get('skills', {})))
-               if count - queued.get(name, 0) - queued.get(bronze_name(name), 0) > 0]
+               if count - waiting(name) > 0]
     # An anvil for each forge waiting for one, first of all: a forge without its anvil is never built (0.100.138).
     anvils = (metal.get('forges_waiting') or 0) - (metal.get('anvils_free') or 0) - queued.get('iron_anvil', 0)
     if anvils > 0:
@@ -126,6 +128,20 @@ def wants(controller, state):
             want[name] = afford
             spend -= cost * afford
             budget -= afford
+    # 0.100.311: steel first, the best the forge can make, while steel bars are in store: the kit is forged in steel
+    # before iron is spent on it.
+    bars_of = metal.get('bars') if isinstance(metal.get('bars'), dict) else {}
+    steel = bars_of.get('STEEL', 0)
+    for name, cost, count in missing:
+        if not name.startswith('iron_') or name in ('iron_anvil', 'iron_pick'):
+            continue
+        afford = min(count, 3, steel // cost, budget)
+        if afford > 0:
+            want['steel' + name[4:]] = afford
+            steel -= cost * afford
+            budget -= afford
+            if want.get(name):   # The iron set for the same pieces is spent elsewhere.
+                want[name] = max(0, want[name] - afford) or want.pop(name)
     # 0.100.270: what the iron cannot cover is forged in bronze (Brassvessels: 0 iron bars, 23 bronze, soldiers short).
     bars_of = metal.get('bars') if isinstance(metal.get('bars'), dict) else {}
     bronze = bars_of.get('BRONZE', 0) - ALLOY_SPARE
@@ -156,6 +172,15 @@ def wants(controller, state):
         if budget >= 4 and bars_of.get(out, 0) < kept and all(bars_of.get(p, 0) >= ALLOY_SPARE for p in parts):
             want['alloy_' + name] = 1
             budget -= 1
+    # 0.100.311 (production chain 'steel'): pig iron, then steel, from spare iron bars and flux stone, kept at
+    # ALLOY_KEPT steel bars, with fuel left over and iron kept for what the kit still needs.
+    iron_spare = bars_of.get('IRON', bars) - min(bars_needed, 30) - ALLOY_SPARE
+    if budget >= 4 and (metal.get('flux') or 0) >= 1 and bars_of.get('STEEL', 0) < ALLOY_KEPT and iron_spare >= 2:
+        if bars_of.get('PIG_IRON', 0) >= 1:
+            want['steel'] = 1
+        else:
+            want['pig_iron'] = 1
+        budget -= 1
     # 0.100.150: a few rough gems are kept uncut. The jewellers had cut every one, and a possessed child's strange
     # mood at Brassvessels demanded a rough gem the fort no longer had.
     if (metal.get('rough_gems') or 0) > ROUGH_KEPT:
