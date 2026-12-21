@@ -119,15 +119,33 @@ for _,c in ipairs(df.global.world.items.other.CLOTH) do
  local m=dfhack.matinfo.decode(c)
  if m and m.material and m.material.flags.YARN and not c.flags.trader then yarn_held=yarn_held+1 end
 end
+-- 0.100.327: cloth and thread for a mood matched by what they are made of (the game's own item test turns down all
+-- cloth: 0.100.315 found it in strangemood.lua), so a caravan's yarn is seen to fit a mood that asks for yarn cloth.
+local function cloth_fits(ji,item)
+ local it=item:getType()
+ if it~=ji.item_type or (it~=df.item_type.CLOTH and it~=df.item_type.THREAD) then return false end
+ if (ji.min_dimension or -1)>0 and (item.dimension or 0)<ji.min_dimension then return false end
+ local m=dfhack.matinfo.decode(item)
+ if not m or not m.material then return false end
+ local fl=m.material.flags
+ if ji.flags2.silk then return fl.SILK==true end
+ if ji.flags2.yarn then return fl.YARN==true or (m:getToken() or ''):find(':HAIR$')~=nil end
+ if ji.flags2.plant then return m.plant~=nil and not fl.SILK end
+ return true
+end
 local function want_score(item)
  local t=df.item_type[item:getType()]
  for _,ji in ipairs(mood_needs) do
-  local ok,fits=pcall(function() return dfhack.job.isSuitableItem(ji,item:getType(),item:getSubtype())
-   and dfhack.job.isSuitableMaterial(ji,item:getMaterial(),item:getMaterialIndex(),item:getType()) end)
+  local ok,fits=pcall(function() return cloth_fits(ji,item) or (dfhack.job.isSuitableItem(ji,item:getType(),item:getSubtype())
+   and dfhack.job.isSuitableMaterial(ji,item:getMaterial(),item:getMaterialIndex(),item:getType())) end)
   if ok and fits then return 200 end
  end
  local mi=dfhack.matinfo.decode(item)
- if t=='CLOTH' and yarn_held<3 and mi and mi.material and mi.material.flags.YARN then return 95 end
+ -- Yarn the fort cannot make (no shearable animals): ten pieces kept for moods (the owner's base of ten of every
+ -- material, 2026-12-17), and wool thread or raw wool to weave it, while under ten.
+ local yarn=mi and mi.material and (mi.material.flags.YARN or (mi:getToken() or ''):find(':HAIR$'))
+ if t=='CLOTH' and yarn_held<10 and yarn then return 95 end
+ if t=='THREAD' and yarn_held<10 and yarn then return 92 end
  local stone=mi and mi.material and mi.material.flags.IS_STONE
  if t=='TRAPPARTS' then return 100 end
  if t=='BOULDER' and stone then return 90 end

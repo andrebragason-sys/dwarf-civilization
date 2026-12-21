@@ -4972,6 +4972,17 @@
       "learned": "In DF 53 each instrument is a custom reaction (MAKE_<instrument>) assembled from pieces made first; DFHack's `instruments order <name> <n>` queues the pieces and the assembly together.",
       "change": "lua/chains.lua: while fewer than twenty instruments are in store and none is on order, two of the civilisation's handheld instruments are ordered with `instruments order`, in turn, only those whose pieces need nothing the fort lacks (no sand, no clay): at Brassvessels zefon, kamut, zekrim, ubir and ecem. While fewer than twenty toys, two wooden toys of each kind the civilisation knows (puzzlebox, boat, hammer, axe, mini-forge) are ordered in turn at the craftsdwarf's. Checked in play: an ecem and a toy boat were ordered and their orders appeared.",
       "during_run": true
+    },
+    {
+      "version": "0.100.327",
+      "date": "2026-12-21",
+      "time": "15:50",
+      "fort": "Brassvessels",
+      "title": "Caravans: yarn for moods seen to fit, and kept at ten",
+      "what_went_wrong": "Three strange moods failed for want of yarn cloth. When a caravan comes, the trade screen buys a waiting mood's demands first, but it matched them with the game's own item test, which turns down every piece of cloth (found in 0.100.315 for strangemood.lua); and it kept only three yarn cloths in reserve, buying no wool thread to weave more.",
+      "learned": "A fix found in one file belongs in every file that asks the same question.",
+      "change": "lua/trade_screen.lua: a mood's cloth or thread demand is matched by material (silk, yarn or hair, plant) and size, as strangemood.lua now does; yarn cloth is bought while the fort holds fewer than ten (the owner's base of ten of every material), and wool thread or raw wool to weave it. Correction to the 0.100.325 note for the storyteller: the 84 s 'Moot's seats' call at 15:18 may have been waiting on the game rather than running (other calls waited too, and a game autosave took six minutes at 15:31-15:37); a tick test at 15:40-15:43 was clean.",
+      "during_run": true
     }
   ]
 }
