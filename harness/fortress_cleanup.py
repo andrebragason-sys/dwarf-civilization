@@ -25,6 +25,10 @@ MONTH = 28 * DAY
 # harmless clouds that linger three days are let go (one day once the flow list passes FLOW_CAP), and dead creatures are
 # struck from the rolls daily, not monthly, while more than UNIT_CAP units are in the list the game walks every tick.
 FLOW_CAP, LINGER_DAYS, UNIT_CAP = 20000, 3, 600
+# 0.100.352: at 22:43 51,854 of Brassvessels' 51,876 flows were already marked dead and still in the list; waking their
+# pools does not make the game drop them, and only a reload clears the list. Above DEAD_FLOWS_RELOAD dead flows the
+# cleanup says once that a save and reload is wanted (the owner decides whether the harness may do that itself).
+DEAD_FLOWS_RELOAD = 20000
 
 
 def run(steward, snapshot, act, months):
@@ -52,6 +56,12 @@ def step(controller, snapshot):
         return None
     if result.get('dead_units') is not None:
         memory['units_at'] = now
+    dead = result.get('flows_dead') or 0
+    if dead > DEAD_FLOWS_RELOAD and not memory.get('reload_told'):
+        memory['reload_told'] = True
+        controller.loop.event('reload_wanted', flows=result.get('flows'), flows_dead=dead, active_units=result.get('active_units'))
+    elif dead <= DEAD_FLOWS_RELOAD:
+        memory.pop('reload_told', None)
     memory['last'] = result
     controller.loop.save()
     told = []
@@ -67,7 +77,7 @@ def step(controller, snapshot):
     if aged > 0:
         told.append('%d lingering clouds of mist, miasma and dust cleared' % aged)
     if told:
-        controller.loop.event('cleanup', **{k: result.get(k) for k in ('bodies_gone', 'dead_units', 'smoke_aged', 'flows_aged',
+        controller.loop.event('cleanup', **{k: result.get(k) for k in ('bodies_gone', 'dead_units', 'smoke_aged', 'flows_aged', 'flows_dead',
                                                                         'flows_crowded', 'flow_types', 'specialists',
                                                                         'active_units', 'flows')})
         return 'Time: %s.' % '; '.join(told)

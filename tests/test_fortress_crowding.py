@@ -36,6 +36,17 @@ class Crowding(unittest.TestCase):
         steward._run.return_value = 'HERD_RESULT:{"kinds": {}, "marked": [], "crowded": true, "units": 944}'
         self.assertTrue(fh.run(steward, {'save': 's', 'site': 1}, True)['crowded'])
 
+    def test_a_list_full_of_dead_flows_asks_once_for_a_reload(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        c = SimpleNamespace(a={'skills': {}}, steward=MagicMock(), loop=MagicMock(), dry_run=False)
+        with patch.object(fc, 'idle', return_value=False), patch.object(fc, 'due', return_value=True), \
+                patch.object(fc, 'run', return_value={'flows': 51876, 'flows_dead': 51854, 'active_units': 937}):
+            fc.step(c, {'save': 's', 'site': 1, 'year': 283, 'tick': 1})
+            fc.step(c, {'save': 's', 'site': 1, 'year': 283, 'tick': 2})
+        told = [k for k in c.loop.event.call_args_list if k[0][0] == 'reload_wanted']
+        self.assertEqual(len(told), 1)
+
 
 if __name__ == '__main__':
     unittest.main()

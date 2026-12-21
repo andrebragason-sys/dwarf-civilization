@@ -5247,6 +5247,17 @@
       "learned": "Flows of harmless kinds linger where they formed until let go; the official way (DFHack clear-smoke) is to mark them dead and wake their pool.",
       "change": "lua/cleanup.lua: every harmless lingering cloud (miasma, steam, mist, dust, magma mist, smoke, sea foam, item clouds, ocean waves) that has hung in one place 3 days is let go, 1 day once the list holds more than 20,000 flows; fire, dragonfire, webs and beasts' gases and vapours are never touched; flows are counted by kind in the cleanup event. Dead creatures are struck from the rolls daily while more than 600 units are listed. lua/herd.lua: on a crowded map (over 600 units) four adults of each kind are kept and up to eight are marked a day; the kennel cap of fifty stays. The cleanup no longer lifts the officers' lock.",
       "during_run": true
+    },
+    {
+      "version": "0.100.352",
+      "date": "2026-12-21",
+      "time": "22:47",
+      "fort": "Brassvessels",
+      "title": "the flow list is full of dead clouds; a reload is wanted",
+      "what_went_wrong": "The game came back at 22:43 after 35 silent minutes. Of its 51,876 flows, 51,854 were already marked dead: 24,774 miasma (mostly at Elevation -8 and -7), 14,674 item clouds (Elevation 22-24), 11,240 material gas (deep, Elevation -102), 948 dust. The daily cleanup had been waking their pools since 0.100.78, which is meant to let the game drop them, but the list kept growing about 10,000 a day; it only empties on a reload. The silences grew with the list. Hypothesis A (a dangling job reference left by replanning) is not borne out: block 165202 has no job reference and is not in a job.",
+      "learned": "Marking a flow dead does not remove it; dead flows pile up in the list the game walks until the game is reloaded. 497 of the 937 active units are dead creatures that fix/dead-units does not scrub yet (it scrubbed 1).",
+      "change": "fortress_cleanup: the cleanup event now carries flows_dead, and above 20,000 dead flows it records once that a save and reload is wanted (event reload_wanted); whether the harness may save and reload by itself is the owner's decision.",
+      "during_run": true
     }
   ]
 }
