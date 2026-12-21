@@ -261,9 +261,31 @@ if office_dug then
  if zone then
   out.office.zone=zone.id
   local owner=dfhack.buildings.getOwner(zone)
-  if p.manager and p.designate and (not owner or owner.id~=p.manager) then
-   local u=df.unit.find(p.manager)
-   if u then dfhack.buildings.setOwner(zone,u);owner=dfhack.buildings.getOwner(zone) end
+  -- 0.100.338 (owner 2026-12-21 19:14: "Offices and rooms with zones inside need to be enclosed (walled aside from doors
+  -- and windows)"): the core office is given to the manager only while it is closed in, and only when he has no closed-in
+  -- office of his own elsewhere (the core office at Brassvessels stood open on its west side, his suite's office is walled).
+  local function enclosed(z)
+   for x=z.x1-1,z.x2+1 do for y=z.y1-1,z.y2+1 do
+    if x<z.x1 or x>z.x2 or y<z.y1 or y>z.y2 then
+     local tt=dfhack.maps.getTileType(x,y,z.z)
+     local sh=tt and df.tiletype.attrs[tt].shape
+     local b=dfhack.buildings.findAtTile(x,y,z.z)
+     local bt=b and df.building_type[b:getType()] or ''
+     if sh~=df.tiletype_shape.WALL and bt~='Door' and not bt:find('Window') and bt~='Floodgate' then return false end
+    end
+   end end
+   return true
+  end
+  local u=p.manager and df.unit.find(p.manager)
+  local walled_elsewhere=false
+  for _,b in ipairs(u and u.owned_buildings or {}) do
+   if b.id~=zone.id and b:getType()==df.building_type.Civzone and b.type==df.civzone_type.Office and enclosed(b) then walled_elsewhere=true end
+  end
+  out.office.enclosed=enclosed(zone)
+  if u and p.designate and owner and owner.id==p.manager and walled_elsewhere then
+   pcall(dfhack.buildings.setOwner,zone,nil);owner=nil;out.office.released=true
+  elseif u and p.designate and (not owner or owner.id~=p.manager) and not walled_elsewhere then   -- open or not: better than none
+   dfhack.buildings.setOwner(zone,u);owner=dfhack.buildings.getOwner(zone)
   end
   out.office.owner=owner and owner.id or nil
  end
