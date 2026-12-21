@@ -9,6 +9,7 @@ import re
 from fortress_readable import plain
 import html
 import json
+import sys
 from pathlib import Path
 import time
 
@@ -493,8 +494,26 @@ def numbers_html(directories):
         return ''
 
 
+# The site's page code: a process that renders the blog (the harness, every five minutes) reloads these first, so a
+# change to the pages shows at once instead of waiting for that process's restart (owner, 2026-12-21).
+PAGE_MODULES = ('fortress_almanac', 'fortress_stack', 'fortress_bonds', 'fortress_legends', 'fortress_register',
+                'fortress_numbers', 'fortress_site', 'fortress_blog_extras', 'fortress_settings')
+
+
+def reload_page_code():
+    import importlib
+    for name in PAGE_MODULES:
+        module = sys.modules.get(name)
+        if module is not None:
+            try:
+                importlib.reload(module)
+            except Exception as exc:
+                print('page code %s not reloaded: %s' % (name, exc))
+
+
 def render():
     SITE.mkdir(exist_ok=True)
+    reload_page_code()
     found = {p.parent for p in __import__('fortress_paths').glob2(ROOT, '*-progress/saga.json')} | {ROOT / 'forts' / n for n in STATE_DIRS if (ROOT / 'forts' / n).is_dir()}
     directories = sorted(found, key=lambda d: (d / 'progress.json').stat().st_mtime if (d / 'progress.json').exists() else 0,
                          reverse=True)

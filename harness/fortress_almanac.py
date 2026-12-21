@@ -1,6 +1,6 @@
-"""What DF players wish they could see about their fort, on the charts page (owner, 2026-12-20: "Build all of it
-except for crops by plot, for that just show crop amounts by type"; the ideas came from players' own wishes on the
-Steam forums, the DF wiki and the fan tools they build).
+"""More about the fort on the charts page: what its dwarves need, feel and love, its larders, rooms, infirmary,
+fighters, migrants, footsteps, days, families and weather (owner, 2026-12-20: "Build all of it except for crops by
+plot, for that just show crop amounts by type"; 2026-12-21: the page tells the reader what they are seeing).
 
 Three read-only observers feed it, run by the live-page syncer (`tick`, from fortress_live.watch):
   steps_observe.lua   every 2 minutes -> <fort>/steps.json   where each dwarf stands and what they are at (the
@@ -399,8 +399,9 @@ def needs_section(directory):
     over = N.lines([(NEED_WORDS.get(k, human(k)), colours[i], [(r['year'] + r['tick'] / YEAR, r['needs'].get(k, 0))
                                                                for r in series if r.get('needs')])
                     for i, k in enumerate(top)], 'The five most missed, over time', 'Dwarves going without each.')
-    return section('longings', 'What the hold longs for', 'A player on the Steam forums: checking every dwarf\'s needs '
-                   'one by one gets tedious in a big fort. Here they are for the whole hold, read on %s.' %
+    return section('longings', 'What the hold longs for', 'How many of the hold\'s dwarves go without each thing they '
+                   'need, read on %s. The longer the bar, the more of them are distracted by missing it: more of it '
+                   'would make the hold happier.' %
                    esc(date(s.get('year'), s.get('tick'))), '<div class="cgrid">%s%s</div>' % (chart, over))
 
 
@@ -444,8 +445,8 @@ def loves_section(directory):
         if rows:
             out += '<div class="loves"><h4>%s</h4><p>%s</p></div>' % (esc(label), ' '.join(
                 '<span class="chip">%s <b>&times;%d</b></span>' % (esc(w), n) for w, n in rows))
-    return section('loves', 'What the hold loves', 'What the living dwarves like, by how many like it (DFHack\'s '
-                   'dwarfmonitor gives players the same summary). Things made of these please the most dwarves.', out)
+    return section('loves', 'What the hold loves', 'What the living dwarves like, by how many of them like it. '
+                   'Rooms, goods and food made of these please the most dwarves.', out)
 
 
 STORE_COLOURS = {'drink': '#6b3fa0', 'crops': '#5d8a3a', 'fruit and leaves': '#8db36a', 'meals': '#b08a1e',
@@ -468,8 +469,8 @@ def stores_section(directory):
     series = [r for r in read_jsonl(Path(directory) / 'survey-series.jsonl') if r.get('stores')]
     over = N.lines([(g, STORE_COLOURS.get(g, '#888'), [(r['year'] + r['tick'] / YEAR, r['stores'].get(g, 0)) for r in series])
                     for g in groups[:6]], 'Stores over time', 'Units of each kind in the hold.')
-    return section('stores', 'The larders', 'Players ask whether they have drink, what is in the barrels and what the '
-                   'farms brought in. What the hold holds of food and drink on %s, and the crops by kind.' %
+    return section('stores', 'The larders', 'What the hold has in store on %s: its food and drink by kind, its crops '
+                   'by kind, and how the stores have risen and fallen.' %
                    esc(date(s.get('year'), s.get('tick'))),
                    '<div class="cgrid"><div class="cchart"><h4>Food and drink by kind</h4>%s</div>'
                    '<div class="cchart"><h4>Crops by kind</h4>%s</div><div class="cchart"><h4>Drinks</h4>%s</div>%s</div>' % (
@@ -501,8 +502,8 @@ def rooms_section(directory):
     beds = [r.get('value', 0) for r in kinds.get('Bedroom') or []]
     hist = svg_bars([b[2] for b in bands], [('Bedrooms', '#6b4fa3', [sum(1 for v in beds if b[0] <= v < b[1]) for b in bands])],
                     height=200) if beds else ''
-    return section('rooms', 'Rooms and what they are worth', 'Players miss checking how much their rooms are worth. '
-                   'Worth here is rough: the furniture in the room and the engravings on its tiles, in the game\'s coin.',
+    return section('rooms', 'Rooms and what they are worth', 'Every bedroom, hall, office and tomb of the hold, how '
+                   'many there are and what they are worth, and the finest of them. Worth here is rough: the furniture in the room and the engravings on its tiles, in the game\'s coin.',
                    '<table class="cmp"><tr><th>Rooms</th><th>How many</th><th>Middle worth</th><th>Finest</th>'
                    '<th>Engraved</th></tr>%s</table><div class="cgrid"><div class="cchart"><h4>The finest rooms</h4><ol>%s'
                    '</ol></div>%s</div>' % (table, best, '<div class="cchart"><h4>Bedrooms by worth</h4>%s</div>' % hist if hist else ''))
@@ -642,7 +643,7 @@ def migrants_section(directory):
     chart = svg_bars([season_label(k) for k in keys], series, height=260)
     table = ''.join('<tr><td>%s</td><td>%d</td></tr>' % (esc(p), n) for p, n in sorted(counts.items(), key=lambda kv: -kv[1])[:15])
     return section('migrants', 'Who came, and from where', 'Each season\'s arrivals, by where they lived before the hold '
-                   '(the founders came in %s). Players ask who the new arrivals are and where they come from. Most '
+                   '(the founders came in %s). Most '
                    'migrants come from the realm at large: the world keeps no hold for them.' %
                    esc(season_label(founding)), '<div class="cchart">%s</div><table class="cmp"><tr><th>Came from</th>'
                    '<th>Dwarves</th></tr>%s</table>' % (chart, table))
@@ -675,8 +676,8 @@ def footsteps_section(directory):
             'rows': {z: rows_by_z.get(z) for z in keep if rows_by_z.get(z)}}
     return section('footsteps', 'Where the dwarves go', 'Where every dwarf stood, read every two minutes since %s: '
                    'every floor they walk, stacked as in the 3D fort, glowing where the feet are many, dark where they '
-                   'are few. Play goes through it month by month; untick 3D for one floor seen from above. A RimWorld mod '
-                   'draws the same for colonists, and Oxygen Not Included players have asked for it.' %
+                   'are few: the halls, stairs and workshops that carry the hold\'s life. Play goes through it month by '
+                   'month; untick 3D to look down on one floor.' %
                    esc(date(*(steps.get('first') or [None, None])) or 'counting began'),
                    '<div class="steprow"><div class="stepwrap"><canvas id="steps-map" width="900" height="720" '
                    'aria-label="Where the dwarves walk, floor above floor"></canvas><div class="zoomctl">'
@@ -778,7 +779,7 @@ def days_section(directory):
     series = [(name, colour, [days[k].get(name, 0) for k in keys]) for name, colour in CATEGORIES]
     series = [s for s in series if any(s[2])]
     return section('days', 'How the days are spent', 'What the dwarves were doing each time they were looked at, every '
-                   'two minutes, as a share of each season (DFHack\'s dwarfmonitor tracks the same for players).',
+                   'two minutes, as a share of each season: how the hold\'s working life shifts with its needs and its troubles.',
                    '<div class="cchart">%s</div>' % svg_bars([season_label(k) for k in keys], series, height=260, pct=True))
 
 
@@ -829,8 +830,7 @@ def family_section(directory):
     for i, group in enumerate(families[:10]):
         out += family_svg(directory, people, group, parents, spouses, i == 0)
     return section('family', 'The families of the hold', 'Everyone who lived in the hold, joined by parents, children '
-                   'and marriages: the largest families first. Fan tools like DwarfFamily and LegendsViewer draw family '
-                   'trees from the world\'s records; these are drawn from the hold\'s own. A faded name has died.', out)
+                   'and marriages, the largest families first. A faded name has died; each name opens that dwarf\'s page.', out)
 
 
 def family_svg(directory, people, group, parents, spouses, open_):
@@ -945,8 +945,8 @@ def weather_section(directory):
         base = (low // 5) * 5 if low < 0 else 0  # The chart counts from zero; lift it when it freezes.
         chart = N.lines([('Air over the hold (degrees C, %s at the bottom)' % base, '#2f7fb8', [(a, v - base) for a, v in pts]),
                          ('Freezing', '#9ecae1', [(pts[0][0], -base), (pts[-1][0], -base)])],
-                        'How warm it was', 'The air at the top of the map over the middle of the hold, once a day. The game '
-                        'never shows the temperature; players notice the cold only when the water freezes.',
+                        'How warm it was', 'The air over the middle of the hold, once a day, in degrees Celsius. Below the '
+                        'freezing line the hold\'s outdoor water turns to ice.',
                         fmt=lambda v: '%g' % (v + base))
     key = ''.join('<span><i style="background:%s"></i>%s</span>' % (c, n) for n, c in
                   (('clear', SKY_COLOURS['None']), ('rain', SKY_COLOURS['Rain']), ('snow', SKY_COLOURS['Snow']),
@@ -998,7 +998,7 @@ SECTIONS = [('longings', 'Longings', needs_section), ('thoughts', 'Feelings', th
 def inject(page, directory, fort_name=None):
     """The sections on the charts page, after "Friends through the years" (or the 3D fort, or the header)."""
     page = re.sub(r'<div id="survey-all">.*?<!--/survey-all-->', '', page, flags=re.S)
-    parts, links = [], []
+    parts, links, first = [], [], ''
     for sid, label, make in SECTIONS:
         try:
             html = make(directory)
@@ -1006,12 +1006,15 @@ def inject(page, directory, fort_name=None):
             print('survey %s skipped: %s' % (sid, exc))
             html = ''
         if html:
-            parts.append(html)
             links.append('<a href="#%s">%s</a>' % (sid, label))
-    if not parts:
+            if sid == 'footsteps':  # The 3D views together near the top (owner, 2026-12-21).
+                first = html
+            else:
+                parts.append(html)
+    if not parts and not first:
         return page
-    block = '<div id="survey-all"><p class="note survey-menu">More about the hold: %s</p>%s</div><!--/survey-all-->' % (
-        ' · '.join(links), ''.join(parts))
+    block = '<div id="survey-all">%s<p class="note survey-menu">More about the hold: %s</p>%s</div><!--/survey-all-->' % (
+        first, ' · '.join(links), ''.join(parts))
     try:
         from fortress_grave import public
         block = public(block)
@@ -1103,8 +1106,8 @@ def write_battles(root, directories, style):
     import fortress_legends
     from fortress_grave import public
     text = fortress_legends.page('Battles', 'Every fight the hold has seen since the reports began to be kept, from '
-                                 'the game\'s own combat reports, newest first. A player wished to go back to an old fight '
-                                 'report; here they all are.', public(battles_body(directory)), BATTLES_PAGE,
+                                 'the game\'s own combat reports, newest first: who fought, against what, and the whole report to read.',
+                                 public(battles_body(directory)), BATTLES_PAGE,
                                  style + BATTLE_STYLE)
     path = Path(root) / BATTLES_PAGE
     atomic(path, text)
