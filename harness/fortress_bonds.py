@@ -268,10 +268,23 @@ var anim=null;
 function snap(){ var target=Math.round(cur), from=cur, t0=performance.now();
   (function step(now){ var k=Math.min(1,(now-t0)/250); cur=from+(target-from)*k; yr.value=cur; draw(); if(k<1) requestAnimationFrame(step); })(t0); }
 var speed=document.getElementById('bd-speed');
-play.addEventListener('click',function(){ if(anim){ cancelAnimationFrame(anim); anim=null; play.textContent='Play'; return; }
-  if(cur>=Y1) cur=Y0; play.textContent='Stop';
-  (function step(){ cur+=(+speed.value)*.01; if(cur>=Y1){ cur=Y1; anim=null; play.textContent='Play'; draw(); return; } yr.value=cur; draw(); anim=requestAnimationFrame(step); })(); });
+// It plays by itself and loops, resting two seconds on the last year (owner, 2026-12-21 20:14); Stop, or moving
+// through the years by hand, stops it. It only runs while on screen.
+var hold=null, seen=true;
+if('IntersectionObserver' in window) new IntersectionObserver(function(es){ seen=es[0].isIntersecting; }).observe(cv);
+function stop(){ if(anim) cancelAnimationFrame(anim); if(hold) clearTimeout(hold); anim=hold=null; play.textContent='Play'; }
+function run(){ play.textContent='Stop';
+  (function step(){ if(!seen){ anim=requestAnimationFrame(step); return; }
+    cur+=(+speed.value)*.01;
+    if(cur>=Y1){ cur=Y1; yr.value=cur; draw(); anim=null;
+      hold=setTimeout(function(){ hold=null; cur=Y0; yr.value=cur; draw(); run(); },2000); return; }
+    yr.value=cur; draw(); anim=requestAnimationFrame(step); })(); }
+play.addEventListener('click',function(){ if(anim||hold){ stop(); return; } if(cur>=Y1) cur=Y0; run(); });
+yr.addEventListener('input',stop);
+cv.addEventListener('wheel',stop,{passive:true});
+cv.addEventListener('pointermove',function(e){ if(dragging&&Math.abs(e.movementY)>Math.abs(e.movementX)&&(anim||hold)) stop(); });
 draw();
+if(Y1>Y0){ cur=Y0; yr.value=cur; draw(); run(); }
 })();
 '''
 

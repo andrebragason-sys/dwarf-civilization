@@ -222,32 +222,37 @@ def section(directory, fort_name=None):
     off = payload.get('offset')
     fname = lambda z: ('Elevation %d' % (z + off)) if off is not None else 'level %s' % z
     gate = data.get('z')  # Open on the halls: the floors below the surface, the surface a slide away.
-    start = max([i + 1 for i, l in enumerate(keep) if gate is not None and l['z'] < gate] or [len(keep)])
+    start = max([i + 1 for i, l in enumerate(keep) if gate is not None and l['z'] < gate] or [0])
+    if not start:  # No gate known: the surface is the lowest of the top floors mostly lit (grass, trees); open just below it.
+        lit = [sum(1 for row in l['rows'] for ch in row if PALETTE.get(ch)) / max(1, sum(len(r) for r in l['rows'])) for l in keep]
+        surface = next((i for i in range(len(keep)) if all(f > 0.5 for f in lit[i:i + 1])
+                        and i >= len(keep) - 8), None)
+        start = surface if surface else len(keep)
     return ('<section id="fort3d" class="fort3d"><h2>The fort in 3D</h2>'
             '<p class="note">%s as the map stood %s: one layer for each floor, %d floors from %s to %s. '
-            'Drag to turn it. It opens on the halls below the surface; slide the top floor up to lay the land back on, or down to look inside. Open air and rock not yet dug are left clear. '
-            '<b>Hologram</b> turns it see-through blue, with rooms and workshops lit by kind; <b>Construction history</b> and Play show the fort being dug out and built, season by season. The view centres on the halls, rooms and workshops; the zoom buttons at its top right bring it closer or take it back. '
+            'It opens as a slowly turning hologram, see-through blue with the rooms and workshops lit by kind, on the floors just below the surface; drag to turn it, untick Hologram for the solid floors, slide the top floor up to lay the land back on, or down to look inside. Open air and rock not yet dug are left clear. '
+            '<b>Construction history</b> and Play show the fort being dug out and built, season by season. The view centres on the halls, rooms and workshops; the zoom buttons at its top right bring it closer or take it back. '
             'The early seasons were mapped only round the halls, so deeper floors appear once the whole fort began to be mapped.</p>'
             '<div class="stackrow"><div class="stackwrap"><canvas id="stack3d" width="900" height="720" aria-label="A turnable 3D view of the fort, one layer per floor"></canvas>'
             '<div class="zoomctl"><button type="button" id="st-zin" title="Zoom in" aria-label="Zoom in">+</button>'
             '<button type="button" id="st-zout" title="Zoom out" aria-label="Zoom out">&minus;</button>'
             '<button type="button" id="st-zfit" title="Fit the fort" aria-label="Fit the fort">&#10530;</button></div></div>'
-            '<div class="stackctl"><label>Turn <input type="range" id="st-rot" min="0" max="359" value="35"></label>'
+            '<div class="stackctl"><label>Turn <input type="range" id="st-rot" min="0" max="359" value="75"></label>'
             '<label>Top floor <input type="range" id="st-top" min="1" max="%d" value="%d"> <span id="st-topz"></span></label>'
             '<label>Floor height <input type="range" id="st-gap" min="1" max="14" value="%d"></label>'
-            '<label>Spin speed <input type="range" id="st-speed" min="1" max="20" value="5"></label>'
-            '<label class="chk"><input type="checkbox" id="st-spin"> Spin</label>'
-            '<label class="chk"><input type="checkbox" id="st-cave" checked> Caverns</label>'
-            '<label class="chk"><input type="checkbox" id="st-holo"> Hologram</label>'
+            '<label>Spin speed <input type="range" id="st-speed" min="1" max="20" value="2"></label>'
+            '<label class="chk"><input type="checkbox" id="st-spin" checked> Spin</label>'
+            '<label class="chk"><input type="checkbox" id="st-cave"> Caverns</label>'
+            '<label class="chk"><input type="checkbox" id="st-holo" checked> Hologram</label>'
             '<div class="lapse" id="st-lapse"><label>Construction history <input type="range" id="st-time" min="0" max="0" value="0"> '
             '<span id="st-when"></span></label><button type="button" id="st-play">Play</button>'
-            '<label>Play speed <input type="range" id="st-pace" min="1" max="10" value="4"></label></div></div></div>'
+            '<label>Play speed <input type="range" id="st-pace" min="1" max="10" value="10"></label></div></div></div>'
             '<p class="legend" id="st-legend">%s</p><p class="legend" id="st-hololegend" hidden>%s</p>'
             '<p class="openview"><a href="Dwarf Civilization Through Time.html" target="_blank" rel="noopener">'
             'Open the hologram time-lapse in its own window &#8599;</a></p>'
             '<script>var STACK=%s;</script><script>%s</script></section>') % (
         esc(fort_name or 'The hold'), esc(data.get('label') or ''), len(keep), fname(keep[0]['z']), fname(keep[-1]['z']),
-        len(keep), start, max(2, min(7, round(260 / max(1, len(keep))))), legend, holo, json.dumps(payload, ensure_ascii=False, separators=(',', ':')), SCRIPT)
+        len(keep), start, 8, legend, holo, json.dumps(payload, ensure_ascii=False, separators=(',', ':')), SCRIPT)
 
 
 # The hologram's colours for rooms and workshops by kind (owner, 2026-12-20).
@@ -332,10 +337,6 @@ def viewer_html(directory, fort_name=None):
     html = html.replace('<section id="fort3d" class="fort3d">', '<section id="fort3d" class="fort3d viewer">', 1)
     html = html.replace('<h2>The fort in 3D</h2>', '', 1)
     html = html.replace('width="900" height="720"', 'width="1400" height="960"', 1)
-    html = html.replace('id="st-holo">', 'id="st-holo" checked>', 1)
-    html = html.replace('id="st-spin">', 'id="st-spin" checked>', 1)
-    html = html.replace('id="st-speed" min="1" max="20" value="5"', 'id="st-speed" min="1" max="20" value="2"', 1)
-    html = html.replace('<button type="button" id="st-play">Play</button>', '<button type="button" id="st-play">Play</button>', 1)
     return html
 
 
@@ -503,10 +504,12 @@ cv.addEventListener('pointerup',function(){dragging=false;});
 rot.addEventListener('input',function(){angle=+rot.value*Math.PI/180; draw();});
 top.addEventListener('input',draw); gap.addEventListener('input',draw);
 [cave,holo,time].forEach(function(el){ el.addEventListener(el===time?'input':'change',function(){ build(); draw(); }); });
+var seen=true; if('IntersectionObserver' in window) new IntersectionObserver(function(es){ seen=es[0].isIntersecting; }).observe(cv);
 var playing=false, next=0;
 play.addEventListener('click',function(){ playing=!playing; play.textContent=playing?'Pause':'Play';
   if(playing&&+time.value>=LAST){ time.value=0; build(); draw(); } next=0; });
 (function tick(ts){
+  if(!seen){ requestAnimationFrame(tick); return; }
   if(spin.checked){ angle+=(+speed.value)*0.001; rot.value=Math.round(((angle*180/Math.PI)%360+360)%360); draw(); }
   if(playing&&ts>=next){ next=ts+Math.max(40,Math.min(2200,60000/Math.max(1,LAST))/(+pace.value));
     if(+time.value<LAST){ time.value=+time.value+1; build(); draw(); } else { playing=false; play.textContent='Play'; } }

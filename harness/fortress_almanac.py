@@ -674,7 +674,7 @@ def footsteps_section(directory):
             'heat': {k: {z: [[int(t.split(',')[0]), int(t.split(',')[1]), n] for t, n in months[k].get(z, {}).items()]
                          for z in keep if months[k].get(z)} for k in keys},
             'rows': {z: rows_by_z.get(z) for z in keep if rows_by_z.get(z)}}
-    return section('footsteps', 'Where the dwarves go', 'Where every dwarf stood, read every two minutes since %s: '
+    return section('footsteps', 'Heatmap: Where the Dwarves spend their time', 'Where every dwarf stood, read every two minutes since %s: '
                    'every floor they walk, stacked as in the 3D fort, glowing where the feet are many, dark where they '
                    'are few: the halls, stairs and workshops that carry the hold\'s life. Play goes through it month by '
                    'month; untick 3D to look down on one floor.' %
