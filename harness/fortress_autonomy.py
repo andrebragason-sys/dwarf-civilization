@@ -777,6 +777,8 @@ class AutonomousController:
         service('springclean', lambda: springclean_step(self, s))  # 0.100.310: once a year, the fort swept clean.
         from fortress_training import step as training_step
         service('training', lambda: training_step(self, s))  # 0.100.323: war and hunting dogs.
+        from fortress_refusepit import step as refusepit_step
+        service('refusepit', lambda: refusepit_step(self, s))  # 0.100.325: the garbage chute and its atom smasher.
         from fortress_chains import step as chains_step
         service('chains', lambda: chains_step(self, s))  # 0.100.307: bone crafts, glass vials and goblets, milling.
         from fortress_mourning import step as mourning_step

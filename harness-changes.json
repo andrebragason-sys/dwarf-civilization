@@ -4950,6 +4950,17 @@
       "learned": "Quickfort's letters are case-sensitive: check every code against the kind of zone it should make, and never redraw without removing what the last try made.",
       "change": "fortress_floorplans: noble tombs use 'T'. rooms.lua: when a zone just drawn turns out to be another kind (only the zone that call made), it is removed at once and reported as zone_mismatch, so a wrong code can no longer pile zones up. lua/training.lua: with no training ground left, one animal training zone is drawn over the first barracks, so the dogs train beside the soldiers. The 80 stray zones are removed. Test test_zone_codes checks every code='X', type='Y' in the harness against DFHack's quickfort table.",
       "during_run": true
+    },
+    {
+      "version": "0.100.325",
+      "date": "2026-12-21",
+      "time": "15:24",
+      "fort": "Brassvessels",
+      "title": "A refuse pit: a garbage chute with a crushing bridge",
+      "what_went_wrong": "Refuse was only carried to garbage dumps and taken away there by the refuse pass, which stands in for a pit nobody built (the 0.100.20 rule); the owner asked for a real pit, built as players build one.",
+      "learned": "Players' refuse pits are a garbage chute and an atom smasher: a raised drawbridge with refuse on the ground beneath it, lowered by a lever, erases it. Build it so nobody can ever stand under the bridge.",
+      "change": "New service 'refusepit' (harness/fortress_refusepit.py, lua/refusepit.lua). It finds a site beside an indoor garbage dump: a wall tile beside a corridor floor (the mouth), a sealed cell one level below with solid ground under it and solid rock all round but for a straight tunnel of two to ten tiles. Then a step at a time, each waiting for the game to finish the last: dig the cell and tunnel (blind where unseen), channel the mouth, build a one-tile raising drawbridge on the cell floor, a door in the tunnel and a lever outside it, link the lever, raise the bridge, zone the mouth as a garbage dump, lock the door. Once ready the bridge is lowered on what lies in the cell after each spring cleaning (and whenever ten or more things lie there), never with anyone in the cell, and raised again on the next pass. The refuse pass keeps clearing the other dumps until then. Brassvessels' site: the mouth at 80,92 (Elevation 22), the cell beneath at Elevation 21, a two-tile tunnel east. The cell is counted from its own map block (the whole item list took 19 s). Test: test_fortress_refusepit. Note for the storyteller: lore's 'The Moot's seats' call (lua/moot.lua via fortress_lore.hold_moot) held the game from 15:18:14 to 15:19:38 today (84 s; my probe waited exactly that long); worth slicing like the other long scans.",
+      "during_run": true
     }
   ]
 }
