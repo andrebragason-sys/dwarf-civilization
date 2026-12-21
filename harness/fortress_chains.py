@@ -34,8 +34,38 @@ def step(controller, snapshot):
         controller.loop.event('chains_failed', error=str(exc)[:300])
         return None
     memory['last'] = {'have': result.get('have'), 'queued': result.get('queued')}
+    clay = None
+    if not memory.get('clay_zone'):
+        clay = clay_zone(controller, snapshot, memory)
     controller.loop.save()
     if result.get('queued'):
         controller.loop.event('chains_orders', queued=result['queued'], have=result.get('have'))
-        return 'Work orders: %s.' % ', '.join(result['queued'])
+        return 'Work orders: %s.' % ', '.join(result['queued']) + ((' ' + clay) if clay else '')
+    return clay
+
+
+CLAY_SOURCE = (ROOT / 'lua' / 'clayzone.lua').read_text(encoding='utf-8')
+
+
+def clay_zone(controller, snapshot, memory):
+    """Pottery's first step (0.100.328): a clay collection zone on clay soil under the roof, searched a slice a pass."""
+    from fortress_autonomy import lua_string
+    try:
+        payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': not getattr(controller, 'dry_run', False)}
+        output = controller.steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n'
+                                         + CLAY_SOURCE)
+        result = json.JSONDecoder().raw_decode(output.split('CLAYZONE_RESULT:', 1)[1].lstrip())[0]
+    except Exception as exc:
+        controller.loop.event('clay_zone_failed', error=str(exc)[:300])
+        return None
+    if result.get('zone'):
+        memory['clay_zone'] = result['zone']
+    elif result.get('made'):
+        memory['clay_zone'] = True
+        found = result.get('found') or {}
+        controller.loop.event('clay_zone_made', at=found)
+        return 'Pottery: a clay pit is marked at %s,%s (Elevation %s); the dwarves will dig clay for the kilns.' % (
+            found.get('x'), found.get('y'), (found.get('z') or 129) - 129)
+    elif result.get('none'):
+        memory['clay_zone'] = 'none'   # No clay soil under the roof: not searched again.
     return None

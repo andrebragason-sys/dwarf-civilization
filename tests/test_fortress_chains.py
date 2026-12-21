@@ -28,9 +28,26 @@ class ChainsTest(unittest.TestCase):
         c = SimpleNamespace(a={'skills': {}}, steward=None, dry_run=False,
                             loop=SimpleNamespace(event=lambda k, **kw: events.append(k), save=lambda: None))
         with mock.patch.object(fc, 'idle', return_value=False), mock.patch.object(fc, 'due', return_value=True), \
-                mock.patch.object(fc, 'run', return_value={'queued': ['bone crafts'], 'have': {'bone': 100}}):
+                mock.patch.object(fc, 'run', return_value={'queued': ['bone crafts'], 'have': {'bone': 100}}), \
+                mock.patch.object(fc, 'clay_zone', return_value=None):
             self.assertEqual(fc.step(c, {'year': 280, 'tick': 1}), 'Work orders: bone crafts.')
         self.assertEqual(events, ['chains_orders'])
+
+
+class ClayZoneTest(unittest.TestCase):
+    def test_clay_pit_marked_once(self):
+        from types import SimpleNamespace
+        from unittest.mock import MagicMock
+        c = SimpleNamespace(a={'skills': {}}, steward=MagicMock(), loop=MagicMock(), dry_run=False)
+        c.steward._run.return_value = 'CLAYZONE_RESULT:{"made": true, "found": {"x": 96, "y": 86, "z": 150, "w": 1, "h": 1}}'
+        memory = {}
+        message = fc.clay_zone(c, {'save': 's', 'site': 1}, memory)
+        self.assertIn('Elevation 21', message)
+        self.assertTrue(memory['clay_zone'])
+        c.steward._run.return_value = 'CLAYZONE_RESULT:{"none": true}'
+        memory = {}
+        self.assertIsNone(fc.clay_zone(c, {'save': 's', 'site': 1}, memory))
+        self.assertEqual(memory['clay_zone'], 'none')
 
 
 if __name__ == '__main__':

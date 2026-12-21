@@ -154,4 +154,27 @@ if toys<20 and shops.Craftsdwarfs and not waiting('MakeToy') then
   queue('toys ('..kind:gsub('ITEM_TOY_',''):lower()..')',{job='MakeToy',item_subtype=kind,material_category={'wood'},amount_total=2})
  end
 end
+-- 0.100.328: pottery. Clay is dug at the clay collection zone (lua/clayzone.lua lays one on clay soil under the roof)
+-- while fewer than ten clays are in store; at the kiln, clay crafts while fewer than twenty, and two clay hives for the
+-- bees to come. Fuel for the kiln is the smelters' (charcoal), already kept.
+local function reaction_waiting(code)
+ for _,o in ipairs(df.global.world.manager_orders.all) do
+  if o.amount_left>0 and o.reaction_name==code then return true end
+ end
+ return false
+end
+local clayzone=false
+for _,b in ipairs(df.global.world.buildings.other.ACTIVITY_ZONE) do if b.type==df.civzone_type.ClayCollection then clayzone=true end end
+local clays=count(items.BOULDER,function(i) return token(i):find('CLAY')~=nil and not token(i):find('CLAYSTONE') end)
+local claycrafts=0
+for _,k in ipairs({'FIGURINE','AMULET','SCEPTER','CROWN','RING','EARRING','BRACELET','TOTEM'}) do
+ if items[k] then claycrafts=claycrafts+count(items[k],function(i) local m=dfhack.matinfo.decode(i) return m and m.material and (m.material.id or ''):find('CERAMIC')~=nil end) end
+end
+local hives=count(items.TOOL,function(i) local d=dfhack.items.getSubtypeDef(i:getType(),i:getSubtype()) return d and d.id=='ITEM_TOOL_HIVE' end)
+out.have.clay,out.have.clay_crafts,out.have.hives,out.have.clay_zone=clays,claycrafts,hives,clayzone
+if clayzone and clays<keep and not waiting('CollectClay') then queue('clay dug',{job='CollectClay',amount_total=2}) end
+if shops.Kiln and clays>=1 then
+ if claycrafts<20 and not reaction_waiting('MAKE_CLAY_CRAFTS') then queue('clay crafts',{job='CustomReaction',reaction='MAKE_CLAY_CRAFTS',amount_total=2}) end
+ if hives<2 and not reaction_waiting('MAKE_CLAY_HIVE') then queue('a clay hive',{job='CustomReaction',reaction='MAKE_CLAY_HIVE',amount_total=1}) end
+end
 print('CHAINS_RESULT:'..json.encode(out))

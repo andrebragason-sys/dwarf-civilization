@@ -4983,6 +4983,17 @@
       "learned": "A fix found in one file belongs in every file that asks the same question.",
       "change": "lua/trade_screen.lua: a mood's cloth or thread demand is matched by material (silk, yarn or hair, plant) and size, as strangemood.lua now does; yarn cloth is bought while the fort holds fewer than ten (the owner's base of ten of every material), and wool thread or raw wool to weave it. Correction to the 0.100.325 note for the storyteller: the 84 s 'Moot's seats' call at 15:18 may have been waiting on the game rather than running (other calls waited too, and a game autosave took six minutes at 15:31-15:37); a tick test at 15:40-15:43 was clean.",
       "during_run": true
+    },
+    {
+      "version": "0.100.328",
+      "date": "2026-12-21",
+      "time": "16:12",
+      "fort": "Brassvessels",
+      "title": "Pottery: a clay pit and the kilns at work",
+      "what_went_wrong": "Two kilns stood idle and no clay had ever been dug: the chain was marked 'not yet' because no clay was known. The fort sits on clay loams (silty clay loam at the surface, sandy clay loam under the roof at Elevation 19 to 21).",
+      "learned": "What lies under a soil floor is its geology layer (region biome, geo biome, layer index): read it for tiles the dwarves can see, and the materials for a whole chain appear.",
+      "change": "lua/clayzone.lua: a clay collection zone on clay soil underground where the dwarves walk (only tiles they can see; a slice of the search a pass, from just above the highest dwarf down), up to 3x3, laid once by fortress_chains. lua/chains.lua: clay dug while fewer than ten clays are in store; at the kiln, clay crafts while fewer than twenty, and two clay hives for beekeeping to come. Found in a dry run at Brassvessels: clay floor at 96,86 (Elevation 21). Test: ClayZoneTest in test_fortress_chains.",
+      "during_run": true
     }
   ]
 }
