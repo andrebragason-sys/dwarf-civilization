@@ -650,6 +650,78 @@ BUILTIN_NAMES = dict(NAMES)
 OFFERED = []
 
 
+def reach_edges(rows):
+    """0.100.350 (owner 2026-12-21 22:16: "for all layouts, make sure the hallways coming from the center reach the edges of
+    the layout so they can connect with other layout hallways"): every corridor run that ends in rock short of the plan's
+    edge is carried straight on to the edge, as wide as it is, unless that would bring a corridor against a room (the
+    layout rules, check()); the northwest stair's passage may be crossed. A run that ends at a door serves its room and is
+    left. Returns (the new grid, the bands carved: (first tip, direction, width))."""
+    g = [list(r) for r in rows]
+    H, W = len(g), len(g[0])
+    carved = []
+
+    def corridor(x, y):
+        return 0 <= x < W and 0 <= y < H and g[y][x] in ('=', 'X')
+
+    def tips_toward(dx, dy):
+        px, py = -dy, dx
+        found = set()
+        for ty in range(H):
+            for tx in range(W):
+                ax, ay = tx + dx, ty + dy
+                if g[ty][tx] != '=' or not (0 <= ax < W and 0 <= ay < H) or not corridor(tx - dx, ty - dy):
+                    continue
+                if g[ay][ax] == '#' or (g[ay][ax] == 'n' and any(
+                        0 <= tx + k * px < W and 0 <= ty + k * py < H and g[ty + k * py][tx + k * px] == '='
+                        and 0 <= ty + k * py + dy < H and 0 <= tx + k * px + dx < W
+                        and g[ty + k * py + dy][tx + k * px + dx] == '#' for k in (1, -1))):
+                    found.add((tx, ty))
+        return found
+
+    def try_band(band, dx, dy):
+        tiles = []
+        for bx, by in band:
+            cx, cy = bx + dx, by + dy
+            while 0 <= cx < W and 0 <= cy < H:
+                if g[cy][cx] not in '#n':
+                    return False
+                if g[cy][cx] == '#':
+                    tiles.append((cx, cy))
+                cx, cy = cx + dx, cy + dy
+        if not tiles:
+            return False
+        before = len(check(g, stair=False))
+        for cx, cy in tiles:
+            g[cy][cx] = '='
+        if len(check(g, stair=False)) > before:
+            for cx, cy in tiles:
+                g[cy][cx] = '#'
+            return False
+        return True
+
+    grew = True
+    while grew:
+        grew = False
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            px, py = -dy, dx
+            tips = tips_toward(dx, dy)
+            done = set()
+            for tip in sorted(tips):
+                if tip in done:
+                    continue
+                band = [tip]
+                for k in (1, -1):
+                    bx, by = tip
+                    while (bx + k * px, by + k * py) in tips:
+                        bx, by = bx + k * px, by + k * py
+                        band.append((bx, by))
+                done.update(band)
+                if try_band(band, dx, dy):
+                    carved.append((band[0], (dx, dy), len(band)))
+                    grew = True
+    return g, carved
+
+
 def from_files(path=None):
     from fortress_layout_bundle import grid_entries
     PLANS.clear()
@@ -663,6 +735,7 @@ def from_files(path=None):
     for key, name, rows, _pools in entries:
         if grid_problems([list(r) for r in rows]):
             continue
+        rows = [''.join(r) for r in reach_edges(rows)[0]]   # 0.100.350: hallways carried to the plan's edges
         PLANS[key] = (lambda rows=rows: [list(r) for r in rows])
         NAMES[key] = name
         OFFERED.append(key)

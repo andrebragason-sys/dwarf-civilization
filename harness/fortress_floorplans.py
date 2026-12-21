@@ -815,6 +815,7 @@ def from_files(path=None):
     for key, name, rows, tags in floors:
         if lp.grid_problems([list(r) for r in rows]):
             continue
+        rows = [''.join(r) for r in lp.reach_edges(rows)[0]]   # 0.100.350: hallways carried to the plan's edges
         NEW[key] = (lambda rows=rows: [list(r) for r in rows])
         NEW_NAMES[key] = name
         for t in tags:
