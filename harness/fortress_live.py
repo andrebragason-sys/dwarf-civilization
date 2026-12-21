@@ -1325,6 +1325,32 @@ def syncer_alive():
     return time.time() - read_json(LOCK, {}).get('beat', 0) < 15
 
 
+# The heavy game readings' times survive a restart (owner, 2026-12-21 17:24 brought it to light: a restart at 17:37
+# took the world, depths, whole-fort map, bonds, masks and almanac all at once, each holding up the game while it ran, so
+# the overseer's own commands timed out). Only when each was last taken is kept, in autonomy-runtime/live-stamps.json.
+KEPT_STAMP = re.compile(r'^(?:\w+_at|survey_\w+|map_season|map_try)$')
+STAMPS_FILE = RUNTIME / 'live-stamps.json'
+_SAVED = {'last': None}
+
+
+def load_stamps():
+    saved = read_json(STAMPS_FILE, {})
+    if not isinstance(saved, dict):
+        return {}
+    return {k: (tuple(v) if k == 'map_season' and isinstance(v, list) else v) for k, v in saved.items()
+            if KEPT_STAMP.match(k) and not k.endswith('_error')}
+
+
+def save_stamps(stamps):
+    keep = {k: v for k, v in stamps.items() if KEPT_STAMP.match(k) and not k.endswith('_error')}
+    if keep != _SAVED['last']:
+        try:
+            atomic(STAMPS_FILE, json.dumps(keep))
+            _SAVED['last'] = dict(keep)
+        except OSError:
+            pass
+
+
 _BLOG = {'job': None, 'started': 0.0}
 
 
@@ -1374,7 +1400,7 @@ def watch(interval=2.0, idle_exit=6 * 3600):
     if _HOLD is None:
         return  # Another syncer holds the place (0.100.20).
     RUNTIME.mkdir(exist_ok=True)
-    forts, stamps, last_change = {}, {'started': time.time()}, time.time()
+    forts, stamps, last_change = {}, dict(load_stamps(), started=time.time()), time.time()
     write_dashboard_page()
     code = [ROOT / 'harness' / 'fortress_live.py', ROOT / 'fortress_live.py', ROOT / 'live_template.html', ROOT / 'dashboard_template.html']
     versions = [mtime(p) for p in code]
@@ -1539,6 +1565,7 @@ def watch(interval=2.0, idle_exit=6 * 3600):
             print('dashboard: %s' % exc)
         maybe_build_blog(stamps, now)  # The chronicler builds the website (owner, 2026-12-21).
         maybe_publish(listed, stamps)
+        save_stamps(stamps)
         time.sleep(interval)
 
 
