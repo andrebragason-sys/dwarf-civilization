@@ -5269,6 +5269,17 @@
       "learned": "With every layout's hallways at its edges (0.100.350), layouts set in equal frames with avenues between them always join, and frames stacked floor on floor keep the stairs in line, so a workshop and the store of its materials can be one cell apart or one stair apart.",
       "change": "New layout grand_tavern (63x35, layouts.js and fortress_floorplans, not yet in any floor's pool): tavern hall 35x16 with food and drink piles inside, well room 7x7, two kitchens and two breweries 7x7, pantry and cellar 13x7; passes the checks, the northwest stair and the edge rule. Project doc claude/floor-grid-plan.md: floors as grids of 3x3 to 6x6 layout cells with avenues, stairs lined up through the stack, a travel score for pairs that work together, reserved columns for cistern and drain shafts, and the tavern's water works (intake with floodgate, two-level cistern, overflow through a grate into a drain stair down to the cavern).",
       "during_run": true
+    },
+    {
+      "version": "0.100.354",
+      "date": "2026-12-21",
+      "time": "23:10",
+      "fort": "Brassvessels",
+      "title": "floor grid step 1: the layout catalogue and the travel score",
+      "what_went_wrong": "Nothing knew what each layout is for, so nothing could judge whether a workshop stood near the stores of its materials or a tavern near its kitchens and homes.",
+      "learned": "One step is the same cost whether it is the next cell over or the same cell one floor up or down by its stair, as the owner asked.",
+      "change": "harness/fortress_layout_catalog.py: PROVIDES for all 24 layouts (main levels and deep floors, the grand tavern included), NEEDS with weights (workshops: stone, wood, bars, fuel, goods and furniture stores; kitchens and breweries: food and drink stores, farms; taverns: kitchens, breweries, drink, homes; barracks: arms and training; homes: meals and water), and score(placement) over (floor, row, column) cells. Tests: every layout catalogued, every need offered somewhere, the next cell and the stair cost one step alike.",
+      "during_run": true
     }
   ]
 }
