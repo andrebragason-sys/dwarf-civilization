@@ -138,7 +138,9 @@ elseif p.pit then
   out.designated=dig(x,y,z1)
   for n=1,P.len do local tx,ty=tun(n) out.designated=out.designated+dig(tx,ty,z1) end
  elseif p.step=='chute' and p.act and cell_dug and tunnel_dug and not mouth_open then
-  out.designated=dig(x,y,z0,df.tile_dig_designation.Channel)
+  -- A wall cannot be channelled ('Inappropriate dig square', 0.100.329): it is dug out first, then the floor channelled.
+  if shape(x,y,z0)=='WALL' then out.designated=dig(x,y,z0)
+  elseif shape(x,y,z0)=='FLOOR' then out.designated=dig(x,y,z0,df.tile_dig_designation.Channel) end
  elseif p.step=='build' and p.act and cell_dug and tunnel_dug and mouth_open then
   local D=df.building_bridgest.T_direction
   -- it rises away from the tunnel, against the rock

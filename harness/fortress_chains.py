@@ -26,7 +26,13 @@ def run(steward, snapshot, act):
 
 def step(controller, snapshot):
     memory = controller.a.setdefault('skills', {}).setdefault('chains', {})
-    if idle(controller) or not due(memory, game_now(snapshot), EVERY):
+    if idle(controller):
+        return None
+    if not memory.get('clay_zone'):   # 0.100.329: the clay search goes on every pass (a slice each), not once a day.
+        found = clay_zone(controller, snapshot, memory)
+        if found:
+            return found
+    if not due(memory, game_now(snapshot), EVERY):
         return None
     try:
         result = run(controller.steward, snapshot, not getattr(controller, 'dry_run', False))
@@ -35,8 +41,6 @@ def step(controller, snapshot):
         return None
     memory['last'] = {'have': result.get('have'), 'queued': result.get('queued')}
     clay = None
-    if not memory.get('clay_zone'):
-        clay = clay_zone(controller, snapshot, memory)
     controller.loop.save()
     if result.get('queued'):
         controller.loop.event('chains_orders', queued=result['queued'], have=result.get('have'))

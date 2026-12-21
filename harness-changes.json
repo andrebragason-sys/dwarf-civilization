@@ -4994,6 +4994,17 @@
       "learned": "What lies under a soil floor is its geology layer (region biome, geo biome, layer index): read it for tiles the dwarves can see, and the materials for a whole chain appear.",
       "change": "lua/clayzone.lua: a clay collection zone on clay soil underground where the dwarves walk (only tiles they can see; a slice of the search a pass, from just above the highest dwarf down), up to 3x3, laid once by fortress_chains. lua/chains.lua: clay dug while fewer than ten clays are in store; at the kiln, clay crafts while fewer than twenty, and two clay hives for beekeeping to come. Found in a dry run at Brassvessels: clay floor at 96,86 (Elevation 21). Test: ClayZoneTest in test_fortress_chains.",
       "during_run": true
+    },
+    {
+      "version": "0.100.329",
+      "date": "2026-12-21",
+      "time": "16:32",
+      "fort": "Brassvessels",
+      "title": "The refuse pit's mouth: dig the wall, then channel",
+      "what_went_wrong": "The refuse pit stood at its second step: the mouth through the corridor wall was marked for a channel, and fourteen dwarves in turn cancelled it with 'Inappropriate dig square'. A channel can only be dug in a floor, not in solid wall. And the clay pit's search ran only once a game day, a slice at a time, so it had not reached the clay yet.",
+      "learned": "Read the cancel reports after a new kind of designation: the game says plainly what it will not do.",
+      "change": "lua/refusepit.lua: the mouth is dug out first (a plain dig), and the floor it leaves is channelled on the next pass. fortress_chains: the clay pit's search goes on every pass (a slice of under 0.3 s each) until a clay pit is laid or none is found, instead of once a day. The mouth's dig is marked again in play.",
+      "during_run": true
     }
   ]
 }
