@@ -261,7 +261,10 @@ WORKSHOPS = [('Furnace', 'WoodFurnace'), ('Furnace', 'Smelter'), ('Workshop', 'M
              ('Workshop', 'Ashery'), ('Furnace', 'Kiln'), ('Furnace', 'GlassFurnace'), ('Workshop', 'Siege')]
 # Stockpiles under the workshop wings (quickfort codes): bars and gems under the
 # metal wing, stone and wood under the stone and wood wing, and so on.
-STORES = [('b', 'e'), ('s', 'w'), ('f', 'd'), ('c', 'l')]
+# 0.100.344: furniture ('u') where 'c' stood. In quickfort 'c' is a custom pile of nothing at all: Brassvessels' fourth
+# storeroom took no item for years, the fort had no furniture pile, and buckets, barrels, mechanisms and beds lay where
+# they were made while the haulers stood idle.
+STORES = [('b', 'e'), ('s', 'w'), ('f', 'd'), ('u', 'l')]
 RULERS = ('mayor', 'manager', 'broker', 'bookkeeper', 'militia commander', 'chief medical dwarf', 'baron', 'guest of rank')
 
 

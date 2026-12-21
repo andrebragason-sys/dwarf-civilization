@@ -793,6 +793,8 @@ class AutonomousController:
         service('officers', lambda: officers_step(self, s))  # 0.100.336: manager, bookkeeper, doctor keep to their posts.
         from fortress_enclose import step as enclose_step
         service('enclose', lambda: enclose_step(self, s))  # 0.100.339: offices, bedrooms, dining rooms walled in.
+        from fortress_storage import step as storage_step
+        service('storage', lambda: storage_step(self, s))  # 0.100.344: room in the stores, overflow storerooms.
         from fortress_chains import step as chains_step
         service('chains', lambda: chains_step(self, s))  # 0.100.307: bone crafts, glass vials and goblets, milling.
         from fortress_mourning import step as mourning_step

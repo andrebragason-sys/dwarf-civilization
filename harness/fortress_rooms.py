@@ -603,6 +603,21 @@ def overflow_shops(quarry_plan, name, slot, top):
     return {'name': 'o_' + name, 'tiles': tiles, 'furniture': furniture, 'finish': True}
 
 
+def overflow_store(quarry_plan, kind, slot, top):
+    """An overflow storeroom (0.100.344) for one kind of goods: a 9x10 room beside a mine level's gallery, the same room
+    an overflow workshop takes, all of it a stockpile of that kind (fortress_storage)."""
+    from fortress_storage import KINDS
+    n, sx, sy = slot
+    s = quarry_plan['start']
+    z = mine_z(dict(quarry_plan, mine_z=quarry_plan.get('mine_z') or top - 6)) - n
+    xs = sorted(s['x'] + sx * dx for dx in range(1, 10))
+    ys = sorted(s['y'] + sy * dy for dy in range(3, 13))
+    tiles = [{'x': x, 'y': y, 'z': z} for x in xs for y in ys]
+    pile = {'x': xs[0], 'y': ys[1], 'z': z, 'w': len(xs), 'h': len(ys) - 1, 'code': KINDS[kind]}
+    return {'name': 'ostore_' + kind, 'tiles': tiles, 'furniture': [], 'stockpiles': [pile], 'finish': True,
+            'label': 'an overflow storeroom for %s on mine level %d' % (kind.replace('_', ' '), n)}
+
+
 def beds_built(skills):
     records = (skills.get('rooms') or {}).get('rooms') or {}
     dorms = sum((records.get(n) or {}).get('built', 0) for n in ('dorm2', 'dorm3')) + \
@@ -2144,6 +2159,23 @@ def step(controller, snapshot):
                     plan['o_' + n] = overflow_shops(quarry_plan, n, slot, memory['quarter_top'])
                     if 'o_' + n not in want:
                         want.append('o_' + n)
+    # 0.100.344: a kind of goods with no room left in the stores gets an overflow storeroom (fortress_storage), two at a time.
+    if quarry_plan.get('start') and memory.get('quarter_top'):
+        from fortress_storage import wanted as stores_wanted, AT_ONCE
+        planned = skills.setdefault('storage', {}).setdefault('rooms', [])
+        for kind in stores_wanted(skills):
+            name = 'ostore_' + kind
+            open_ = [k for k in planned if (records.get('ostore_' + k) or {}).get('status') not in ('done', 'flooded', 'breached', 'skipped')]
+            if kind not in planned and len(open_) >= AT_ONCE:
+                break
+            slot = overflow_slot(memory, records, name)
+            if not slot:
+                break
+            if kind not in planned:
+                planned.append(kind)
+            plan[name] = overflow_store(quarry_plan, kind, slot, memory['quarter_top'])
+            if name not in want and (records.get(name) or {}).get('status') not in ('done', 'flooded', 'breached', 'skipped'):
+                want.append(name)
     if quarry_plan.get('start') and memory.get('quarter_top'):
         for w in memory.get('widen') or []:   # 0.100.165
             if w['name'] not in want and (records.get(w['name']) or {}).get('status') not in ('done', 'flooded', 'breached', 'skipped'):

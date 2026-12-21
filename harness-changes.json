@@ -5159,6 +5159,17 @@
       "learned": "Things a workshop is left holding are not fetched by haulers or by other jobs. A few useful things can be stuck as surely as a heap of them.",
       "change": "lua/vitals.lua: a workshop's loose things are set down on its floor from five upward, or at once when one of them is a filled container (lye in a bucket, drink in a barrel). The first pass set down 127 things from the workshops. A small lye stockpile was also laid by the soap maker (103-105,48, Elevation 0).",
       "during_run": true
+    },
+    {
+      "version": "0.100.344",
+      "date": "2026-12-21",
+      "time": "21:42",
+      "fort": "Brassvessels",
+      "title": "room in the stores: a furniture pile and overflow storerooms",
+      "what_went_wrong": "152 of 162 dwarves stood idle with not one store job in the fort. The stockpiles were full: food, furniture, finished goods, leather, wood and bars to the last tile, and cloth, weapons and ammunition had no pile at all. The fourth storeroom had been laid with quickfort code 'c', a custom pile that takes nothing, so the fort never had a furniture pile; buckets, barrels and mechanisms lay where they were made.",
+      "learned": "When every pile for a kind is full the game makes no hauling jobs for it, and nothing in the harness counted stockpile room by kind.",
+      "change": "fortress_city.STORES: 'u' (furniture) in place of 'c'; the empty pile 1991 was set to furniture in play. New service 'storage' (lua/storage.lua) counts every pile's tiles and free tiles by kind once a game day; a kind with no pile or under a tenth free (at least 4) gets an overflow storeroom, 'ostore_<kind>', a 9x10 room beside a mine level's gallery laid out as one stockpile, two at a time (fortress_rooms.overflow_store).",
+      "during_run": true
     }
   ]
 }
