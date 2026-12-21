@@ -607,13 +607,15 @@ class AutonomousController:
             new = self.saga.update(observe_cast(self.steward, s, self.saga.watch()), s)
             new += self.saga.announce(self.fresh_announcements)
             self.a['story_at'] = time.time()
+            # Owner 2026-12-21 12:33: the chronicler builds the website, not the overseer. The overseer no longer
+            # renders the blog; it only keeps the chronicler's live-page syncer process running (fortress_live).
             if time.time() - self.a.get('blog_at', 0) >= 300:
                 try:
-                    from fortress_blog import render
-                    render()
+                    import fortress_live
+                    fortress_live.ensure_syncer()
                     self.a['blog_at'] = time.time()
                 except Exception as exc:
-                    self.loop.event('blog_failed', error=str(exc))
+                    self.loop.event('syncer_keepalive_failed', error=str(exc))
             self.history.record(s, self.saga)
             for beat in new:
                 self.loop.event('story_beat', beat=beat)
