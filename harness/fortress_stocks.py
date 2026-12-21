@@ -69,6 +69,8 @@ STOCKS = (
     {'key': 'minecart', 'recipe': 'minecart', 'items': ['TOOL:ITEM_TOOL_MINECART'], 'need': 0, 'priority': 8},
     {'key': 'large_pot', 'recipe': 'large_pot', 'items': ['TOOL:ITEM_TOOL_LARGE_POT'], 'need': 0, 'priority': 7, 'when': 'hard_stone'},
     {'key': 'nest_box', 'recipe': 'nest_box', 'items': ['TOOL:ITEM_TOOL_NEST_BOX'], 'need': 0, 'priority': 8, 'when': 'hard_stone'},
+    # 0.100.335: toys by direct job (the toy work orders never became jobs); twenty kept by the floor.
+    {'key': 'toy', 'recipe': 'toy', 'items': ['TOY'], 'need': 0, 'priority': 8},
     {'key': 'scroll_rollers', 'recipe': 'scroll_rollers', 'items': ['TOOL:ITEM_TOOL_SCROLL_ROLLERS'], 'need': 0, 'priority': 8, 'when': 'hard_stone'},
     {'key': 'altar', 'recipe': 'altar', 'items': ['TOOL:ITEM_TOOL_ALTAR'], 'need': 0, 'priority': 8, 'when': 'hard_stone'},
     {'key': 'pedestal', 'recipe': 'pedestal', 'items': ['TOOL:ITEM_TOOL_PEDESTAL'], 'need': 0, 'priority': 8, 'when': 'hard_stone'},

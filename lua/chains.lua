@@ -143,7 +143,8 @@ if instruments<20 and not inst_waiting and shops.Craftsdwarfs then
 end
 local toys=count(items.TOY)
 out.have.toys=toys
-if toys<20 and shops.Craftsdwarfs and not waiting('MakeToy') then
+-- 0.100.335: toys are made by direct job now (fortress_stocks 'toy'): work orders were never turned into jobs here.
+if false and toys<20 and shops.Craftsdwarfs and not waiting('MakeToy') then
  local ent=df.historical_entity.find(df.global.plotinfo.group_id)
  local kinds={}
  for _,id in ipairs(ent and ent.resources.toy_type or {}) do local d=df.itemdef_toyst.find(id) if d then table.insert(kinds,d.id) end end

@@ -5060,6 +5060,17 @@
       "learned": "A post filled is not a job done: check that the work of the post happens.",
       "change": "fortress_skills / lua/supply.lua: every order waiting for approval is noted; when any has waited more than a game day, the waiting orders are approved directly, as when there is no manager (event orders_validated_for_the_manager). lua/direct_jobs.lua: a brewing job names only a plant lying where the dwarves can walk. Test: test_fortress_manager_orders.",
       "during_run": true
+    },
+    {
+      "version": "0.100.335",
+      "date": "2026-12-21",
+      "time": "18:47",
+      "fort": "Brassvessels",
+      "title": "Work orders never become jobs: toys by direct job",
+      "what_went_wrong": "Approving the waiting work orders (0.100.334) was not enough: none of the fort's 51 work orders is active and not one job in the fort comes from an order. The game's work-order check (quota_checktime, plotinfo.manager_timer) stands still at 2 and never runs, though the manager has an office with a chair and nothing waits on him (his job delay is 0); a Manage work orders job placed at his chair vanished without effect. So everything the chains of 0.100.307-0.100.328 asked for by work order (wool, milk, cheese, gem setting, instruments, toys, clay) never happened; only jobs placed straight into workshops get done, as the supply rule found at Phantomstandard.",
+      "learned": "Before counting a chain as done, see its product made. Here only direct jobs work.",
+      "change": "Toys move to direct jobs: a 'toy' stock (twenty kept by the floor) made as a wooden toy boat at the craftsdwarf's (direct_jobs recipe 'toy'), and the toy work order is dropped. The rest of the order-based chains are next, and why the game's order check is stuck is still being found out.",
+      "during_run": true
     }
   ]
 }
