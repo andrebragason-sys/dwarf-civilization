@@ -4840,6 +4840,17 @@
       "learned": "A need counted once must be paid down as it is met.",
       "change": "fortress_rooms.graves_planned: each crypt hall laid takes its tombs off springclean.graves_needed; halls are laid only while graves are still needed. The first, a diamond crypt hall of about 72 tombs at 80,53 on the first mine level, was laid at 11:15.",
       "during_run": true
+    },
+    {
+      "version": "0.100.315",
+      "date": "2026-12-21",
+      "time": "12:20",
+      "fort": "Brassvessels",
+      "title": "A mood's cloth is found by its material",
+      "what_went_wrong": "Olin Udaruzol's possessed mood was reported short of silk cloth with 187 silk cloths in store: the game's suitability test (dfhack.job.isSuitableItem) refuses every cloth and thread for a mood's cloth demands, so every cloth demand was counted as lacking, and the trade screen (0.100.164) would have spent the caravan's first purchases on cloth the fort already had.",
+      "learned": "Check a test that says nothing matches against one item you know should match.",
+      "change": "strangemood.lua: cloth and thread demands are also matched by material as the demand names it (flags2 silk: a SILK material; yarn: a YARN material or an animal's HAIR; plant: a plant material, not silk) and by size (min_dimension). Olin's mood now shows 6 silk cloths free and only yarn lacking; the trade screen's list of what to buy first holds yarn alone. Test: test_fortress_mood_cloth.py.",
+      "during_run": true
     }
   ]
 }

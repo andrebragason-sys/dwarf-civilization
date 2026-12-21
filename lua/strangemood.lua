@@ -13,6 +13,20 @@ local function usable(i)
  return not (f.in_job or f.trader or f.dump or f.garbage_collect or f.construction or f.in_building or f.owned or f.rotten
              or f.removed or f.spider_web or f.hostile or f.on_fire)
 end
+-- 0.100.315: the game's suitability test refuses every cloth and thread for a mood's cloth demands (checked on Olin
+-- Udaruzol's possessed mood: 0 of 187 silk cloths 'suitable'), so cloth and thread are matched by their material as the
+-- demand names it (silk, yarn or plant), and their size.
+local function cloth_ok(ji,i,it)
+ if it~=ji.item_type or (it~=df.item_type.CLOTH and it~=df.item_type.THREAD) then return false end
+ if (ji.min_dimension or -1)>0 and (i.dimension or 0)<ji.min_dimension then return false end
+ local m=dfhack.matinfo.decode(i)
+ if not m or not m.material then return false end
+ local fl=m.material.flags
+ if ji.flags2.silk then return fl.SILK==true end
+ if ji.flags2.yarn then return fl.YARN==true or (m:getToken() or ''):find(':HAIR$')~=nil end
+ if ji.flags2.plant then return m.plant~=nil and not fl.SILK end
+ return true
+end
 local function words(ji)
  local t=ji.item_type>=0 and df.item_type[ji.item_type] or 'any item'
  local mat=''
@@ -51,8 +65,8 @@ for _,u in ipairs(dfhack.units.getCitizens(true)) do
       looked=looked+1
       if looked>150000 then break end
       local it=i:getType()
-      if usable(i) and dfhack.job.isSuitableItem(ji,it,i:getSubtype())
-        and dfhack.job.isSuitableMaterial(ji,i:getMaterial(),i:getMaterialIndex(),it) then
+      if usable(i) and ((dfhack.job.isSuitableItem(ji,it,i:getSubtype())
+        and dfhack.job.isSuitableMaterial(ji,i:getMaterial(),i:getMaterialIndex(),it)) or cloth_ok(ji,i,it)) then
        if i.flags.forbid then
         d.forbidden=d.forbidden+1
         if p.act and d.freed<ji.quantity then i.flags.forbid=false;d.freed=d.freed+1 end
