@@ -5071,6 +5071,17 @@
       "learned": "Before counting a chain as done, see its product made. Here only direct jobs work.",
       "change": "Toys move to direct jobs: a 'toy' stock (twenty kept by the floor) made as a wooden toy boat at the craftsdwarf's (direct_jobs recipe 'toy'), and the toy work order is dropped. The rest of the order-based chains are next, and why the game's order check is stuck is still being found out.",
       "during_run": true
+    },
+    {
+      "version": "0.100.336",
+      "date": "2026-12-21",
+      "time": "18:56",
+      "fort": "Brassvessels",
+      "title": "The manager, bookkeeper and doctor keep to their posts",
+      "what_went_wrong": "The manager, the bookkeeper and the chief medical dwarf each had 87 to 90 labours on and stood in the miners' work detail and every 'everybody' detail, so they spent their days digging and hauling: the manager never sat at his desk (no work order ever ran) and the doctor was as likely to be quarrying as treating the wounded. The fort has 162 citizens.",
+      "learned": "In a big fort the officers' own work is a full-time post; the labour screen's 'only do assigned work' is how a player keeps them to it.",
+      "change": "New service 'officers' (harness/fortress_officers.py, lua/officers.lua), once a game day: with more than 25 citizens, whoever holds the manager's, bookkeeper's or chief medical dwarf's post is set to 'only do assigned work', taken out of every work detail and has every labour turned off, but the chief medical dwarf keeps diagnosis, surgery, bone setting, suturing, dressing wounds, feeding patients and recovering the wounded. Someone who leaves such a post goes back to ordinary work. Done in play at 18:50: Endok (manager), Litast (bookkeeper) and Degel (chief medical dwarf). Test: test_fortress_officers.",
+      "during_run": true
     }
   ]
 }
