@@ -139,6 +139,25 @@ def plan_manor():
     return g
 
 
+def plan_manor_dining():
+    """0.100.348 (owner 2026-12-21 22:13: "add luxurious private dining rooms for each manor resident"): the manor with a
+    dining room of 5 by 5 ('D') beside each of its eight fine rooms, both off the main street with a door of their own
+    (a door never joins two rooms), a tile of rock between them. The great hall lies behind, up a passage in the middle
+    gap; the gap also has room for the northwest stair (layouts.js), 28 west and 7 north of the main stair, which
+    stands near the east end of the street."""
+    g = grid(67, 31)
+    fill(g, 0, 14, 66, 16, '=')
+    for a in (2, 16, 38, 52):
+        room(g, a, 6, a + 6, 12, 'R', a + 3, 13)
+        room(g, a + 8, 8, a + 12, 12, 'D', a + 10, 13)
+        room(g, a, 18, a + 6, 24, 'R', a + 3, 17)
+        room(g, a + 8, 18, a + 12, 22, 'D', a + 10, 17)
+    room(g, 29, 1, 41, 3, 'H', 35, 4)
+    fill(g, 35, 5, 35, 13, '=')
+    hall_at(g, 59, 15)
+    return g
+
+
 def plan_court():
     """The rulers: eight fine rooms round a square walk, a garden hall within."""
     g = grid(47, 47)
@@ -181,17 +200,18 @@ def plan_cloister():
 
 NEW = {'forum': plan_forum, 'gallery': plan_gallery, 'crossing': plan_crossing, 'parade': plan_parade,
        'guildrow': plan_guildrow, 'vaults': plan_vaults, 'terraces': plan_terraces, 'manor': plan_manor,
-       'court': plan_court, 'cloister': plan_cloister}
+       'court': plan_court, 'cloister': plan_cloister, 'manor_dining': plan_manor_dining}
 NEW_NAMES = {'forum': 'a forum of four great halls', 'gallery': 'a gallery of halls along one street',
              'crossing': 'a crossing with a hall at each end', 'parade': 'a parade hall',
              'guildrow': 'a row of guild workshops', 'vaults': 'a grid of vaults', 'terraces': 'terraces of bedrooms',
-             'manor': 'a manor of fine rooms', 'court': 'a court of fine rooms round a garden hall',
+             'manor': 'a manor of fine rooms', 'manor_dining': 'a manor of fine rooms, each with its own dining room', 'court': 'a court of fine rooms round a garden hall',
              'cloister': 'a cloister of cells round a hall', 'necropolis': 'a necropolis of crypt halls'}
 WING_PLANS = ('forum', 'gallery', 'crossing')
 # Each floor's plans: the new ones, then any approved level plan with room enough (checked by `fits`).
 POOLS = {'public': WING_PLANS, 'great': WING_PLANS, 'civic': WING_PLANS, 'guild': WING_PLANS,
          'shops': ('guildrow', 'craftsman', 'C'), 'stores': ('vaults', 'craftsman'),
-         'homes': ('terraces', 'B', 'cloister'), 'rulers': ('manor', 'court'), 'drill': ('parade',)}
+         'homes': ('terraces', 'B', 'cloister'), 'rulers': ('manor_dining', 'court'), 'drill': ('parade',)}
+# 0.100.348: new rulers' floors get the manor with private dining rooms; a floor that chose the old manor keeps it.
 NEEDS = {'public': {'wing': 4}, 'great': {'wing': 4}, 'civic': {'wing': 4}, 'guild': {'wing': 4},
          'shops': {'workshops': 25}, 'stores': {'S': 9}, 'homes': {'B': 48}, 'rulers': {'R': 8}, 'drill': {'A': 1}}
 
@@ -615,6 +635,7 @@ def city_v2(skills, found, chosen, centre_):
         rec = {'name': 'city_rulers%d' % (i + 1), 'tiles': [], 'zones': [], 'furniture': [], 'blocks': [], 'for': [],
                'finish': True, 'label': 'two fine rooms for the rulers, floored in one kind of block', **tag}
         for n, s in enumerate(got):
+            dining = private_dining(f, s)
             inside = f.inside(s)
             door = f.at(*s['door'])
             x0, y0, x1, y1 = s['box']
@@ -630,10 +651,21 @@ def city_v2(skills, found, chosen, centre_):
             # all theirs, with the chests, cabinets, weapon racks and armour stands the post asks for.
             suite = (((skills.get('rooms') or {}).get('noble_suites') or {}).get('city_rulers%d:%d' % (i + 1, n)))
             area = f.area(s)
+            owner = suite['unit'] if suite else None
+            if dining:
+                # 0.100.348: the resident's own dining room beside the fine room, floored in the same block, zoned theirs.
+                d_area = f.area(dining)
+                d_inside = f.inside(dining)
+                rec['tiles'] += f.way(dining) + d_inside
+                rec['blocks'] += d_inside
+                rec['furniture'] += dining_furniture(f, dining)
+                tomb_here = (((skills.get('rooms') or {}).get('noble_tombs') or {}).get('city_rulers%d:%d' % (i + 1, n)))
+                if not tomb_here:
+                    rec['zones'].append(dict(d_area, code='h', type='DiningHall', **({'owner': owner} if owner else {})))
             if suite:
-                owner = suite['unit']
-                rec['zones'] += [dict(area, code='b', type='Bedroom', owner=owner), dict(area, code='o', type='Office', owner=owner),
-                                 dict(area, code='h', type='DiningHall', owner=owner)]
+                rec['zones'] += [dict(area, code='b', type='Bedroom', owner=owner), dict(area, code='o', type='Office', owner=owner)]
+                if not dining:
+                    rec['zones'].append(dict(area, code='h', type='DiningHall', owner=owner))
                 spare = [t for t in far[3:] if t != mid and t != chair]
                 extra = (['Box'] * max(0, (suite.get('boxes') or 0) - 1) + ['Cabinet'] * max(0, (suite.get('cabinets') or 0) - 1) +
                          ['Weaponrack'] * (suite.get('racks') or 0) + ['Armorstand'] * (suite.get('stands') or 0))
@@ -651,6 +683,33 @@ def city_v2(skills, found, chosen, centre_):
                     rec['zones'].append(dict(area, code='b', type='Bedroom'))
         rooms[rec['name']] = rec
     return rooms
+
+
+def private_dining(f, s):
+    """0.100.348: the dining room ('D') beside fine room `s` on its own side of the street (the next room east, a tile of
+    rock between), taken with it; None on plans without them."""
+    x0, y0, x1, y1 = s['box']
+    for d in f.slots:
+        if d['kind'] != 'D' or d['id'] in f.used:
+            continue
+        a0, b0, a1, b1 = d['box']
+        if a0 == x1 + 2 and (b0 == y0 + 2 or b0 == y0):   # north row: aligned to the street side; south row: same top
+            f.used.add(d['id'])
+            return d
+    return None
+
+
+def dining_furniture(f, d):
+    """A table at the middle with its chair, a statue in each corner, a cabinet for the plate by the door's side wall."""
+    x0, y0, x1, y1 = d['box']
+    mx, my = (x0 + x1) // 2, (y0 + y1) // 2
+    dx, dy = d['door']
+    toward = 1 if dy < y0 else -1          # the door is north of the room (south row) or south of it (north row)
+    out = [dict(f.at(dx, dy), type='Door'), dict(f.at(mx, my), type='Table'), dict(f.at(mx, my - toward), type='Chair')]
+    out += [dict(f.at(x, y), type='Statue') for x, y in ((x0, y0), (x1, y0), (x0, y1), (x1, y1))]
+    far_y = y1 if toward == 1 else y0
+    out.append(dict(f.at(mx, far_y), type='Cabinet'))
+    return out
 
 
 def great_v2(skills, chosen):

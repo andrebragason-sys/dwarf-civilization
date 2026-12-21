@@ -5203,6 +5203,17 @@
       "learned": "Mine level 5 is wet beside the gallery.",
       "change": "fortress_storage.rooms_to_plan counts a flooded, breached or skipped storeroom as finished (the next one gets the next number); fortress_rooms passes the levels where a storeroom met water to overflow_slot (skip), so the next try goes to level 6.",
       "during_run": true
+    },
+    {
+      "version": "0.100.348",
+      "date": "2026-12-21",
+      "time": "22:20",
+      "fort": "Brassvessels",
+      "title": "the manor gets a private dining room for each resident",
+      "what_went_wrong": "The rulers' manor gave each resident a fine room with a bed, cabinet, chest, table and chair, and nothing more; a noble's dining room was only a zone laid over the same room.",
+      "learned": "A door may never join two rooms (layout rule), so a private dining room needs its own door on the street beside its fine room. The northwest stair must sit 28 west and 7 north of the main stair, so the wider plan moves the main stair toward the east end of the street.",
+      "change": "New floor plan manor_dining (67x31; layouts.js and fortress_floorplans): eight 7x7 fine rooms, each with a 5x5 dining room beside it (a tile of rock between, both off the main street), the great hall up a passage in the middle gap, the northwest stair beside it. fortress_floorplans.private_dining pairs each fine room with its dining room: floored in the same block, a table and chair at the middle, a statue in each corner, a cabinet, zoned a dining hall owned by the room's resident. New rulers' floors choose between manor_dining and court; the first manor is kept only for floors already laid (Brassvessels').",
+      "during_run": true
     }
   ]
 }

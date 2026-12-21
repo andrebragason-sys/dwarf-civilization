@@ -5827,7 +5827,7 @@ window.DC_LAYOUTS = {
    {
     "id": 7,
     "key": "manor",
-    "name": "a manor of fine rooms",
+    "name": "a manor of fine rooms (the first manor, kept for floors already laid)",
     "grid": [
      "######################################################",
      "#########################HHHHHHHHHHHHH################",
@@ -5861,9 +5861,7 @@ window.DC_LAYOUTS = {
      "######################################################",
      "######################################################"
     ],
-    "pools": [
-     "rulers"
-    ]
+    "pools": []
    },
    {
     "id": 8,
@@ -5982,6 +5980,47 @@ window.DC_LAYOUTS = {
     ],
     "pools": [
      "homes"
+    ]
+   },
+   {
+    "id": 10,
+    "key": "manor_dining",
+    "name": "a manor of fine rooms, each with its own dining room",
+    "grid": [
+     "###################################################################",
+     "#############################HHHHHHHHHHHHH#########################",
+     "#############################HHHHHHHHHHHHH#########################",
+     "#############################HHHHHHHHHHHHH#########################",
+     "###################################+###############################",
+     "###################################=###############################",
+     "##RRRRRRR#######RRRRRRR############=##RRRRRRR#######RRRRRRR########",
+     "##RRRRRRR#######RRRRRRR#######NNN##=##RRRRRRR#######RRRRRRR########",
+     "##RRRRRRR#DDDDD#RRRRRRR#DDDDD#NNN##=##RRRRRRR#DDDDD#RRRRRRR#DDDDD##",
+     "##RRRRRRR#DDDDD#RRRRRRR#DDDDD#NNN##=##RRRRRRR#DDDDD#RRRRRRR#DDDDD##",
+     "##RRRRRRR#DDDDD#RRRRRRR#DDDDD##+###=##RRRRRRR#DDDDD#RRRRRRR#DDDDD##",
+     "##RRRRRRR#DDDDD#RRRRRRR#DDDDD##n###=##RRRRRRR#DDDDD#RRRRRRR#DDDDD##",
+     "##RRRRRRR#DDDDD#RRRRRRR#DDDDD##n###=##RRRRRRR#DDDDD#RRRRRRR#DDDDD##",
+     "#####+######+######+######+####n###=#####+######+######+######+####",
+     "===================================================================",
+     "===========================================================X=======",
+     "===================================================================",
+     "#####+######+######+######+##############+######+######+######+####",
+     "##RRRRRRR#DDDDD#RRRRRRR#DDDDD#########RRRRRRR#DDDDD#RRRRRRR#DDDDD##",
+     "##RRRRRRR#DDDDD#RRRRRRR#DDDDD#########RRRRRRR#DDDDD#RRRRRRR#DDDDD##",
+     "##RRRRRRR#DDDDD#RRRRRRR#DDDDD#########RRRRRRR#DDDDD#RRRRRRR#DDDDD##",
+     "##RRRRRRR#DDDDD#RRRRRRR#DDDDD#########RRRRRRR#DDDDD#RRRRRRR#DDDDD##",
+     "##RRRRRRR#DDDDD#RRRRRRR#DDDDD#########RRRRRRR#DDDDD#RRRRRRR#DDDDD##",
+     "##RRRRRRR#######RRRRRRR###############RRRRRRR#######RRRRRRR########",
+     "##RRRRRRR#######RRRRRRR###############RRRRRRR#######RRRRRRR########",
+     "###################################################################",
+     "###################################################################",
+     "###################################################################",
+     "###################################################################",
+     "###################################################################",
+     "###################################################################"
+    ],
+    "pools": [
+     "rulers"
     ]
    }
   ],
