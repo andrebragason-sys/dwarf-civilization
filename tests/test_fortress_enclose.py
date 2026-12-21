@@ -33,6 +33,7 @@ class EncloseTest(unittest.TestCase):
         self.assertIn('REPLAN_RESULT', fe.REPLAN)
         self.assertIn('REPLAN_RESULT', c.steward._run.call_args_list[0][0][1])
         c.loop.event.assert_any_call('plans_relaid', stale=12, replanned=12)
+        self.assertFalse(fe.REPLAN_ACT)   # 0.100.349: report only for now
         self.assertEqual(c.a['skills']['enclose']['last']['relaid'], 12)
 
     def test_replan_only_touches_unbuilt_constructions_with_unfetchable_items(self):
