@@ -110,4 +110,48 @@ if shops.Farmers and milk>=1 and cheese<keep*2 and not waiting('MakeCheese') the
 local cut=count(items.SMALLGEM)
 out.have.cut_gems=cut
 if shops.Jewelers and cut>=10 and not waiting('EncrustWithGems') then queue('gem setting',{job='EncrustWithGems',amount_total=2}) end
+-- 0.100.326: musical instruments and toys (owner 2026-12-21 10:06 "implement everything that is left"; and 2026-12-17:
+-- twenty of every thing that can be made). DF 53 has no instrument job: each instrument is a custom reaction
+-- (MAKE_<instrument>) with its pieces made first; DFHack's `instruments order` queues the pieces and the assembly.
+-- Only handheld instruments of the civilisation whose pieces need none of what the fort lacks (sand, clay) are made,
+-- in turn, two at a time while fewer than twenty are in store. Toys: a wooden toy of each kind the civilisation knows,
+-- in turn, two at a time while fewer than twenty.
+local instruments=count(items.INSTRUMENT)
+out.have.instruments=instruments
+local inst_waiting=false
+for _,o in ipairs(df.global.world.manager_orders.all) do
+ if o.amount_left>0 and (o.reaction_name or ''):find('^MAKE_ENT') then inst_waiting=true end
+end
+if instruments<20 and not inst_waiting and shops.Craftsdwarfs then
+ local ok,text=pcall(dfhack.run_command_silent,'instruments','list')
+ local names={}
+ if ok and text then
+  for head,body in (text..'\n\n'):gmatch('([^\n]+)\n(.-)\n\n') do
+   local name=head:match('^(%S+) %(handheld')
+   local all=head..'\n'..body
+   if name and not all:find('sand') and not all:find('clay') then table.insert(names,name) end
+  end
+ end
+ out.have.instrument_kinds=#names
+ if #names>0 then
+  local mem=rawget(_G,'claude_instrument_turn') or 0
+  local name=names[mem%#names+1]
+  rawset(_G,'claude_instrument_turn',mem+1)
+  if not p.act then table.insert(out.queued,'instrument '..name..' (look only)')
+  elseif pcall(dfhack.run_command_silent,'instruments','order',name,'2','-q') then table.insert(out.queued,'2 instruments ('..name..')') end
+ end
+end
+local toys=count(items.TOY)
+out.have.toys=toys
+if toys<20 and shops.Craftsdwarfs and not waiting('MakeToy') then
+ local ent=df.historical_entity.find(df.global.plotinfo.group_id)
+ local kinds={}
+ for _,id in ipairs(ent and ent.resources.toy_type or {}) do local d=df.itemdef_toyst.find(id) if d then table.insert(kinds,d.id) end end
+ if #kinds>0 then
+  local mem=rawget(_G,'claude_toy_turn') or 0
+  rawset(_G,'claude_toy_turn',mem+1)
+  local kind=kinds[mem%#kinds+1]
+  queue('toys ('..kind:gsub('ITEM_TOY_',''):lower()..')',{job='MakeToy',item_subtype=kind,material_category={'wood'},amount_total=2})
+ end
+end
 print('CHAINS_RESULT:'..json.encode(out))

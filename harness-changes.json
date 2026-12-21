@@ -4961,6 +4961,17 @@
       "learned": "Players' refuse pits are a garbage chute and an atom smasher: a raised drawbridge with refuse on the ground beneath it, lowered by a lever, erases it. Build it so nobody can ever stand under the bridge.",
       "change": "New service 'refusepit' (harness/fortress_refusepit.py, lua/refusepit.lua). It finds a site beside an indoor garbage dump: a wall tile beside a corridor floor (the mouth), a sealed cell one level below with solid ground under it and solid rock all round but for a straight tunnel of two to ten tiles. Then a step at a time, each waiting for the game to finish the last: dig the cell and tunnel (blind where unseen), channel the mouth, build a one-tile raising drawbridge on the cell floor, a door in the tunnel and a lever outside it, link the lever, raise the bridge, zone the mouth as a garbage dump, lock the door. Once ready the bridge is lowered on what lies in the cell after each spring cleaning (and whenever ten or more things lie there), never with anyone in the cell, and raised again on the next pass. The refuse pass keeps clearing the other dumps until then. Brassvessels' site: the mouth at 80,92 (Elevation 22), the cell beneath at Elevation 21, a two-tile tunnel east. The cell is counted from its own map block (the whole item list took 19 s). Test: test_fortress_refusepit. Note for the storyteller: lore's 'The Moot's seats' call (lua/moot.lua via fortress_lore.hold_moot) held the game from 15:18:14 to 15:19:38 today (84 s; my probe waited exactly that long); worth slicing like the other long scans.",
       "during_run": true
+    },
+    {
+      "version": "0.100.326",
+      "date": "2026-12-21",
+      "time": "15:47",
+      "fort": "Brassvessels",
+      "title": "Musical instruments and toys",
+      "what_went_wrong": "No instrument or toy was ever made: DF 53 has no instrument job (MakeInstrument was refused), so the chain was marked 'not a manager job', and toys were never ordered. Temples and taverns want instruments, children want toys; the fort had 15 instruments from elsewhere and no toy.",
+      "learned": "In DF 53 each instrument is a custom reaction (MAKE_<instrument>) assembled from pieces made first; DFHack's `instruments order <name> <n>` queues the pieces and the assembly together.",
+      "change": "lua/chains.lua: while fewer than twenty instruments are in store and none is on order, two of the civilisation's handheld instruments are ordered with `instruments order`, in turn, only those whose pieces need nothing the fort lacks (no sand, no clay): at Brassvessels zefon, kamut, zekrim, ubir and ecem. While fewer than twenty toys, two wooden toys of each kind the civilisation knows (puzzlebox, boat, hammer, axe, mini-forge) are ordered in turn at the craftsdwarf's. Checked in play: an ecem and a toy boat were ordered and their orders appeared.",
+      "during_run": true
     }
   ]
 }
