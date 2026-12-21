@@ -4928,6 +4928,17 @@
       "learned": "A mistake that cost a fort should leave a check behind that finds its kind everywhere, not only where it happened.",
       "change": "tests/test_no_loop_clobber.py reads every harness file (not the storyteller's) and fails when a name set at the top of a function is set again inside a loop, without being read there, and read after the loop. The whole harness was scanned: twelve such places exist and each was read and is meant (a search keeping its best, a running position); no other bug of the kind was found. The test also checks it would have caught the drink target.",
       "during_run": true
+    },
+    {
+      "version": "0.100.323",
+      "date": "2026-12-21",
+      "time": "14:56",
+      "fort": "Brassvessels",
+      "title": "Dogs trained for war and hunting",
+      "what_went_wrong": "116 dogs, 48 of them grown, and not one trained: no rule ever put an animal down for war or hunting training, though 137 dwarves may train animals and the fort has 80 animal training zones.",
+      "learned": "In DF 53 the training is a list the player fills on the Pets/Livestock screen (plotinfo.training.training_assignments), not a workshop job; the game makes the TrainWarAnimal jobs from it.",
+      "change": "New service 'training' (harness/fortress_training.py, lua/training.lua): every ten game days grown tame animals whose raws allow it are put down for training, as the player does on the Pets/Livestock screen (any trainer): war first, one war animal for every ten citizens (at least six), then four hunting animals, four new assignments a pass. Never a pet with an owner, an animal already trained, caged or chained, or one already put down. First run at Brassvessels: four dogs put down for war, and four TrainWarAnimal jobs appeared at once. Test: test_fortress_training.",
+      "during_run": true
     }
   ]
 }
