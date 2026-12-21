@@ -233,7 +233,11 @@ class AutonomyTests(unittest.TestCase):
 
     def test_excavation_does_not_starve_chronicle_or_production(self):
         self.controller.chronicle.data.update(pending=[249], retry_after=0)
-        with patch('fortress_excavation.step', return_value='Excavation progressing'), \
+        # The chronicle waits for a model turn when it is not written in the background; give it one here.
+        # (and a stand-in model client: the test machine need not have the ollama package).
+        with patch.object(self.controller, 'take_model_turn', return_value=True), \
+             patch.object(self.controller.steward, 'client', return_value=Mock()), \
+             patch('fortress_excavation.step', return_value='Excavation progressing'), \
              patch.object(self.controller.chronicle, 'generate_pending', return_value=Path('year-249.txt')) as story, \
              patch.object(self.controller, 'production_cycle', return_value='Production checked') as production:
             output = self.controller.cycle()

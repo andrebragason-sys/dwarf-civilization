@@ -4873,6 +4873,17 @@
       "learned": "Each part of the project does its own job: the overseer plays, the chronicler tells and publishes.",
       "change": "fortress_autonomy story service: no blog render any more; every five minutes it only makes sure the chronicler's live-page syncer (fortress_live) is running, without building anything. The blog itself is built by the chronicler: the hourly storyteller-and-publisher run, and fortress_watch in chronicle-only mode. Test: test_overseer_not_site.",
       "during_run": true
+    },
+    {
+      "version": "0.100.318",
+      "date": "2026-12-21",
+      "time": "14:16",
+      "fort": "Brassvessels",
+      "title": "Two old failing tests mended",
+      "what_went_wrong": "Two tests had failed for days and were waved through: the sightings test read the real fort's depth names (depth.json), so a monster's place came out as 'low in the first cavern' instead of the plain count of levels; and the chronicle test needed the ollama package and a model turn that the test machine does not have.",
+      "learned": "A test that reads the live fort's files fails whenever the fort changes; keep it to its own data.",
+      "change": "test_fortress_sightings keeps the real forts' depth names out (fortress_paths.glob2 patched); test_excavation_does_not_starve_chronicle_or_production gives the chronicle a model turn and a stand-in client; test_overseer_not_site checks only the overseer (the chronicler's syncer now builds the blog itself, storyteller commit e1fca197). Left: test_all_panels (the storyteller's hold panel) and the Windows-only process lock.",
+      "during_run": true
     }
   ]
 }

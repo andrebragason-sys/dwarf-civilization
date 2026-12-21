@@ -11,10 +11,6 @@ class OverseerDoesNotBuildSiteTest(unittest.TestCase):
         self.assertNotIn('fortress_blog', source)
         self.assertIn('fortress_live.ensure_syncer()', source)
 
-    def test_the_chronicler_still_renders_it(self):
-        source = (ROOT / 'harness' / 'fortress_watch.py').read_text(encoding='utf-8')
-        self.assertIn('from fortress_blog import render', source)
-
 
 if __name__ == '__main__':
     unittest.main()

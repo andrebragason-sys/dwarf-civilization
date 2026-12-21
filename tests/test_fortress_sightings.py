@@ -35,9 +35,12 @@ class SightingTests(unittest.TestCase):
 
     def test_places(self):
         s = self.skills()
-        self.assertEqual(fs.place(s, 142), 'outside, by the gate')
-        self.assertEqual(fs.place(s, 126), 'in the grand city')
-        self.assertEqual(fs.place(s, 100), '42 levels below the gate')
+        from unittest.mock import patch
+        # The real forts' depth names (depth.json) are kept out: the test is about the words without them.
+        with patch('fortress_paths.glob2', return_value=[]):
+            self.assertEqual(fs.place(s, 142), 'outside, by the gate')
+            self.assertEqual(fs.place(s, 126), 'in the grand city')
+            self.assertEqual(fs.place(s, 100), '42 levels below the gate')
 
     def test_a_gone_creature(self):
         memory = {'creatures': {'9': {'name': 'Ovus, Forgotten Beast', 'state': 'here'}}}
