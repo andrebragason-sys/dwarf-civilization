@@ -7,8 +7,19 @@ if not dfhack.isMapLoaded() or not dfhack.world.isFortressMode() then error('No 
 if df.global.world.cur_savegame.save_dir~=p.save or df.global.plotinfo.site_id~=p.site then error('Different fortress loaded') end
 local json=require('json')
 local out={}
+-- 0.100.337: a clay pit never in another zone's ground (the first was laid in the manager's office): one that is, is
+-- taken away and another found.
+local function zoned(x,y,z,except)
+ local ok,list=pcall(dfhack.buildings.findCivzonesAt,xyz2pos(x,y,z))
+ if not ok or not list then return false end
+ for _,b in ipairs(list) do if b.id~=except then return true end end
+ return false
+end
 for _,b in ipairs(df.global.world.buildings.other.ACTIVITY_ZONE) do
- if b.type==df.civzone_type.ClayCollection then out.zone=b.id end
+ if b.type==df.civzone_type.ClayCollection then
+  if zoned(b.x1,b.y1,b.z,b.id) and p.act then pcall(dfhack.buildings.deconstruct,b);out.moved=true
+  else out.zone=b.id end
+ end
 end
 if out.zone then print('CLAYZONE_RESULT:'..json.encode(out)) return end
 local home
@@ -41,7 +52,7 @@ local function good(x,y,z)
  if des.hidden or des.outside or not des.subterranean or des.flow_size>0 then return false end
  local a=df.tiletype.attrs[b.tiletype[x%16][y%16]]
  if a.material~=df.tiletype_material.SOIL or a.shape~=df.tiletype_shape.FLOOR then return false end
- if dfhack.maps.getWalkableGroup(xyz2pos(x,y,z))~=group or dfhack.buildings.findAtTile(x,y,z) then return false end
+ if dfhack.maps.getWalkableGroup(xyz2pos(x,y,z))~=group or dfhack.buildings.findAtTile(x,y,z) or zoned(x,y,z) then return false end
  return claymat(x,y,z,des)
 end
 local t0=os.clock()

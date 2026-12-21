@@ -28,6 +28,8 @@ def step(controller, snapshot):
     memory = controller.a.setdefault('skills', {}).setdefault('chains', {})
     if idle(controller):
         return None
+    if memory.get('clay_zone') is True:   # 0.100.337: laid before the check for other zones: looked at again once.
+        memory['clay_zone'] = None
     if not memory.get('clay_zone'):   # 0.100.329: the clay search goes on every pass (a slice each), not once a day.
         found = clay_zone(controller, snapshot, memory)
         if found:
@@ -62,6 +64,8 @@ def clay_zone(controller, snapshot, memory):
     except Exception as exc:
         controller.loop.event('clay_zone_failed', error=str(exc)[:300])
         return None
+    if result.get('moved'):
+        controller.loop.event('clay_zone_moved')   # It lay in another zone's ground: a new one is searched for.
     if result.get('zone'):
         memory['clay_zone'] = result['zone']
     elif result.get('made'):

@@ -5082,6 +5082,17 @@
       "learned": "In a big fort the officers' own work is a full-time post; the labour screen's 'only do assigned work' is how a player keeps them to it.",
       "change": "New service 'officers' (harness/fortress_officers.py, lua/officers.lua), once a game day: with more than 25 citizens, whoever holds the manager's, bookkeeper's or chief medical dwarf's post is set to 'only do assigned work', taken out of every work detail and has every labour turned off, but the chief medical dwarf keeps diagnosis, surgery, bone setting, suturing, dressing wounds, feeding patients and recovering the wounded. Someone who leaves such a post goes back to ordinary work. Done in play at 18:50: Endok (manager), Litast (bookkeeper) and Degel (chief medical dwarf). Test: test_fortress_officers.",
       "during_run": true
+    },
+    {
+      "version": "0.100.337",
+      "date": "2026-12-21",
+      "time": "19:03",
+      "fort": "Brassvessels",
+      "title": "The clay pit out of the manager's office",
+      "what_went_wrong": "The first clay pit (0.100.328) was laid on a clay tile inside the manager's office at Elevation 21: the clay search looked only at soil, floor and walkability, not at the zones already on the ground.",
+      "learned": "A new zone must not be laid over another one.",
+      "change": "lua/clayzone.lua: a clay tile inside any other zone is passed over, and a clay pit already lying in another zone is taken away and a new one found (fortress_chains checks the old one once). Done in play: the pit moved from the office to 89-90,94 (Elevation 21). Also: DFHack's 'orders sort' was run on the stuck work orders (one-time orders first); whether the game's order check now moves is being watched.",
+      "during_run": true
     }
   ]
 }
