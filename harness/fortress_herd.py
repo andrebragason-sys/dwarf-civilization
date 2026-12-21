@@ -13,13 +13,14 @@ from fortress_rules import due, game_now, idle
 SOURCE = (ROOT / 'lua' / 'herd.lua').read_text(encoding='utf-8')
 DAY = 1200
 KEEP, MOST = 6, 2
+UNIT_CAP, KEEP_CROWDED, MOST_CROWDED = 600, 4, 8   # 0.100.351: a crowded map culls harder (herd.lua)
 CAPS = {'DOG': 50}  # 0.100.144 (owner 2026-12-15 19:20: "cap the kennel at 50"): adult dogs above it go to the butcher.
 
 
 def run(steward, snapshot, act, famine=False):
     from fortress_autonomy import lua_string
     payload = {'save': snapshot['save'], 'site': snapshot['site'], 'keep': KEEP, 'most': MOST, 'act': act,
-               'famine': famine, 'caps': CAPS}
+               'famine': famine, 'caps': CAPS, 'unit_cap': UNIT_CAP, 'keep_crowded': KEEP_CROWDED, 'most_crowded': MOST_CROWDED}
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
     if 'HERD_RESULT:' not in output:
         raise RuntimeError('No herd receipt')
@@ -64,6 +65,8 @@ def step(controller, snapshot):
     if marked:
         memory['marked'] = (memory.get('marked') or []) + [m.get('id') for m in marked]
         controller.loop.event('herd_culled', marked=marked)
-        return 'Herds: %s from the surplus marked for the butcher (six adults of each kind are kept, and no more than %d dogs).' % (
-            words(marked), CAPS['DOG']) + ((' ' + note) if note else '')
+        kept = KEEP_CROWDED if result.get('crowded') else KEEP
+        crowd = (' The map is crowded (%s creatures), so fewer are kept.' % result.get('units')) if result.get('crowded') else ''
+        return 'Herds: %s from the surplus marked for the butcher (%s adults of each kind are kept, and no more than %d dogs).' % (
+            words(marked), {4: 'four', 6: 'six'}.get(kept, kept), CAPS['DOG']) + crowd + ((' ' + note) if note else '')
     return note

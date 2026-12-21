@@ -11,6 +11,11 @@ if df.global.world.cur_savegame.save_dir~=p.save or df.global.plotinfo.site_id~=
 local json=require('json')
 local SPARE={DOG=true,CAT=true}
 local keep,most=p.keep or 6,p.most or 2
+-- 0.100.351 (owner 2026-12-21 22:28: clear things up when they become unmanageable): while the map is crowded (more than
+-- p.unit_cap units in the list the game walks every tick; Brassvessels had 940-1,056), more go to the butcher a day and
+-- fewer adults of each kind are kept. The kennel cap (fifty, the owner's) and the never-marked animals stay as they are.
+local crowded=#df.global.world.units.active>(p.unit_cap or 600)
+if crowded then keep=math.min(keep,p.keep_crowded or 4);most=math.max(most,p.most_crowded or 8) end
 -- 0.100.114: in a famine (p.famine) untrained dogs may go too, keeping four; a player eats the kennel before the
 -- dwarves starve. Pets, trained war and hunting dogs and the young are still never marked.
 if p.famine then SPARE={CAT=true};most=math.max(most,4) end
@@ -42,7 +47,7 @@ for _,u in ipairs(df.global.world.units.active) do
   end
  end
 end
-local out={kinds={},marked={}}
+local out={kinds={},marked={},crowded=crowded,units=#df.global.world.units.active}
 local left=most
 for id,k in pairs(kinds) do
  out.kinds[id]={adults=k.adults,marked=k.marked}

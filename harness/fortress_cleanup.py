@@ -21,11 +21,16 @@ from fortress_rules import due, game_now, idle
 SOURCE = (ROOT / 'lua' / 'cleanup.lua').read_text(encoding='utf-8')
 DAY = 1200
 MONTH = 28 * DAY
+# 0.100.351 (owner 2026-12-21 22:28: "can we do something about clearing these things up when they become unmanageable"):
+# harmless clouds that linger three days are let go (one day once the flow list passes FLOW_CAP), and dead creatures are
+# struck from the rolls daily, not monthly, while more than UNIT_CAP units are in the list the game walks every tick.
+FLOW_CAP, LINGER_DAYS, UNIT_CAP = 20000, 3, 600
 
 
 def run(steward, snapshot, act, months):
     from fortress_autonomy import lua_string
-    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act, 'months': months}
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act, 'months': months,
+               'flow_cap': FLOW_CAP, 'linger_days': LINGER_DAYS, 'unit_cap': UNIT_CAP}
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
     if 'CLEANUP_RESULT:' not in output:
         raise RuntimeError('No cleanup receipt')
@@ -58,7 +63,12 @@ def step(controller, snapshot):
         told.append('%d dwarves no longer keep only to their own trade' % result['specialists'])
     if result.get('smoke_aged'):
         told.append('%d wisps of old smoke cleared' % result['smoke_aged'])
+    aged = (result.get('flows_aged') or 0) - (result.get('smoke_aged') or 0)
+    if aged > 0:
+        told.append('%d lingering clouds of mist, miasma and dust cleared' % aged)
     if told:
-        controller.loop.event('cleanup', **{k: result.get(k) for k in ('bodies_gone', 'dead_units', 'smoke_aged', 'specialists', 'active_units', 'flows')})
+        controller.loop.event('cleanup', **{k: result.get(k) for k in ('bodies_gone', 'dead_units', 'smoke_aged', 'flows_aged',
+                                                                        'flows_crowded', 'flow_types', 'specialists',
+                                                                        'active_units', 'flows')})
         return 'Time: %s.' % '; '.join(told)
     return None
