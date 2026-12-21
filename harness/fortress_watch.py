@@ -221,12 +221,12 @@ def make_controller(loop, prefs, test=False):
                 new = self.saga.update(observe_cast(self.steward, s, self.saga.watch()), s)
                 new += self.saga.announce(self.fresh_announcements)
                 if not self.test and time.time() - self.a.get('blog_at', 0) >= 300:
-                    try:  # The blog build also starts the live-page syncer if it is not running.
-                        from fortress_blog import render
-                        render()
+                    try:  # The live-page syncer builds and publishes the website (fortress_live.maybe_build_blog).
+                        import fortress_live
+                        fortress_live.ensure_syncer()
                         self.a['blog_at'] = time.time()
                     except Exception as exc:
-                        self.loop.event('blog_failed', error=str(exc)[:300])
+                        self.loop.event('syncer_keepalive_failed', error=str(exc)[:300])
                 self.history.record(s, self.saga)
                 for beat in new:
                     self.loop.event('story_beat', beat=beat)

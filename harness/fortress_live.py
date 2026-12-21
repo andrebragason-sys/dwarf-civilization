@@ -1325,6 +1325,35 @@ def syncer_alive():
     return time.time() - read_json(LOCK, {}).get('beat', 0) < 15
 
 
+_BLOG = {'job': None, 'started': 0.0}
+
+
+def maybe_build_blog(stamps, now):
+    """The chronicler builds the website (owner, 2026-12-21 12:59: the overseer no longer does, 0.100.317): every
+    ten minutes (config "blog_minutes") the whole blog is rebuilt in a fresh process of its own, so the syncer goes
+    on syncing meanwhile and changed page code is used at once; when a build ends the site is published soon after."""
+    job = _BLOG['job']
+    if job is not None:
+        if job.poll() is None:
+            if now - _BLOG['started'] > 900:  # Stuck: stop it; the next turn starts afresh.
+                job.kill()
+            return
+        _BLOG['job'] = None
+        stamps['blog_built'], stamps['blog_rc'] = now, job.returncode
+        stamps['pages'] = 0  # Publish the new pages at the next chance.
+    if now - _BLOG['started'] < float(config().get('blog_minutes', 10)) * 60:
+        return
+    _BLOG['started'] = now
+    try:
+        log = open(RUNTIME / 'blog-build.log', 'w', encoding='utf-8')
+        _BLOG['job'] = subprocess.Popen([sys.executable, str(ROOT / 'fortress_blog.py')], cwd=str(ROOT), stdout=log,
+                                        stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                                        creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+        log.close()
+    except Exception as exc:
+        stamps['blog_error'] = ('%s: %s' % (type(exc).__name__, exc))[-300:]
+
+
 def ensure_syncer():
     """Start the background syncer if none is running (Windows only, no window)."""
     if os.name != 'nt' or syncer_alive():
@@ -1508,6 +1537,7 @@ def watch(interval=2.0, idle_exit=6 * 3600):
             write_dashboard(listed, active)
         except Exception as exc:
             print('dashboard: %s' % exc)
+        maybe_build_blog(stamps, now)  # The chronicler builds the website (owner, 2026-12-21).
         maybe_publish(listed, stamps)
         time.sleep(interval)
 
