@@ -6,6 +6,10 @@ closes what is open as a player would: a door in a doorway (or wherever the room
 on a gap that leads nowhere; a side whose ring runs on as a corridor is left open, since a wall would cut the way. At most
 twenty walls and doors are planned a pass; buildingplan builds them from what is in store. The audit at 19:15 found 42
 rooms open: 33 doorways without doors and 18 gaps, most of them in the older bedrooms.
+
+0.100.341: first, lua/replan.lua lays again every planned construction whose job holds an item no dwarf can fetch (a block
+already built into another construction): twelve walls had waited so since 282, and the walls enclose planned behind them
+were held up by them.
 """
 import json
 
@@ -13,6 +17,25 @@ from fortress_ai import ROOT
 from fortress_rules import due, game_now, idle
 
 SOURCE = (ROOT / 'lua' / 'enclose.lua').read_text(encoding='utf-8')
+REPLAN = (ROOT / 'lua' / 'replan.lua').read_text(encoding='utf-8')
+REPLAN_MOST = 30
+
+
+def replan(controller, snapshot):
+    """Stale construction plans laid again; returns the result (or None)."""
+    from fortress_autonomy import lua_string
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': not getattr(controller, 'dry_run', False),
+               'most': REPLAN_MOST}
+    try:
+        output = controller.steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n'
+                                         + REPLAN)
+        result = json.JSONDecoder().raw_decode(output.split('REPLAN_RESULT:', 1)[1].lstrip())[0]
+    except Exception as exc:
+        controller.loop.event('replan_failed', error=str(exc)[:300])
+        return None
+    if result.get('replanned'):
+        controller.loop.event('plans_relaid', stale=result.get('stale'), replanned=result.get('replanned'))
+    return result
 EVERY = 1200
 MOST = 20
 
@@ -21,6 +44,7 @@ def step(controller, snapshot):
     memory = controller.a.setdefault('skills', {}).setdefault('enclose', {})
     if idle(controller) or not due(memory, game_now(snapshot), EVERY):
         return None
+    relaid = replan(controller, snapshot) or {}
     from fortress_autonomy import lua_string
     payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': not getattr(controller, 'dry_run', False),
                'most': MOST}
@@ -32,6 +56,7 @@ def step(controller, snapshot):
         controller.loop.event('enclose_failed', error=str(exc)[:300])
         return None
     memory['last'] = {k: result.get(k) for k in ('rooms', 'open', 'walls', 'doors', 'left', 'corridor')}
+    memory['last']['relaid'] = relaid.get('replanned') or 0
     controller.loop.save()
     if not (result.get('walls') or result.get('doors')):
         return None

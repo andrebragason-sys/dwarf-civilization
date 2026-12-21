@@ -5126,6 +5126,17 @@
       "learned": "Room and corridor meet at a wall with a door in it, never on open floor.",
       "change": "lua/enclose.lua: a room whose side lies open on a corridor gets a wall row of its own on that edge, with a door in the middle, and its zone is drawn one row smaller (same kind, same owner), so room and corridor share a wall; only when that edge row is bare floor and the room keeps two rows; otherwise it is counted (corridor_blocked) for the planner. A dry run at 19:27 found two rooms to wall off this way and two whose edge row holds furniture. The first pass of 0.100.339 had already planned doors and walls for 33 of the 42 open rooms.",
       "during_run": true
+    },
+    {
+      "version": "0.100.341",
+      "date": "2026-12-21",
+      "time": "20:13",
+      "fort": "Brassvessels",
+      "title": "stale wall plans laid again",
+      "what_went_wrong": "Twelve planned walls (the row between the bedroom cells at Elevation -2 and two by the stair at -3) had waited since 282: each job held a block that had already been built into another construction, so no dwarf could ever fetch it, and the walls the enclose service planned behind them were held up too.",
+      "learned": "A construction job can keep an item that is part of a finished construction (item flag construction); the job is never taken. buildingplan shows nothing because the plan already has its item.",
+      "change": "lua/replan.lua, run first in every enclose pass (at most 30): an unbuilt construction whose job item is built into something else, gone, or lying where no dwarf can stand is removed and laid again on the same tile with buildingplan, so fresh blocks or stone are chosen. 12 walls re-laid in play.",
+      "during_run": true
     }
   ]
 }
