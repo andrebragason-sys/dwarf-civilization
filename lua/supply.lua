@@ -145,6 +145,12 @@ for _,id in ipairs(p.activate or {}) do
   if o.id==id and o.status.validated and not o.status.active then o.status.active=true;table.insert(out.activated,id) end
  end
 end
+-- 0.100.334: every order still waiting for the manager's approval, by id (the manager at Brassvessels worked as a miner
+-- and approved nothing for hours: 32 orders waited, wool, milk, gems, instruments, toys and clay among them).
+out.unvalidated={}
+for _,o in ipairs(df.global.world.manager_orders.all) do
+ if not o.status.validated and o.amount_left>0 then table.insert(out.unvalidated,o.id) end
+end
 out.validated=0
 if p.validate then
  for _,o in ipairs(df.global.world.manager_orders.all) do

@@ -505,7 +505,15 @@ def brew_step(controller, snapshot):
     # The nobles skill appoints a manager; until one exists, approve work
     # orders directly so the fortress keeps producing.
     no_manager = not snapshot.get('manager_count')
-    state = supply(controller.steward, snapshot, validate=no_manager)
+    # 0.100.334: with a manager who approves nothing (busy at other work, as at Brassvessels on 2026-12-21: 32 orders
+    # waited for hours), orders waiting more than a game day are approved directly too, as when there is none.
+    waiting_since = memory.setdefault('unvalidated_seen', {})
+    late = any(0 <= now - t >= 1200 for t in waiting_since.values())
+    state = supply(controller.steward, snapshot, validate=no_manager or late)
+    seen_now = [str(i) for i in (state.get('unvalidated') or []) if isinstance(i, int)]
+    memory['unvalidated_seen'] = {k: waiting_since.get(k, now) for k in seen_now} if not (no_manager or late) else {}
+    if late and state.get('validated'):
+        controller.loop.event('orders_validated_for_the_manager', count=state['validated'])
     memory.update(checked_at=now, last=state)
     if state.get('validated'):
         controller.loop.event('orders_validated_without_manager', count=state['validated'])

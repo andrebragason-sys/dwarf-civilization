@@ -348,11 +348,23 @@ local function brewable(i)
  for _,id in ipairs(m.material.reaction_product.id) do if id.value=='DRINK_MAT' then return m end end
  return nil
 end
+-- 0.100.334: only plants the dwarves can walk to count ('Brew drink from plant: Needs unrotten kaniwa' was cancelled again
+-- and again: the kaniwa the job named lay where no brewer could reach it).
+local brew_group
+for _,u in ipairs(dfhack.units.getCitizens(true,true)) do
+ local f=dfhack.maps.getTileFlags(u.pos.x,u.pos.y,u.pos.z)
+ if f and not f.outside then brew_group=dfhack.maps.getWalkableGroup(u.pos) break end
+end
+local function reachable(i)
+ if not brew_group or brew_group==0 then return true end
+ local x,y,z=dfhack.items.getPosition(i)
+ return x~=nil and dfhack.maps.getWalkableGroup(xyz2pos(x,y,z))==brew_group
+end
 local function pick_brew(kind)
  local ready={}
  for _,i in ipairs(df.global.world.items.other[kind]) do
   local f=i.flags
-  if not (f.forbid or f.in_job or f.trader or f.rotten or f.dump or f.garbage_collect) then
+  if not (f.forbid or f.in_job or f.trader or f.rotten or f.dump or f.garbage_collect) and reachable(i) then
    local m=brewable(i)
    if m then
     local r=ready[m.plant.id] or {count=0,mat_type=i:getMaterial(),mat_index=i:getMaterialIndex(),plant=m.plant.id}

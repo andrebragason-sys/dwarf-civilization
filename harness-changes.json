@@ -5049,6 +5049,17 @@
       "learned": "Reach things by where they lie: a zone's few map blocks hold its items.",
       "change": "lua/refuse.lua: with the refuse pit ready, the items on the old dumps are found through the old dump zones' own map blocks, four hundred at most a pass. Lua files are now also syntax-checked offline before each commit (texlua).",
       "during_run": true
+    },
+    {
+      "version": "0.100.334",
+      "date": "2026-12-21",
+      "time": "18:22",
+      "fort": "Brassvessels",
+      "title": "Work orders the manager never approved",
+      "what_went_wrong": "Every work order from number 45 on (32 of them: shearing, spinning and weaving for yarn, milking, gem setting, the instruments, toys, clay) had waited hours unapproved: the manager, Endok Rithlutdodok, spent his days digging and hauling and never sat to approve the orders, so none of the new production chains ran. The harness approved orders itself only when there was no manager at all. And the stills were handed plants nobody could reach ('Needs unrotten kaniwa', cancelled again and again).",
+      "learned": "A post filled is not a job done: check that the work of the post happens.",
+      "change": "fortress_skills / lua/supply.lua: every order waiting for approval is noted; when any has waited more than a game day, the waiting orders are approved directly, as when there is no manager (event orders_validated_for_the_manager). lua/direct_jobs.lua: a brewing job names only a plant lying where the dwarves can walk. Test: test_fortress_manager_orders.",
+      "during_run": true
     }
   ]
 }
