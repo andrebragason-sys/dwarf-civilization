@@ -18,6 +18,7 @@ EVERY = 1200
 KINDS = {'furniture': 'u', 'finished_goods': 'g', 'food': 'f', 'cloth': 'h', 'leather': 'l', 'bars_blocks': 'b',
          'wood': 'w', 'weapons': 'p', 'armor': 'd', 'ammo': 'z', 'gems': 'e', 'sheet': 'S'}
 AT_ONCE = 2
+LOST = ('flooded', 'breached', 'skipped')
 
 
 def tight(kind, entry):
@@ -45,8 +46,8 @@ def rooms_to_plan(skills, records):
         if not tight(kind, kinds.get(kind)):
             continue
         mine = [e for e in planned if kind_of(e) == kind]
-        if mine and any((records.get('ostore_' + e) or {}).get('status') != 'done' for e in mine):
-            continue   # one of its rooms is still being dug: wait for it
+        if mine and any((records.get('ostore_' + e) or {}).get('status') not in LOST + ('done',) for e in mine):
+            continue   # one of its rooms is still being dug: wait for it (a flooded one does not count, 0.100.347)
         entry = kind if not mine else '%s%d' % (kind, len(mine) + 1)
         out.append(entry)
     return out

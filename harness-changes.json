@@ -5192,6 +5192,17 @@
       "learned": "Mine levels 5-7 are dug and sound; level 8 met the cavern.",
       "change": "fortress_rooms.overflow_slot takes a deepest level (default 4, as before); the overflow storerooms use 7, passing over a level whose next level down is breached or flooded, so levels 5 and 6 add eight more quarters.",
       "during_run": true
+    },
+    {
+      "version": "0.100.347",
+      "date": "2026-12-21",
+      "time": "22:07",
+      "fort": "Brassvessels",
+      "title": "a flooded overflow storeroom does not hold its kind up",
+      "what_went_wrong": "The second furniture and finished-goods storerooms were laid on mine level 5 and judged flooded at once (water beside them). A flooded room never becomes 'done', so its kind would have waited for it for ever, and the next try could have gone to the other wet quarters of the same level.",
+      "learned": "Mine level 5 is wet beside the gallery.",
+      "change": "fortress_storage.rooms_to_plan counts a flooded, breached or skipped storeroom as finished (the next one gets the next number); fortress_rooms passes the levels where a storeroom met water to overflow_slot (skip), so the next try goes to level 6.",
+      "during_run": true
     }
   ]
 }

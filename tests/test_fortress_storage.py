@@ -75,6 +75,16 @@ class Storage(unittest.TestCase):
         self.assertEqual(sorted({g[0] for g in got if g}), [5, 6])   # level 7 lies over the cavern of level 8
         self.assertEqual(sum(1 for g in got if g), 8)
 
+    def test_a_flooded_storeroom_does_not_hold_up_its_kind_and_its_level_is_left(self):
+        skills = {'storage': {'kinds': {'furniture': {'free': 0, 'piles': 2, 'tiles': 106},
+                                        **{k: {'free': 50, 'piles': 1, 'tiles': 50} for k in fs.KINDS if k != 'furniture'}},
+                              'rooms': ['furniture', 'furniture2']}}
+        recs = {'ostore_furniture': {'status': 'done'}, 'ostore_furniture2': {'status': 'flooded'}}
+        self.assertEqual(fs.rooms_to_plan(skills, recs), ['furniture', 'furniture2', 'furniture3'])
+        records = {fr.MINES[i]: {'status': 'done'} for i in range(7)}
+        memory = {'overflow_slots': {'a%d%d%d' % (n, x, y): [n, x, y] for n in range(1, 5) for x in (1, -1) for y in (1, -1)}}
+        self.assertEqual(fr.overflow_slot(memory, records, 's', deepest=7, skip={5})[0], 6)
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -569,7 +569,7 @@ def memorial_halls(skills):
     return out
 
 
-def overflow_slot(memory, records, name, deepest=4):
+def overflow_slot(memory, records, name, deepest=4, skip=()):
     """A free quarter beside a dug mine level's gallery for an overflow room (0.100.135): (level, side_x, side_y), kept.
     The dormitories take the south side (east on odd levels, west on even), the crypt the north-east of level two.
     0.100.346: `deepest` reaches further down for the overflow storerooms (the sixteen quarters of levels 1-4 were all
@@ -583,6 +583,8 @@ def overflow_slot(memory, records, name, deepest=4):
         if (records.get(MINES[n - 1]) or {}).get('status') not in ('furnishing', 'done'):
             continue
         if n > 4 and (records.get(MINES[n]) or {}).get('status') in ('breached', 'flooded'):
+            continue
+        if n in skip:
             continue
         for sx in (1, -1):
             for sy in (1, -1):
@@ -2175,7 +2177,10 @@ def step(controller, snapshot):
             open_ = [k for k in planned if (records.get('ostore_' + k) or {}).get('status') not in ('done', 'flooded', 'breached', 'skipped')]
             if entry not in planned and len(open_) >= AT_ONCE:
                 break
-            slot = overflow_slot(memory, records, name, deepest=STORE_DEEPEST)
+            # 0.100.347: a mine level where an overflow storeroom met water is not tried again.
+            wet = {tuple(v)[0] for k, v in (memory.get('overflow_slots') or {}).items()
+                   if k.startswith('ostore_') and (records.get(k) or {}).get('status') in ('flooded', 'breached')}
+            slot = overflow_slot(memory, records, name, deepest=STORE_DEEPEST, skip=wet)
             if not slot:
                 break
             if entry not in planned:
