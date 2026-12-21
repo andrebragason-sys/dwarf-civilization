@@ -159,14 +159,27 @@ if p.act and p.pit_zone then
    z.spec_sub_flag.active=false;out.dump.switched_off=(out.dump.switched_off or 0)+1
   end
  end
+ -- Only the old dumps' own map blocks are read (a walk of every item held the game still for over a minute, 0.100.333).
  local freed=0
- for _,i in ipairs(g.world.items.other.IN_PLAY) do
-  local f=i.flags
-  if f.dump and f.forbid and f.on_ground and not (f.in_job or f.in_inventory or f.in_building or f.trader or f.owned or f.removed) then
-   local x,y,z=dfhack.items.getPosition(i)
-   if x and on_dump(x,y,z) then f.forbid=false;freed=freed+1 end
+ for _,d in ipairs(dumps) do
+  if d.id~=p.pit_zone and freed<400 then
+   local seenblk={}
+   for x=d.x1,d.x2 do for y=d.y1,d.y2 do
+    local blk=dfhack.maps.getTileBlock(x,y,d.z)
+    if blk and not seenblk[blk] then
+     seenblk[blk]=true
+     for _,id in ipairs(blk.items) do
+      local i=df.item.find(id)
+      local f=i and i.flags
+      if f and f.dump and f.forbid and f.on_ground and not (f.in_job or f.in_inventory or f.in_building or f.trader or f.owned or f.removed)
+        and i.pos.z==d.z and i.pos.x>=d.x1 and i.pos.x<=d.x2 and i.pos.y>=d.y1 and i.pos.y<=d.y2 then
+       f.forbid=false;freed=freed+1
+      end
+      if freed>=400 then break end
+     end
+    end
+   end end
   end
-  if freed>=400 then break end
  end
  out.dump.freed=freed
 end

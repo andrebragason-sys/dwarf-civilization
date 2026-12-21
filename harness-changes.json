@@ -5038,6 +5038,17 @@
       "learned": "When the real machine is built, the stand-in must stop at once, or the machine is never used.",
       "change": "fortress_refuse / lua/refuse.lua: once the refuse pit is ready, its dump zone is the only one: the other garbage dumps are switched off, what lies dumped on them is unforbidden (still marked) for the dwarves to carry to the chute, and nothing is removed from the world by hand any more; the bridge crushes what falls in. fortress_discoveries: the page is written by a dwarf whose trade it is first (a brewer for brewing), then the most skilled. Tests: test_fortress_refuse_pit, test_fortress_discoveries.",
       "during_run": true
+    },
+    {
+      "version": "0.100.333",
+      "date": "2026-12-21",
+      "time": "17:58",
+      "fort": "Brassvessels",
+      "title": "Old dumps freed without walking every item",
+      "what_went_wrong": "0.100.332 let go of what lay on the old garbage dumps by walking every item in the fort each refuse pass (hundreds of thousands), which holds the game still while it runs.",
+      "learned": "Reach things by where they lie: a zone's few map blocks hold its items.",
+      "change": "lua/refuse.lua: with the refuse pit ready, the items on the old dumps are found through the old dump zones' own map blocks, four hundred at most a pass. Lua files are now also syntax-checked offline before each commit (texlua).",
+      "during_run": true
     }
   ]
 }
