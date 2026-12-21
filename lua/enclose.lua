@@ -32,6 +32,7 @@ local function openable(x,y,z)
 end
 local function walk(x,y,z) local a=attrs(x,y,z) if not a then return false end local sh=df.tiletype_shape[a.shape] return sh~='WALL' and sh~='EMPTY' and sh~='NONE' end
 local planned=0
+local shrink={}
 local most=p.most or 20
 for _,z in ipairs(df.global.world.buildings.other.ACTIVITY_ZONE) do
  -- A room of one tile (a bed in a cell of bed, cabinet, chest and door) is the cell's business, not the zone's: only zones
@@ -56,10 +57,14 @@ for _,z in ipairs(df.global.world.buildings.other.ACTIVITY_ZONE) do
     if x==z.x1-1 or x==z.x2+1 then return walk(x,z.y1-2,z.z) and walk(x,z.y2+2,z.z) end
     return walk(z.x1-2,y,z.z) and walk(z.x2+2,y,z.z)
    end
+   local corridor_sides={}
    for _,g in ipairs(gaps) do
     local x,y=g[1],g[2]
     local corner=(x==z.x1-1 or x==z.x2+1) and (y==z.y1-1 or y==z.y2+1)
-    if not corner and corridor(x,y) then out.corridor=(out.corridor or 0)+1
+    if not corner and corridor(x,y) then
+     out.corridor=(out.corridor or 0)+1
+     local side=(x==z.x1-1 and 'W') or (x==z.x2+1 and 'E') or (y==z.y1-1 and 'N') or 'S'
+     corridor_sides[side]=true
     elseif openable(x,y,z.z) then
      -- A way through: open floor beyond it, outside the room and its ring, on two or more sides.
      local beyond=0
@@ -87,7 +92,58 @@ for _,z in ipairs(df.global.world.buildings.other.ACTIVITY_ZONE) do
      else out.left=out.left+1 end
     end
    end
+   -- 0.100.340 (owner 2026-12-21 19:26: "A side of a room should never run through a corridor, it can share a wall with a
+   -- corridor but if it runs through it is invalid"): a room whose side lies open on a corridor gets a wall of its own on
+   -- its edge row, with a door in the middle, and its zone is drawn one row smaller, so room and corridor share a wall.
+   for side in pairs(corridor_sides) do
+    local line={}
+    if side=='W' then for y=z.y1,z.y2 do table.insert(line,{z.x1,y}) end
+    elseif side=='E' then for y=z.y1,z.y2 do table.insert(line,{z.x2,y}) end
+    elseif side=='N' then for x=z.x1,z.x2 do table.insert(line,{x,z.y1}) end
+    else for x=z.x1,z.x2 do table.insert(line,{x,z.y2}) end end
+    local wide=(side=='W' or side=='E') and (z.x2-z.x1) or (z.y2-z.y1)
+    local free=wide>=2
+    for _,t in ipairs(line) do
+     if dfhack.buildings.findAtTile(t[1],t[2],z.z) or not openable(t[1],t[2],z.z) then free=false end
+    end
+    if not free then out.corridor_blocked=(out.corridor_blocked or 0)+1
+    elseif planned+#line<=most then
+     local mid=math.floor((#line+1)/2)
+     for i,t in ipairs(line) do
+      if p.act then
+       local spec=i==mid and {type=df.building_type.Door,pos=xyz2pos(t[1],t[2],z.z)}
+                  or {type=df.building_type.Construction,subtype=df.construction_type.Wall,pos=xyz2pos(t[1],t[2],z.z)}
+       local ok,nb=pcall(dfhack.buildings.constructBuilding,spec)
+       if ok and nb then pcall(function() require('plugins.buildingplan').addPlannedBuilding(nb) end) end
+      end
+      planned=planned+1
+      if i==mid then out.doors=out.doors+1 else out.walls=out.walls+1 end
+     end
+     table.insert(shrink,{zone=z,side=side})
+     out.walled_off=(out.walled_off or 0)+1
+    else out.left=out.left+#line end
+   end
   end
+ end
+end
+-- Zones drawn one row smaller after the walk (the list of zones is not changed while it is walked).
+local CODE={Office='o',Bedroom='b',DiningHall='h'}
+for _,s in ipairs(shrink) do
+ local z=s.zone
+ local x1,y1,x2,y2=z.x1,z.y1,z.x2,z.y2
+ if s.side=='W' then x1=x1+1 elseif s.side=='E' then x2=x2-1 elseif s.side=='N' then y1=y1+1 else y2=y2-1 end
+ local kind=df.civzone_type[z.type]
+ if p.act then
+  local owner=dfhack.buildings.getOwner(z)
+  local zz=z.z
+  pcall(dfhack.buildings.deconstruct,z)
+  local ok=pcall(reqscript('quickfort').apply_blueprint,{mode='zone',data=CODE[kind]..'('..(x2-x1+1)..'x'..(y2-y1+1)..')',pos=xyz2pos(x1,y1,zz)})
+  if ok and owner then
+   for _,b in ipairs(df.global.world.buildings.other.ACTIVITY_ZONE) do
+    if b.z==zz and b.x1==x1 and b.y1==y1 and df.civzone_type[b.type]==kind then pcall(dfhack.buildings.setOwner,b,owner) end
+   end
+  end
+  out.redrawn=(out.redrawn or 0)+(ok and 1 or 0)
  end
 end
 print('ENCLOSE_RESULT:'..json.encode(out))

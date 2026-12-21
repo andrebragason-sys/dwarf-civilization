@@ -20,6 +20,9 @@ class EncloseTest(unittest.TestCase):
         self.assertIn('if not corner and corridor(x,y) then', lua)
         self.assertIn('(not has_door and beyond>=1)', lua)
         self.assertIn('z.x2>z.x1 and z.y2>z.y1', lua)
+        # 0.100.340: a side open on a corridor gets its own wall row with a door, and the zone is drawn smaller.
+        self.assertIn("table.insert(shrink,{zone=z,side=side})", lua)
+        self.assertIn("if s.side=='W' then x1=x1+1", lua)
 
 
 if __name__ == '__main__':

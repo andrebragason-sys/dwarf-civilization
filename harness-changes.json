@@ -5115,6 +5115,17 @@
       "learned": "A room's way in should be a door, and a gap that leads nowhere a wall; but a room set against a corridor cannot be walled on that side without cutting the corridor.",
       "change": "New service 'enclose' (harness/fortress_enclose.py, lua/enclose.lua), once a game day: round every office, bedroom and dining room zone of two tiles or more each way, each open tile is closed: a door where it is a way through (two open floors beyond it) or where the room would otherwise have no way in, a wall where it leads nowhere; a side whose ring runs on as a corridor past both ends is left open. Twenty a pass, built by buildingplan from what is in store. Test: test_fortress_enclose.",
       "during_run": true
+    },
+    {
+      "version": "0.100.340",
+      "date": "2026-12-21",
+      "time": "19:31",
+      "fort": "Brassvessels",
+      "title": "No room side may run through a corridor",
+      "what_went_wrong": "0.100.339 left a room's side open where it lay along a corridor, so as not to cut the way. The owner (19:26): a side of a room should never run through a corridor; it may share a wall with one, and a room whose side runs through a corridor is invalid. Six such open sides were found, the core office's west side among them.",
+      "learned": "Room and corridor meet at a wall with a door in it, never on open floor.",
+      "change": "lua/enclose.lua: a room whose side lies open on a corridor gets a wall row of its own on that edge, with a door in the middle, and its zone is drawn one row smaller (same kind, same owner), so room and corridor share a wall; only when that edge row is bare floor and the room keeps two rows; otherwise it is counted (corridor_blocked) for the planner. A dry run at 19:27 found two rooms to wall off this way and two whose edge row holds furniture. The first pass of 0.100.339 had already planned doors and walls for 33 of the 42 open rooms.",
+      "during_run": true
     }
   ]
 }
