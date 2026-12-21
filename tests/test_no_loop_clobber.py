@@ -18,6 +18,7 @@ MEANT = {
     ('fortress_overseer', 'writer_at', 'found'), ('fortress_quarter', 'add_wing', 'best'),
     ('fortress_rooms', 'wanted', 'before'), ('fortress_scene', 'draw_portrait', 'ground'),
     ('fortress_tribunal', 'confessions', 'found'), ('fortress_world_ui', 'carry_out', 'seen'),
+    ('fortress_floor_grid', 'fit', 'best'),   # 0.100.357: the best arrangement so far, kept over the tries
 }
 
 

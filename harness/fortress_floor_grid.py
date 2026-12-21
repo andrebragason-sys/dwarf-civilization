@@ -131,9 +131,9 @@ def fit(keys, rows, cols, map_size, hazards=(), centre=None, grids=None):
             origin = next((o for o in origins if fits(o, (fw, fh), map_size, hazards)), None)
             if origin is None:
                 continue
-            placement, total = improve(placement, rows, cols, (mw, mh) if not turned else (mh, mw), grids, total)
-            found = {'placement': placement, 'score': total, 'size': (fw, fh), 'origin': origin, 'turned': turned}
-            if best is None or total < best['score']:
+            arranged, arranged_score = improve(placement, rows, cols, (mw, mh) if not turned else (mh, mw), grids, total)
+            found = {'placement': arranged, 'score': arranged_score, 'size': (fw, fh), 'origin': origin, 'turned': turned}
+            if best is None or arranged_score < best['score']:
                 best = found
     return best
 
