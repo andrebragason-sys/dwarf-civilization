@@ -16,6 +16,14 @@ class StallScansTest(unittest.TestCase):
         self.assertIn('now-last.at<100800', part)   # 0.100.305: a season (five days were under seven minutes of play)
         self.assertIn("rawset(_G,'claude_sand_search',{at=now,found=best~=nil})", DJ)
 
+    def test_water_search_cheap_sliced_and_rests(self):   # 0.100.316: froze the game a minute every resilience pass
+        r = (Path(__file__).resolve().parent.parent / 'lua' / 'resilience.lua').read_text(encoding='utf-8')
+        part = r.split('local function find_water()', 1)[1].split('local function make_zone', 1)[0]
+        self.assertNotIn('canWalkBetween', part)
+        self.assertIn('dfhack.maps.getWalkableGroup(q)==group', part)
+        self.assertIn('while scan.i<#blocks and os.clock()-t0<0.3 do', part)
+        self.assertIn('now-last.at<100800', part)
+
     def test_sand_walk_in_slices(self):   # 0.100.305: never more than about half a second a pass
         self.assertIn("while scan.i<#blocks and os.clock()-t0<0.4 do", DJ)
         self.assertIn("if scan.i<#blocks then best=nil", DJ)

@@ -4851,6 +4851,17 @@
       "learned": "Check a test that says nothing matches against one item you know should match.",
       "change": "strangemood.lua: cloth and thread demands are also matched by material as the demand names it (flags2 silk: a SILK material; yarn: a YARN material or an animal's HAIR; plant: a plant material, not silk) and by size (min_dimension). Olin's mood now shows 6 silk cloths free and only yarn lacking; the trade screen's list of what to buy first holds yarn alone. Test: test_fortress_mood_cloth.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.316",
+      "date": "2026-12-21",
+      "time": "12:25",
+      "fort": "Brassvessels",
+      "title": "The search for water no longer freezes the game",
+      "what_went_wrong": "The game froze for a minute at 12:09 (and on every resilience pass while it lacked a water zone): resilience.lua's search for open water walked every block of the map and tested a path from a dwarf to the eight tiles round each water tile; with the caverns' lakes open that was 45 seconds of the game held still, and with no reachable water found it ran again every pass.",
+      "learned": "After fixing one long freeze, measure again: the next one was waiting behind it.",
+      "change": "resilience.lua find_water: a dwarf can stand beside water when the tile beside it lies in the citizens' walkable group (one lookup instead of a path search); only blocks within ten levels and 56 tiles of the dwarves are looked at; the walk goes in slices of under 0.3 s a pass, resumed where it stopped (ten passes, 3 s in all, at Brassvessels); a fruitless search rests a season. Test: test_fortress_stall_scans.",
+      "during_run": true
     }
   ]
 }
