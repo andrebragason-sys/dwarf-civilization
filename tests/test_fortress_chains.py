@@ -17,6 +17,12 @@ class ChainsTest(unittest.TestCase):
         self.assertIn("if (shops.Quern or shops.Millstone) and mill>=5 and empty_bags>=3 and not waiting('MillPlants') then", LUA)
         self.assertIn("if not p.act then table.insert(out.queued,kind..' (look only)') return end", LUA)
 
+    def test_dye_milk_cheese_gems(self):   # 0.100.312
+        self.assertIn("if shops.Dyers and dye>=1 and undyed>=1 and dyed<keep and not waiting('DyeCloth') then", LUA)
+        self.assertIn("queue('milking',{job='MilkCreature'", LUA)
+        self.assertIn("queue('cheese',{job='MakeCheese'", LUA)
+        self.assertIn("if shops.Jewelers and cut>=10 and not waiting('EncrustWithGems') then", LUA)
+
     def test_step_reports_orders(self):
         events = []
         c = SimpleNamespace(a={'skills': {}}, steward=None, dry_run=False,

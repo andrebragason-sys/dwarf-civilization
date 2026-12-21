@@ -4807,6 +4807,17 @@
       "learned": "Wire the whole chain even when the fort lacks an ingredient today; it runs the day the ingredient comes in.",
       "change": "direct_jobs.lua: pig_iron and steel recipes (the game's PIG_IRON_MAKING and STEEL_MAKING at the smelter), flux stones counted (boulders whose material has the FLUX reaction class, reachable from a smelter), and every kit piece also as a steel recipe. fortress_metal: pig iron, then steel, while flux is at hand, steel bars are under 20 and two or more iron bars are spare beyond what the kit needs; the kit is forged in steel first while steel bars last, then iron, then bronze; queued steel pieces count as made. Brassvessels has 1 iron bar and no flux in reach today. Test: test_fortress_steel.py.",
       "during_run": true
+    },
+    {
+      "version": "0.100.312",
+      "date": "2026-12-21",
+      "time": "10:50",
+      "fort": "Brassvessels",
+      "title": "Dyeing, milking and cheese, and gem setting",
+      "what_went_wrong": "Three production chains were still unrun (owner 2026-12-21 10:06: \"implement everything that is left\"): the dyer's shops stood idle (988 undyed cloths), the fort's six milkable animals were never milked and no cheese made, and 1,023 cut gems lay in store with nothing encrusted.",
+      "learned": "Count the inputs before deciding a chain is worth an order; let the standing order pick the items.",
+      "change": "lua/chains.lua adds: DyeCloth at a dyer's while milled dye (a powder with a dye colour) and undyed cloth are in store and fewer than ten dyed cloths; MilkCreature at the farmers' while adult tame milkable females live; MakeCheese while milk is in store and fewer than twenty cheeses; EncrustWithGems at the jeweller's while ten or more cut gems wait. Test: test_fortress_chains.",
+      "during_run": true
     }
   ]
 }

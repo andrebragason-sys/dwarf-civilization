@@ -3,7 +3,9 @@
 -- ingredients lie in store and fewer than `keep` of the product do:
 --   bone, horn and shell crafts at the craftsdwarf's (the butchers' bones were piling up: 183 at Brassvessels);
 --   green glass vials and goblets at the glass furnace (glass so far made only windows), from bags of sand;
---   milled plants at the quern or millstone (flour, dye and sugar from the plants that mill).
+--   milled plants at the quern or millstone (flour, dye and sugar from the plants that mill);
+--   0.100.312: cloth dyed at the dyer's, milking and cheese at the farmers', cut gems set in finished goods at the
+--   jeweller's.
 -- `p`: save, site, act, keep.
 if not dfhack.isMapLoaded() or not dfhack.world.isFortressMode() then error('No fortress loaded') end
 if df.global.world.cur_savegame.save_dir~=p.save or df.global.plotinfo.site_id~=p.site then
@@ -17,7 +19,7 @@ local function usable(i)
   or f.garbage_collect)
 end
 local function token(i) local m=dfhack.matinfo.decode(i) return m and m:getToken() or '' end
-local function count(list,test) local n=0 for _,i in ipairs(list) do if usable(i) and test(i) then n=n+1 end end return n end
+local function count(list,test) local n=0 for _,i in ipairs(list) do if usable(i) and (not test or test(i)) then n=n+1 end end return n end
 local items=df.global.world.items.other
 -- Orders already waiting, by what they make.
 local function key_of(o)
@@ -81,4 +83,31 @@ out.have.empty_bags=empty_bags
 if (shops.Quern or shops.Millstone) and mill>=5 and empty_bags>=3 and not waiting('MillPlants') then
  queue('milling',{job='MillPlants',amount_total=math.min(5,mill//5)})
 end
+-- 4. Dyeing (0.100.312): cloth dyed at the dyer's while milled dye and undyed cloth are in store.
+local dye=count(items.POWDER_MISC,function(i) local m=dfhack.matinfo.decode(i) return m and m.material and (m.material.powder_dye or -1)>=0 end)
+local undyed=count(items.CLOTH,function(i) return not i:isDyed() end)
+local dyed=count(items.CLOTH,function(i) return i:isDyed() end)
+out.have.dye,out.have.undyed_cloth,out.have.dyed_cloth=dye,undyed,dyed
+if shops.Dyers and dye>=1 and undyed>=1 and dyed<keep and not waiting('DyeCloth') then
+ queue('dyeing',{job='DyeCloth',amount_total=math.min(3,dye,undyed)})
+end
+-- 5. Milk and cheese (0.100.312): the farmers milk the fort's milkable animals; milk is made into cheese.
+local milkable=0
+for _,u in ipairs(df.global.world.units.active) do
+ if dfhack.units.isAlive(u) and dfhack.units.isTame(u) and u.civ_id==df.global.plotinfo.civ_id and dfhack.units.isFemale(u)
+   and not dfhack.units.isBaby(u) and not dfhack.units.isChild(u) then
+  local cr=df.creature_raw.find(u.race) local cs=cr and cr.caste[u.caste]
+  if cs and cs.extracts and (cs.extracts.milkable_mat or -1)>=0 then milkable=milkable+1 end
+ end
+end
+local milk=count(items.LIQUID_MISC,function(i) return token(i):find(':MILK$')~=nil end)
+local cheese=count(items.CHEESE)
+out.have.milkable,out.have.milk,out.have.cheese=milkable,milk,cheese
+if shops.Farmers and milkable>0 and not waiting('MilkCreature') then queue('milking',{job='MilkCreature',amount_total=math.min(4,milkable)}) end
+if shops.Farmers and milk>=1 and cheese<keep*2 and not waiting('MakeCheese') then queue('cheese',{job='MakeCheese',amount_total=math.min(3,milk)}) end
+-- 6. Gem setting (0.100.312): finished goods encrusted with cut gems at the jeweller's while ten or more cut gems wait
+--    (a few are kept for moods by the cutting rule).
+local cut=count(items.SMALLGEM)
+out.have.cut_gems=cut
+if shops.Jewelers and cut>=10 and not waiting('EncrustWithGems') then queue('gem setting',{job='EncrustWithGems',amount_total=2}) end
 print('CHAINS_RESULT:'..json.encode(out))
