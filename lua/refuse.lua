@@ -83,17 +83,24 @@ end
 -- Kept for the tombs (0.100.3): any dwarf, and anyone of the fort's own civilization.
 -- The bodies of invaders and strangers, and of beasts and vermin, go to the dump (most of
 -- the 1,342 remains in the fort were the fallen of the goblin, elf and human attacks).
+-- 0.100.310 (owner 2026-12-21 10:07: "an obscene amount of corpses/skeletons and trash strewn about the inside of the
+-- fortress"): a person is one of our race, or a thinking creature of our civilization; never a pet. Before, every dog
+-- and cat of the fort counted as one of our people (their historical figures belong to the civilization), so 88 dogs,
+-- 41 cats and the rest of the kennel lay where they died.
 local function person(i)
  local ok,r=pcall(function()
   if i.race==df.global.plotinfo.race_id then return true end
   if i.hist_figure_id and i.hist_figure_id>=0 then
    local hf=df.historical_figure.find(i.hist_figure_id)
-   if hf and hf.civ_id==df.global.plotinfo.civ_id then return true end
+   local cr=df.creature_raw.find(i.race)
+   local thinking=cr and cr.caste[0] and cr.caste[0].flags.CAN_LEARN
+   if hf and hf.civ_id==df.global.plotinfo.civ_id and thinking then return true end
   end
   return false
  end)
  return not ok or r
 end
+local function body(i) local t=df.item_type[i:getType()] return t=='CORPSE' or t=='CORPSEPIECE' end
 if p.act and #dumps>0 and not p.threat then
  local BATCH=tonumber(p.batch) or 150
  local waiting=0
@@ -146,7 +153,10 @@ if p.act and #dumps>0 then
  local gone={}
  for _,i in ipairs(g.world.items.other.IN_PLAY) do
   local f=i.flags
-  if (f.dump or f.forbid) and f.on_ground and not (f.in_job or f.in_inventory or f.in_building or f.trader or f.owned or f.removed or f.dead_dwarf) then
+  -- 0.100.310: the game marks every dead creature's body dead_dwarf, so bodies were never taken from the dump and piled
+  -- up there (123 on the dump at Elevation 12): now only the bodies of our own people are kept off it.
+  if (f.dump or f.forbid) and f.on_ground and not (f.in_job or f.in_inventory or f.in_building or f.trader or f.owned or f.removed)
+    and not (body(i) and person(i)) then
    local x,y,z=dfhack.items.getPosition(i)
    if x and on_dump(x,y,z) then table.insert(gone,i) end
   end

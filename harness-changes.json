@@ -4785,6 +4785,17 @@
       "learned": "When the owner says never, remove the fallback, not just its priority.",
       "change": "fortress_memorial.places: only the memorial halls, the hall of the dead and the crypts between their coffins; the hallway and room-edge places (elsewhere) are no longer offered at all, so a carved memorial waits for its hall. memorial.lua reports free_places; memorial.short (which makes the rooms pass lay the next memorial hall) is set when a carved memorial found no place, and ahead of need when fewer than ten places are free while any dead wait for one. Tests: test_fortress_ranges_halls_veins.",
       "during_run": true
+    },
+    {
+      "version": "0.100.310",
+      "date": "2026-12-21",
+      "time": "10:30",
+      "fort": "Brassvessels",
+      "title": "Spring cleaning, and the dump takes the bodies of beasts and strangers",
+      "what_went_wrong": "The owner (2026-12-21 10:07): \"There is an obscene amount of corpses/skeletons and trash strewn about the inside of the fortress, make sure we run a scan once a year (maybe spring cleaning like), to find and address the issue, we probably need some kind of pit\". Found: 255 bodies and parts of our own dead lying (151 on Elevation 0, 125 on Elevation 6, where the thirst took them) with 43 coffins standing empty; 216 other bodies and parts lying. Every pet's body counted as one of our people (its historical figure belongs to the civilization), so 88 dogs, 41 cats and the rest were never dumped; and the dump never took a body away (the game marks every dead creature's body dead_dwarf, which the refuse pass kept), so the indoor dumps held piles (123 on the one at Elevation 12).",
+      "learned": "A test for who counts as one of ours must look at what the creature is, not only whose it is.",
+      "change": "refuse.lua: a person is one of our race or a thinking creature (CAN_LEARN) of our civilization, never a pet; the dump takes every item dumped but the bodies of our people (no longer kept by dead_dwarf). New lua/springclean.lua and fortress_springclean.py (service 'springclean'): once a year early in spring, and at once the first time: counts what lies about under the roof by kind and Elevation, lets our dead be carried to their tombs, marks every other body, part, remains and worn clothing for the dump at once, and records graves_needed (our dead lying less empty coffins: 212 now); fortress_rooms lays round or diamond crypt halls (memorial_hall kind 'crypt': a coffin and tomb on every place, about 78 a hall) one at a time while graves are needed, sharing the eight hall places off the mine galleries with the memorial halls. Tests: test_fortress_springclean.py; test_fortress_autonomy service list.",
+      "during_run": true
     }
   ]
 }

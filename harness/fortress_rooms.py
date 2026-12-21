@@ -451,7 +451,7 @@ def overflow_crypt(quarry_plan, n, top, side=1, name=None):
             'zones': [dict(g, w=1, h=1, code='T', type='Tomb') for g in graves]}
 
 
-def memorial_hall(quarry_plan, n, top, side, shape):
+def memorial_hall(quarry_plan, n, top, side, shape, kind='memorial'):
     """A memorial hall (0.100.305; owner 2026-12-20 22:40: "there seem to be a lot of memorial slabs in the hallways ...
     lets not make this a habit, but place them in large/huge round or diamond shaped memorial rooms"). On mine level n,
     off the gallery along the free column between its quarters (side -1 north, 1 south), past the quarters: a round hall
@@ -471,6 +471,14 @@ def memorial_hall(quarry_plan, n, top, side, shape):
               if u % 2 == 0 and v % 2 == 0 and u != 0 and (u, v) not in rim]
     places.sort(key=lambda t: (abs(t['x'] - s['x']) + abs(t['y'] - cy), t['y'], t['x']))
     door = way[-1]
+    if kind == 'crypt':
+        # 0.100.310: the same hall as a crypt (spring cleaning): a coffin and its own tomb on every place.
+        name = 'crypthall%d%s' % (n, 'n' if side < 0 else 's')
+        return {'name': name, 'tiles': way + hall,
+                'furniture': [dict(door, type='Door')] + [dict(p, type='Coffin') for p in places],
+                'zones': [dict(p, w=1, h=1, code='T', type='Tomb') for p in places], 'places': [],
+                'shape': shape, 'burial': True, 'urgent': True,
+                'label': 'a %s crypt hall on mine level %d, %d tombs' % (shape, n, len(places))}
     name = 'memhall%d%s' % (n, 'n' if side < 0 else 's')
     return {'name': name, 'tiles': way + hall, 'furniture': [dict(door, type='Door')], 'places': places,
             'shape': shape, 'memorial': True, 'urgent': True,
@@ -516,6 +524,8 @@ def memorial_halls(skills):
         return []
     out = []
     for name, spec in sorted((rooms.get('memorial_halls') or {}).items()):
+        if spec.get('refused') or spec.get('kind', 'memorial') != 'memorial':
+            continue
         out.append(memorial_hall(quarry, spec['n'], top, spec['side'], spec['shape']))
     return out
 
@@ -1978,28 +1988,32 @@ def step(controller, snapshot):
         # (fortress_memorial sets memorial.short); every hall begun is finished.
         halls = memory.setdefault('memorial_halls', {})
         short = ((skills.get('memorial') or {}).get('short'))
+        # 0.100.310: crypt halls too, while the spring cleaning finds our dead lying with no coffin free for them.
+        graves = ((skills.get('springclean') or {}).get('graves_needed') or 0)
         pending = [n for n in halls if not halls[n].get('refused') and
                    (records.get(n) or {}).get('status') not in ('done', 'flooded', 'skipped', 'breached')]
-        if short and not pending and len([h for h in halls.values() if not h.get('refused')]) < 8:
+        hall_kind = 'crypt' if graves > 0 and not short else 'memorial'
+        if (short or graves > 0) and not pending and len([h for h in halls.values() if not h.get('refused')]) < 8:
             from fortress_variety import lean
             for n in range(1, 5):
                 if (records.get(MINES[n - 1]) or {}).get('status') not in ('furnishing', 'done'):
                     continue
                 for side in (-1, 1):
-                    hname = 'memhall%d%s' % (n, 'n' if side < 0 else 's')
-                    if hname in halls:
+                    suffix = '%d%s' % (n, 'n' if side < 0 else 's')
+                    hname = ('crypthall' if hall_kind == 'crypt' else 'memhall') + suffix
+                    if 'memhall' + suffix in halls or 'crypthall' + suffix in halls:
                         continue
                     # Round for a splendid or devout hold, diamond for a martial or deep one; else they alternate.
                     shape = 'round' if max(lean(skills, 'splendour'), lean(skills, 'faith')) > \
                         max(lean(skills, 'arms'), lean(skills, 'depth')) else 'diamond'
                     if len(halls) % 2:
                         shape = 'diamond' if shape == 'round' else 'round'
-                    room = memorial_hall(quarry_plan, n, memory['quarter_top'], side, shape)
+                    room = memorial_hall(quarry_plan, n, memory['quarter_top'], side, shape, hall_kind)
                     if not solid_ground(controller, room):
-                        halls[hname] = {'n': n, 'side': side, 'shape': shape, 'refused': True}
+                        halls[hname] = {'n': n, 'side': side, 'shape': shape, 'refused': True, 'kind': hall_kind}
                         controller.loop.event('memorial_hall_refused', hall=hname, shape=shape)
                         continue
-                    halls[hname] = {'n': n, 'side': side, 'shape': shape}
+                    halls[hname] = {'n': n, 'side': side, 'shape': shape, 'kind': hall_kind}
                     controller.loop.event('memorial_hall_planned', hall=hname, shape=shape, places=len(room['places']))
                     break
                 else:
@@ -2008,7 +2022,8 @@ def step(controller, snapshot):
         for hname, spec in halls.items():
             if spec.get('refused') or (records.get(hname) or {}).get('status') in ('flooded', 'skipped', 'breached'):
                 continue
-            room = memorial_hall(quarry_plan, spec['n'], memory['quarter_top'], spec['side'], spec['shape'])
+            room = memorial_hall(quarry_plan, spec['n'], memory['quarter_top'], spec['side'], spec['shape'],
+                                 spec.get('kind', 'memorial'))
             plan[hname] = {k: v for k, v in room.items() if k != 'places'}
             if hname not in want:
                 want.append(hname)
