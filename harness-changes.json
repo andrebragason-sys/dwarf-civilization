@@ -4818,6 +4818,17 @@
       "learned": "Count the inputs before deciding a chain is worth an order; let the standing order pick the items.",
       "change": "lua/chains.lua adds: DyeCloth at a dyer's while milled dye (a powder with a dye colour) and undyed cloth are in store and fewer than ten dyed cloths; MilkCreature at the farmers' while adult tame milkable females live; MakeCheese while milk is in store and fewer than twenty cheeses; EncrustWithGems at the jeweller's while ten or more cut gems wait. Test: test_fortress_chains.",
       "during_run": true
+    },
+    {
+      "version": "0.100.313",
+      "date": "2026-12-21",
+      "time": "11:20",
+      "fort": "Brassvessels",
+      "title": "Halls of the dead where the rock is whole",
+      "what_went_wrong": "All eight places for memorial and crypt halls off the mine galleries were refused (dug or built ground there), so the 212 graves the spring cleaning asked for, and any memorial that ran out of room, had nowhere to go.",
+      "learned": "A fixed list of places runs out; search for the place instead.",
+      "change": "New lua/hallsite.lua: searches the mine levels and the twelve levels above them, within 60 tiles of the fort's stair, for a round or diamond hall of whole rock (revealed tiles natural wall, nothing built, no aquifer; hidden tiles dug blind and not looked into) with a straight tunnel of at most twelve tiles to floor the dwarves can walk to; a slice of under 0.3 s a pass, resumed where it stopped; a fruitless search rests a season. fortress_rooms: hall_room() builds a hall at any centre (the aisle runs from the door through the middle); site_hall() lays one at a found site; the rooms pass searches when the gallery places are all taken or refused and lays the hall where one is found (memhallX/crypthallX). First dry search: a round hall fits at 65,101 on the first mine level. Tests: test_fortress_springclean HallSiteTest.",
+      "during_run": true
     }
   ]
 }

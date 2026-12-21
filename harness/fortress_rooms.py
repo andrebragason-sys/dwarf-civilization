@@ -451,38 +451,52 @@ def overflow_crypt(quarry_plan, n, top, side=1, name=None):
             'zones': [dict(g, w=1, h=1, code='T', type='Tomb') for g in graves]}
 
 
-def memorial_hall(quarry_plan, n, top, side, shape, kind='memorial'):
-    """A memorial hall (0.100.305; owner 2026-12-20 22:40: "there seem to be a lot of memorial slabs in the hallways ...
-    lets not make this a habit, but place them in large/huge round or diamond shaped memorial rooms"). On mine level n,
-    off the gallery along the free column between its quarters (side -1 north, 1 south), past the quarters: a round hall
-    (radius 11) or a diamond (14 tiles to each point), memorial slabs in rows on every other tile, the aisle from the door
-    to the far side and a ring along the walls kept clear. Returns the room; its 'places' are where slabs stand."""
-    s = quarry_plan['start']
-    z = mine_z(dict(quarry_plan, mine_z=quarry_plan.get('mine_z') or top - 6)) - n
+def hall_room(cx, cy, z, way, door, shape, kind, name, label):
+    """A round (radius 11) or diamond (14 to each point) hall centred at (cx, cy, z) behind the tunnel `way`, the door
+    on `door`: memorial slabs in rows on every other tile, the aisle through the middle and a ring along the walls kept
+    clear (kind 'memorial', its 'places'); or a coffin and its own tomb on each of those places (kind 'crypt')."""
     reach = 11 if shape == 'round' else 14
-    cy = s['y'] + side * (14 + reach)
     inside = (lambda u, v: u * u + v * v <= reach * reach + reach) if shape == 'round' else \
         (lambda u, v: abs(u) + abs(v) <= reach)
     cells = [(u, v) for u in range(-reach, reach + 1) for v in range(-reach, reach + 1) if inside(u, v)]
-    way = [{'x': s['x'], 'y': s['y'] + side * d, 'z': z} for d in range(3, 14)]
-    hall = [{'x': s['x'] + u, 'y': cy + v, 'z': z} for u, v in cells]
+    hall = [{'x': cx + u, 'y': cy + v, 'z': z} for u, v in cells]
     rim = {(u, v) for u, v in cells if any(not inside(u + a, v + b) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)))}
-    places = [{'x': s['x'] + u, 'y': cy + v, 'z': z} for u, v in cells
-              if u % 2 == 0 and v % 2 == 0 and u != 0 and (u, v) not in rim]
-    places.sort(key=lambda t: (abs(t['x'] - s['x']) + abs(t['y'] - cy), t['y'], t['x']))
-    door = way[-1]
+    across = door['x'] == cx   # The aisle runs from the door through the middle.
+    places = [{'x': cx + u, 'y': cy + v, 'z': z} for u, v in cells
+              if u % 2 == 0 and v % 2 == 0 and (u != 0 if across else v != 0) and (u, v) not in rim]
+    places.sort(key=lambda t: (abs(t['x'] - cx) + abs(t['y'] - cy), t['y'], t['x']))
     if kind == 'crypt':
-        # 0.100.310: the same hall as a crypt (spring cleaning): a coffin and its own tomb on every place.
-        name = 'crypthall%d%s' % (n, 'n' if side < 0 else 's')
         return {'name': name, 'tiles': way + hall,
                 'furniture': [dict(door, type='Door')] + [dict(p, type='Coffin') for p in places],
                 'zones': [dict(p, w=1, h=1, code='T', type='Tomb') for p in places], 'places': [],
                 'shape': shape, 'burial': True, 'urgent': True,
-                'label': 'a %s crypt hall on mine level %d, %d tombs' % (shape, n, len(places))}
-    name = 'memhall%d%s' % (n, 'n' if side < 0 else 's')
+                'label': 'a %s crypt hall %s, %d tombs' % (shape, label, len(places))}
     return {'name': name, 'tiles': way + hall, 'furniture': [dict(door, type='Door')], 'places': places,
             'shape': shape, 'memorial': True, 'urgent': True,
-            'label': 'a %s memorial hall on mine level %d, room for %d memorials' % (shape, n, len(places))}
+            'label': 'a %s memorial hall %s, room for %d memorials' % (shape, label, len(places))}
+
+
+def memorial_hall(quarry_plan, n, top, side, shape, kind='memorial'):
+    """A memorial hall (0.100.305; owner 2026-12-20 22:40: "there seem to be a lot of memorial slabs in the hallways ...
+    lets not make this a habit, but place them in large/huge round or diamond shaped memorial rooms"). On mine level n,
+    off the gallery along the free column between its quarters (side -1 north, 1 south), past the quarters; or, as a
+    crypt hall (0.100.310), a coffin and tomb on each place. Returns the room; its 'places' are where slabs stand."""
+    s = quarry_plan['start']
+    z = mine_z(dict(quarry_plan, mine_z=quarry_plan.get('mine_z') or top - 6)) - n
+    reach = 11 if shape == 'round' else 14
+    cy = s['y'] + side * (14 + reach)
+    way = [{'x': s['x'], 'y': s['y'] + side * d, 'z': z} for d in range(3, 14)]
+    name = ('crypthall' if kind == 'crypt' else 'memhall') + '%d%s' % (n, 'n' if side < 0 else 's')
+    return hall_room(s['x'], cy, z, way, way[-1], shape, kind, name, 'on mine level %d' % n)
+
+
+def site_hall(spec, name):
+    """A hall at a site found by lua/hallsite.lua (0.100.313): spec {'site': {cx, cy, z, way}, 'shape', 'kind'}."""
+    st = spec['site']
+    way = [dict(t) for t in st['way']]
+    from fortress_rules import level_name
+    return hall_room(st['cx'], st['cy'], st['z'], way, way[0], spec['shape'], spec.get('kind', 'memorial'), name,
+                     'at %s' % level_name(st['z'], None))
 
 
 SOLID = """local t=require('json').decode(%s) local bad,seen=0,0
@@ -515,6 +529,22 @@ def solid_ground(controller, room):
     return bad == 0
 
 
+HALLSITE = (ROOT / 'lua' / 'hallsite.lua').read_text(encoding='utf-8')
+
+
+def find_hall_site(controller, zs, start, shape, key):
+    """One slice of the search for a hall site (lua/hallsite.lua): {'state': 'found'|'searching'|'none', 'site'}."""
+    from fortress_autonomy import lua_string
+    payload = {'zs': zs, 'cx': start['x'], 'cy': start['y'], 'span': 60, 'reach': 11 if shape == 'round' else 14,
+               'shape': shape, 'key': key}
+    try:
+        out = controller.steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + HALLSITE)
+        return json.JSONDecoder().raw_decode(out.split('HALLSITE_RESULT:', 1)[1].lstrip())[0]
+    except Exception as exc:
+        controller.loop.event('memorial_hall_search_failed', error=str(exc)[:200])
+        return {}
+
+
 def memorial_halls(skills):
     """The memorial halls begun or planned (records), as rooms, in the order they are laid."""
     rooms = skills.get('rooms') or {}
@@ -526,7 +556,7 @@ def memorial_halls(skills):
     for name, spec in sorted((rooms.get('memorial_halls') or {}).items()):
         if spec.get('refused') or spec.get('kind', 'memorial') != 'memorial':
             continue
-        out.append(memorial_hall(quarry, spec['n'], top, spec['side'], spec['shape']))
+        out.append(site_hall(spec, name) if spec.get('site') else memorial_hall(quarry, spec['n'], top, spec['side'], spec['shape']))
     return out
 
 
@@ -1993,8 +2023,14 @@ def step(controller, snapshot):
         pending = [n for n in halls if not halls[n].get('refused') and
                    (records.get(n) or {}).get('status') not in ('done', 'flooded', 'skipped', 'breached')]
         hall_kind = 'crypt' if graves > 0 and not short else 'memorial'
+        planned_now = False
+        from fortress_variety import lean
+        def hall_shape():
+            # Round for a splendid or devout hold, diamond for a martial or deep one; else they alternate.
+            shape = 'round' if max(lean(skills, 'splendour'), lean(skills, 'faith')) > \
+                max(lean(skills, 'arms'), lean(skills, 'depth')) else 'diamond'
+            return ('diamond' if shape == 'round' else 'round') if len(halls) % 2 else shape
         if (short or graves > 0) and not pending and len([h for h in halls.values() if not h.get('refused')]) < 8:
-            from fortress_variety import lean
             for n in range(1, 5):
                 if (records.get(MINES[n - 1]) or {}).get('status') not in ('furnishing', 'done'):
                     continue
@@ -2003,11 +2039,7 @@ def step(controller, snapshot):
                     hname = ('crypthall' if hall_kind == 'crypt' else 'memhall') + suffix
                     if 'memhall' + suffix in halls or 'crypthall' + suffix in halls:
                         continue
-                    # Round for a splendid or devout hold, diamond for a martial or deep one; else they alternate.
-                    shape = 'round' if max(lean(skills, 'splendour'), lean(skills, 'faith')) > \
-                        max(lean(skills, 'arms'), lean(skills, 'depth')) else 'diamond'
-                    if len(halls) % 2:
-                        shape = 'diamond' if shape == 'round' else 'round'
+                    shape = hall_shape()
                     room = memorial_hall(quarry_plan, n, memory['quarter_top'], side, shape, hall_kind)
                     if not solid_ground(controller, room):
                         halls[hname] = {'n': n, 'side': side, 'shape': shape, 'refused': True, 'kind': hall_kind}
@@ -2015,15 +2047,37 @@ def step(controller, snapshot):
                         continue
                     halls[hname] = {'n': n, 'side': side, 'shape': shape, 'kind': hall_kind}
                     controller.loop.event('memorial_hall_planned', hall=hname, shape=shape, places=len(room['places']))
+                    planned_now = True
                     break
                 else:
                     continue
                 break
+        # 0.100.313: when the places off the galleries are all taken or refused (Brassvessels: all eight refused, dug or
+        # built ground), lua/hallsite.lua looks for solid rock on the mine levels and the levels above them, a slice a
+        # pass, and the hall is laid where it finds one.
+        if (short or graves > 0) and not pending and not planned_now and \
+                game_now(snapshot) - memory.get('hall_search_failed', -10 ** 9) >= 100800:   # A fruitless search rests a season.
+            shape = hall_shape()
+            base = mine_z(dict(quarry_plan, mine_z=quarry_plan.get('mine_z') or memory['quarter_top'] - 6))
+            zs = [base - k for k in range(1, 9)] + [base + k for k in range(0, 12)]
+            hk = '%s-%s-%d' % (hall_kind, shape, len(halls))
+            got = find_hall_site(controller, zs, quarry_plan['start'], shape, hk)
+            if got.get('state') == 'found':
+                idx = 1 + len([h for h in halls if h.startswith(('crypthall', 'memhall'))])
+                hname = ('crypthall' if hall_kind == 'crypt' else 'memhall') + 'X%d' % idx
+                halls[hname] = {'site': got['site'], 'shape': shape, 'kind': hall_kind}
+                controller.loop.event('memorial_hall_planned', hall=hname, shape=shape, site=got['site'])
+            elif got.get('state') == 'none':
+                memory['hall_search_failed'] = game_now(snapshot)
+                controller.loop.event('memorial_hall_no_site', kind=hall_kind, shape=shape)
         for hname, spec in halls.items():
             if spec.get('refused') or (records.get(hname) or {}).get('status') in ('flooded', 'skipped', 'breached'):
                 continue
-            room = memorial_hall(quarry_plan, spec['n'], memory['quarter_top'], spec['side'], spec['shape'],
-                                 spec.get('kind', 'memorial'))
+            if spec.get('site'):
+                room = site_hall(spec, hname)
+            else:
+                room = memorial_hall(quarry_plan, spec['n'], memory['quarter_top'], spec['side'], spec['shape'],
+                                     spec.get('kind', 'memorial'))
             plan[hname] = {k: v for k, v in room.items() if k != 'places'}
             if hname not in want:
                 want.append(hname)

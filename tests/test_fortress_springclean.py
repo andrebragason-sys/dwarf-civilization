@@ -63,5 +63,27 @@ class CryptHallTest(unittest.TestCase):
         self.assertIn("graves = ((skills.get('springclean') or {}).get('graves_needed') or 0)", src)
 
 
+class HallSiteTest(unittest.TestCase):   # 0.100.313
+    def test_site_hall_from_a_found_site(self):
+        import fortress_rooms
+        spec = {'site': {'cx': 65, 'cy': 101, 'z': 138, 'way': [{'x': 77, 'y': 101, 'z': 138}, {'x': 78, 'y': 101, 'z': 138}]},
+                'shape': 'diamond', 'kind': 'crypt'}
+        room = fortress_rooms.site_hall(spec, 'crypthallX1')
+        self.assertEqual(room['furniture'][0], dict(x=77, y=101, z=138, type='Door'))
+        coffins = [f for f in room['furniture'] if f['type'] == 'Coffin']
+        self.assertGreater(len(coffins), 60)
+        self.assertTrue(all(c['y'] != 101 for c in coffins))   # The aisle from an east door runs across the middle.
+        m = fortress_rooms.site_hall(dict(spec, kind='memorial'), 'memhallX1')
+        self.assertEqual(len(m['places']), len(coffins))
+
+    def test_search_wired_and_rests(self):
+        src = (ROOT / 'harness' / 'fortress_rooms.py').read_text(encoding='utf-8')
+        self.assertIn("got = find_hall_site(controller, zs, quarry_plan['start'], shape, hk)", src)
+        self.assertIn("memory.get('hall_search_failed', -10 ** 9) >= 100800", src)
+        lua = (ROOT / 'lua' / 'hallsite.lua').read_text(encoding='utf-8')
+        self.assertIn('if f.hidden then return true end', lua)          # Dug blind, never looked into.
+        self.assertIn('while st.zi<=#p.zs and os.clock()-t0<0.3 do', lua)
+
+
 if __name__ == '__main__':
     unittest.main()
