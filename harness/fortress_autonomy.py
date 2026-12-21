@@ -313,6 +313,12 @@ class AutonomousController:
                 prev = self.a.get('observation') or {}
                 self.loop.event('fort_rolled_back', previous=bound, current=[s['save'], s['site']],
                                 from_date=[prev.get('year'), prev.get('tick')], to_date=[s.get('year'), s.get('tick')])
+            # 0.100.331: the game tick of the last save seen: rooms are given only to squads and zones saved since.
+            try:
+                from fortress_rules import game_now
+                self.a['last_save_tick'] = game_now(s)
+            except Exception:
+                pass
             self.loop.event('verified_autosave_rollover', previous=bound, current=[s['save'], s['site']],
                             evidence='Matching world/civilization/site identity, or legacy citizen/report check; calendar did not move backward')
             if s['save'] not in aliases:
@@ -781,6 +787,8 @@ class AutonomousController:
         service('refusepit', lambda: refusepit_step(self, s))  # 0.100.325: the garbage chute and its atom smasher.
         from fortress_discoveries import step as discoveries_step
         service('discoveries', lambda: discoveries_step(self, s))  # 0.100.330: what was found out, told in the world.
+        from fortress_squadrooms import step as squadrooms_step
+        service('squadrooms', lambda: squadrooms_step(self, s))  # 0.100.331: a barracks and range for every squad.
         from fortress_chains import step as chains_step
         service('chains', lambda: chains_step(self, s))  # 0.100.307: bone crafts, glass vials and goblets, milling.
         from fortress_mourning import step as mourning_step

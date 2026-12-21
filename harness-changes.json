@@ -5016,6 +5016,17 @@
       "learned": "The fort's story should learn what its keepers learn: a fix is also something the dwarves discovered.",
       "change": "A harness note can now carry a `discovery` (what the dwarves would have seen, what it cost, what they changed, and whose work it was). New service 'discoveries' (harness/fortress_discoveries.py): once for the fort being played, the living dwarf best at that work writes a page about it in their own words (a 'voice' request for the chronicler), never mentioning code or the harness. The drink tally of 0.100.320 is the first: the best brewer will tell how the stills went cold and how it was found out. The df-chronicler skill says so. Test: test_fortress_discoveries.",
       "during_run": true
+    },
+    {
+      "version": "0.100.331",
+      "date": "2026-12-21",
+      "time": "17:10",
+      "fort": "Brassvessels",
+      "title": "A barracks and an archery range for every squad",
+      "what_went_wrong": "Three squads had no barracks (The Roars of War, The Disemboweled Wars, the Fortress guard) and the archery range had no squad, so the marksdwarves never shot there. Giving squads rooms had been switched off (0.100.201, 0.100.237) after the game crashed twice 'while saving buildings' at the first save after DFHack's room call; the owner asked why the harness was not doing it by itself.",
+      "learned": "Both crashes followed a room given to a squad or a zone made minutes before and never saved (a new squad, a zone just drawn). Tested on 2026-12-21: four rooms given to squads and zones that had been saved (two squads to the great barracks, two archer squads to the range), then a save forced at once (quicksave): it saved cleanly to autosave 3 at 17:03, buildings and all, with a copy of the save made first.",
+      "change": "New service 'squadrooms' (harness/fortress_squadrooms.py, lua/squadrooms.lua), once a game day: every squad with soldiers trains in a barracks (the one with fewest squads) and every squad of marksdwarves at every archery range, through DFHack's room call, but only when both the squad and the zone were there at the last save the overseer saw: each is noted when first seen (what is there when the game is loaded counts as saved), and the autosave rollover now records its game tick (fortress_autonomy last_save_tick). The Fortress guard is next. Test: test_fortress_squadrooms.",
+      "during_run": true
     }
   ]
 }
