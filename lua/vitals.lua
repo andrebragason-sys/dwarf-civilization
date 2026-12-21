@@ -54,6 +54,9 @@ end
 -- where nobody can use them (230 barrels and all the fort's drink sat in two
 -- kitchens). They are set down on the workshop's floor; loose drink goes back
 -- into a barrel first. Workshops with ten or more such things only.
+-- 0.100.343: also a workshop holding a filled container (the soap maker cancelled 'Needs 1 lye' while all six
+-- buckets of lye the fort had sat in the ashery where they were made, and nobody carried them out), or five or
+-- more things (mechanisms, chains and crowns waited so in their workshops).
 out.stranded=0;out.released=0
 for _,w in ipairs(df.global.world.buildings.other.WORKSHOP_ANY) do
  local loose={}
@@ -61,7 +64,10 @@ for _,w in ipairs(df.global.world.buildings.other.WORKSHOP_ANY) do
   if ci.use_mode==0 and not ci.item.flags.in_job then loose[#loose+1]=ci.item end
  end
  out.stranded=out.stranded+#loose
- if p.act_stranded and #loose>=10 then
+ local filled=false
+ for _,it in ipairs(loose) do if #dfhack.items.getContainedItems(it)>0 then filled=true end end
+ if filled then out.filled_held=(out.filled_held or 0)+1 end
+ if p.act_stranded and (#loose>=5 or filled) then
   local pos=xyz2pos(w.centerx,w.centery,w.z)
   local drinks,empty={},{}
   for _,it in ipairs(loose) do

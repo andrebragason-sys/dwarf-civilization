@@ -5148,6 +5148,17 @@
       "learned": "The new-fort planners (the shallow wing v2, its offices, the quarter levels, every deep floor of every burial shape) already keep it; the first wing, kept only by forts that began it, breaks it in four rooms (dorm2, dorm3, dining, barracks).",
       "change": "fortress_layout_rules.zone_breaches (rule 4): a room zone (office, bedroom, dining, dormitory, barracks, hospital; 2x2 or more) with a tile on a corridor or a ring tile dug and not a door, window or wall. tests/test_fortress_zone_rules.py holds every new-floor planner to it; fortress_rooms checks the whole live plan once per new set of records and logs zone_rules_checked with the breaches.",
       "during_run": true
+    },
+    {
+      "version": "0.100.343",
+      "date": "2026-12-21",
+      "time": "21:13",
+      "fort": "Brassvessels",
+      "title": "finished goods carried out of the workshops",
+      "what_went_wrong": "The soap maker kept cancelling 'Make soap from tallow: Needs 1 lye' while the fort had six buckets of lye: all of them sat in the ashery where they were made, and nothing ever carried them out. The same held mechanisms, iron chains and a crown in their workshops. The vitals service set such things down only from a workshop holding ten or more; the ashery held seven.",
+      "learned": "Things a workshop is left holding are not fetched by haulers or by other jobs. A few useful things can be stuck as surely as a heap of them.",
+      "change": "lua/vitals.lua: a workshop's loose things are set down on its floor from five upward, or at once when one of them is a filled container (lye in a bucket, drink in a barrel). The first pass set down 127 things from the workshops. A small lye stockpile was also laid by the soap maker (103-105,48, Elevation 0).",
+      "during_run": true
     }
   ]
 }

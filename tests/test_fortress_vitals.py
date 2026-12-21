@@ -88,6 +88,12 @@ class VitalsTests(unittest.TestCase):
         self.assertEqual(vitals.bounds(100)['jobs'], 3000)
         self.assertEqual(vitals.bounds(200)['jobs'], 6000)
 
+    def test_workshop_products_and_filled_containers_are_set_down(self):
+        # 0.100.343: lye in buckets sat in the ashery where it was made; mechanisms, chains and crowns in theirs.
+        lua = (vitals.ROOT / 'lua' / 'vitals.lua').read_text(encoding='utf-8')
+        self.assertIn('(#loose>=5 or filled)', lua)
+        self.assertIn('#dfhack.items.getContainedItems(it)>0 then filled=true', lua)
+
 
 if __name__ == '__main__':
     unittest.main()
