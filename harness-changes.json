@@ -5104,6 +5104,17 @@
       "learned": "The owner: offices and rooms with zones inside need to be enclosed, walled but for doors and windows.",
       "change": "lua/core.lua: the core office goes to the manager only when he has no walled office of his own elsewhere, and is taken back from him when he has one; its walls are checked and reported (office.enclosed). Done in play: the open core office was taken from the manager, who keeps his suite's walled office. Releasing it did not yet start the work orders (the game's order check still stood at 2 at 19:17). Walling the open rooms is next.",
       "during_run": true
+    },
+    {
+      "version": "0.100.339",
+      "date": "2026-12-21",
+      "time": "19:27",
+      "fort": "Brassvessels",
+      "title": "Offices, bedrooms and dining rooms walled in",
+      "what_went_wrong": "42 of the fort's 322 office, bedroom and dining room zones stood open (owner 19:14: rooms with zones must be enclosed, walled but for doors and windows): 33 doorways had never been given a door (the older 3x3 bedrooms, open in the middle of one side) and 18 gaps led nowhere, among them the corners of the core office.",
+      "learned": "A room's way in should be a door, and a gap that leads nowhere a wall; but a room set against a corridor cannot be walled on that side without cutting the corridor.",
+      "change": "New service 'enclose' (harness/fortress_enclose.py, lua/enclose.lua), once a game day: round every office, bedroom and dining room zone of two tiles or more each way, each open tile is closed: a door where it is a way through (two open floors beyond it) or where the room would otherwise have no way in, a wall where it leads nowhere; a side whose ring runs on as a corridor past both ends is left open. Twenty a pass, built by buildingplan from what is in store. Test: test_fortress_enclose.",
+      "during_run": true
     }
   ]
 }
