@@ -4829,6 +4829,17 @@
       "learned": "A fixed list of places runs out; search for the place instead.",
       "change": "New lua/hallsite.lua: searches the mine levels and the twelve levels above them, within 60 tiles of the fort's stair, for a round or diamond hall of whole rock (revealed tiles natural wall, nothing built, no aquifer; hidden tiles dug blind and not looked into) with a straight tunnel of at most twelve tiles to floor the dwarves can walk to; a slice of under 0.3 s a pass, resumed where it stopped; a fruitless search rests a season. fortress_rooms: hall_room() builds a hall at any centre (the aisle runs from the door through the middle); site_hall() lays one at a found site; the rooms pass searches when the gallery places are all taken or refused and lays the hall where one is found (memhallX/crypthallX). First dry search: a round hall fits at 65,101 on the first mine level. Tests: test_fortress_springclean HallSiteTest.",
       "during_run": true
+    },
+    {
+      "version": "0.100.314",
+      "date": "2026-12-21",
+      "time": "11:25",
+      "fort": "Brassvessels",
+      "title": "Crypt halls only until every body has a tomb",
+      "what_went_wrong": "The graves the spring cleaning found missing (212) were counted once a year, so each finished crypt hall would have been followed by another until all eight hall places were used, far more tombs than bodies.",
+      "learned": "A need counted once must be paid down as it is met.",
+      "change": "fortress_rooms.graves_planned: each crypt hall laid takes its tombs off springclean.graves_needed; halls are laid only while graves are still needed. The first, a diamond crypt hall of about 72 tombs at 80,53 on the first mine level, was laid at 11:15.",
+      "during_run": true
     }
   ]
 }

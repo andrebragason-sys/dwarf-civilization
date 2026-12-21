@@ -545,6 +545,15 @@ def find_hall_site(controller, zs, start, shape, key):
         return {}
 
 
+def graves_planned(skills, room):
+    """A crypt hall laid takes its tombs off the graves the spring cleaning found missing (0.100.313), so halls are laid
+    only until every body has one."""
+    n = len([f for f in room.get('furniture') or [] if f.get('type') == 'Coffin'])
+    sc = skills.setdefault('springclean', {})
+    if n:
+        sc['graves_needed'] = max(0, (sc.get('graves_needed') or 0) - n)
+
+
 def memorial_halls(skills):
     """The memorial halls begun or planned (records), as rooms, in the order they are laid."""
     rooms = skills.get('rooms') or {}
@@ -2047,6 +2056,7 @@ def step(controller, snapshot):
                         continue
                     halls[hname] = {'n': n, 'side': side, 'shape': shape, 'kind': hall_kind}
                     controller.loop.event('memorial_hall_planned', hall=hname, shape=shape, places=len(room['places']))
+                    graves_planned(skills, room)
                     planned_now = True
                     break
                 else:
@@ -2067,6 +2077,7 @@ def step(controller, snapshot):
                 hname = ('crypthall' if hall_kind == 'crypt' else 'memhall') + 'X%d' % idx
                 halls[hname] = {'site': got['site'], 'shape': shape, 'kind': hall_kind}
                 controller.loop.event('memorial_hall_planned', hall=hname, shape=shape, site=got['site'])
+                graves_planned(skills, site_hall(halls[hname], hname))
             elif got.get('state') == 'none':
                 memory['hall_search_failed'] = game_now(snapshot)
                 controller.loop.event('memorial_hall_no_site', kind=hall_kind, shape=shape)
