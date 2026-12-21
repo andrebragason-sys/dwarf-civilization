@@ -688,6 +688,21 @@ def brew_step(controller, snapshot):
             controller.loop.event('brewers_added', added=crew['added'], brewers=memory['brewers'], stills=stills)
             watchdog = ((watchdog + ' ') if watchdog else '') + \
                 'Brewing: %s may brew now (%d brewers for %d stills).' % (', '.join(crew['added']), memory['brewers'], stills)
+    # A last guard (0.100.320): whatever the rules above decided, under two drinks a dwarf with a still and plants at hand
+    # the stills always get work, and the overseer says so once. 19 drinks for 133 dwarves went unbrewed on 2026-12-21.
+    if state['still'] and state['drink'] < 2 * max(1, state['citizens']) and not hold:
+        stills = max(1, memory.get('stills') or 1)
+        forced = []
+        for name, stock in (('brew_plants', state['plants']), ('brew_growths', state['growths'])):
+            if stock >= 1 and not want.get(name):
+                want[name] = min(stock, 3 * stills)
+                forced.append(name)
+        if forced and not memory.get('drink_guard'):
+            controller.loop.event('drink_guard', drink=state['drink'], target=target, forced=forced)
+            watchdog = ((watchdog + ' ') if watchdog else '') + \
+                'Brewing: only %d drinks for %d dwarves and the stills had no work; brewing ordered at once.' % (
+                    state['drink'], state['citizens'])
+        memory['drink_guard'] = bool(forced)
     memory['target'] = target
     if blocked != memory.get('blocked'):
         memory['blocked'] = blocked

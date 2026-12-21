@@ -119,5 +119,26 @@ class FoodTests(unittest.TestCase):
         self.assertIn('brew_plants', placed)
         self.assertIn('shirt', placed)
 
+    def test_drink_guard_brews_whatever_the_target_says(self):
+        """0.100.320: under two drinks a dwarf the stills get work even if the target were wrong."""
+        from fortress_skills import brew_step
+        c = SimpleNamespace(a={'skills': {'well': {'status': 'working'}}}, steward=MagicMock(), loop=MagicMock(), dry_run=False)
+        state = {'citizens': 134, 'drink': 19, 'plants': 900, 'growths': 40, 'still': True, 'empty_barrels': 700,
+                 'blocks': 20, 'buckets': 3, 'mechanisms': 2, 'chains': 2, 'hard_boulders': 5, 'logs': 100,
+                 'manager': True, 'orders': [], 'pending': {}, 'free': {}, 'carpenter': True}
+        placed = {}
+        def direct(steward, snapshot, want, **kw):
+            placed.update(want)
+            return {'added': dict(want), 'jobs': {}, 'missing': [], 'metal': {}}
+        snap = {'year': 282, 'tick': 1000, 'citizens': 134, 'save': 's', 'site': 1, 'manager_count': 1}
+        with patch('fortress_skills.idle', return_value=False), patch('fortress_skills.supply', return_value=state), \
+                patch('fortress_skills.drink_target', return_value=5), \
+                patch('fortress_food.food', return_value={'food': 2300, 'farm_tiles': 300, 'threshold': 564}), \
+                patch('fortress_skills.direct_jobs', side_effect=direct, create=True):
+            message = brew_step(c, snap)
+        self.assertIn('brew_plants', placed)
+        self.assertIn('brew_growths', placed)
+        self.assertIn('brewing ordered at once', message or '')
+
 if __name__ == '__main__':
     unittest.main()
