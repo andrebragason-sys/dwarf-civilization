@@ -5137,6 +5137,17 @@
       "learned": "A construction job can keep an item that is part of a finished construction (item flag construction); the job is never taken. buildingplan shows nothing because the plan already has its item.",
       "change": "lua/replan.lua, run first in every enclose pass (at most 30): an unbuilt construction whose job item is built into something else, gone, or lying where no dwarf can stand is removed and laid again on the same tile with buildingplan, so fresh blocks or stone are chosen. 12 walls re-laid in play.",
       "during_run": true
+    },
+    {
+      "version": "0.100.342",
+      "date": "2026-12-21",
+      "time": "20:24",
+      "fort": "Brassvessels",
+      "title": "room planners held to rule 4: no zone through a corridor",
+      "what_went_wrong": "The owner's rule that a room's zone lies inside its walls (enclosed but for doors and windows, never running through a corridor) was kept on the map by the enclose service but was not a rule of the planners: nothing stopped a new plan from laying an office or dining zone open on a street.",
+      "learned": "The new-fort planners (the shallow wing v2, its offices, the quarter levels, every deep floor of every burial shape) already keep it; the first wing, kept only by forts that began it, breaks it in four rooms (dorm2, dorm3, dining, barracks).",
+      "change": "fortress_layout_rules.zone_breaches (rule 4): a room zone (office, bedroom, dining, dormitory, barracks, hospital; 2x2 or more) with a tile on a corridor or a ring tile dug and not a door, window or wall. tests/test_fortress_zone_rules.py holds every new-floor planner to it; fortress_rooms checks the whole live plan once per new set of records and logs zone_rules_checked with the breaches.",
+      "during_run": true
     }
   ]
 }

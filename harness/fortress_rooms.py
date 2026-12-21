@@ -2241,6 +2241,17 @@ def step(controller, snapshot):
     if 'burial_hall' in active:  # Its shape is kept once begun.
         from fortress_burial import remember
         remember(skills, dict(records, burial_hall={'status': 'digging'}))
+    # 0.100.342 (owner 2026-12-21 19:14 and 19:26): every planned room's zone lies inside its walls, never through a corridor.
+    # The whole plan is checked once for each new set of records; what breaks the rule is told (the enclose service closes
+    # what the map shows open). The generators of new floors are held to it by tests/test_fortress_zone_rules.py.
+    zone_key = '%d:%d' % (len(plan), sum(len(r.get('zones') or []) + len(r.get('cells') or []) for r in plan.values()))
+    if memory.get('zone_rules_key') != zone_key:
+        from fortress_layout_rules import zone_breaches
+        found = zone_breaches(plan)
+        memory['zone_rules_key'] = zone_key
+        memory['zone_breaches'] = [dict(b, status=(records.get(b['room']) or {}).get('status')) for b in found[:40]]
+        controller.loop.event('zone_rules_checked', rooms=len(plan), breaches=len(found),
+                              examples=memory['zone_breaches'][:8])
     # Each room is decorated after the character it was begun under (fortress_variety).
     from fortress_variety import dress
     specs = dress(skills, [plan[n] for n in active], records, memory, game_now(snapshot))
