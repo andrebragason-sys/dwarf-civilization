@@ -44,6 +44,29 @@ class FloorGrid(unittest.TestCase):
         self.assertFalse(fg.fits((10, 0), (186, 150), (192, 192)))
         self.assertFalse(fg.fits((0, 0), (100, 100), (192, 192), hazards={(50, 50)}))
 
+    def test_fit_finds_an_arrangement_inside_the_map_and_clear_of_hazards(self):
+        got = fg.fit(KEYS, 3, 3, (192, 192))
+        self.assertIsNotNone(got)
+        self.assertLessEqual(got['size'][0], 192)
+        self.assertLessEqual(got['size'][1], 192)
+        self.assertEqual(sorted(got['placement'].values()), sorted(KEYS))
+        g, crossings, _, _ = fg.compose(got['placement'], 3, 3)
+        self.assertEqual(fg.reachable(g, crossings[0])[1], [])
+        # A cave in the middle of the map: the floor moves off it, or there is no room.
+        cave = fg.hazard_tiles({'blocks': [[5, 5], [6, 6]]})
+        moved = fg.fit(KEYS, 3, 3, (192, 192), hazards=cave)
+        if moved:
+            ox, oy = moved['origin']
+            w, h = moved['size']
+            self.assertFalse(any(ox <= x < ox + w and oy <= y < oy + h for x, y in cave))
+        self.assertIsNone(fg.fit(KEYS, 3, 3, (150, 150)))
+
+    def test_hazard_blocks_become_tiles(self):
+        tiles = fg.hazard_tiles({'blocks': [[1, 2]]})
+        self.assertEqual(len(tiles), 256)
+        self.assertIn((16, 32), tiles)
+        self.assertIn((31, 47), tiles)
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -5302,6 +5302,17 @@
       "learned": "Aligning every layout's own main stair to one spot made frames 105x91 (layouts keep their stairs in different places), too big for a 192-tile map. Frames as wide as the widest layout in their column and as deep as the deepest in their row, with a stair at every crossing of the avenues, give a 3x3 floor of 199x146 and still line up from floor to floor when a stack uses the same frame sizes. reach_edges had refused to carry a hallway into another corridor; it now joins it.",
       "change": "harness/fortress_floor_grid.py: sizes(), compose() (3-wide avenues round every frame, each layout centred in its frame, its edge hallways carried to the avenue, stairs at the avenue crossings), reachable() (every door walked to from a crossing) and fits() (inside the map, clear of hazards). fortress_levelplan.reach_edges stops when it meets a corridor (crossing's layout gained one join). Tests: a 3x3 floor passes the layout rules with all 180 doors reachable; stacks with the same frames have their crossings over each other.",
       "during_run": true
+    },
+    {
+      "version": "0.100.357",
+      "date": "2026-12-21",
+      "time": "23:52",
+      "fort": "Brassvessels",
+      "title": "floor grid step 2a: fitting a floor to the map, clear of known hazards",
+      "what_went_wrong": "A 3x3 floor arranged only for short trips came out 199x146, wider than Brassvessels' 192-tile map, and nothing knew where the aquifer, water, caves and dug rooms lay on a level.",
+      "learned": "Putting the widest layouts in one column and then swapping pairs only while the floor still fits gives a 190x146 floor at travel score 57 (50 unbounded). A pass over a level's 16x16 blocks for known aquifer, liquid or open tiles takes well under a second (z127-129: 23-33 blocks each).",
+      "change": "fortress_floor_grid.fit(): tries the travel-score placement and widest-first and deepest-first arrangements, as drawn and turned a quarter, improves each by swaps that keep it inside the map, and takes the first origin nearest the centre clear of hazards. lua/hazards.lua and read_hazards(): per level, the blocks holding known aquifer, water, magma or open ground (hidden tiles count as rock: fair play).",
+      "during_run": true
     }
   ]
 }

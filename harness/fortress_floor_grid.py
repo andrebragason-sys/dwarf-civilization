@@ -98,3 +98,89 @@ def fits(origin, size, map_size, hazards=()):
     if ox < 0 or oy < 0 or ox + w > mw or oy + h > mh:
         return False
     return not any(ox <= x < ox + w and oy <= y < oy + h for x, y in hazards)
+
+
+def fit(keys, rows, cols, map_size, hazards=(), centre=None, grids=None):
+    """0.100.357 (floor grid step 2a): a floor of `keys` that fits the map. Tries the travel-score placement, then the same
+    layouts with the widest ones sharing columns and the deepest sharing rows, each laid as drawn and turned a quarter
+    (to_map lays plan x north-south, so a floor too wide one way may fit the other), at every origin that keeps clear of
+    `hazards` (map tiles known to be aquifer, water, cavern or rooms already dug), nearest `centre` first.
+    Returns {placement, score, size, origin, turned} or None when no arrangement fits."""
+    import fortress_layout_catalog as cat
+    grids = grids or plans()
+    tries = []
+    placed, _ = cat.place(keys, rows, cols)
+    tries.append({(i, j): k for (z, i, j), k in placed.items()})
+    by_width = sorted(keys, key=lambda k: -len(grids[k][0]))
+    tries.append({(n % rows, n // rows): k for n, k in enumerate(by_width)})     # columns filled widest first
+    by_depth = sorted(keys, key=lambda k: -len(grids[k]))
+    tries.append({(n // cols, n % cols): k for n, k in enumerate(by_depth)})     # rows filled deepest first
+    mw, mh = map_size
+    cx, cy = centre or (mw // 2, mh // 2)
+    best = None
+    for placement in tries:
+        widths, heights = sizes(placement, rows, cols, grids)
+        w = sum(widths) + AVENUE * (cols + 1)
+        h = sum(heights) + AVENUE * (rows + 1)
+        total = cat.score({(0, i, j): k for (i, j), k in placement.items()})[0]
+        for turned, (fw, fh) in ((False, (w, h)), (True, (h, w))):
+            if fw > mw or fh > mh:
+                continue
+            origins = sorted(((x, y) for x in range(0, mw - fw + 1, 4) for y in range(0, mh - fh + 1, 4)),
+                             key=lambda o: abs(o[0] + fw // 2 - cx) + abs(o[1] + fh // 2 - cy))
+            origin = next((o for o in origins if fits(o, (fw, fh), map_size, hazards)), None)
+            if origin is None:
+                continue
+            placement, total = improve(placement, rows, cols, (mw, mh) if not turned else (mh, mw), grids, total)
+            found = {'placement': placement, 'score': total, 'size': (fw, fh), 'origin': origin, 'turned': turned}
+            if best is None or total < best['score']:
+                best = found
+    return best
+
+
+def outer(placement, rows, cols, grids):
+    widths, heights = sizes(placement, rows, cols, grids)
+    return sum(widths) + AVENUE * (cols + 1), sum(heights) + AVENUE * (rows + 1)
+
+
+def improve(placement, rows, cols, room, grids, total):
+    """Swap pairs of cells while the travel score falls and the floor still fits within `room` (w, h), so the frames
+    that bound a floor to the map do not cost more travel than they must."""
+    import fortress_layout_catalog as cat
+    cells = sorted(placement)
+    better = True
+    while better:
+        better = False
+        for a in range(len(cells)):
+            for b in range(a + 1, len(cells)):
+                trial = dict(placement)
+                trial[cells[a]], trial[cells[b]] = placement[cells[b]], placement[cells[a]]
+                w, h = outer(trial, rows, cols, grids)
+                if w > room[0] or h > room[1]:
+                    continue
+                s = cat.score({(0, i, j): k for (i, j), k in trial.items()})[0]
+                if s < total:
+                    placement, total, better = trial, s, True
+    return placement, total
+
+
+HAZARDS = None   # the lua source, read when first wanted
+
+
+def hazard_tiles(level):
+    """The map tiles of one level of lua/hazards.lua's result ({'blocks': [[bx, by], ...]}): every tile of each block."""
+    return {(bx * 16 + i, by * 16 + j) for bx, by in level.get('blocks') or [] for i in range(16) for j in range(16)}
+
+
+def read_hazards(steward, snapshot, zs):
+    """{z: set of map tiles} for the levels `zs`, from lua/hazards.lua (known ground only; hidden tiles count as rock)."""
+    import json
+    from fortress_ai import ROOT
+    from fortress_autonomy import lua_string
+    global HAZARDS
+    if HAZARDS is None:
+        HAZARDS = (ROOT / 'lua' / 'hazards.lua').read_text(encoding='utf-8')
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'zs': list(zs)}
+    output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + HAZARDS)
+    result = json.JSONDecoder().raw_decode(output.split('HAZARDS_RESULT:', 1)[1].lstrip())[0]
+    return {int(z): hazard_tiles(level) for z, level in (result.get('levels') or {}).items()}, tuple(result.get('size') or (0, 0))
