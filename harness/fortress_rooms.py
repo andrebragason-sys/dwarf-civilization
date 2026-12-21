@@ -2161,19 +2161,19 @@ def step(controller, snapshot):
                         want.append('o_' + n)
     # 0.100.344: a kind of goods with no room left in the stores gets an overflow storeroom (fortress_storage), two at a time.
     if quarry_plan.get('start') and memory.get('quarter_top'):
-        from fortress_storage import wanted as stores_wanted, AT_ONCE
+        from fortress_storage import rooms_to_plan, kind_of, AT_ONCE
         planned = skills.setdefault('storage', {}).setdefault('rooms', [])
-        for kind in stores_wanted(skills):
-            name = 'ostore_' + kind
+        for entry in rooms_to_plan(skills, records):
+            name = 'ostore_' + entry
             open_ = [k for k in planned if (records.get('ostore_' + k) or {}).get('status') not in ('done', 'flooded', 'breached', 'skipped')]
-            if kind not in planned and len(open_) >= AT_ONCE:
+            if entry not in planned and len(open_) >= AT_ONCE:
                 break
             slot = overflow_slot(memory, records, name)
             if not slot:
                 break
-            if kind not in planned:
-                planned.append(kind)
-            plan[name] = overflow_store(quarry_plan, kind, slot, memory['quarter_top'])
+            if entry not in planned:
+                planned.append(entry)
+            plan[name] = dict(overflow_store(quarry_plan, kind_of(entry), slot, memory['quarter_top']), name=name)
             if name not in want and (records.get(name) or {}).get('status') not in ('done', 'flooded', 'breached', 'skipped'):
                 want.append(name)
     if quarry_plan.get('start') and memory.get('quarter_top'):

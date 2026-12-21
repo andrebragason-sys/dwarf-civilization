@@ -16,8 +16,10 @@ for _,s in ipairs(df.global.world.buildings.other.STOCKPILE) do
    if b and not b.occupancy[x%16][y%16].item then free=free+1 end
   end
  end end
+ -- 0.100.345: a corner of four tiles or fewer (a dining room's meal and drink corners, the soap maker's lye corner) is
+ -- no store: the dining corners' free tiles hid that the food stores were full.
  for k,v in pairs(s.settings.flags) do
-  if v==true then
+  if v==true and tiles>=5 then
    local e=out.kinds[k] or {piles=0,tiles=0,free=0}
    e.piles=e.piles+1;e.tiles=e.tiles+tiles;e.free=e.free+free
    out.kinds[k]=e

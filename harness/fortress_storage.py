@@ -27,6 +27,31 @@ def tight(kind, entry):
     return (entry.get('free') or 0) < max(4, entry['tiles'] // 10)
 
 
+def kind_of(entry):
+    """'furniture2' -> 'furniture': a second (third...) storeroom for a kind carries a number."""
+    return entry.rstrip('0123456789')
+
+
+def rooms_to_plan(skills, records):
+    """0.100.345: the overflow storerooms to lay out: every one planned before, and a further one for each tight kind whose
+    storerooms are all dug and still full (Brassvessels' furniture room of 81 tiles filled the hour it was zoned)."""
+    memory = skills.setdefault('storage', {})
+    planned = memory.setdefault('rooms', [])
+    kinds = memory.get('kinds')
+    out = list(planned)
+    if kinds is None:
+        return out
+    for kind in KINDS:
+        if not tight(kind, kinds.get(kind)):
+            continue
+        mine = [e for e in planned if kind_of(e) == kind]
+        if mine and any((records.get('ostore_' + e) or {}).get('status') != 'done' for e in mine):
+            continue   # one of its rooms is still being dug: wait for it
+        entry = kind if not mine else '%s%d' % (kind, len(mine) + 1)
+        out.append(entry)
+    return out
+
+
 def wanted(skills):
     """The kinds that should get an overflow storeroom now, in KINDS order (the ones already planned first)."""
     memory = skills.get('storage') or {}

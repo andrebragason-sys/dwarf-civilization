@@ -5170,6 +5170,17 @@
       "learned": "When every pile for a kind is full the game makes no hauling jobs for it, and nothing in the harness counted stockpile room by kind.",
       "change": "fortress_city.STORES: 'u' (furniture) in place of 'c'; the empty pile 1991 was set to furniture in play. New service 'storage' (lua/storage.lua) counts every pile's tiles and free tiles by kind once a game day; a kind with no pile or under a tenth free (at least 4) gets an overflow storeroom, 'ostore_<kind>', a 9x10 room beside a mine level's gallery laid out as one stockpile, two at a time (fortress_rooms.overflow_store).",
       "during_run": true
+    },
+    {
+      "version": "0.100.345",
+      "date": "2026-12-21",
+      "time": "22:01",
+      "fort": "Brassvessels",
+      "title": "more storerooms while a kind stays full; dining corners are no store",
+      "what_went_wrong": "The first overflow storerooms filled the hour they were zoned (furniture: 106 tiles, none free; finished goods: 1 free of 131), and only one room per kind could ever be planned. Food never counted as full because the dining rooms' little meal and drink corners showed free tiles, while both real food stores (60 tiles) were full.",
+      "learned": "The fort's backlog is large: hauling came back at once once there was room (82 store jobs, idle dwarves 152 -> 113) and swallowed each new room. Small corner piles are not stores.",
+      "change": "fortress_storage.rooms_to_plan: a tight kind gets another numbered storeroom (ostore_furniture2, ...) once its rooms are all dug; lua/storage.lua leaves out piles of four tiles or fewer, so food now counts as full.",
+      "during_run": true
     }
   ]
 }

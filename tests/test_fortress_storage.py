@@ -47,9 +47,23 @@ class Storage(unittest.TestCase):
 
     def test_planner_and_service_are_wired(self):
         src = (fr.ROOT / 'harness' / 'fortress_rooms.py').read_text(encoding='utf-8')
-        self.assertIn("plan[name] = overflow_store(quarry_plan, kind, slot, memory['quarter_top'])", src)
+        self.assertIn("plan[name] = dict(overflow_store(quarry_plan, kind_of(entry), slot, memory['quarter_top']), name=name)", src)
         auto = (fr.ROOT / 'harness' / 'fortress_autonomy.py').read_text(encoding='utf-8')
         self.assertIn("service('storage', lambda: storage_step(self, s))", auto)
+
+    def test_a_full_kind_gets_another_room_once_its_rooms_are_dug(self):
+        skills = {'storage': {'kinds': {'furniture': {'free': 0, 'piles': 2, 'tiles': 106}, 'food': {'free': 0, 'piles': 2, 'tiles': 60},
+                                        **{k: {'free': 50, 'piles': 1, 'tiles': 50} for k in fs.KINDS if k not in ('furniture', 'food')}},
+                              'rooms': ['furniture', 'cloth']}}
+        digging = {'ostore_furniture': {'status': 'digging'}}
+        self.assertEqual(fs.rooms_to_plan(skills, digging), ['furniture', 'cloth', 'food'])
+        done = {'ostore_furniture': {'status': 'done'}, 'ostore_cloth': {'status': 'done'}}
+        self.assertEqual(fs.rooms_to_plan(skills, done), ['furniture', 'cloth', 'furniture2', 'food'])
+        self.assertEqual(fs.kind_of('furniture2'), 'furniture')
+
+    def test_small_corners_are_not_stores(self):
+        lua = (fs.ROOT / 'lua' / 'storage.lua').read_text(encoding='utf-8')
+        self.assertIn('if v==true and tiles>=5 then', lua)
 
 
 if __name__ == '__main__':
