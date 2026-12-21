@@ -6022,6 +6022,49 @@ window.DC_LAYOUTS = {
     "pools": [
      "rulers"
     ]
+   },
+   {
+    "id": 11,
+    "key": "grand_tavern",
+    "name": "a grand tavern with its well, two kitchens, two breweries, a pantry and a cellar",
+    "grid": [
+     "###############################################################",
+     "###############################################################",
+     "###############################################################",
+     "###############################################################",
+     "##############HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH##############",
+     "##############HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH##############",
+     "##############HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH##############",
+     "##############HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH##############",
+     "##############HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH##############",
+     "##############HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH##############",
+     "##############HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH##############",
+     "##############HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH##############",
+     "##############HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH##############",
+     "##############HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH###QQQQQQQ####",
+     "#######NNN####HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH###QQQQQQQ####",
+     "#######NNN####HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH###QQQQQQQ####",
+     "#######NNN####HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH###QQQQQQQ####",
+     "########+#####HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH###QQQQQQQ####",
+     "########n#####HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH###QQQQQQQ####",
+     "########n#####HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH###QQQQQQQ####",
+     "########n######################+#######################+#######",
+     "===============================================================",
+     "====================================X==========================",
+     "===============================================================",
+     "#####+#######+##########+##########+#######+##########+########",
+     "##WWWWWWW#WWWWWWW#SSSSSSSSSSSSS#WWWWWWW#WWWWWWW#SSSSSSSSSSSSS##",
+     "##WWWWWWW#WWWWWWW#SSSSSSSSSSSSS#WWWWWWW#WWWWWWW#SSSSSSSSSSSSS##",
+     "##WWWWWWW#WWWWWWW#SSSSSSSSSSSSS#WWWWWWW#WWWWWWW#SSSSSSSSSSSSS##",
+     "##WWWWWWW#WWWWWWW#SSSSSSSSSSSSS#WWWWWWW#WWWWWWW#SSSSSSSSSSSSS##",
+     "##WWWWWWW#WWWWWWW#SSSSSSSSSSSSS#WWWWWWW#WWWWWWW#SSSSSSSSSSSSS##",
+     "##WWWWWWW#WWWWWWW#SSSSSSSSSSSSS#WWWWWWW#WWWWWWW#SSSSSSSSSSSSS##",
+     "##WWWWWWW#WWWWWWW#SSSSSSSSSSSSS#WWWWWWW#WWWWWWW#SSSSSSSSSSSSS##",
+     "###############################################################",
+     "###############################################################",
+     "###############################################################"
+    ],
+    "pools": []
    }
   ],
   "greatworks": [

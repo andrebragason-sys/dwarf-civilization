@@ -5258,6 +5258,17 @@
       "learned": "Marking a flow dead does not remove it; dead flows pile up in the list the game walks until the game is reloaded. 497 of the 937 active units are dead creatures that fix/dead-units does not scrub yet (it scrubbed 1).",
       "change": "fortress_cleanup: the cleanup event now carries flows_dead, and above 20,000 dead flows it records once that a save and reload is wanted (event reload_wanted); whether the harness may save and reload by itself is the owner's decision.",
       "during_run": true
+    },
+    {
+      "version": "0.100.353",
+      "date": "2026-12-21",
+      "time": "23:00",
+      "fort": "Brassvessels",
+      "title": "the grand tavern layout, and the plan for floors as grids of layouts",
+      "what_went_wrong": "The fort had no tavern layout with its own kitchens, breweries, stores and water, and a floor was one layout at a time with nothing deciding which layout goes beside or below which.",
+      "learned": "With every layout's hallways at its edges (0.100.350), layouts set in equal frames with avenues between them always join, and frames stacked floor on floor keep the stairs in line, so a workshop and the store of its materials can be one cell apart or one stair apart.",
+      "change": "New layout grand_tavern (63x35, layouts.js and fortress_floorplans, not yet in any floor's pool): tavern hall 35x16 with food and drink piles inside, well room 7x7, two kitchens and two breweries 7x7, pantry and cellar 13x7; passes the checks, the northwest stair and the edge rule. Project doc claude/floor-grid-plan.md: floors as grids of 3x3 to 6x6 layout cells with avenues, stairs lined up through the stack, a travel score for pairs that work together, reserved columns for cistern and drain shafts, and the tavern's water works (intake with floodgate, two-level cistern, overflow through a grate into a drain stair down to the cavern).",
+      "during_run": true
     }
   ]
 }

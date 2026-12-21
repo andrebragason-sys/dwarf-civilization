@@ -158,6 +158,25 @@ def plan_manor_dining():
     return g
 
 
+def plan_grand_tavern():
+    """0.100.353 (owner 2026-12-21 22:52: "a grand tavern layout with an attached well (fed from above with water into a
+    cistern that has an overflow drainage staircase that leads down into a cavern straight down), plus 2x kitchen and
+    2x brewery in the same layout and a storage area for food and drink within the tavern"): the tavern hall (35x16,
+    'H'), its food and drink piles inside it by the door; the well room ('Q', 7x7) beside it, the well over the cistern
+    on the two levels below; on the far side of the main street two kitchens and two breweries ('W', 7x7) with the
+    pantry between them and the cellar beside the breweries ('S', 13x7). The water works (intake with a floodgate from
+    water above, cistern, overflow through a grate into a drain stair down to the cavern) are claude/tavern-plan.md."""
+    g = grid(63, 35)
+    fill(g, 0, 21, 62, 23, '=')
+    room(g, 14, 4, 48, 19, 'H', 31, 20)
+    room(g, 52, 13, 58, 19, 'Q', 55, 20)
+    for x0, k in ((2, 'W'), (10, 'W'), (18, 'S'), (32, 'W'), (40, 'W'), (48, 'S')):
+        w = 13 if k == 'S' else 7
+        room(g, x0, 25, x0 + w - 1, 31, k, x0 + w // 2, 24)
+    g[22][36] = 'X'
+    return g
+
+
 def plan_court():
     """The rulers: eight fine rooms round a square walk, a garden hall within."""
     g = grid(47, 47)
@@ -200,11 +219,13 @@ def plan_cloister():
 
 NEW = {'forum': plan_forum, 'gallery': plan_gallery, 'crossing': plan_crossing, 'parade': plan_parade,
        'guildrow': plan_guildrow, 'vaults': plan_vaults, 'terraces': plan_terraces, 'manor': plan_manor,
-       'court': plan_court, 'cloister': plan_cloister, 'manor_dining': plan_manor_dining}
+       'court': plan_court, 'cloister': plan_cloister, 'manor_dining': plan_manor_dining,
+       'grand_tavern': plan_grand_tavern}
 NEW_NAMES = {'forum': 'a forum of four great halls', 'gallery': 'a gallery of halls along one street',
              'crossing': 'a crossing with a hall at each end', 'parade': 'a parade hall',
              'guildrow': 'a row of guild workshops', 'vaults': 'a grid of vaults', 'terraces': 'terraces of bedrooms',
-             'manor': 'a manor of fine rooms', 'manor_dining': 'a manor of fine rooms, each with its own dining room', 'court': 'a court of fine rooms round a garden hall',
+             'manor': 'a manor of fine rooms', 'manor_dining': 'a manor of fine rooms, each with its own dining room',
+             'grand_tavern': 'a grand tavern with its well, two kitchens, two breweries, a pantry and a cellar', 'court': 'a court of fine rooms round a garden hall',
              'cloister': 'a cloister of cells round a hall', 'necropolis': 'a necropolis of crypt halls'}
 WING_PLANS = ('forum', 'gallery', 'crossing')
 # Each floor's plans: the new ones, then any approved level plan with room enough (checked by `fits`).
