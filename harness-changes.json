@@ -5291,6 +5291,17 @@
       "learned": "A greedy pass (the layouts with the most needs first, each where it adds least, nearer the centre on a tie) followed by pair swaps puts the stores next to the guild row and homes next to the tavern on a 3x3 floor.",
       "change": "fortress_layout_catalog.place(keys, rows, cols, floors, fixed): places layouts over one or more floors of grid cells, keeping cells already laid, returns the placement and its travel score. Tests: stores beside workshops, homes beside the tavern, fixed cells kept, a store one floor down under its workshop counts as one step.",
       "during_run": true
+    },
+    {
+      "version": "0.100.356",
+      "date": "2026-12-21",
+      "time": "23:38",
+      "fort": "Brassvessels",
+      "title": "floor grid step 2: frames, avenues and stairs at the crossings",
+      "what_went_wrong": "There was no way to lay several layouts on one floor as a grid, joined and with stairs that line up from floor to floor; a layout's hallways stopped at its own edge, short of any neighbour.",
+      "learned": "Aligning every layout's own main stair to one spot made frames 105x91 (layouts keep their stairs in different places), too big for a 192-tile map. Frames as wide as the widest layout in their column and as deep as the deepest in their row, with a stair at every crossing of the avenues, give a 3x3 floor of 199x146 and still line up from floor to floor when a stack uses the same frame sizes. reach_edges had refused to carry a hallway into another corridor; it now joins it.",
+      "change": "harness/fortress_floor_grid.py: sizes(), compose() (3-wide avenues round every frame, each layout centred in its frame, its edge hallways carried to the avenue, stairs at the avenue crossings), reachable() (every door walked to from a crossing) and fits() (inside the map, clear of hazards). fortress_levelplan.reach_edges stops when it meets a corridor (crossing's layout gained one join). Tests: a 3x3 floor passes the layout rules with all 180 doors reachable; stacks with the same frames have their crossings over each other.",
+      "during_run": true
     }
   ]
 }

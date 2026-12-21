@@ -1,0 +1,49 @@
+"""Floors as grids of layouts: the frames (0.100.356)."""
+import sys as _sys, pathlib as _pl; _sys.path.insert(0, str(_pl.Path(__file__).resolve().parent.parent / 'harness'))
+import unittest
+
+import fortress_floor_grid as fg
+import fortress_layout_catalog as cat
+import fortress_levelplan as lp
+
+KEYS = ['guildrow', 'vaults', 'grand_tavern', 'terraces', 'terraces', 'parade', 'manor_dining', 'forum', 'cloister']
+
+
+def floor(keys=KEYS, rows=3, cols=3):
+    placed, _ = cat.place(keys, rows, cols)
+    return fg.compose({(i, j): k for (z, i, j), k in placed.items()}, rows, cols)
+
+
+class FloorGrid(unittest.TestCase):
+    def test_a_three_by_three_floor_keeps_the_layout_rules_and_every_door_is_reached(self):
+        g, crossings, xs, ys = floor()
+        self.assertEqual(lp.check(g, stair=False), [])
+        reached, missed = fg.reachable(g, crossings[0])
+        self.assertEqual(missed, [])
+        self.assertGreater(len(reached), 150)
+
+    def test_frames_are_as_wide_as_their_widest_layout_and_avenues_three_wide(self):
+        g, crossings, xs, ys = floor()
+        widths, heights = fg.sizes({(0, 0): 'guildrow', (1, 0): 'terraces'}, 2, 1, fg.plans())
+        self.assertEqual(widths, [57])
+        self.assertEqual(xs[1] - xs[0] - fg.AVENUE, max(len(fg.plans()[k][0]) for k in ('terraces', 'grand_tavern', 'forum')))
+        self.assertTrue(all(g[0][x] == '=' for x in range(len(g[0]))))
+
+    def test_floors_with_the_same_frames_have_their_crossing_stairs_over_each_other(self):
+        grids = fg.plans()
+        a = {(i, j): 'terraces' for i in range(3) for j in range(3)}
+        b = {(i, j): 'guildrow' for i in range(3) for j in range(3)}
+        w, h = fg.sizes({**a, **{(9, 9): 'manor_dining'}}, 3, 3, grids)
+        _, ca, _, _ = fg.compose(a, 3, 3, grids, widths=w, heights=h)
+        _, cb, _, _ = fg.compose(b, 3, 3, grids, widths=w, heights=h)
+        self.assertEqual(ca, cb)
+        self.assertEqual(len(ca), 16)
+
+    def test_fits_the_map_and_keeps_clear_of_hazards(self):
+        self.assertTrue(fg.fits((0, 0), (186, 150), (192, 192)))
+        self.assertFalse(fg.fits((10, 0), (186, 150), (192, 192)))
+        self.assertFalse(fg.fits((0, 0), (100, 100), (192, 192), hazards={(50, 50)}))
+
+
+if __name__ == '__main__':
+    unittest.main()

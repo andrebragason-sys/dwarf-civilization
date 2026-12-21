@@ -683,6 +683,8 @@ def reach_edges(rows):
         for bx, by in band:
             cx, cy = bx + dx, by + dy
             while 0 <= cx < W and 0 <= cy < H:
+                if g[cy][cx] in ('=', 'X'):
+                    break                      # 0.100.356: it meets another corridor (a frame's avenue): joined
                 if g[cy][cx] not in '#n':
                     return False
                 if g[cy][cx] == '#':
