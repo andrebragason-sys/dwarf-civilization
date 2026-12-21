@@ -4884,6 +4884,17 @@
       "learned": "A test that reads the live fort's files fails whenever the fort changes; keep it to its own data.",
       "change": "test_fortress_sightings keeps the real forts' depth names out (fortress_paths.glob2 patched); test_excavation_does_not_starve_chronicle_or_production gives the chronicle a model turn and a stand-in client; test_overseer_not_site checks only the overseer (the chronicler's syncer now builds the blog itself, storyteller commit e1fca197). Left: test_all_panels (the storyteller's hold panel) and the Windows-only process lock.",
       "during_run": true
+    },
+    {
+      "version": "0.100.319",
+      "date": "2026-12-21",
+      "time": "14:17",
+      "fort": "Brassvessels",
+      "title": "A hen coop with nest boxes",
+      "what_went_wrong": "Fourteen laying hens (chicken, ducks, guineafowl, turkeys, a goose, peafowl) and 21 nest boxes made at the craftsdwarf's sat in store, but no nest box was ever placed, so no egg was laid in a box: no eggs for the kitchen and no chicks.",
+      "learned": "Making a thing is half the chain; something must also put it where it is used.",
+      "change": "The city's storage floor gets a hen coop in its next free room (a spare storeroom, or a room drawn for a workshop that the floor never used): a door and up to eleven nest boxes on the tiles against its walls, away from the door (fortress_floorplans.coop_record). It is dug only while two or more grown birds are kept and a nest box is in store (fortress_rooms.coop_wanted); rooms.lua places the boxes with buildingplan as for any furniture. At Brassvessels it lies at 103-107,16-20, Elevation -1. Test: test_fortress_coop.",
+      "during_run": true
     }
   ]
 }

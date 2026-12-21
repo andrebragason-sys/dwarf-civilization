@@ -586,6 +586,13 @@ def city_v2(skills, found, chosen, centre_):
                                'furniture': [dict(f.at(*s['door']), type='Door')],
                                'stockpiles': [dict(f.area(s), code='g')],
                                'label': 'a storeroom for crafts and trinkets', **tag}
+    # A hen coop (0.100.318; owner 2026-12-21 10:06 "implement everything that is left": nest boxes in a coop) in the
+    # next free room of the storage floor (a spare storeroom, or a room the plan drew for a workshop and the floor never
+    # used): nest boxes round its walls, away from the door, up to eleven. The hens find them by themselves; the eggs go
+    # to the kitchen or hatch. Dug only while hens lay and nest boxes wait (fortress_rooms).
+    got = f.take(('S',), 1) or f.take(('W',), 1)
+    if got:
+        rooms['city_coop'] = coop_record(f, got[0], tag)
     # Floor 4: homes, twelve bedrooms a set.
     f = Floor(plan_for(skills, 'homes'), centre_, zs[3], nw=nw_for(skills, 'homes'))
     rooms['city_streets4'] = streets_record(f, skills, 'city_streets4', 'the streets of the grand city\'s homes floor (%s)'
@@ -765,3 +772,18 @@ def from_files(path=None):
 
 
 from_files()
+
+def coop_record(f, s, tag, most=11):
+    """The hen coop (0.100.318): a storeroom slot with nest boxes on the tiles against its walls, the door's"""
+    """neighbours left free."""
+    inside = f.inside(s)
+    cells = {(t['x'], t['y']) for t in inside}
+    door = f.at(*s['door'])
+    def walled(t):
+        return any((t['x'] + dx, t['y'] + dy) not in cells for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+    near = lambda t: max(abs(t['x'] - door['x']), abs(t['y'] - door['y'])) <= 1
+    boxes = sorted((t for t in inside if walled(t) and not near(t)),
+                   key=lambda t: -(abs(t['x'] - door['x']) + abs(t['y'] - door['y'])))[:most]
+    return {'name': 'city_coop', 'tiles': f.way(s) + inside, 'finish': True,
+            'furniture': [dict(door, type='Door')] + [dict(t, type='NestBox') for t in boxes],
+            'label': 'a hen coop with nest boxes', **tag}

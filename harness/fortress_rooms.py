@@ -863,6 +863,8 @@ def wanted(controller, snapshot, memory):
             need[name] = stone and (dep.get(name) is None or settled(dep[name])) and (status_of(name) is not None or gate)
             if name == 'city_soap':  # Behind the fourth workshop wing, once that wing is done (0.100.51).
                 need[name] = need[name] and (status_of(name) is not None or status_of('city_shops4') == 'done')
+            if name == 'city_coop':  # Only while birds are kept and nest boxes wait to be placed (0.100.318).
+                need[name] = need[name] and (status_of(name) is not None or coop_wanted(skills))
             if name == 'city_goods':  # Only when finished goods have nowhere to go (0.100.35).
                 need[name] = need[name] and (status_of(name) is not None or (
                     status_of('city_store2') == 'done' and goods_homeless(skills)))
@@ -889,6 +891,14 @@ def breached_level(records):
 
 GOODS_LOOSE = 60    # Trinkets lying outside any stockpile...
 GOODS_ROOM = 10     # ...while the finished-goods stockpiles have fewer free tiles than this.
+
+
+def coop_wanted(skills):
+    """A hen coop (0.100.318): two or more grown birds kept (the herd count) and a nest box in store."""
+    kinds = (skills.get('herd') or {}).get('kinds') or {}
+    birds = sum((v or {}).get('adults') or 0 for k, v in kinds.items() if str(k).startswith('BIRD_'))
+    boxes = ((skills.get('stocks') or {}).get('free') or {}).get('nest_box') or 0
+    return birds >= 2 and boxes >= 1
 
 
 def goods_homeless(skills):
