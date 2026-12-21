@@ -96,5 +96,28 @@ class FoodTests(unittest.TestCase):
         self.assertTrue(c.a['skills']['supply']['brewing_waits'])
 
 
+    def test_clothes_do_not_shrink_the_drink_target(self):
+        """0.100.320: the clothes loop reused the drink target's name; with cloth in store Brassvessels' target fell
+        to 14 for 134 dwarves and its four stills stood idle with 19 drinks left."""
+        from fortress_skills import brew_step
+        c = SimpleNamespace(a={'skills': {'well': {'status': 'working'}, 'supply': {
+            'clothes': {'cloth': 1482, 'spare': {'shirt': 1}, 'without': {}, 'tattered': 0}}}},
+            steward=MagicMock(), loop=MagicMock(), dry_run=False)
+        state = {'citizens': 134, 'drink': 19, 'plants': 900, 'growths': 0, 'still': True, 'empty_barrels': 700,
+                 'blocks': 20, 'buckets': 3, 'mechanisms': 2, 'chains': 2, 'hard_boulders': 5, 'logs': 100,
+                 'manager': True, 'orders': [], 'pending': {}, 'free': {}, 'carpenter': True}
+        placed = {}
+        def direct(steward, snapshot, want, **kw):
+            placed.update(want)
+            return {'added': dict(want), 'jobs': {}, 'missing': [], 'metal': {}}
+        snap = {'year': 282, 'tick': 1000, 'citizens': 134, 'save': 's', 'site': 1, 'manager_count': 1}
+        with patch('fortress_skills.idle', return_value=False), patch('fortress_skills.supply', return_value=state), \
+                patch('fortress_food.food', return_value={'food': 2300, 'farm_tiles': 300, 'threshold': 564}), \
+                patch('fortress_skills.direct_jobs', side_effect=direct, create=True):
+            brew_step(c, snap)
+        self.assertGreaterEqual(c.a['skills']['supply']['target'], 1340)
+        self.assertIn('brew_plants', placed)
+        self.assertIn('shirt', placed)
+
 if __name__ == '__main__':
     unittest.main()

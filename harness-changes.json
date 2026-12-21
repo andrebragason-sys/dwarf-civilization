@@ -4895,6 +4895,17 @@
       "learned": "Making a thing is half the chain; something must also put it where it is used.",
       "change": "The city's storage floor gets a hen coop in its next free room (a spare storeroom, or a room drawn for a workshop that the floor never used): a door and up to eleven nest boxes on the tiles against its walls, away from the door (fortress_floorplans.coop_record). It is dug only while two or more grown birds are kept and a nest box is in store (fortress_rooms.coop_wanted); rooms.lua places the boxes with buildingplan as for any furniture. At Brassvessels it lies at 103-107,16-20, Elevation -1. Test: test_fortress_coop.",
       "during_run": true
+    },
+    {
+      "version": "0.100.320",
+      "date": "2026-12-21",
+      "time": "14:32",
+      "fort": "Brassvessels",
+      "title": "The stills had stopped: a name clash shrank the drink target",
+      "what_went_wrong": "Brassvessels was down to 19 drinks for 133 dwarves, its four stills idle and 112 brewers with nothing to do, with 798 brewable plants and 739 empty barrels in store. The supply rule's drink target read 14. The clothes rule (0.100.43, 2026-12-10) counted spare shirts, trousers and shoes in a loop that reused the variable `target`, the drink target, so on every pass with ten or more cloth in store the drink target was overwritten by the number of spare clothes wanted. Brewing (and the kitchen's choice to cook brewable plants) was judged against it ever since. It very likely fed the thirst of year 279.",
+      "learned": "A variable reused in a later block of a long function silently changes everything after it; give each rule's numbers their own names, and test the rule with all its neighbours switched on.",
+      "change": "fortress_skills.brew_step: the clothes loop uses its own name (kind_want), so the drink target stays the dwarves times ten drinks (twenty in autumn and winter) times the charter or mood council's push. Test test_clothes_do_not_shrink_the_drink_target: with cloth in store, 134 dwarves and 19 drinks, the target is at least 1340 and brewing is queued (it failed before the fix: target 13).",
+      "during_run": true
     }
   ]
 }

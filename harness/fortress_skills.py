@@ -594,9 +594,11 @@ def brew_step(controller, snapshot):
         spare, bare = clothes.get('spare') or {}, clothes.get('without') or {}
         need = max(4, state['citizens'] // 10, (clothes.get('tattered') or 0) // 3)
         for kind, slot in (('shirt', 'ARMOR'), ('trousers', 'PANTS'), ('socks', 'SHOES'), ('shoes', 'SHOES'), ('cloak', 'ARMOR')):
-            target = need + (bare.get(slot) or 0)
-            if spare.get(kind, 0) < target:
-                want[kind] = max(want.get(kind, 0), min(3, target - spare.get(kind, 0)))
+            # 0.100.320: its own name. Until then this loop reused `target`, the drink target, so from 0.100.43 on
+            # every pass with cloth in store left the drink target at a dozen or so, and the stills stood idle.
+            kind_want = need + (bare.get(slot) or 0)
+            if spare.get(kind, 0) < kind_want:
+                want[kind] = max(want.get(kind, 0), min(3, kind_want - spare.get(kind, 0)))
     # Soap for the hospital (0.100.51): fat is rendered to tallow while there is any, and soap is
     # made from lye and tallow until max(3, citizens/15) bars are kept.
     soap = memory.get('soap') or {}
