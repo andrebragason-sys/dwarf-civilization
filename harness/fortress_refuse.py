@@ -19,10 +19,12 @@ BATCH = 150       # Remains marked for the dump at a time (0.100.0).
 RETRY = 3600      # Seconds between tries at laying out the dump.
 
 
-def run(steward, snapshot, act, threat, gate=None, make_dump=False, clean=False):
+def run(steward, snapshot, act, threat, gate=None, make_dump=False, clean=False, pit_zone=None):
     from fortress_autonomy import lua_string
     payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act, 'threat': threat,
                'gate': gate, 'make_dump': make_dump, 'batch': BATCH, 'clean': clean}
+    if pit_zone:
+        payload['pit_zone'] = pit_zone   # 0.100.332: the refuse pit works: it is the only dump.
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
     if 'REFUSE_RESULT:' not in output:
         raise RuntimeError('No refuse receipt')
@@ -47,7 +49,9 @@ def step(controller, snapshot):
     make = time.time() - memory.get('dump_tried_at', 0) >= RETRY
     try:
         clean = due(memory, game_now(snapshot), 7 * 1200, key='cleaned_at')  # Floors wiped once a game week (0.100.20).
-        result = run(controller.steward, snapshot, True, threat, gate, make, clean)
+        pit = skills.get('refusepit') or {}
+        pit_zone = (pit.get('last') or {}).get('zone') if pit.get('phase') == 'ready' else None
+        result = run(controller.steward, snapshot, True, threat, gate, make, clean, pit_zone)
     except Exception as exc:
         controller.loop.event('refuse_failed', error=str(exc))
         return None

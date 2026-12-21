@@ -149,7 +149,28 @@ end
 --    are removed from the world, as a pit or a smasher would, so the game no longer carries
 --    them. Never an item in a job, held, built in or owned.
 out.dump.removed=0
-if p.act and #dumps>0 then
+-- 0.100.332: once the refuse pit is ready (p.pit_zone, its garbage dump zone over the chute), the dwarves throw refuse
+-- down the chute and the bridge crushes it, so nothing is taken out of the world here any more: the other garbage dump
+-- zones are switched off, so the pit is the only dump, and what lies dumped on them is let go (unforbidden, still
+-- marked) for the dwarves to carry to the pit.
+if p.act and p.pit_zone then
+ for _,z in ipairs(df.global.world.buildings.other.ACTIVITY_ZONE) do
+  if z.type==df.civzone_type.Dump and z.id~=p.pit_zone and z.spec_sub_flag.active then
+   z.spec_sub_flag.active=false;out.dump.switched_off=(out.dump.switched_off or 0)+1
+  end
+ end
+ local freed=0
+ for _,i in ipairs(g.world.items.other.IN_PLAY) do
+  local f=i.flags
+  if f.dump and f.forbid and f.on_ground and not (f.in_job or f.in_inventory or f.in_building or f.trader or f.owned or f.removed) then
+   local x,y,z=dfhack.items.getPosition(i)
+   if x and on_dump(x,y,z) then f.forbid=false;freed=freed+1 end
+  end
+  if freed>=400 then break end
+ end
+ out.dump.freed=freed
+end
+if p.act and #dumps>0 and not p.pit_zone then
  local gone={}
  for _,i in ipairs(g.world.items.other.IN_PLAY) do
   local f=i.flags

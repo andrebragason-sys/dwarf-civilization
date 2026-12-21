@@ -5027,6 +5027,17 @@
       "learned": "Both crashes followed a room given to a squad or a zone made minutes before and never saved (a new squad, a zone just drawn). Tested on 2026-12-21: four rooms given to squads and zones that had been saved (two squads to the great barracks, two archer squads to the range), then a save forced at once (quicksave): it saved cleanly to autosave 3 at 17:03, buildings and all, with a copy of the save made first.",
       "change": "New service 'squadrooms' (harness/fortress_squadrooms.py, lua/squadrooms.lua), once a game day: every squad with soldiers trains in a barracks (the one with fewest squads) and every squad of marksdwarves at every archery range, through DFHack's room call, but only when both the squad and the zone were there at the last save the overseer saw: each is noted when first seen (what is there when the game is loaded counts as saved), and the autosave rollover now records its game tick (fortress_autonomy last_save_tick). The Fortress guard is next. Test: test_fortress_squadrooms.",
       "during_run": true
+    },
+    {
+      "version": "0.100.332",
+      "date": "2026-12-21",
+      "time": "17:33",
+      "fort": "Brassvessels",
+      "title": "The refuse pit takes over from the old dumps",
+      "what_went_wrong": "The refuse pit was finished (bridge raised, door locked, a garbage dump zone over the chute), but the five old garbage dumps were still active, so the dwarves would keep carrying refuse to the nearest of them, and the refuse pass would keep taking what lay there out of the world by hand, the stand-in for a pit (the 0.100.20 rule). The first discovery page also went to a miner who happened to know some brewing.",
+      "learned": "When the real machine is built, the stand-in must stop at once, or the machine is never used.",
+      "change": "fortress_refuse / lua/refuse.lua: once the refuse pit is ready, its dump zone is the only one: the other garbage dumps are switched off, what lies dumped on them is unforbidden (still marked) for the dwarves to carry to the chute, and nothing is removed from the world by hand any more; the bridge crushes what falls in. fortress_discoveries: the page is written by a dwarf whose trade it is first (a brewer for brewing), then the most skilled. Tests: test_fortress_refuse_pit, test_fortress_discoveries.",
+      "during_run": true
     }
   ]
 }

@@ -27,15 +27,20 @@ def pending(controller, fort_name):
 
 
 def author(saga, skill):
-    """The living grown dwarf best at the work (their best skills as the saga keeps them)."""
-    best, key = -1, None
+    """The living grown dwarf best at the work: one whose trade it is first (a brewer for BREWING), then the most
+    skilled (their best skills as the saga keeps them). 0.100.332: the first page went to a miner with some brewing."""
+    best, key = None, None
+    stem = (skill or '')[:4].lower()
     for k, person in (saga.data.get('cast') or {}).items():
         if not person.get('alive') or (person.get('age') or 0) < 12:
             continue
         rating = max([s.get('rating') or 0 for s in person.get('skills') or [] if s.get('name') == skill] or [-1])
-        if rating > best:
-            best, key = rating, k
-    return key if best >= 0 else None
+        if rating < 0:
+            continue
+        score = (bool(stem) and stem in str(person.get('profession') or '').lower(), rating)
+        if best is None or score > best:
+            best, key = score, k
+    return key
 
 
 def step(controller, snapshot):

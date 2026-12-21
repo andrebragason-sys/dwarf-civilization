@@ -14,7 +14,8 @@ class Saga:
     def __init__(self):
         self.data = {'fort_name': {'english': 'Brassvessels'}, 'cast': {
             '1': {'name': 'Urist', 'alive': True, 'age': 40, 'skills': [{'name': 'BREWING', 'rating': 5}]},
-            '2': {'name': 'Bomrek', 'alive': True, 'age': 60, 'skills': [{'name': 'BREWING', 'rating': 12}]},
+            '2': {'name': 'Bomrek', 'alive': True, 'age': 60, 'profession': 'Brewer', 'skills': [{'name': 'BREWING', 'rating': 4}]},
+            '4': {'name': 'Kivish', 'alive': True, 'age': 60, 'profession': 'Miner', 'skills': [{'name': 'BREWING', 'rating': 12}]},
             '3': {'name': 'Olin', 'alive': False, 'age': 50, 'skills': [{'name': 'BREWING', 'rating': 20}]}}}
 
     def profile(self, key):
