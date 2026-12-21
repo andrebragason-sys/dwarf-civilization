@@ -8,7 +8,10 @@ if not dfhack.isMapLoaded() or not dfhack.world.isFortressMode() then error('No 
 if df.global.world.cur_savegame.save_dir~=p.save or df.global.plotinfo.site_id~=p.site then error('Different fortress loaded') end
 local json=require('json')
 local out={rooms=0,open=0,walls=0,doors=0,left=0,examples={}}
-local KINDS={Office=true,Bedroom=true,DiningHall=true}
+-- 0.100.358: dormitories and barracks too (the plan check found the four overflow dormitories open on their mine
+-- galleries). A barracks is never redrawn smaller: its squads' room assignments would be lost; its open side waits.
+local KINDS={Office=true,Bedroom=true,DiningHall=true,Dormitory=true,Barracks=true}
+local NOSHRINK={Barracks=true}
 local function attrs(x,y,z) local tt=dfhack.maps.getTileType(x,y,z) return tt and df.tiletype.attrs[tt] end
 local function closed(x,y,z)
  local a=attrs(x,y,z)
@@ -106,6 +109,7 @@ for _,z in ipairs(df.global.world.buildings.other.ACTIVITY_ZONE) do
     for _,t in ipairs(line) do
      if dfhack.buildings.findAtTile(t[1],t[2],z.z) or not openable(t[1],t[2],z.z) then free=false end
     end
+    if NOSHRINK[df.civzone_type[z.type]] then free=false end
     if not free then out.corridor_blocked=(out.corridor_blocked or 0)+1
     elseif planned+#line<=most then
      local mid=math.floor((#line+1)/2)
@@ -127,7 +131,7 @@ for _,z in ipairs(df.global.world.buildings.other.ACTIVITY_ZONE) do
  end
 end
 -- Zones drawn one row smaller after the walk (the list of zones is not changed while it is walked).
-local CODE={Office='o',Bedroom='b',DiningHall='h'}
+local CODE={Office='o',Bedroom='b',DiningHall='h',Dormitory='D'}
 for _,s in ipairs(shrink) do
  local z=s.zone
  local x1,y1,x2,y2=z.x1,z.y1,z.x2,z.y2

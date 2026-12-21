@@ -5313,6 +5313,17 @@
       "learned": "Putting the widest layouts in one column and then swapping pairs only while the floor still fits gives a 190x146 floor at travel score 57 (50 unbounded). A pass over a level's 16x16 blocks for known aquifer, liquid or open tiles takes well under a second (z127-129: 23-33 blocks each).",
       "change": "fortress_floor_grid.fit(): tries the travel-score placement and widest-first and deepest-first arrangements, as drawn and turned a quarter, improves each by swaps that keep it inside the map, and takes the first origin nearest the centre clear of hazards. lua/hazards.lua and read_hazards(): per level, the blocks holding known aquifer, water, magma or open ground (hidden tiles count as rock: fair play).",
       "during_run": true
+    },
+    {
+      "version": "0.100.358",
+      "date": "2026-12-21",
+      "time": "23:55",
+      "fort": "Brassvessels",
+      "title": "dormitories and barracks walled in too",
+      "what_went_wrong": "The plan check (0.100.342) found the four overflow dormitories on mine levels 1-4 open on their galleries, but the enclose service only walled offices, bedrooms and dining rooms.",
+      "learned": "A barracks zone redrawn smaller would lose its squads' room assignments, so a barracks gets doors and walls on its gaps but its open corridor side is left for now.",
+      "change": "lua/enclose.lua: Dormitory and Barracks zones are walled in the same way (a dormitory's open corridor side gets its own wall row with a door and the zone is redrawn one row smaller); a barracks is never redrawn. Dry run: 333 rooms looked at, 10 open, 3 doors and 37 walls planned, one dormitory side walled off.",
+      "during_run": true
     }
   ]
 }

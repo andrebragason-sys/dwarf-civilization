@@ -42,6 +42,12 @@ class EncloseTest(unittest.TestCase):
         self.assertIn('it.flags.construction', lua)
         self.assertIn("addPlannedBuilding(nb)", lua)
 
+    def test_dormitories_and_barracks_are_walled_in_but_a_barracks_never_redrawn(self):
+        lua = (fe.ROOT / 'lua' / 'enclose.lua').read_text(encoding='utf-8')
+        self.assertIn('Dormitory=true,Barracks=true', lua)
+        self.assertIn('if NOSHRINK[df.civzone_type[z.type]] then free=false end', lua)
+        self.assertIn("Dormitory='D'", lua)
+
 
 if __name__ == '__main__':
     unittest.main()
