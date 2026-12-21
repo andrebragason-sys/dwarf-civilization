@@ -5181,6 +5181,17 @@
       "learned": "The fort's backlog is large: hauling came back at once once there was room (82 store jobs, idle dwarves 152 -> 113) and swallowed each new room. Small corner piles are not stores.",
       "change": "fortress_storage.rooms_to_plan: a tight kind gets another numbered storeroom (ostore_furniture2, ...) once its rooms are all dug; lua/storage.lua leaves out piles of four tiles or fewer, so food now counts as full.",
       "during_run": true
+    },
+    {
+      "version": "0.100.346",
+      "date": "2026-12-21",
+      "time": "22:04",
+      "fort": "Brassvessels",
+      "title": "overflow storerooms may go down to mine level 6",
+      "what_went_wrong": "The sixteen quarters beside the galleries of mine levels 1-4 were all taken once the first three overflow storerooms were laid (crypts, dormitories, arrays and stores), so the next full kind would have found no room at all.",
+      "learned": "Mine levels 5-7 are dug and sound; level 8 met the cavern.",
+      "change": "fortress_rooms.overflow_slot takes a deepest level (default 4, as before); the overflow storerooms use 7, passing over a level whose next level down is breached or flooded, so levels 5 and 6 add eight more quarters.",
+      "during_run": true
     }
   ]
 }

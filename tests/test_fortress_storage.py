@@ -65,6 +65,16 @@ class Storage(unittest.TestCase):
         lua = (fs.ROOT / 'lua' / 'storage.lua').read_text(encoding='utf-8')
         self.assertIn('if v==true and tiles>=5 then', lua)
 
+    def test_storerooms_reach_below_level_four_but_not_beside_a_cavern(self):
+        taken = {'a%d%d%d' % (n, x, y): [n, x, y] for n in range(1, 5) for x in (1, -1) for y in (1, -1)}
+        records = {fr.MINES[i]: {'status': 'done'} for i in range(7)}
+        records[fr.MINES[7]] = {'status': 'breached'}
+        memory = {'overflow_slots': dict(taken)}
+        self.assertIsNone(fr.overflow_slot(memory, records, 'x'))
+        got = [fr.overflow_slot(memory, records, 's%d' % i, deepest=7) for i in range(9)]
+        self.assertEqual(sorted({g[0] for g in got if g}), [5, 6])   # level 7 lies over the cavern of level 8
+        self.assertEqual(sum(1 for g in got if g), 8)
+
 
 if __name__ == '__main__':
     unittest.main()

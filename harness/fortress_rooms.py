@@ -569,16 +569,20 @@ def memorial_halls(skills):
     return out
 
 
-def overflow_slot(memory, records, name):
+def overflow_slot(memory, records, name, deepest=4):
     """A free quarter beside a dug mine level's gallery for an overflow room (0.100.135): (level, side_x, side_y), kept.
-    The dormitories take the south side (east on odd levels, west on even), the crypt the north-east of level two."""
+    The dormitories take the south side (east on odd levels, west on even), the crypt the north-east of level two.
+    0.100.346: `deepest` reaches further down for the overflow storerooms (the sixteen quarters of levels 1-4 were all
+    taken by 283); a level whose next level down met a cavern or water is passed over."""
     slots = memory.setdefault('overflow_slots', {})
     if name in slots:
         return tuple(slots[name])
     taken = {tuple(v) for v in slots.values()} | {(2, 1, -1)} | \
         {(k, 1 if k % 2 else -1, 1) for k in range(1, 5)}   # Dormitories and the crypt keep theirs.
-    for n in range(1, 5):
+    for n in range(1, deepest + 1):
         if (records.get(MINES[n - 1]) or {}).get('status') not in ('furnishing', 'done'):
+            continue
+        if n > 4 and (records.get(MINES[n]) or {}).get('status') in ('breached', 'flooded'):
             continue
         for sx in (1, -1):
             for sy in (1, -1):
@@ -601,6 +605,9 @@ def overflow_shops(quarry_plan, name, slot, top):
     corners = [(xs[0], ys[1]), (xs[4], ys[1]), (xs[0], ys[5]), (xs[4], ys[5])]
     furniture = [{'x': cx, 'y': cy, 'z': z, 'type': shop[0], 'subtype': shop[1]} for (cx, cy), shop in zip(corners, SHOPS[name])]
     return {'name': 'o_' + name, 'tiles': tiles, 'furniture': furniture, 'finish': True}
+
+
+STORE_DEEPEST = 7   # 0.100.346: the overflow storerooms may go down to mine level 7.
 
 
 def overflow_store(quarry_plan, kind, slot, top):
@@ -2168,7 +2175,7 @@ def step(controller, snapshot):
             open_ = [k for k in planned if (records.get('ostore_' + k) or {}).get('status') not in ('done', 'flooded', 'breached', 'skipped')]
             if entry not in planned and len(open_) >= AT_ONCE:
                 break
-            slot = overflow_slot(memory, records, name)
+            slot = overflow_slot(memory, records, name, deepest=STORE_DEEPEST)
             if not slot:
                 break
             if entry not in planned:
