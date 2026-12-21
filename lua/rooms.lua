@@ -511,8 +511,20 @@ local mine_all=room.mine and room.tiles or nil  -- The gallery as planned, befor
     end
    end
    if not zone and p.designate then
+    local first_new=df.global.building_next_id
     blueprint('zone',z.code..'('..z.w..'x'..z.h..')',z);zone=zone_at(z)
     if zone and keep_owner then pcall(dfhack.buildings.setOwner,zone,keep_owner) end
+    -- 0.100.324: a zone code that makes another kind of zone (a noble's tomb drawn with 't', animal training) is
+    -- taken away at once and reported, not left to pile up: 80 training zones stood in one tomb by year 282.
+    if not zone then
+     for _,b in ipairs(df.global.world.buildings.other.ACTIVITY_ZONE) do
+      if b.z==z.z and b.x1==z.x and b.y1==z.y and b.x2==z.x+z.w-1 and b.y2==z.y+z.h-1 and b.id>=first_new then  -- only the zone just made
+       r.zone_mismatch=df.civzone_type[b:getSubtype()]..' instead of '..tostring(z.type)
+       pcall(dfhack.buildings.deconstruct,b)
+       break
+      end
+     end
+    end
    end
    if zone then r.zones=r.zones+1;r.zone=zone.id end
    -- An office kept for one officer (0.100.85): the zone is given to them, again if lost.

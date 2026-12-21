@@ -4939,6 +4939,17 @@
       "learned": "In DF 53 the training is a list the player fills on the Pets/Livestock screen (plotinfo.training.training_assignments), not a workshop job; the game makes the TrainWarAnimal jobs from it.",
       "change": "New service 'training' (harness/fortress_training.py, lua/training.lua): every ten game days grown tame animals whose raws allow it are put down for training, as the player does on the Pets/Livestock screen (any trainer): war first, one war animal for every ten citizens (at least six), then four hunting animals, four new assignments a pass. Never a pet with an owner, an animal already trained, caged or chained, or one already put down. First run at Brassvessels: four dogs put down for war, and four TrainWarAnimal jobs appeared at once. Test: test_fortress_training.",
       "during_run": true
+    },
+    {
+      "version": "0.100.324",
+      "date": "2026-12-21",
+      "time": "15:15",
+      "fort": "Brassvessels",
+      "title": "A noble's tomb drawn as a dog training ground",
+      "what_went_wrong": "The fort had 80 animal training zones, all stacked on one room: the tomb of a noble on the rulers' floor (Elevation -3). Noble tombs (0.100.244) were drawn with the quickfort code 't', which is animal training; the tomb is 'T'. rooms.lua found no tomb there, drew again on every pass, and each pass left another training zone behind. The noble never got a tomb.",
+      "learned": "Quickfort's letters are case-sensitive: check every code against the kind of zone it should make, and never redraw without removing what the last try made.",
+      "change": "fortress_floorplans: noble tombs use 'T'. rooms.lua: when a zone just drawn turns out to be another kind (only the zone that call made), it is removed at once and reported as zone_mismatch, so a wrong code can no longer pile zones up. lua/training.lua: with no training ground left, one animal training zone is drawn over the first barracks, so the dogs train beside the soldiers. The 80 stray zones are removed. Test test_zone_codes checks every code='X', type='Y' in the harness against DFHack's quickfort table.",
+      "during_run": true
     }
   ]
 }

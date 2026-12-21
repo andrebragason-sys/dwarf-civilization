@@ -19,6 +19,18 @@ for _,b in ipairs(df.global.world.buildings.other.ACTIVITY_ZONE) do
  if b.type==df.civzone_type.AnimalTraining and b.spec_sub_flag.active then out.zones=out.zones+1 end
 end
 for _,u in ipairs(dfhack.units.getCitizens(true)) do if u.status.labors.ANIMALTRAIN then out.trainers=out.trainers+1 end end
+-- No training ground (0.100.324): the dogs train beside the soldiers, on the first barracks' floor, as one animal
+-- training zone over the same ground (quickfort 't').
+if out.zones==0 and p.act then
+ for _,b in ipairs(df.global.world.buildings.other.ACTIVITY_ZONE) do
+  if b.type==df.civzone_type.Barracks then
+   local w,h=b.x2-b.x1+1,b.y2-b.y1+1
+   local ok=pcall(reqscript('quickfort').apply_blueprint,{mode='zone',data='t('..w..'x'..h..')',pos=xyz2pos(b.x1,b.y1,b.z)})
+   if ok then out.zones=1; out.zone_made={b.x1,b.y1,b.z} end
+   break
+  end
+ end
+end
 local function pet(u) local ok,v=pcall(function() return u.relationship_ids.PetOwner end) return ok and v and v>=0 end
 local war_ok,hunt_ok={},{}
 for _,u in ipairs(df.global.world.units.active) do
