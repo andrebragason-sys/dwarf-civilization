@@ -66,3 +66,42 @@ def score(placement):
             total += weight * steps
             parts.append((cell, need, steps, weight))
     return total, parts
+
+
+def place(keys, rows, cols, floors=1, fixed=None):
+    """0.100.355 (floor grid step 3): put `keys` (layout keys, repeats allowed) into a grid of floors x rows x cols cells
+    to keep the travel score low: greedy first (the layouts with the most needs first, each where it adds least), then
+    swapping pairs of cells while any swap lowers the score. `fixed` ({cell: key}) is kept as it is (cells already laid).
+    Returns (placement, score)."""
+    fixed = dict(fixed or {})
+    cells = [(z, i, j) for z in range(floors) for i in range(rows) for j in range(cols) if (z, i, j) not in fixed]
+    if len(keys) > len(cells):
+        raise ValueError('%d layouts for %d free cells' % (len(keys), len(cells)))
+    order = sorted(keys, key=lambda k: -sum(len(NEEDS.get(t, {})) for t in provides(k)))
+    centre = ((rows - 1) / 2, (cols - 1) / 2)
+    plan = dict(fixed)
+    free = list(cells)
+    for key in order:
+        best = min(free, key=lambda c: (score({**plan, c: key})[0], abs(c[1] - centre[0]) + abs(c[2] - centre[1]), c))
+        plan[best] = key
+        free.remove(best)
+    current = score(plan)[0]
+    movable = [c for c in plan if c not in fixed] + free
+    improved = True
+    while improved:
+        improved = False
+        for a in range(len(movable)):
+            for b in range(a + 1, len(movable)):
+                ca, cb = movable[a], movable[b]
+                trial = dict(plan)
+                ka, kb = trial.pop(ca, None), trial.pop(cb, None)
+                if ka is None and kb is None:
+                    continue
+                if kb is not None:
+                    trial[ca] = kb
+                if ka is not None:
+                    trial[cb] = ka
+                s = score(trial)[0]
+                if s < current:
+                    plan, current, improved = trial, s, True
+    return plan, current

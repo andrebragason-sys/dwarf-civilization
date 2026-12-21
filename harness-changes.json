@@ -5280,6 +5280,17 @@
       "learned": "One step is the same cost whether it is the next cell over or the same cell one floor up or down by its stair, as the owner asked.",
       "change": "harness/fortress_layout_catalog.py: PROVIDES for all 24 layouts (main levels and deep floors, the grand tavern included), NEEDS with weights (workshops: stone, wood, bars, fuel, goods and furniture stores; kitchens and breweries: food and drink stores, farms; taverns: kitchens, breweries, drink, homes; barracks: arms and training; homes: meals and water), and score(placement) over (floor, row, column) cells. Tests: every layout catalogued, every need offered somewhere, the next cell and the stair cost one step alike.",
       "during_run": true
+    },
+    {
+      "version": "0.100.355",
+      "date": "2026-12-21",
+      "time": "23:13",
+      "fort": "Brassvessels",
+      "title": "floor grid step 3: placing layouts on a grid to keep trips short",
+      "what_went_wrong": "With a catalogue and a score, there was still nothing to choose where each layout of a floor goes.",
+      "learned": "A greedy pass (the layouts with the most needs first, each where it adds least, nearer the centre on a tie) followed by pair swaps puts the stores next to the guild row and homes next to the tavern on a 3x3 floor.",
+      "change": "fortress_layout_catalog.place(keys, rows, cols, floors, fixed): places layouts over one or more floors of grid cells, keeping cells already laid, returns the placement and its travel score. Tests: stores beside workshops, homes beside the tavern, fixed cells kept, a store one floor down under its workshop counts as one step.",
+      "during_run": true
     }
   ]
 }

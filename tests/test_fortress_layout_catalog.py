@@ -33,6 +33,24 @@ class Catalogue(unittest.TestCase):
         self.assertLess([s for c, n, s, w in with_homes[1] if n == 'homes' and c == (0, 0, 0)][0],
                         [s for c, n, s, w in alone[1] if n == 'homes'][0])
 
+    def test_placing_puts_stores_beside_workshops_and_homes_by_the_tavern(self):
+        keys = ['guildrow', 'vaults', 'grand_tavern', 'terraces', 'terraces', 'parade', 'manor_dining', 'forum', 'cloister']
+        plan, total = cat.place(keys, 3, 3)
+        where = {}
+        for cell, key in plan.items():
+            where.setdefault(key, []).append(cell)
+        self.assertEqual(cat.distance(where['guildrow'][0], where['vaults'][0]), 1)
+        self.assertEqual(min(cat.distance(where['grand_tavern'][0], c) for c in where['terraces'] + where['cloister']), 1)
+        self.assertEqual(sorted(plan.values()), sorted(keys))
+        self.assertLessEqual(total, cat.score(dict(zip(sorted(plan), keys)))[0])   # no worse than the plain order
+
+    def test_cells_already_laid_stay_and_two_floors_use_the_stair(self):
+        fixed = {(0, 1, 1): 'guildrow'}
+        plan, _ = cat.place(['vaults'], 3, 3, floors=2, fixed=fixed)
+        self.assertEqual(plan[(0, 1, 1)], 'guildrow')
+        cell = [c for c, k in plan.items() if k == 'vaults'][0]
+        self.assertEqual(cat.distance(cell, (0, 1, 1)), 1)
+
 
 if __name__ == '__main__':
     unittest.main()
