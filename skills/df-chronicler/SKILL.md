@@ -26,6 +26,7 @@ STORY
 - Write in list order (fort being played first; grave and last things first), at most ~25 a run.
 - `put` runs a fact check. Fix what it names and put again; use `--confirm="where it is in the facts"` only when the item truly is in the facts.
 - Kinds: entry, dispatch, tidings (title on line 1), voice (a dwarf's page), epitaph, season (title line), year (the council's minutes), lastpage (a traveller who found the empty hold and read its tomes).
+- Discoveries (0.100.330, owner 2026-12-21): `voice-discovery-*` requests are a dwarf's page about something the hold found out and set right (from a harness note's `discovery`: `what_the_dwarves_found_out`, `what_it_cost_the_hold`, `what_they_changed`), written by the living dwarf best at that work. Tell it in the world as the dwarves noticing, puzzling it out and fixing it; never code, versions, a harness or an AI. The overseer session adds a `discovery` to its harness note whenever a fix uncovers what went wrong in the fort (harness/fortress_discoveries.py).
 - The harness commits written stories of the fort it plays within ~2 minutes; `story_queue.py` commits those of other forts itself.
 - Then publish (step 2) and append ONE line to the "Storyteller runs" section at the end of `workContribution.md` (`>>` only).
 

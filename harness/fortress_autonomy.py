@@ -779,6 +779,8 @@ class AutonomousController:
         service('training', lambda: training_step(self, s))  # 0.100.323: war and hunting dogs.
         from fortress_refusepit import step as refusepit_step
         service('refusepit', lambda: refusepit_step(self, s))  # 0.100.325: the garbage chute and its atom smasher.
+        from fortress_discoveries import step as discoveries_step
+        service('discoveries', lambda: discoveries_step(self, s))  # 0.100.330: what was found out, told in the world.
         from fortress_chains import step as chains_step
         service('chains', lambda: chains_step(self, s))  # 0.100.307: bone crafts, glass vials and goblets, milling.
         from fortress_mourning import step as mourning_step

@@ -5005,6 +5005,17 @@
       "learned": "Read the cancel reports after a new kind of designation: the game says plainly what it will not do.",
       "change": "lua/refusepit.lua: the mouth is dug out first (a plain dig), and the floor it leaves is channelled on the next pass. fortress_chains: the clay pit's search goes on every pass (a slice of under 0.3 s each) until a clay pit is laid or none is found, instead of once a day. The mouth's dig is marked again in play.",
       "during_run": true
+    },
+    {
+      "version": "0.100.330",
+      "date": "2026-12-21",
+      "time": "16:48",
+      "fort": "Brassvessels",
+      "title": "What the hold finds out is told in the world",
+      "what_went_wrong": "When the harness found out what had gone wrong in the fort (the drink tally that left the stills cold), the story only heard of it, if at all, as the overseer's dry confession in a diary entry. The owner asked that such findings become in-world stories of the dwarves noticing and working things out.",
+      "learned": "The fort's story should learn what its keepers learn: a fix is also something the dwarves discovered.",
+      "change": "A harness note can now carry a `discovery` (what the dwarves would have seen, what it cost, what they changed, and whose work it was). New service 'discoveries' (harness/fortress_discoveries.py): once for the fort being played, the living dwarf best at that work writes a page about it in their own words (a 'voice' request for the chronicler), never mentioning code or the harness. The drink tally of 0.100.320 is the first: the best brewer will tell how the stills went cold and how it was found out. The df-chronicler skill says so. Test: test_fortress_discoveries.",
+      "during_run": true
     }
   ]
 }
