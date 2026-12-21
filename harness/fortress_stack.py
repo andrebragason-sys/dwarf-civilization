@@ -386,32 +386,57 @@ SCRIPT = r'''
 var cv=document.getElementById('stack3d'); if(!cv||!window.STACK) return;
 var ctx=cv.getContext('2d'), L=STACK.levels, P=STACK.palette, OFF=STACK.offset;
 function unrle(r){ return r.replace(/(\D)(\d*)/g,function(m,c,n){ return c.repeat(n?+n:1); }); }
-L.forEach(function(l){ l.rows=l.rows.map(unrle); ['first','since','prev'].forEach(function(k){ if(l[k]) l[k]=l[k].map(unrle); }); });
-var W=L[0].rows[0].length, H=L[0].rows.length, STAMPS=STACK.stamps||[], LAST=Math.max(0,STAMPS.length-1), BLD=STACK.buildings||[];
-function hex(h){return [parseInt(h.substr(1,2),16),parseInt(h.substr(3,2),16),parseInt(h.substr(5,2),16)];}
-var cache={}; function col(ch){ if(!(ch in cache)) cache[ch]=P[ch]?hex(P[ch]):null; return cache[ch]; }
-var NATURAL={'.':1,',':1,'"':1,'T':1,'#':1,'%':1,'~':1,'^':1,'v':1};
-var HWALL={'#':1,'%':1,'=':1,'|':1}, HSOFT={',':1,'"':1,'T':1,'^':1,'v':1}, HWATER={'~':1};
+var W=unrle(L[0].rows[0]).length, H=L[0].rows.length, N=W*H, STAMPS=STACK.stamps||[], LAST=Math.max(0,STAMPS.length-1), BLD=STACK.buildings||[];
 function inCave(z){ return (STACK.caverns||[]).some(function(c){ return z<=c[0]&&z>=c[1]; }); }
 function age(ch){ return ch?ch.charCodeAt(0)-256:0; }
-// The letter a tile showed at season t: clear before it was uncovered, the old letter before its last change.
-function at(l,j,i,t){ var ch=l.rows[j][i]; if(t>=LAST||!l.first) return ch;
-  var f=age(l.first[j][i]); if(l.first[j][i]===' '||f>t) return ' ';
-  var s=l.since?age(l.since[j][i]):f; if(s>t){ var p=l.prev?l.prev[j][i]:' '; return p===' '?'.':p; } return ch; }
+// Smooth playback (owner, 2026-12-21: "the playback of construction history feels sluggish"): every floor is unpacked
+// once into typed arrays (each tile's letter, the season it was uncovered, its last change and the letter before), and a
+// step repaints only the floors that changed since the season shown, into canvases kept for reuse.
+var CODE={}, CH=[]; function code(ch){ if(!(ch in CODE)){ CODE[ch]=CH.length; CH.push(ch); } return CODE[ch]; }
+code(' ');
+L.forEach(function(l){ var rows=l.rows.map(unrle), cur=new Uint16Array(N), o=0, j, i;
+  for(j=0;j<H;j++){ var r=rows[j]; for(i=0;i<W;i++) cur[o++]=code(r[i]); }
+  l.cur=cur; l.cnt=null;
+  if(l.first){ var fr=l.first.map(unrle), sr=l.since?l.since.map(unrle):null, pr=l.prev?l.prev.map(unrle):null,
+      fi=new Int16Array(N), si=new Int16Array(N), pv=new Uint16Array(N), mark=new Uint8Array(LAST+2); o=0;
+    for(j=0;j<H;j++){ for(i=0;i<W;i++,o++){ var fc=fr[j][i], f=fc===' '?32767:age(fc), sc=sr?age(sr[j][i]):f, p=pr?pr[j][i]:' ';
+      fi[o]=f; si[o]=sc; pv[o]=code(p===' '?'.':p); if(f>=0&&f<=LAST) mark[f]=1; if(sc>=0&&sc<=LAST) mark[sc]=1; } }
+    l.fi=fi; l.si=si; l.pv=pv; l.mark=mark; }
+  else l.mark=new Uint8Array(LAST+2);
+  delete l.rows; delete l.first; delete l.since; delete l.prev; });
+BLD.forEach(function(b){ L.forEach(function(l){ if(l.z===b[0]&&b[6]>=0&&b[6]<=LAST) l.mark[b[6]]=1; }); });
+// cnt[t]: how many seasons up to t changed the floor, so "did it change between a and b" is one subtraction.
+L.forEach(function(l){ var c=new Uint16Array(LAST+2), a=0; for(var t=0;t<=LAST+1;t++){ a+=l.mark[t]; c[t]=a; } l.cnt=c; delete l.mark; });
+function hex(h){return [parseInt(h.substr(1,2),16),parseInt(h.substr(3,2),16),parseInt(h.substr(5,2),16)];}
+function px(r,g,b,a){ return ((a<<24)|(b<<16)|(g<<8)|r)>>>0; }
+var NATURAL={'.':1,',':1,'"':1,'T':1,'#':1,'%':1,'~':1,'^':1,'v':1};
+var HWALL={'#':1,'%':1,'=':1,'|':1}, HSOFT={',':1,'"':1,'T':1,'^':1,'v':1}, HWATER={'~':1};
 function holoCol(ch){ if(ch==='!') return [255,110,40,200]; if(HWATER[ch]) return [90,200,255,110];
   if(HWALL[ch]) return [40,110,230,40]; if(HSOFT[ch]) return [40,90,200,18]; return [80,170,255,95]; }
-function sprite(l,hide,t,holo){
-  var c=document.createElement('canvas'); c.width=W; c.height=H; var x=c.getContext('2d'), im=x.createImageData(W,H), d=im.data;
-  var s=document.createElement('canvas'); s.width=W; s.height=H; var y=s.getContext('2d'), jm=y.createImageData(W,H), e=jm.data;
-  var bx0=W,bx1=-1,by0=H,by1=-1;
-  for(var j=0;j<H;j++){ for(var i=0;i<W;i++){ var ch=at(l,j,i,t), k=col(ch); if(!k||(hide&&NATURAL[ch])) continue; var o=(j*W+i)*4;
-    if(holo){ var h=holoCol(ch); d[o]=h[0];d[o+1]=h[1];d[o+2]=h[2];d[o+3]=h[3]; }
-    else { d[o]=k[0];d[o+1]=k[1];d[o+2]=k[2];d[o+3]=255; e[o]=k[0]*.62;e[o+1]=k[1]*.62;e[o+2]=k[2]*.62;e[o+3]=255; }
-    if(i<bx0)bx0=i; if(i>bx1)bx1=i; if(j<by0)by0=j; if(j>by1)by1=j; } }
-  x.putImageData(im,0,0); y.putImageData(jm,0,0);
-  if(holo){ BLD.forEach(function(b){ if(b[0]!==l.z||b[6]>t) return; x.fillStyle=b[5]; x.globalAlpha=0.8;
-    x.fillRect(b[1],b[2],b[3]-b[1]+1,b[4]-b[2]+1); }); x.globalAlpha=1; }
-  return {top:c, side:s, z:l.z, box:[bx0,by0,bx1,by1]}; }
+// One colour per letter, worked out once: the top, its shaded side, the hologram, and whether it is natural ground.
+var TOPC=new Uint32Array(CH.length), SIDEC=new Uint32Array(CH.length), HOLOC=new Uint32Array(CH.length), NAT=new Uint8Array(CH.length);
+CH.forEach(function(ch,c){ if(!P[ch]) return; var k=hex(P[ch]), h=holoCol(ch);
+  TOPC[c]=px(k[0],k[1],k[2],255); SIDEC[c]=px(k[0]*.62|0,k[1]*.62|0,k[2]*.62|0,255); HOLOC[c]=px(h[0],h[1],h[2],h[3]); NAT[c]=NATURAL[ch]?1:0; });
+function sprite(i,hide,t,holo,sp){
+  var l=L[i];
+  if(!sp){ var c=document.createElement('canvas'); c.width=W; c.height=H; var s=document.createElement('canvas'); s.width=W; s.height=H;
+    var x=c.getContext('2d'), y=s.getContext('2d'), im=x.createImageData(W,H), jm=y.createImageData(W,H);
+    sp={top:c, side:s, x:x, y:y, im:im, jm:jm, d:new Uint32Array(im.data.buffer), e:new Uint32Array(jm.data.buffer), z:l.z, box:[0,0,-1,-1]}; }
+  var d=sp.d, e=sp.e, cur=l.cur, fi=l.fi, si=l.si, pv=l.pv, full=t>=LAST||!fi, COL=holo?HOLOC:TOPC;
+  d.fill(0); if(!holo) e.fill(0);
+  var bx0=W,bx1=-1,by0=H,by1=-1, o=0;
+  for(var j=0;j<H;j++){ var row=false;
+    for(var q=0;q<W;q++,o++){ var k=cur[o];
+      if(!full){ if(fi[o]>t) continue; if(si[o]>t) k=pv[o]; }
+      var v=COL[k]; if(!v||(hide&&NAT[k])) continue;
+      d[o]=v; if(!holo) e[o]=SIDEC[k]; if(q<bx0)bx0=q; if(q>bx1)bx1=q; row=true; }
+    if(row){ if(j<by0)by0=j; by1=j; } }
+  sp.x.putImageData(sp.im,0,0); if(!holo) sp.y.putImageData(sp.jm,0,0);
+  if(holo){ BLD.forEach(function(b){ if(b[0]!==l.z||b[6]>t) return; sp.x.fillStyle=b[5]; sp.x.globalAlpha=0.8;
+    sp.x.fillRect(b[1],b[2],b[3]-b[1]+1,b[4]-b[2]+1);
+    bx0=Math.max(0,Math.min(bx0,b[1])); by0=Math.max(0,Math.min(by0,b[2])); bx1=Math.min(W-1,Math.max(bx1,b[3])); by1=Math.min(H-1,Math.max(by1,b[4])); });
+    sp.x.globalAlpha=1; }
+  sp.box=[bx0,by0,bx1,by1]; sp.t=t; sp.holo=holo; sp.hide=hide; return sp; }
 var rot=document.getElementById('st-rot'), top=document.getElementById('st-top'), gap=document.getElementById('st-gap'),
     spin=document.getElementById('st-spin'), speed=document.getElementById('st-speed'), topz=document.getElementById('st-topz'),
     cave=document.getElementById('st-cave'), holo=document.getElementById('st-holo'), time=document.getElementById('st-time'),
@@ -436,8 +461,11 @@ document.getElementById('st-zin').addEventListener('click',function(){ zoom(1.25
 document.getElementById('st-zout').addEventListener('click',function(){ zoom(0.8); });
 document.getElementById('st-zfit').addEventListener('click',function(){ zoom(0); });
 function build(){ var t=+time.value, h=holo.checked;
-  sprites=L.map(function(l){ return sprite(l,!cave.checked&&inCave(l.z),t,h); });
-  if(t>=LAST) frame=sprites.map(function(s){ return s.box; });
+  sprites=L.map(function(l,i){ var sp=sprites[i], hide=!cave.checked&&inCave(l.z);
+    if(sp&&sp.holo===h&&sp.hide===hide&&sp.t!==LAST&&t!==LAST&&l.cnt[Math.max(sp.t,t)]===l.cnt[Math.min(sp.t,t)]){ sp.t=t; return sp; }
+    if(sp&&sp.t===t&&sp.holo===h&&sp.hide===hide) return sp;
+    return sprite(i,hide,t,h,sp); });
+  if(t>=LAST) frame=sprites.map(function(s){ return s.box.slice(); });
   when.textContent=STAMPS.length?STAMPS[t]:'';
   document.getElementById('st-legend').hidden=h; document.getElementById('st-hololegend').hidden=!h; }
 var angle=+rot.value*Math.PI/180;
@@ -454,10 +482,15 @@ function draw(){ if(!sprites.length) return;
   var scale=Math.max(1,Math.min(cv.width*0.92/(span*1.45),Math.max(cv.height*0.3,cv.height*0.9-depth*g)/(span*0.75)))*ZOOM;
   var base=cv.height/2+mid*G;  // The core's middle floor at the middle of the view.
   // The hologram: each floor see-through over the dark, so the rooms and workshops shine through the blue.
-  for(var i=0;i<n;i++){ var sp=sprites[i], slices=h?1:Math.max(1,Math.min(24,Math.round(G)-1));
-    for(var t=0;t<slices;t++){ var lift=i*G+(h?G-1:t), img=(h||t===slices-1)?sp.top:sp.side;
+  // Only each floor's lit part is drawn, empty floors not at all, and the solid floors' sides use at most ~900 layers
+  // between them (a thin side looks the same with fewer), so turning and playing stay smooth.
+  var lit=0; for(var i=0;i<n;i++) if(sprites[i].box[2]>=0) lit++;
+  var full=h?1:Math.max(1,Math.min(24,Math.round(G)-1)), slices=Math.max(1,Math.min(full,Math.floor(900/Math.max(1,lit))));
+  for(var i=0;i<n;i++){ var sp=sprites[i], bx=sp.box; if(bx[2]<0) continue;
+    var w=bx[2]-bx[0]+1, hh=bx[3]-bx[1]+1;
+    for(var t=0;t<slices;t++){ var lift=i*G+(h?G-1:(slices>1?Math.round(t*(full-1)/(slices-1)):full-1)), img=(h||t===slices-1)?sp.top:sp.side;
       ctx.setTransform(1,0,0,1,cv.width/2,base-lift); ctx.scale(scale,scale*0.5); ctx.rotate(angle);
-      ctx.drawImage(img,-mx,-my); } }
+      ctx.drawImage(img,bx[0],bx[1],w,hh,bx[0]-mx,bx[1]-my,w,hh); } }
   ctx.globalCompositeOperation='source-over';
   var z=sprites[n-1].z;
   topz.textContent=(OFF!=null?'Elevation '+(z+OFF):'level '+z)+(STACK.gate&&z==STACK.gate?' (the gate)':'');
@@ -475,7 +508,7 @@ play.addEventListener('click',function(){ playing=!playing; play.textContent=pla
   if(playing&&+time.value>=LAST){ time.value=0; build(); draw(); } next=0; });
 (function tick(ts){
   if(spin.checked){ angle+=(+speed.value)*0.001; rot.value=Math.round(((angle*180/Math.PI)%360+360)%360); draw(); }
-  if(playing&&ts>=next){ next=ts+2200/(+pace.value);
+  if(playing&&ts>=next){ next=ts+Math.max(40,Math.min(2200,60000/Math.max(1,LAST))/(+pace.value));
     if(+time.value<LAST){ time.value=+time.value+1; build(); draw(); } else { playing=false; play.textContent='Play'; } }
   requestAnimationFrame(tick); })(0);
 build(); draw();
