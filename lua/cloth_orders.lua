@@ -81,7 +81,10 @@ for _,o in ipairs(df.global.world.manager_orders.all) do
              repeats=(tonumber(o.frequency) or 0)~=0}
   table.insert(out.orders,rec)
   if p.act then
-   if avail<=0 and (o.amount_left>0 or rec.repeats) then
+   -- 0.100.378: an order counted down to none stays on the list while its jobs wait, and each job called off was asked for
+   -- again (yarn weaving stood at -1 of 1 and was called off 63 times). It is taken off with its jobs.
+   if avail<=0 and o.amount_left<=0 and not rec.repeats then rec.spent=true table.insert(out.closed,rec)
+   elseif avail<=0 and (o.amount_left>0 or rec.repeats) then
     local mc={} for k,v in pairs(o.material_category) do if v==true then mc[#mc+1]=k end end
     rec.order={job=jt,material_category=mc,frequency=df.workquota_frequency_type and df.workquota_frequency_type[o.frequency] or nil}
     if not rec.repeats then o.amount_left=0 end
@@ -95,8 +98,10 @@ end
 -- there is something to make them from.
 -- Removed the way DFHack's own workorder tool removes one (manager_orders.all:erase, then delete), by its id.
 for _,rec in ipairs(out.closed) do
- if rec.repeats then
+ if rec.repeats or rec.spent then
   rec.removed=false
+  if rec.spent then local link=df.global.world.jobs.list.next while link do local j=link.item link=link.next
+   if j and j.order_id==rec.id and not dfhack.job.getWorker(j) then dfhack.job.removeJob(j) end end end
   for idx,o in ipairs(df.global.world.manager_orders.all) do
    if o.id==rec.id then df.global.world.manager_orders.all:erase(idx) o:delete() rec.removed=true break end
   end

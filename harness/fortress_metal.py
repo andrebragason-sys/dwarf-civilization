@@ -122,6 +122,17 @@ def wants(controller, state):
     # 0.100.122: forge first with the bars on hand, smelt with the fuel left. Brassvessels held 105 iron bars and 40
     # soldiers without armour while every charcoal went to smelting more ore.
     spend = bars
+    # 0.100.378: steel before iron. Two iron bars and two flux stones come back as two steel bars, so nothing is lost by it,
+    # but the kit took every iron bar first and in all Brassvessels' years no steel was made. While flux lies in reach and
+    # soldiers want kit, two iron bars and the fuel are set by for the smelter.
+    steel_first = None
+    if (metal.get('flux') or 0) >= 1 and spend >= 2 and budget >= 6 and any(n.startswith('iron_') for n, _, _ in missing):
+        have = metal.get('bars') if isinstance(metal.get('bars'), dict) else {}
+        steel_first = 'steel' if have.get('PIG_IRON', 0) >= 1 else 'pig_iron'
+        if not queued.get(steel_first, 0):
+            want[steel_first] = 1
+        spend -= 2
+        budget -= 1
     for name, cost, count in missing:  # In order: axe and shield before the heavy plate.
         afford = min(count, 3, spend // cost, budget)  # Up to three a cycle: there are three forges.
         if afford > 0:
@@ -175,7 +186,7 @@ def wants(controller, state):
     # 0.100.311 (production chain 'steel'): pig iron, then steel, from spare iron bars and flux stone, kept at
     # ALLOY_KEPT steel bars, with fuel left over and iron kept for what the kit still needs.
     iron_spare = bars_of.get('IRON', bars) - min(bars_needed, 30) - ALLOY_SPARE
-    if budget >= 4 and (metal.get('flux') or 0) >= 1 and bars_of.get('STEEL', 0) < ALLOY_KEPT and iron_spare >= 2:
+    if not steel_first and budget >= 4 and (metal.get('flux') or 0) >= 1 and bars_of.get('STEEL', 0) < ALLOY_KEPT and iron_spare >= 2:
         if bars_of.get('PIG_IRON', 0) >= 1:
             want['steel'] = 1
         else:

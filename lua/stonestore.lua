@@ -41,7 +41,7 @@ local have={} for _,h in ipairs(p.have or {}) do have[h.z]=true end
 -- The nearest N x N block of solid rock (with a ring of rock round it) beside the workshops on level z, with a tile of
 -- walkable floor beyond the ring where the way in goes.
 local function search(z,list,N)
-  joins=xyz2pos(list[1].centerx,list[1].centery,z)
+  joins=xyz2pos(list[1].centerx,list[1].centery,list[1].z)
   local cx,cy=0,0 for _,w in ipairs(list) do cx=cx+w.centerx;cy=cy+w.centery end cx,cy=math.floor(cx/#list),math.floor(cy/#list)
   -- A grid of what is solid round the workshops, summed, so any block can be tested at once.
   local R=40 local X0,Y0=cx-R,cy-R local S={}
@@ -113,7 +113,41 @@ if p.last_quarry then   -- the last quarry is still being dug while any of its t
  end end
 end
 out.quarry_busy=busy or nil
-if p.quarry_below and out.reachable_stone<p.quarry_below and not busy and not searched then
+-- 0.100.378: flux stone for steel. Brassvessels' upper halls stand on limestone and its city on chalk, yet every quarry was
+-- dug in shale and chert, and the smelters had not one flux stone in reach. While there are fewer than p.flux_below, the next
+-- quarry is dug beside a smelter whose own floor lies in a flux layer.
+if p.flux_below then
+ local known={} local function flux(ix) if known[ix]==nil then known[ix]=false local r=df.inorganic_raw.find(ix) if r then for _,c in ipairs(r.material.reaction_class) do if c.value=='FLUX' then known[ix]=true end end end end return known[ix] end
+ local smelters,from={},nil
+ for _,f in ipairs(df.global.world.buildings.other.FURNACE_ANY) do
+  if f:getSubtype()==df.furnace_type.Smelter and f:getBuildStage()==f:getMaxBuildStage() then
+   from=from or f smelters[f.z]=smelters[f.z] or {} table.insert(smelters[f.z],f) end end
+ if from then
+  out.flux=0
+  for _,i in ipairs(df.global.world.items.other.BOULDER) do local f=i.flags
+   if i.mat_type==0 and flux(i.mat_index) and not (f.forbid or f.in_job or f.dump or f.trader or f.construction or f.in_building) then
+    local x,y,z=dfhack.items.getPosition(i)
+    if x and dfhack.maps.canWalkBetween(xyz2pos(from.centerx,from.centery,from.z),xyz2pos(x,y,z)) then out.flux=out.flux+1 end end end
+  if out.flux<p.flux_below and not busy and not searched then
+   -- The smelter's own level first, then those near it: flux layers are a few levels thick.
+   local tried={}
+   for sz,list in pairs(smelters) do for dz=0,3 do for _,z in ipairs(dz==0 and {sz} or {sz+dz,sz-dz}) do tried[#tried+1]={z=z,list=list,d=dz*100-sz} end end end
+   table.sort(tried,function(a,b) return a.d<b.d end)
+   for _,c in ipairs(tried) do if not out.quarry then
+    local z,f=c.z,c.list[1] local ok,in_flux=pcall(function()   -- the layer is read off a tile of that level the dwarves have seen
+     for dx=0,12 do for _,x in ipairs{f.centerx+dx,f.centerx-dx} do local d=dfhack.maps.getTileFlags(x,f.centery,z)
+      if d and not d.hidden then local rx,ry=dfhack.maps.getTileBiomeRgn(xyz2pos(x,f.centery,z))
+       return flux(df.world_geo_biome.find(dfhack.maps.getRegionBiome(rx,ry).geo_index).layers[d.geolayer_index].mat_index) end end end end)
+    local q=ok and in_flux and search(z,c.list,7)
+    if q then out.quarry=q q.flux=true
+     if p.act then
+      local function dig(x,y) local d=dfhack.maps.getTileFlags(x,y,z) if d then d.dig=df.tile_dig_designation.Default;dfhack.maps.getTileBlock(x,y,z).flags.designated=true end end
+      for x=q.x,q.x+q.w-1 do for y=q.y,q.y+q.h-1 do dig(x,y) end end dig(q.door.x,q.door.y)
+     end end end end
+  end
+ end
+end
+if p.quarry_below and not out.quarry and out.reachable_stone<p.quarry_below and not busy and not searched then
  local zs={} for z in pairs(shops) do zs[#zs+1]=z end table.sort(zs,function(a,b) return a>b end)
  for _,z in ipairs(zs) do
   if not out.quarry then

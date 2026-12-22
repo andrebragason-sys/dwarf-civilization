@@ -5533,6 +5533,17 @@
       "learned": "A jeweller's order needs the gem and the kind of goods, as the workshop's own list does.",
       "change": "chains.lua: the commonest cut gem is set by turns in finished goods, which the caravans take, and in furniture, five at a time. An order without a gem is taken off the list.",
       "during_run": true
+    },
+    {
+      "version": "0.100.378",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "Flux stone for steel, and yarn orders that would not die",
+      "what_went_wrong": "No steel was ever made: the smelters had no flux stone in reach. Every quarry was dug in shale and chert, although the upper halls stand on limestone and the city on chalk, and the kit would have taken every iron bar first in any case. Three yarn weaving orders, counted down to none, stayed on the list and sent weavers off for thread that does not exist.",
+      "learned": "92 magnetite and 19 chalk boulders lie drowned in an old gallery on Elevation 2. Two iron bars and two flux stones give two steel bars, so steel costs no iron.",
+      "change": "stonestore.lua: while the smelters have fewer than twenty flux stones in reach, the next quarry is dug beside a smelter in a flux layer the dwarves have seen. fortress_metal.py: pig iron and steel come before the iron kit while there is flux. cloth_orders.lua: an order with nothing left to make and nothing to make it from is taken off with its jobs.",
+      "during_run": true
     }
   ]
 }

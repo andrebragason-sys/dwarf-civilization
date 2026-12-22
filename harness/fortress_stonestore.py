@@ -19,12 +19,13 @@ DAY = 1200
 DUMP_ROWS = 3
 DUMP_A_DAY = 150   # Loose boulders sent to the stores' dumps each day.
 QUARRY_BELOW = 40  # 0.100.199: a 7x7 quarry is dug beside the stone workshops while fewer hard boulders than this are in reach.
+FLUX_BELOW = 20    # 0.100.378: the next quarry goes into limestone, chalk or the like while the smelters have fewer flux stones.
 
 
 def run(steward, snapshot, act, have, keep, last_quarry=None, quarry_stale=False):
     from fortress_autonomy import lua_string
     payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act, 'have': have, 'keep': keep,
-               'quarry_below': QUARRY_BELOW, 'last_quarry': last_quarry, 'quarry_stale': quarry_stale,
+               'quarry_below': QUARRY_BELOW, 'flux_below': FLUX_BELOW, 'last_quarry': last_quarry, 'quarry_stale': quarry_stale,
                'dump_rows': DUMP_ROWS, 'dump_max': DUMP_A_DAY}
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
     if 'STONESTORE_RESULT:' not in output:
@@ -91,7 +92,7 @@ def step(controller, snapshot):
     memory['last']['reachable_stone'] = result.get('reachable_stone')
     if result.get('quarry'):
         memory['quarry'] = dict({k: result['quarry'][k] for k in ('x', 'y', 'z', 'w', 'h')}, at=game_now(snapshot))
-        controller.loop.event('stone_quarry_dug', quarry=result['quarry'], reachable=result.get('reachable_stone'))
+        controller.loop.event('stone_quarry_dug', quarry=result['quarry'], reachable=result.get('reachable_stone'), flux=result.get('flux'))
     controller.loop.save()
     if new:
         controller.loop.event('stone_stores_planned', stores=new)
@@ -101,6 +102,9 @@ def step(controller, snapshot):
         controller.loop.event('stone_stores_linked', links=result['linked'])
     if result.get('unlinked'):  # 0.100.195: links to the workshops are taken off (they starved the masons).
         controller.loop.event('stone_stores_unlinked', links=result['unlinked'])
+    if (result.get('quarry') or {}).get('flux'):
+        return 'Rooms: the smelters want flux stone for steel (%d in reach); a quarry is dug in the flux rock on Elevation %d.' % (
+            result.get('flux') or 0, result['quarry']['z'] - 129)
     if result.get('quarry'):
         return 'Rooms: the masons have run out of stone they can reach (%d boulders); a quarry is dug beside the workshops on z%d.' % (
             result.get('reachable_stone') or 0, result['quarry']['z'])

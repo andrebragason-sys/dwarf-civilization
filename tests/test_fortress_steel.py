@@ -23,6 +23,28 @@ class SteelTest(unittest.TestCase):
     def test_kit_in_steel_before_bronze(self):
         self.assertLess(MET.index("want['steel' + name[4:]] = afford"), MET.index("want[bronze_name(name)] = afford"))
 
+    def wants(self, **metal):
+        import fortress_metal as fm
+        from types import SimpleNamespace
+        base = {'ores': {}, 'fuel': 25, 'iron_bars': 26, 'bars': {'IRON': 26}, 'flux': 0, 'picks': 99, 'miners': 5, 'rough_gems': 0}
+        c = SimpleNamespace(a={'skills': {'rooms': {'rooms': {'deep_hall': {'status': 'done'}}}, 'supply': {'metal': dict(base, **metal), 'jobs': {}}}})
+        from unittest.mock import patch
+        with patch.object(fm, 'kit_missing', return_value=[('iron_battle_axe', 1, 40)]), patch.object(fm, 'members', return_value=40):
+            return fm.wants(c, {'citizens': 176, 'logs': 500})
+
+    def test_steel_comes_before_the_iron_kit(self):
+        self.assertNotIn('pig_iron', self.wants())                                   # no flux, no steel
+        self.assertEqual(self.wants(flux=5).get('pig_iron'), 1)
+        got = self.wants(flux=5, bars={'IRON': 26, 'PIG_IRON': 1})
+        self.assertEqual((got.get('steel'), got.get('pig_iron')), (1, None))
+        self.assertNotIn('iron_battle_axe', self.wants(flux=5, iron_bars=2, bars={'IRON': 2}))   # the last two bars are the smelter's
+
+    def test_the_next_quarry_goes_into_flux_rock(self):
+        lua = (ROOT / 'lua' / 'stonestore.lua').read_text(encoding='utf-8')
+        self.assertLess(lua.index('out.flux<p.flux_below'), lua.index('if p.quarry_below and not out.quarry'))
+        import fortress_stonestore as fs
+        self.assertIn('flux_below', Path(fs.__file__).read_text(encoding='utf-8'))
+
 
 if __name__ == '__main__':
     unittest.main()
