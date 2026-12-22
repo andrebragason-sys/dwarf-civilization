@@ -39,6 +39,7 @@ for _,r in ipairs(df.global.world.status.reports) do if r.id>(p.report or -1) th
  end end end
 -- And why: where the things of that kind are, as the stocks screen shows them.
 out.why={}
+local function coffer(i) local h=dfhack.items.getHolderBuilding(i) return h~=nil and h:getType()==df.building_type.Box end
 -- 0.100.408: the game's list of cookables holds the barrels and bags too, so an empty larder read as hundreds.
 -- What a cook can really use (0.100.411): fit to be cooked, and not forbidden on the kitchen's own page. (That page forbids every
 -- plant that brews: 105 'raw' stacks held two that could go into a pot.)
@@ -61,6 +62,7 @@ for name,v in pairs(vec) do
   if mine then w.all=w.all+1
    if f.dump then w.marked_for_dump=w.marked_for_dump+1 elseif f.forbid then w.forbidden=w.forbidden+1
    elseif f.in_job or f.in_building or f.construction then w.in_use=w.in_use+1
+   elseif (v=='THREAD' or v=='CLOTH') and coffer(i) then w.kept_by_hospital=(w.kept_by_hospital or 0)+1   -- 0.100.424
    elseif v=='BOULDER' and i:getMaterial()==0 and df.global.plotinfo.economic_stone[i:getMaterialIndex()]==1 then w.reserved=w.reserved+1
    else w.free=w.free+1 end end
  end end

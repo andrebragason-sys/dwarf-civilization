@@ -43,8 +43,9 @@ if not p.shaft then
    if d>=20 or #(p.tried or {})==0 then if not best or score>best.score then best={x=x,y=y,top=z,score=score} end end
   end
  end end
- if best then best.score=nil out.shaft=best else out.none=true end
-else
+ if best then best.score=nil out.shaft=best p.shaft=best else out.none=true end
+end
+if p.shaft then
  local s=p.shaft
  local deepest
  local wall,met
@@ -66,18 +67,24 @@ else
  elseif wall then out.ended=wall
  elseif deepest and deepest<=(p.floor or 2) then out.ended='the cavern lies below'
  else
-  local z=deepest and deepest-1 or s.top
-  local f=flags(s.x,s.y,z)
-  -- The level above is cut through first: a stair down goes on from an up stair.
-  if f and f.dig==df.tile_dig_designation.No then
-   out.marked=z
-   if p.act then
-    f.dig=(z==s.top) and df.tile_dig_designation.DownStair or df.tile_dig_designation.UpDownStair
-    local b=dfhack.maps.getTileBlock(s.x,s.y,z) b.flags.designated=true
+  -- LEVELS at a time are marked: the game itself calls off a dig when damp stone is met, and one a look took a season a shaft.
+  local LEVELS=3
+  local first=deepest and deepest-1 or s.top
+  for z=first,math.max(p.floor or 2,first-LEVELS+1),-1 do
+   local f=flags(s.x,s.y,z)
+   if f and f.dig==df.tile_dig_designation.No then
+    out.marked=z
+    if p.act then
+     f.dig=(z==s.top) and df.tile_dig_designation.DownStair or df.tile_dig_designation.UpDownStair
+     dfhack.maps.getTileBlock(s.x,s.y,z).flags.designated=true
+    end
    end
   end
+  local z=first
   out.waiting=z
  end
- if out.aquifer or out.ended then local z=(deepest or s.top)-1 local f=flags(s.x,s.y,z) if f and p.act then f.dig=df.tile_dig_designation.No end end
+ if (out.aquifer or out.ended) and p.act then   -- What was marked below is called off.
+  for z=(deepest or s.top+1)-1,(deepest or s.top)-4,-1 do local f=flags(s.x,s.y,z) if f then f.dig=df.tile_dig_designation.No end end
+ end
 end
 print('PROBE_RESULT:'..json.encode(out))

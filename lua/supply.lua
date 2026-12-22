@@ -128,7 +128,9 @@ for name,types in pairs(p.count or {}) do
      and not (empty and #dfhack.items.getContainedItems(i)>0) and of_class(i)
      -- 0.100.226: a thread counts only whole and collected (a loom needs 15000; part-used threads, and 10790 spider
      -- webs still hanging in the caverns counted as silk thread, sent the weavers to cancel again and again)
-     and not (t=='THREAD' and ((i.dimension or 0)<15000 or i.flags.spider_web)) then
+     and not (t=='THREAD' and ((i.dimension or 0)<15000 or i.flags.spider_web))
+     -- 0.100.424: nor what lies in a hospital's coffers, which only the doctors may use
+     and not ((t=='THREAD' or t=='CLOTH') and (function() local h=dfhack.items.getHolderBuilding(i) return h~=nil and h:getType()==df.building_type.Box end)()) then
     n=n+i:getStackSize()
    end
   end

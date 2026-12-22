@@ -231,7 +231,8 @@ out.thread_plants=0;out.plant_thread=0
 for _,it in ipairs(df.global.world.items.other.PLANT) do
  local pl=plant_of(it) if pl and pl.flags.THREAD and not it.flags.forbid and not it.flags.rotten then out.thread_plants=out.thread_plants+it:getStackSize() end end
 for _,it in ipairs(df.global.world.items.other.THREAD) do
- local pl=plant_of(it) if pl and not it.flags.forbid and not it.flags.in_job then out.plant_thread=out.plant_thread+1 end end
+ local h=dfhack.items.getHolderBuilding(it)   -- 0.100.424: not the hospital's own
+ local pl=plant_of(it) if pl and not it.flags.forbid and not it.flags.in_job and not (h and h:getType()==df.building_type.Box) then out.plant_thread=out.plant_thread+1 end end
 local pm=need_plant()
 -- 0.100.192 (owner, 2026-12-17: "keep 10 plant and silk cloth on hand"): thread plants are gathered too while the plant
 -- cloth reserve is short (p.keep_plant), walked to from where an ordinary dwarf stands, before any mood asks.

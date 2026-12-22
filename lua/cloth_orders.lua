@@ -12,10 +12,13 @@ local json=require('json')
 local RESERVE=p.reserve or 10
 local out={orders={},closed={},trimmed={},threads={silk=0,plant=0,yarn=0},cloth={silk=0,plant=0,yarn=0},plants=0}
 
+-- 0.100.424: thread and cloth lying in a hospital's coffers are the doctors' own; no weaver may take them. Hallcages counted the
+-- five threads in its hospital as yarn and rope reed in store, and its weaver was sent for them and called off week after week.
+local function coffer(i) local h=dfhack.items.getHolderBuilding(i) return h~=nil and h:getType()==df.building_type.Box end
 local function free(i)
  local f=i.flags
  return not (f.forbid or f.in_job or f.trader or f.owned or f.dump or f.removed or f.construction or f.in_building
-  or f.garbage_collect or f.rotten or f.spider_web)
+  or f.garbage_collect or f.rotten or f.spider_web or coffer(i))
 end
 local function group_of(kind)
  for _,w in ipairs(df.global.world.buildings.other.WORKSHOP_ANY) do

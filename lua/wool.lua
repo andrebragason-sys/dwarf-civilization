@@ -31,9 +31,12 @@ for _,u in ipairs(df.global.world.units.active) do
    if ready then out.shearable=out.shearable+1 end end
  end
 end
+-- 0.100.424: thread and cloth lying in a hospital's coffers are the doctors' own; no weaver may take them. Hallcages counted the
+-- five threads in its hospital as yarn and rope reed in store, and its weaver was sent for them and called off week after week.
+local function coffer(i) local h=dfhack.items.getHolderBuilding(i) return h~=nil and h:getType()==df.building_type.Box end
 local function usable(i)
  local f=i.flags
- return not (f.forbid or f.in_job or f.owned or f.trader or f.removed or f.dump or f.in_building or f.construction)
+ return not (f.forbid or f.in_job or f.owned or f.trader or f.removed or f.dump or f.in_building or f.construction or coffer(i))
 end
 local function hair(i)
  local m=dfhack.matinfo.decode(i)

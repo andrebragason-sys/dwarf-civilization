@@ -6039,6 +6039,17 @@
       "learned": "A wait is only good while the thing waited for can still happen.",
       "change": "The mine is waited for only while it can go deeper. After that one-tile trial shafts are sunk at places spread over the map, one at a time and dug blind, away from open water, the fort and the cavern, until one shows a wet wall; that shaft becomes the first small well. A wait that nothing has come of for a season is reported as a stall.",
       "during_run": true
+    },
+    {
+      "version": "0.100.424",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "The doctors' thread is not the weaver's",
+      "what_went_wrong": "All five spools of thread in the fort lay in the hospital's chest. The harness counted them as yarn and rope reed in store, so weaving was ordered and called off over and over. A trial shaft was also marked one level at a look, which would have taken a season.",
+      "learned": "What a hospital keeps in its chests belongs to the doctors and is no stock for a workshop.",
+      "change": "Thread and cloth in chests are no longer counted for the loom, the bags or strange moods, and the reason is shown when thread runs short. Trial shafts are marked three levels at a time.",
+      "during_run": true
     }
   ]
 }
