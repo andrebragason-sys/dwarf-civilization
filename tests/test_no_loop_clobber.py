@@ -17,6 +17,7 @@ MEANT = {
     ('fortress_floorplans', 'city_v2', 'got'), ('fortress_levelplan', 'exit_band', 'cur'),
     ('fortress_overseer', 'writer_at', 'found'), ('fortress_quarter', 'add_wing', 'best'),
     ('fortress_rooms', 'wanted', 'before'), ('fortress_scene', 'draw_portrait', 'ground'),
+    ('fortress_trade', 'liaison_step', 'met'),
     ('fortress_tribunal', 'confessions', 'found'), ('fortress_world_ui', 'carry_out', 'seen'),
     ('fortress_floor_grid', 'fit', 'best'),   # 0.100.357: the best arrangement so far, kept over the tries
     ('fortress_stalls', 'handle', 'got'), ('fortress_stalls', 'step', 'pick'),   # 0.100.370: the act the talk ended in; the trouble taken up

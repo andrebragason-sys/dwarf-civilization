@@ -75,6 +75,9 @@ if p.mode=='click' then
  out.hits=hits
  if #hits==0 then out.status='not_found' emit() return end
  local pick=hits[#hits]  -- Buttons sit below titles: the lowest match.
+ -- 0.100.402: but a button says the word alone. Hallcages' second caravan stood at the depot while the sheet listed the
+ -- broker's job "Trade at depot" under the button: that was clicked, twice, and the visit given up.
+ for n=#hits,1,-1 do local s=hits[n].line:gsub('^%s+',''):gsub('%s+$','') if s==p.word then pick=hits[n] break end end
  click(pick.x,pick.y)
  out.clicked=pick;out.status='clicked';out.open=trade.open
  emit() return

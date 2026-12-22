@@ -9,6 +9,7 @@ So the harness looks a few times a game day (bottleneck.lua) and keeps a week of
   * miners_elsewhere  much is marked, and those who hold the picks do other work;
   * shop_full      every workshop of a kind is at work, its queue is long, and dwarves stand idle beside it;
   * material_short work is called off again and again for want of one thing, and where the things of that kind are;
+  * no_newcomers   the fort is small and nobody has come for most of a year;
   * idle_hands     many dwarves have nothing to do.
 The heaviest one is handed to the ways round, with the figures: the local model chooses the remedy from those possible
 here, it is given time, the pace is measured again, and what worked is remembered for every fort after this one.
@@ -53,6 +54,18 @@ def digging_pace(looks):
     return gone / days if days >= 2 else 0.0
 
 
+def note_people(memory, looks):
+    """The last time the fort grew: [adults, when]."""
+    last = looks[-1]
+    grown = memory.get('grown')
+    if not grown or last['adults'] > grown[0] or last['at'] < grown[1]:
+        grown = [last['adults'], last['at']]
+    elif last['adults'] < grown[0]:
+        grown = [last['adults'], grown[1]]
+    memory['grown'] = grown
+    return grown
+
+
 def limits(looks, skills):
     """[(weight, kind, subject, facts)], heaviest first. Nothing before a week has been seen."""
     if len(looks) < 6 or looks[-1]['at'] - looks[0]['at'] < 5 * DAY:
@@ -87,6 +100,12 @@ def limits(looks, skills):
         if sum(ns) >= 10 and len(ns) >= 3:
             why = next(l['why'][thing] for l in reversed(looks) if thing in (l.get('why') or {}))
             found.append((min(3.0, sum(ns) / 15), 'material_short', thing, dict(jobs_called_off=sum(ns), in_store=why)))
+    grown = (skills.get('bottleneck') or {}).get('grown')
+    if grown and last['adults'] < 60 and last['at'] - grown[1] >= 250 * DAY:
+        wealth = last.get('wealth') or {}
+        found.append((1.6, 'no_newcomers', 'fort', {
+            'dwarves': last['adults'], 'days_since_anyone_came': (last['at'] - grown[1]) // DAY, 'wealth_made': wealth.get('made'),
+            'wealth_sent_out': wealth.get('exported'), 'wealth_brought_in': wealth.get('imported'), 'dead': last.get('dead')}))
     if last['adults'] >= 10:
         for name, s in last['shops'].items():
             of = [l['shops'].get(name) or {} for l in looks]
@@ -111,6 +130,8 @@ def measure(kind, looks, subject):
         return mean(l['mining'] / l['miners'] for l in looks[-12:] if l['miners'] and l['marked'] > 0)
     if kind == 'material_short':
         return 1 / (0.2 + mean((l.get('needs') or {}).get(subject, 0) for l in looks))
+    if kind == 'no_newcomers':
+        return float(looks[-1]['adults'])
     if kind == 'shop_full':
         return float((looks[-1]['shops'].get(subject) or {}).get('built', 0))
     return 1.0 - mean(l['idle'] / l['adults'] for l in looks if l['adults'])
@@ -126,6 +147,7 @@ def troubles(c, snapshot, now):
     looks.append(dict(look(c.steward, snapshot, looks[-1].get('report') if looks else None), at=now))
     # A week of looks in a slow game; in a fast one four days pass between two, and the last dozen or so are kept.
     looks[:] = [l for i, l in enumerate(looks) if 0 <= now - l['at'] <= (WEEK if len(looks) - i > KEPT else 60 * DAY)]
+    note_people(memory, looks)
     rest = memory.setdefault('eased', {})
     current = memory.get('current')
     found = {(k, s): (w, f) for w, k, s, f in limits(looks, skills)}
@@ -218,6 +240,19 @@ def _store(f, key):
     return ((f or {}).get('in_store') or {}).get(key) or 0
 
 
+def export_more(c, subject):
+    m = _skill(c, 'trade')
+    m['export_mark'] = min(120, m.get('export_mark', 20) + 40)
+    m['generous'] = True
+    return 'up to %d trinkets go to the depot for every caravan, and the merchants are given far more than they ask, so the home country hears of the fort' % m['export_mark']
+
+
+def more_wares(c, subject):
+    m = _skill(c, 'trade')
+    m['wares'] = min(3.0, m.get('wares', 1.0) + 1.0)
+    return '%d times as many trinkets are made to be sent out' % m['wares']
+
+
 def undump(c, subject):
     levers = _skill(c, 'stonestore').setdefault('levers', {})
     levers['keep_loose'] = min(400, levers.get('keep_loose', 80) + 80)
@@ -269,7 +304,7 @@ def dig_ahead(c, subject):
 
 
 # Whether a way can do anything here: the model is offered only what a player could do now.
-KINDS = ('digging_slow', 'miners_elsewhere', 'material_short', 'shop_full', 'idle_hands')
+KINDS = ('no_newcomers', 'digging_slow', 'miners_elsewhere', 'material_short', 'shop_full', 'idle_hands')
 FITS = {
     ('digging_slow', 'more_miners'): lambda c, s, f: (f.get('spare_picks') or 0) > 0,
     ('idle_hands', 'more_miners'): lambda c, s, f: (f.get('spare_picks') or 0) > 0,

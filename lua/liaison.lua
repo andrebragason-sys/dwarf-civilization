@@ -6,7 +6,28 @@ if df.global.world.cur_savegame.save_dir~=p.save or df.global.plotinfo.site_id~=
 local json=require('json') local gui=require('gui')
 local d=df.global.game.main_interface.diplomacy
 local out={open=d.open}
-if not d.open then print('LIAISON_RESULT:'..json.encode(out)) return end
+-- 0.100.402: the diplomat and the leader stand together, and the talk begins only when the player answers the DIPLOMACY button on
+-- the left of the screen. Nobody ever had: every liaison of every fort "could not complete a meeting and has left unhappy".
+if not d.open then
+ out.waiting=#df.global.plotinfo.dipscript_popups
+ if out.waiting>0 and p.act and dfhack.gui.matchFocusString('dwarfmode/Default') then
+  local _,h=dfhack.screen.getWindowSize()
+  for y=0,math.min(h-1,24) do
+   local line={} for x=0,39 do local t=dfhack.screen.readTile(x,y) local c=t and t.ch or 32 line[#line+1]=(c>=32 and c<127) and string.char(c) or ' ' end
+   local a,b=table.concat(line):find('DIPLOMACY',1,true)
+   if a and not out.answered then
+    local gps=df.global.gps local sw,sh=dfhack.screen.getWindowSize() local mx,my,px,py=gps.mouse_x,gps.mouse_y,gps.precise_mouse_x,gps.precise_mouse_y
+    local x=math.floor((a+b-2)/2)
+    gps.mouse_x=x gps.mouse_y=y
+    gps.precise_mouse_x=math.floor((x+0.5)*(gps.screen_pixel_x or 1920)/sw) gps.precise_mouse_y=math.floor((y+0.5)*(gps.screen_pixel_y or 1080)/sh)
+    gui.simulateInput(dfhack.gui.getDFViewscreen(true),'_MOUSE_L')
+    gps.mouse_x=mx gps.mouse_y=my gps.precise_mouse_x=px gps.precise_mouse_y=py
+    out.answered=true out.open=d.open
+   end
+  end
+ end
+ print('LIAISON_RESULT:'..json.encode(out)) return
+end
 local ASK={steel={'MetalBars'},iron={'MetalBars'},metal={'MetalBars'},flux={'Stone'},gypsum={'Stone','Powders'},stone={'Stone'},clay={'Clay'},
  sand={'Sand'},yarn={'ClothYarn','ThreadYarn'},wool_animal={'Pets'},steel_arms={'Bodywear','Weapons'},drink={'Drinks'},food={'Meat','Plants'},
  anvil={'Anvils'},pick={'DiggingImplements'},leather={'Leather'},seeds={'Seeds'},mechanism={'TrapComponents'}}

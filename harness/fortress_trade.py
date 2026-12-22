@@ -22,6 +22,7 @@ from fortress_rules import idle
 NEEDS = (ROOT / 'lua' / 'trade_needs.lua').read_text(encoding='utf-8')
 LIAISON = NEEDS + '\n' + (ROOT / 'lua' / 'liaison.lua').read_text(encoding='utf-8')
 KEEP_GEMS = 200
+LIAISON_PAGES = 25       # pages of one talk followed in a row
 LIAISON_EVERY = 20       # real seconds: the clock stands still while the meeting is open
 
 
@@ -50,27 +51,47 @@ def margin(stance, available, asked):
     return max(base, 2.0 if ratio >= 10 else 1.5 if ratio >= 4 else base)
 
 
-def liaison_step(controller, snapshot):
-    """Answer the outpost liaison. The game stands still while the meeting is open, so this goes by real time."""
+def liaison_look(controller, snapshot):
+    from fortress_autonomy import lua_string
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'targets': targets(snapshot.get('citizens')), 'act': True}
+    output = controller.steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + LIAISON)
+    return json.JSONDecoder().raw_decode(output.split('LIAISON_RESULT:', 1)[1].lstrip())[0]
+
+
+def liaison_step(controller, snapshot, sleep=time.sleep):
+    """Receive the outpost liaison and answer him (0.100.402): the DIPLOMACY button is pressed as soon as he and the leader stand
+    together, and the talk is followed page by page to its end, for the game stands still while it is open."""
     memory = controller.a.setdefault('skills', {}).setdefault('trade', {})
     if idle(controller) or time.time() - (memory.get('liaison_looked') or 0) < LIAISON_EVERY:
         return None
     memory['liaison_looked'] = time.time()
-    from fortress_autonomy import lua_string
-    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'targets': targets(snapshot.get('citizens')), 'act': True}
+    asked, met = {}, False
     try:
-        output = controller.steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + LIAISON)
-        result = json.JSONDecoder().raw_decode(output.split('LIAISON_RESULT:', 1)[1].lstrip())[0]
+        for page in range(LIAISON_PAGES):
+            result = liaison_look(controller, snapshot)
+            if result.get('answered'):
+                met = True
+                controller.loop.event('diplomat_received', open=result.get('open'))
+            elif not result.get('open'):
+                break
+            else:
+                met = True
+                directory = getattr(controller.loop, 'directory', None)
+                if directory:   # Every page seen, so a page the driver does not know can be learned from.
+                    with open(directory / 'liaison.jsonl', 'a', encoding='utf-8') as handle:
+                        handle.write(json.dumps(dict(result, year=snapshot['year'], tick=snapshot['tick'])) + '\n')
+                if result.get('asked'):
+                    asked.update(result['asked'])
+                    controller.loop.event('liaison_asked', asked=result['asked'], lacking=result.get('lacking'))
+                if not result.get('clicked'):
+                    break
+            sleep(1)
     except Exception as exc:
         controller.loop.event('liaison_failed', error=str(exc)[:300])
         return None
-    if not result.get('open'):
+    if not met:
         return None
-    directory = getattr(controller.loop, 'directory', None)
-    if directory:   # Every page seen, so a page the driver does not know can be learned from.
-        with open(directory / 'liaison.jsonl', 'a', encoding='utf-8') as handle:
-            handle.write(json.dumps(dict(result, year=snapshot['year'], tick=snapshot['tick'])) + '\n')
-    if result.get('asked'):
-        controller.loop.event('liaison_asked', asked=result['asked'], lacking=result.get('lacking'))
-        return 'Trade: the liaison was asked to bring %s next year.' % ', '.join(sorted(result['asked']))
-    return None
+    if asked:
+        return 'Trade: the liaison was received and asked to bring %s next year.' % ', '.join(sorted(asked))
+    return 'Trade: the liaison was received by the leader.'
+

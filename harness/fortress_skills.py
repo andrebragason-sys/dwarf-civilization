@@ -1282,7 +1282,7 @@ def trade_step(controller, snapshot):
     memory['surveyed_at'] = now
     avoid = [core['plan']['start']] if (core.get('plan') or {}).get('start') else []
     state = trade(controller.steward, snapshot, designate=True, avoid=avoid,
-                  refused=memory.get('refused', []), mark=20)
+                  refused=memory.get('refused', []), mark=memory.get('export_mark', 20))   # fortress_bottleneck's lever (0.100.402)
     previous, was_active = memory.get('status'), memory.get('active')
     built_before = (memory.get('depot') or {}).get('built')
     memory.update(status=state['status'], last=state, active=state.get('active', False))
@@ -1306,11 +1306,13 @@ def trade_step(controller, snapshot):
     # The merchants are at the depot, the broker is there and so are our goods: trade.
     at_depot = any(c['state'] == 'AtDepot' for c in state.get('caravans', []))
     visit = '%d-%d' % (snapshot['year'], snapshot['tick'] // 100800)
-    tries = memory.setdefault('screen_tries', {})
+    # 0.100.402: only a visit where the screen opened counts as a try; one that did not open is tried again while they stay.
+    tries, knocks = memory.setdefault('screen_offers', {}), memory.setdefault('screen_knocks', {})
     if at_depot and state.get('broker_working') and ((state.get('goods') or {}).get('depot_items') or 0) > 0 \
-            and tries.get(visit, 0) < TRADE_TRIES and not memory.get('traded') == visit:
-        tries[visit] = tries.get(visit, 0) + 1
+            and tries.get(visit, 0) < TRADE_TRIES and knocks.get(visit, 0) < 12 and not memory.get('traded') == visit:
         result = trade_on_screen(controller, snapshot)
+        count = knocks if result.pop('unopened', False) else tries
+        count[visit] = count.get(visit, 0) + 1
         controller.loop.event('trade_screen', result=result)
         if result.get('traded'):
             memory['traded'] = visit
@@ -1363,6 +1365,7 @@ def trade_on_screen(controller, snapshot):
         opened = step('click', word='Trade')
         if not opened.get('open') and not step('scan').get('open'):
             outcome['message'] = 'Trade: the depot\'s Trade button was not found or not ready (logged for calibration).'
+            outcome['unopened'] = True
             return outcome
         # 0.100.266: the world council's trade stance sets how much more the fort offers than it asks.
         stance = (((controller.a.get('skills') or {}).get('world') or {}).get('choices') or {}).get('trade')
@@ -1370,6 +1373,8 @@ def trade_on_screen(controller, snapshot):
         # 0.100.369: a rich fort offers well over the asking price: the first offer is taken, and the merchants go home glad.
         from fortress_trade import margin
         better = margin(stance, chosen.get('available'), chosen.get('asked'))
+        if ((controller.a.get('skills') or {}).get('trade') or {}).get('generous') and chosen.get('asked'):
+            better = max(better, min(6.0, 0.95 * (chosen.get('available') or 0) / chosen['asked']))   # 0.100.402: known at home
         if chosen.get('status') == 'selected' and better > TRADE_MARGIN.get(stance, 1.15):
             chosen = step('select', margin=better)
         outcome['chosen'] = {k: chosen.get(k) for k in ('bought', 'asked', 'offer_value', 'available', 'ethics', 'kinds', 'sold', 'offer_weight')}

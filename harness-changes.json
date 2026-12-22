@@ -5797,6 +5797,17 @@
       "learned": "When the same trouble comes back, the remedy was too narrow.",
       "change": "miners.lua leaves stonecutting too to those without a pick, when the harness has chosen that remedy.",
       "during_run": true
+    },
+    {
+      "version": "0.100.402",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "The diplomat is received, the second caravan served, and why nobody comes",
+      "what_went_wrong": "Every liaison of every fort left unhappy: he stood beside the leader and the talk waited for a button on the left of the screen that nobody pressed. At the depot the harness clicked the broker's job in the list instead of the Trade button and gave the visit up. And Hallcages stood at fourteen dwarves for a year without the harness asking why.",
+      "learned": "The game asks its questions at the edge of the screen. A small fort lives by what it is known for at home.",
+      "change": "liaison.lua answers the DIPLOMACY button and follows the talk page by page; the liaison was told what the fort lacks. The Trade button is the one that says only Trade, and a visit where the screen did not open is tried again. fortress_bottleneck names no_newcomers when a small fort has not grown for most of a year; the remedies are to send far more goods out and to make more of them.",
+      "during_run": true
     }
   ]
 }

@@ -32,6 +32,12 @@ class Fort:
 
 
 class Bottleneck(unittest.TestCase):
+    def setUp(self):
+        # What the forts of this computer have learned must not decide a test.
+        p = patch('fortress_workaround.learned', return_value={})
+        p.start()
+        self.addCleanup(p.stop)
+
     def test_too_few_picks_is_found_without_anyone_telling_it(self):
         fort = Fort()
         self.assertEqual(fort.days(3, 40), {})                     # not before a week has been seen
@@ -132,6 +138,21 @@ class Bottleneck(unittest.TestCase):
         source = (fb.ROOT / 'lua' / 'miners.lua').read_text(encoding='utf-8')
         for labor in ('ENGRAVER', 'STONECUTTER', 'HERBALIST'):
             self.assertIn('d.allowed_labors.' + labor, source)
+
+    def test_nobody_comes_any_more(self):
+        """0.100.402: Hallcages stood at fourteen dwarves for a year, having sent 288 worth of goods out."""
+        fort = Fort()
+        fort.days(40, 400, every=4, wealth={'made': 311000, 'exported': 288, 'imported': 5544})
+        got = {}
+        for _ in range(60):
+            got = fort.days(4, 400, every=4, wealth={'made': 311000, 'exported': 288, 'imported': 5544}) or got
+        self.assertEqual(list(got), [('no_newcomers', 'fort')])
+        self.assertEqual(got[('no_newcomers', 'fort')]['wealth_sent_out'], 288)
+        said = fw.encounter(fort.c, 'no_newcomers', 'fort', got[('no_newcomers', 'fort')], fort.now)
+        self.assertIn('depot', said)
+        self.assertEqual(fort.c.a['skills']['trade'], {'export_mark': 60, 'generous': True})
+        fort.days(12, 400, every=4, adults=21)
+        self.assertIn('bottleneck_eased', [k for k, _ in fort.events])
 
     def test_the_levers_reach_the_forge_and_the_caravan(self):
         import fortress_metal as fm

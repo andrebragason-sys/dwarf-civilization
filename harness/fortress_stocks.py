@@ -226,6 +226,7 @@ def wants(controller, state, now):
         if stock['key'] == 'crafts':  # A charter of trade or content asks for more (0.96.0).
             from fortress_charter import factor
             scale *= factor(controller, 'crafts')
+            scale *= ((controller.a.get('skills') or {}).get('trade') or {}).get('wares', 1.0)   # fortress_bottleneck's lever
         need = wanted(stock, state.get('citizens', 0), scale) + rooms.get(stock['key'], 0) + demand_for(memory, stock['key'], now)
         own = need
         need, floored = floor_need(stock, need)

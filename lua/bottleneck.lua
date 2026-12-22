@@ -60,4 +60,6 @@ local function shop(name,w)
 end
 for _,w in ipairs(df.global.world.buildings.other.WORKSHOP_ANY) do shop(df.workshop_type[w:getSubtype()],w) end
 for _,w in ipairs(df.global.world.buildings.other.FURNACE_ANY) do shop(df.furnace_type[w:getSubtype()],w) end
+-- What the home country hears of the fort: its wealth, and what it has sent out.
+pcall(function() local w=df.global.plotinfo.tasks.wealth out.wealth={made=w.total,exported=w.exported,imported=w.imported} out.dead=df.global.plotinfo.tasks.total_deaths end)
 print('BOTTLENECK_RESULT:'..json.encode(out))

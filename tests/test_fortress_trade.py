@@ -44,12 +44,15 @@ class Trade(unittest.TestCase):
     def test_the_liaison_is_told_and_every_page_kept(self):
         with tempfile.TemporaryDirectory() as folder:
             c = SimpleNamespace(a={'skills': {}}, steward=MagicMock(), dry_run=False, loop=MagicMock(directory=Path(folder)))
-            c.steward._run.return_value = 'LIAISON_RESULT:' + json.dumps({'open': True, 'asked': {'Stone': 4}, 'rows': ['x']})
+            # He waits by the leader; the button is pressed; two pages; the talk is over (0.100.402).
+            c.steward._run.side_effect = ['LIAISON_RESULT:' + json.dumps(a) for a in (
+                {'open': True, 'answered': True, 'waiting': 1}, {'open': True, 'rows': ['hello'], 'clicked': 'Okay'},
+                {'open': True, 'asked': {'Stone': 4}, 'rows': ['x'], 'clicked': 'Done'}, {'open': False})]
             snap = {'save': 's', 'site': 1, 'year': 283, 'tick': 1, 'citizens': 177}
             with patch.object(ft, 'idle', return_value=False):
-                self.assertIn('Stone', ft.liaison_step(c, snap))
+                self.assertIn('Stone', ft.liaison_step(c, snap, sleep=lambda s: None))
                 self.assertIsNone(ft.liaison_step(c, snap))       # looked a moment ago
-            self.assertTrue((Path(folder) / 'liaison.jsonl').exists())
+            self.assertEqual(len((Path(folder) / 'liaison.jsonl').read_text(encoding='utf-8').splitlines()), 2)
 
     def test_counter_offers_are_answered(self):
         text = (ROOT / 'lua' / 'trade_screen.lua').read_text(encoding='utf-8')
