@@ -44,6 +44,18 @@ class EditorTest(unittest.TestCase):
         self.assertNotIn("'Street'", EDITOR)
         self.assertIn('function roomKind(r)', EDITOR)
 
+    def test_districts_paint_with_the_same_brushes(self):
+        # 0.100.367 (owner 2026-12-22 09:47: "the whole list of tools doesnt seem to be available when editing barracks"):
+        # the districts open as grid plans with every brush, and are saved back as rooms (no grid in the file).
+        self.assertIn("const DISTRICTS=['civic','barracks','guilds','temple'];", EDITOR)
+        self.assertIn('function toView(e)', EDITOR)
+        self.assertIn('function fromView(e)', EDITOR)
+        self.assertIn("if(Array.isArray(e.tiles))delete e.grid;", EDITOR)
+        for k in ('civic', 'barracks', 'guilds', 'temple'):
+            for e in DATA['types'][k]:
+                self.assertNotIn('grid', e)
+                self.assertIn('tiles', e)
+
     def test_tools_stay_in_view(self):
         # 0.100.366 (owner 09:33): the toolbar stays at the top while the layouts scroll.
         self.assertIn('position:sticky;top:0;z-index:10', EDITOR)

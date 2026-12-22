@@ -14,7 +14,7 @@ class Cores(unittest.TestCase):
             g = make()
             self.assertEqual(fc.problems(g), [], key)
             kinds = [s['kind'] for s in lp.slots(g)]
-            self.assertEqual(kinds.count('O'), 3, key)
+            self.assertGreaterEqual(kinds.count('O'), 3, key)   # three or more: the owner gave each core a fourth (2026-12-22 09:44)
             self.assertGreaterEqual(kinds.count('B'), 20, key)
 
     def test_the_file_holds_the_cores(self):

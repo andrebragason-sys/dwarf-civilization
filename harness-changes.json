@@ -5412,6 +5412,17 @@
       "learned": "The districts keep their rooms as rectangles with zones, furniture and workshops, which the grid plans do not hold, so their data stays as it is; the standard that matters to the eye is the grid plans' palette and words.",
       "change": "layouts/editor.html: one set of tile colours (the grid plans') in light and dark mode; district tools named Rock, Corridor, Room floor, Door, Connector, Room, Bedroom with colour swatches; district rooms shaded by kind with the grid plans' colours (barracks, office, hall, tavern, bedroom, workshop, stockpile) and dark labels on them; the header bar is fixed at the top and the Tool box stays at the top of the side column while the layouts list scrolls under it. Checked in a headless browser in light and dark mode.",
       "during_run": true
+    },
+    {
+      "version": "0.100.367",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "Layout editor: districts paint with every brush of the grid plans",
+      "what_went_wrong": "Editing a barracks, civic, guild or temple layout offered only the old district tools (rock, corridor, room floor, door, connector, a room rectangle, a 2x2 bedroom), not the full brush set of the grid plans.",
+      "learned": "A district's rooms can be drawn as grid letters and turned back into rooms without loss: every one of the ten district layouts goes grid and back to the same tiles, rooms (names, zones, furniture, workshops, ways) and homes. A painted room takes its zone from its letter (A barracks, O office, H hall, D dining, B bedroom, S stockpile, W workshop).",
+      "change": "layouts/editor.html opens the districts as grid plans with every brush (no main stair; Plain room and Connector added) plus Furniture and Select; after each stroke the grid is turned back into rooms, keeping each room's name, zone, stockpile, workshop and furniture where its outline still stands; new rooms get a zone by letter; 2x2 bedrooms become homes. The Room box (name, zone, stockpile, workshop) works on the grid, and the district checks still apply. The file keeps the districts as rooms, so the harness and the districts already built are unchanged. Checked in a headless browser: all ten districts round-trip unchanged; painting an office makes an office room.",
+      "during_run": true
     }
   ]
 }
