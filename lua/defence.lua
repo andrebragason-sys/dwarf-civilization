@@ -974,7 +974,7 @@ end
 -- of it, redrawn when the beast moves. A dwarf near the beast then makes for the far side of the Refuge, not for the
 -- nearest room past it. When the beast is gone the alert points at the Refuge again.
 do
- local civ=df.global.plotinfo.alerts.list[1]
+ local alerts=df.global.plotinfo.alerts.list local civ=#alerts>1 and alerts[1] or nil   -- 0.100.386: a new fort has no civilian alert yet, and the whole defence pass failed on it
  local function named(n) for _,b in ipairs(df.global.plotinfo.burrows.list) do if b.name==n then return b end end end
  local refuge=named('Refuge')
  local foul={}
