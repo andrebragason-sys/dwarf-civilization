@@ -19,14 +19,12 @@ from fortress_rules import due, game_now, idle
 SOURCE = (ROOT / 'lua' / 'enclose.lua').read_text(encoding='utf-8')
 REPLAN = (ROOT / 'lua' / 'replan.lua').read_text(encoding='utf-8')
 REPLAN_MOST = 30
-REPLAN_ACT = False   # 0.100.349: see replan()
+REPLAN_ACT = True    # 0.100.373: on again. The silences of 2026-12-21 were 52,000 dead clouds, not this; and it now chooses the blocks itself
 
 
 def replan(controller, snapshot):
     """Stale construction plans laid again; returns the result (or None)."""
     from fortress_autonomy import lua_string
-    # 0.100.349: report only, until it is shown that removing a plan whose job holds a built-in block leaves no dangling
-    # job reference on that block: the game's two long silences (20:24-20:56, 22:08-) came after replans at 20:11-20:23.
     payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': REPLAN_ACT and not getattr(controller, 'dry_run', False),
                'most': REPLAN_MOST}
     try:

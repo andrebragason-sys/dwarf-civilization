@@ -33,14 +33,16 @@ class EncloseTest(unittest.TestCase):
         self.assertIn('REPLAN_RESULT', fe.REPLAN)
         self.assertIn('REPLAN_RESULT', c.steward._run.call_args_list[0][0][1])
         c.loop.event.assert_any_call('plans_relaid', stale=12, replanned=12)
-        self.assertFalse(fe.REPLAN_ACT)   # 0.100.349: report only for now
+        self.assertTrue(fe.REPLAN_ACT)   # 0.100.373: on again; the freezes were dead clouds
         self.assertEqual(c.a['skills']['enclose']['last']['relaid'], 12)
 
     def test_replan_only_touches_unbuilt_constructions_with_unfetchable_items(self):
         lua = fe.REPLAN
         self.assertIn('b:getBuildStage()==0', lua)
         self.assertIn('it.flags.construction', lua)
-        self.assertIn("addPlannedBuilding(nb)", lua)
+        self.assertIn("items={pick.i}", lua)   # 0.100.373: a block that can be fetched, not the planner's choice
+        self.assertIn("f.construction or f.in_job or f.forbid", lua)
+        self.assertNotIn("addPlannedBuilding(nb)", lua)
 
     def test_dormitories_and_barracks_are_walled_in_but_a_barracks_never_redrawn(self):
         lua = (fe.ROOT / 'lua' / 'enclose.lua').read_text(encoding='utf-8')
