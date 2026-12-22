@@ -765,13 +765,16 @@ do
  local gz=p.gate and p.gate.z
  if gz then
   for _,b in ipairs(df.global.world.buildings.other.HATCH) do
-   if b.z<gz-10 then
+   -- 0.100.398: on shallow ground the cavern lies close under the halls (Hallcages: ten levels), and the hatch over the mine's
+   -- stair is higher than two levels above it: that one is known by its place.
+   local mine=p.mine_seal and b.centerx==p.mine_seal.x and b.centery==p.mine_seal.y and b.z==p.mine_seal.z
+   if mine or b.z<gz-10 then
     local tt=dfhack.maps.getTileType(b.centerx,b.centery,b.z)
     local sh=tt and df.tiletype_shape[df.tiletype.attrs[tt].shape] or ''
     -- Only a hatch with the cavern (revealed cavern tiles) one or two levels below, within five tiles: the fort's
     -- other hatches (aquifer and quarry stairs above the city) must never be locked by this.
-    local near=false
-    if sh:find('STAIR') then
+    local near=mine or false
+    if not near and sh:find('STAIR') then
      for dz=1,2 do for dx=-5,5 do for dy=-5,5 do
       if not near then
        local f=dfhack.maps.getTileFlags(b.centerx+dx,b.centery+dy,b.z-dz)

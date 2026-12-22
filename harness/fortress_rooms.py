@@ -1950,6 +1950,7 @@ def step(controller, snapshot):
         plan['mine_seal'] = {'name': 'mine_seal', 'tiles': [], 'lock': not below_city and not above,
                              'furniture': [dict(seal_at, z=hatch_z, type='Hatch')]}
         plan['mine_seal']['furniture'][0].pop('dig', None)
+        memory['mine_seal_at'] = {k: v for k, v in plan['mine_seal']['furniture'][0].items() if k in 'xyz'}   # For the defence pass.
         # The seal is the one way into the cavern: opened while monster slayers live here (0.74.0).
         from fortress_deep import entrance_open, layout as deep_rooms
         from fortress_pump import active as pump_active

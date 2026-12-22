@@ -5753,6 +5753,17 @@
       "learned": "On shallow ground the deep is close. The hatch goes over the stair wherever the cavern is met.",
       "change": "rooms: the seal is planned at the first level too, over the lowest hall dug, and follows the halls down; no hall of the main fortress is laid within a level of the cavern. Open ground met deep down is the cavern, not a blockage. A way that cannot be tried is passed over without a mark against it.",
       "during_run": true
+    },
+    {
+      "version": "0.100.398",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "The defence knows the hatch over a shallow cavern",
+      "what_went_wrong": "The defence pass locks the hatches over a cavern when a great beast comes, and it only looked at hatches more than ten levels under the gate with the cavern just below. At Hallcages the whole fort stands higher than that.",
+      "learned": "A rule that counts levels from the gate belongs to one map.",
+      "change": "The rooms service tells the defence pass where the mine's hatch is, however high it lies.",
+      "during_run": true
     }
   ]
 }
