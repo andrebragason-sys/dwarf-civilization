@@ -60,6 +60,9 @@ TEMPLES = ('temple2', 'temple3', 'temple4')
 WANTS.update({name: ('H', 1) for name in TEMPLES})     # 0.100.417: a temple to no god, when the first is given to one faith.
 # Another workshop of any kind, where no planned room holds one (0.100.417): which kind is kept in memory['extra_shops'].
 EXTRA = tuple('extra%d' % n for n in range(1, 9))
+# Storerooms (0.100.425), where no mine gallery has a side room to give: which goods each takes is kept in memory['store_rooms'].
+STORES = tuple('store%d' % n for n in range(1, 25))
+WANTS.update({name: ('S', 1) for name in STORES})
 FURNACES = ('WoodFurnace', 'Smelter', 'Kiln', 'GlassFurnace')
 
 
@@ -134,6 +137,7 @@ class Quarter:
     def __init__(self, memory, shift=0):
         self.shift = shift  # 1 when the old quarter holds the stone level: the streets' levels move up one.
         with_extra(memory)
+        self.stores = memory.get('store_rooms')
         self.m = memory.setdefault('quarter', {'levels': [], 'given': {}})
         self.m.setdefault('levels', [])
         self.m.setdefault('given', {})
@@ -407,6 +411,10 @@ class Quarter:
         elif name == 'larder':
             # Food and drink kept together: one food stockpile over the whole room.
             return {'name': name, 'tiles': tiles, 'stockpiles': [dict(area, code='f')], 'furniture': furniture, 'finish': True}
+        elif name in STORES:
+            from fortress_storage import KINDS
+            kind = (self.stores or {}).get(name) or 'furniture'
+            return {'name': name, 'tiles': tiles, 'stockpiles': [dict(area, code=KINDS[kind])], 'furniture': furniture, 'finish': True}
         elif name == 'garden':
             zones.append(dict(area, code='m', type='MeetingHall'))
             furniture += [dict(t, type='Statue') for t in inner if (t['x'] - x1) % 2 == 1 and (t['y'] - y1) % 3 == 1][:9]

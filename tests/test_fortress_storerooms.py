@@ -1,0 +1,53 @@
+import sys as _sys, pathlib as _pl; _sys.path.insert(0, str(_pl.Path(__file__).resolve().parent.parent / 'harness'))
+"""0.100.425: goods with nowhere to go get a storeroom in the main fortress where the mine has no side room to give."""
+import unittest
+from types import SimpleNamespace
+
+import fortress_quarter as fq
+import fortress_rooms as rooms
+import fortress_storage as fs
+
+LOOSE = {'ammo': 21, 'armor': 188, 'bars_blocks': 1797, 'cloth': 5, 'finished_goods': 382, 'food': 587, 'furniture': 691, 'wood': 317}
+
+
+def skills(**given):
+    return {'rooms': {'quarter_mode': True, 'store_rooms': given, 'rooms': {'deep_hall': {'status': 'done'}, 'mine1': {'status': 'breached'}}},
+            'storage': {'kinds': {'food': {'tiles': 9, 'free': 0}}, 'loose': LOOSE}, 'quarry': {'status': 'done', 'plan': {'quarry_z': 44}}, 'core': {'status': 'ready'}}
+
+
+class Storerooms(unittest.TestCase):
+    def test_food_first_then_what_lies_about_most(self):
+        s = skills()
+        self.assertEqual(fs.quarter_store(s), ('store1', 'food'))
+        s['rooms']['store_rooms'] = {'store1': 'food'}
+        self.assertEqual(fs.quarter_store(s), ('store2', 'bars_blocks'))
+        s['rooms']['store_rooms']['store2'] = 'bars_blocks'
+        self.assertIsNone(fs.quarter_store(s))                         # two at a time
+        s['rooms']['rooms'].update(store1={'status': 'done'}, store2={'status': 'done'})
+        s['storage']['kinds']['food'] = {'tiles': 60, 'free': 30}
+        self.assertEqual(fs.quarter_store(s), ('store3', 'bars_blocks'))   # 1797 among two is still the most
+        s['storage']['kinds'].update({k: {'tiles': 60, 'free': 30} for k in fs.KINDS})
+        self.assertIsNone(fs.quarter_store(s))
+
+    def test_a_mine_with_galleries_keeps_its_storerooms(self):
+        s = skills()
+        s['rooms']['rooms']['mine1']['status'] = 'done'
+        self.assertIsNone(fs.quarter_store(s))
+
+    def test_the_room_is_one_stockpile_and_is_wanted(self):
+        memory = {'quarter': {'levels': [], 'given': {}, 'cores': True}, 'store_rooms': {'store1': 'food', 'store2': 'bars_blocks'}}
+        q = fq.quarter_of(memory)
+        for n in ('deep_hall', 'store1', 'store2'):
+            self.assertTrue(q.give(n, lambda k: ('A', 't', 'L')))
+        recs = q.records({'x': 112, 'y': 119, 'z': 46}, 44, 45)
+        self.assertEqual([recs[n]['stockpiles'][0]['code'] for n in ('store1', 'store2')], ['f', 'b'])
+        pile = recs['store1']['stockpiles'][0]
+        self.assertGreaterEqual(pile['w'] * pile['h'], 20)
+        s = skills(store1='food', store2='bars_blocks')
+        c = SimpleNamespace(a={'skills': s}, loop=SimpleNamespace(event=lambda *a, **k: None))
+        want = rooms.wanted(c, {'citizens': 53}, s['rooms'])
+        self.assertLess(want.index('store1'), want.index('store2'))
+
+
+if __name__ == '__main__':
+    unittest.main()

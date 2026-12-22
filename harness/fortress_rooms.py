@@ -980,6 +980,13 @@ def wanted(controller, snapshot, memory):
     if name:
         need[name] = stone
         order.append(name)
+    stores = memory.get('store_rooms') or {}   # 0.100.425: a storeroom for goods with nowhere to go; the food's comes first
+    for name in sorted(stores, key=lambda n: int(n[5:])):
+        need[name] = stone and done('deep_hall')
+        if stores[name] == 'food' and 'deep_hall' in order:
+            order.insert(order.index('deep_hall') + 1, name)
+        else:
+            order.append(name)
     for name in sorted(memory.get('extra_shops') or {}):   # 0.100.417: asked for by a workshop kind that is always full
         need[name] = stone and done('deep_hall')
         order.append(name)

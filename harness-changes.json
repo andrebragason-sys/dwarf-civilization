@@ -6050,6 +6050,17 @@
       "learned": "What a hospital keeps in its chests belongs to the doctors and is no stock for a workshop.",
       "change": "Thread and cloth in chests are no longer counted for the loom, the bags or strange moods, and the reason is shown when thread runs short. Trial shafts are marked three levels at a time.",
       "during_run": true
+    },
+    {
+      "version": "0.100.425",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "Storerooms for what lies about",
+      "what_went_wrong": "The food of 53 dwarves had nine tiles to lie in. Meals rotted in the kitchens and 43 dwarves were sick of the smell, while 1,800 blocks and bars, 690 pieces of furniture and hundreds of goods lay about. The harness had called every store full day after day, but its storerooms could only hang on the mine's galleries, and this fort's mine met a cavern on its first level. The refuse pit's bridge was also never raised again after its first crushing, and jewellers were sent for gems that were gone.",
+      "learned": "Knowing of a trouble is not mending it: a remedy that cannot be had in this ground needs another in its place.",
+      "change": "Where the mine has no side rooms, storerooms are dug in the main fortress, two at a time: food first, then whatever lies about most. The refuse pit's bridge is raised again after each crushing. An order to set gems that are no longer there is taken off the list.",
+      "during_run": true
     }
   ]
 }

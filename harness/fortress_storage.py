@@ -18,6 +18,8 @@ EVERY = 1200
 KINDS = {'furniture': 'u', 'finished_goods': 'g', 'food': 'f', 'cloth': 'h', 'leather': 'l', 'bars_blocks': 'b',
          'wood': 'w', 'weapons': 'p', 'armor': 'd', 'ammo': 'z', 'gems': 'e', 'sheet': 'S'}
 AT_ONCE = 2
+LOOSE = 12          # Goods of a kind lying about before a storeroom is dug for it.
+MOST = 6            # Storerooms of the main fortress for one kind (they are five by five).
 LOST = ('flooded', 'breached', 'skipped')
 
 
@@ -66,6 +68,33 @@ def wanted(skills):
     return out
 
 
+def quarter_store(skills):
+    """0.100.425: the next storeroom of the main fortress, or None. The overflow storerooms hang on the mine's galleries; at
+    Hallcages the mine met a cavern on its first level, every kind was called full day after day, and not one was ever dug: 53
+    dwarves' food in nine tiles, 1,800 blocks and bars, 690 pieces of furniture and 580 of food lying about, and half the fort
+    idle for want of anything to carry. What lies about most comes first, food before all of it."""
+    from copy import deepcopy
+    from fortress_quarter import STORES
+    from fortress_rooms import overflow_slot
+    rooms, memory = skills.get('rooms') or {}, skills.get('storage') or {}
+    records, kinds, loose = rooms.get('rooms') or {}, memory.get('kinds'), memory.get('loose') or {}
+    if kinds is None or not rooms.get('quarter_mode') or (records.get('deep_hall') or {}).get('status') != 'done':
+        return None
+    if overflow_slot(deepcopy({'overflow_slots': rooms.get('overflow_slots') or {}}), records, 'a storeroom', deepest=7):
+        return None
+    given = rooms.get('store_rooms') or {}
+    state = lambda name: (records.get(name) or {}).get('status')
+    waiting = [n for n in given if state(n) not in LOST + ('done',)]
+    name = next((n for n in STORES if n not in given), None)
+    if name is None or len(waiting) >= AT_ONCE:
+        return None
+    able = [k for k in KINDS if tight(k, kinds.get(k)) and (loose.get(k) or 0) >= LOOSE
+            and k not in [given[n] for n in waiting] and sum(1 for n, g in given.items() if g == k and state(n) not in LOST) < MOST]
+    if not able:
+        return None
+    return name, max(able, key=lambda k: (k == 'food', loose[k] / (1 + sum(1 for g in given.values() if g == k))))
+
+
 def step(controller, snapshot):
     memory = controller.a.setdefault('skills', {}).setdefault('storage', {})
     if idle(controller) or not due(memory, game_now(snapshot), EVERY):
@@ -80,10 +109,21 @@ def step(controller, snapshot):
         controller.loop.event('storage_failed', error=str(exc)[:300])
         return None
     memory['kinds'] = result.get('kinds') or {}
+    memory['loose'], memory['rotting'] = result.get('loose') or {}, result.get('rotting') or 0
+    said = []
+    for _ in range(AT_ONCE):
+        new = quarter_store(controller.a['skills'])
+        if not new:
+            break
+        controller.a['skills']['rooms'].setdefault('store_rooms', {})[new[0]] = new[1]
+        controller.loop.event('storeroom_planned', room=new[0], goods=new[1], lying_about=memory['loose'].get(new[1]), rotting=memory['rotting'])
+        said.append('%s (%d lie about)' % (new[1].replace('_', ' '), memory['loose'].get(new[1]) or 0))
     tight_now = [k for k in KINDS if tight(k, memory['kinds'].get(k))]
     told = memory.get('told')
     memory['told'] = tight_now
     controller.loop.save()
+    if said:
+        return 'Stores: a storeroom will be dug for %s.' % ' and one for '.join(said)
     if tight_now and tight_now != told:
         controller.loop.event('storage_full', kinds=tight_now, piles=result.get('piles'))
         return 'Stores: no room for %s; overflow storerooms will be dug.' % ', '.join(k.replace('_', ' ') for k in tight_now)

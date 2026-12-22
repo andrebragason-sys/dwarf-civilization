@@ -127,7 +127,8 @@ elseif p.pit then
  out.linked=false
  if lever and bridge then for _,m in ipairs(lever.linked_mechanisms) do
   local r=dfhack.items.getGeneralRef(m,df.general_ref_type.BUILDING_HOLDER) if r and r.building_id==bridge.id then out.linked=true end end end
- out.raised=bridge and built(bridge) and bridge.gate_flags.raised or nil
+ -- 0.100.425: `x and false or nil` is nil: a bridge lowered on the refuse was never seen to be down, and never raised again.
+ if bridge and built(bridge) then out.raised=bridge.gate_flags.raised end
  out.locked=door and door.door_flags.forbidden or false
  local zone
  for _,b in ipairs(df.global.world.buildings.other.ACTIVITY_ZONE) do

@@ -117,12 +117,18 @@ do
  local list=df.global.world.manager_orders.all
  if p.act then for i=#list-1,0,-1 do local o=list[i] if o.job_type==df.job_type.EncrustWithGems and o.mat_index==-1 then
   list:erase(i) o:delete() out.gem_order_mended=true end end end
- local open=false for _,o in ipairs(list) do if o.job_type==df.job_type.EncrustWithGems and o.mat_index~=-1 and o.amount_left>0 then open=true end end
  local by,most,best={},0,nil
  -- 0.100.417: gems carried to the depot to be sold are no longer the jeweller's; a third of the settings were called off for them.
  local function at_depot(i) local r=dfhack.items.getGeneralRef(dfhack.items.getContainer(i) or i,df.general_ref_type.BUILDING_HOLDER) local b=r and df.building.find(r.building_id) return b and b:getType()==df.building_type.TradeDepot end
  for _,i in ipairs(items.SMALLGEM) do if not i.flags.in_job and not i.flags.forbid and not i.flags.trader and not at_depot(i) then
   local m=dfhack.matinfo.decode(i) local k=m and m:getToken() if k then by[k]=(by[k] or 0)+1 if by[k]>most then most,best=by[k],k end end end end
+ -- 0.100.425: an order outlives its gems (sold, or set in something else), and the jewellers were called off for it 300 times:
+ -- it is taken off the list once no such gem is left.
+ local held={} for _,i in ipairs(items.SMALLGEM) do if i.flags.in_job then local m=dfhack.matinfo.decode(i) if m then held[m:getToken()]=true end end end
+ if p.act then for i=#list-1,0,-1 do local o=list[i] if o.job_type==df.job_type.EncrustWithGems and o.mat_index~=-1 then
+  local m=dfhack.matinfo.decode(o.mat_type,o.mat_index) local k=m and m:getToken()
+  if k and not by[k] and not held[k] then list:erase(i) o:delete() out.gem_orders_spent=(out.gem_orders_spent or 0)+1 end end end end
+ local open=false for _,o in ipairs(list) do if o.job_type==df.job_type.EncrustWithGems and o.mat_index~=-1 and o.amount_left>0 then open=true end end
  if shops.Jewelers and cut>=10 and best and most>=4 and not open then
   queue('gem setting',{job='EncrustWithGems',amount_total=math.min(4,most-2),material=best,item_category={cut%2==0 and 'finished_goods' or 'furniture'}}) end
 end
