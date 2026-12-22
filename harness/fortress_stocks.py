@@ -69,6 +69,8 @@ STOCKS = (
     {'key': 'minecart', 'recipe': 'minecart', 'items': ['TOOL:ITEM_TOOL_MINECART'], 'need': 0, 'priority': 8},
     {'key': 'large_pot', 'recipe': 'large_pot', 'items': ['TOOL:ITEM_TOOL_LARGE_POT'], 'need': 0, 'priority': 7, 'when': 'hard_stone'},
     {'key': 'nest_box', 'recipe': 'nest_box', 'items': ['TOOL:ITEM_TOOL_NEST_BOX'], 'need': 0, 'priority': 8, 'when': 'hard_stone'},
+    # 0.100.363: stone hives for beekeeping (the clay-hive work orders never became jobs; stone hives are the craftsdwarf's).
+    {'key': 'hive', 'recipe': 'hive', 'items': ['TOOL:ITEM_TOOL_HIVE'], 'need': 0, 'priority': 8, 'when': 'hard_stone'},
     # 0.100.335: toys by direct job (the toy work orders never became jobs); twenty kept by the floor.
     {'key': 'toy', 'recipe': 'toy', 'items': ['TOY'], 'need': 0, 'priority': 8},
     {'key': 'scroll_rollers', 'recipe': 'scroll_rollers', 'items': ['TOOL:ITEM_TOOL_SCROLL_ROLLERS'], 'need': 0, 'priority': 8, 'when': 'hard_stone'},
@@ -114,7 +116,7 @@ SHOPS = {'mechanism': 'mechanic', 'crafts': 'craftsdwarf', 'goblet': 'craftsdwar
          'weaponrack': 'mason', 'armorstand': 'mason', 'quern': 'mason', 'bookcase': 'mason',
          'stone_crafts': 'craftsdwarf', 'flask': 'leatherworks', 'stone_door': 'mason', 'stone_chest': 'mason', 'stone_cabinet': 'mason', 'stone_coffin': 'mason',
          'stone_table': 'mason', 'stone_chair': 'mason', 'stone_hatch': 'mason', 'floodgate': 'mason', 'grate': 'mason',
-         'millstone': 'mason', 'altar': 'mason', 'pedestal': 'mason', 'large_pot': 'stonecrafter', 'nest_box': 'stonecrafter',
+         'millstone': 'mason', 'altar': 'mason', 'pedestal': 'mason', 'large_pot': 'stonecrafter', 'nest_box': 'stonecrafter', 'hive': 'stonecrafter',
          'scroll_rollers': 'stonecrafter', 'rope': 'clothier', 'bag': 'clothier', 'backpack': 'leatherworks',
          'quiver': 'leatherworks', 'weave_silk': 'loom', 'weave_plant': 'loom', 'process_thread': 'farmer', 'plaster': 'kiln'}  # Everything else is the carpenter's.
 MIN_LOGS = 5  # Keep a few logs back for walls and the depot.

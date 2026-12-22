@@ -634,6 +634,12 @@ def city_v2(skills, found, chosen, centre_):
     got = f.take(('S',), 1) or f.take(('W',), 1)
     if got:
         rooms['city_coop'] = coop_record(f, got[0], tag)
+    # An apiary (0.100.363; production chains: beekeeping): stone hives round the walls of the next free room, half of
+    # them gathered for honeycomb and royal jelly and half left to grow colonies for splitting (gathering ends a
+    # colony). Dug only while hives wait in store (fortress_rooms).
+    got = f.take(('S',), 1) or f.take(('W',), 1)
+    if got:
+        rooms['city_apiary'] = apiary_record(f, got[0], tag)
     # Floor 4: homes, twelve bedrooms a set.
     f = Floor(plan_for(skills, 'homes'), centre_, zs[3], nw=nw_for(skills, 'homes'))
     rooms['city_streets4'] = streets_record(f, skills, 'city_streets4', 'the streets of the grand city\'s homes floor (%s)'
@@ -853,6 +859,17 @@ def from_files(path=None):
 
 
 from_files()
+
+def apiary_record(f, s, tag, most=8):
+    """The apiary (0.100.363): the hen coop's shape with hives; every other hive is gathered (`gather`)."""
+    rec = coop_record(f, s, tag, most)
+    hives = []
+    for i, t in enumerate(x for x in rec['furniture'] if x['type'] == 'NestBox'):
+        hives.append(dict(t, type='Hive', gather=(i % 2 == 0)))
+    rec.update(name='city_apiary', label='an apiary of stone hives',
+               furniture=[x for x in rec['furniture'] if x['type'] != 'NestBox'] + hives)
+    return rec
+
 
 def coop_record(f, s, tag, most=11):
     """The hen coop (0.100.318): a storeroom slot with nest boxes on the tiles against its walls, the door's"""

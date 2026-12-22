@@ -889,6 +889,8 @@ def wanted(controller, snapshot, memory):
                 need[name] = need[name] and (status_of(name) is not None or status_of('city_shops4') == 'done')
             if name == 'city_coop':  # Only while birds are kept and nest boxes wait to be placed (0.100.318).
                 need[name] = need[name] and (status_of(name) is not None or coop_wanted(skills))
+            if name == 'city_apiary':  # Only while stone hives wait to be placed (0.100.363).
+                need[name] = need[name] and (status_of(name) is not None or apiary_wanted(skills))
             if name == 'city_goods':  # Only when finished goods have nowhere to go (0.100.35).
                 need[name] = need[name] and (status_of(name) is not None or (
                     status_of('city_store2') == 'done' and goods_homeless(skills)))
@@ -915,6 +917,11 @@ def breached_level(records):
 
 GOODS_LOOSE = 60    # Trinkets lying outside any stockpile...
 GOODS_ROOM = 10     # ...while the finished-goods stockpiles have fewer free tiles than this.
+
+
+def apiary_wanted(skills):
+    """An apiary (0.100.363): a hive in store."""
+    return (((skills.get('stocks') or {}).get('free') or {}).get('hive') or 0) >= 1
 
 
 def coop_wanted(skills):

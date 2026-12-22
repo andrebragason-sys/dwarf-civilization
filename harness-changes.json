@@ -5368,6 +5368,17 @@
       "learned": "The reload of 2026-12-22 set the work-order check going again by itself (0, 3, 6, 8 within a minute; 11 orders active and 7 jobs from orders straight away). The 52,000-cloud list and the stopped check went together. The item-cloud burst did not come back after the second reload (21 mist clouds twenty minutes later).",
       "change": "lua/cleanup.lua reports manager_timer and the order count each day, and above 2,000 clouds the three biggest heaps by kind and level with a material (flow_where). fortress_cleanup asks for a reload ('work orders stuck') when the timer shows the same value at five daily passes in a row with orders waiting; the refresh service then saves and reloads at a quiet moment.",
       "during_run": true
+    },
+    {
+      "version": "0.100.363",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "Beekeeping: stone hives, an apiary, colonies and honey",
+      "what_went_wrong": "Beekeeping was never started: the only hives asked for were clay ones by work order, and the clay pit gives no clay and the orders never became jobs. No hive stood in the fort.",
+      "learned": "Hives can be cut from stone at the craftsdwarf's workshop (the wiki: ceramic, glass, metal, stone or wood). A built hive takes a wild colony only when it is set to install one, and gathering honeycomb ends the colony, so some hives must be left to grow and split. 167 of 178 citizens already have the beekeeping labour, and a honeycomb press order stands.",
+      "change": "Stone hives are a stock (direct job at the craftsdwarf, stonecrafter), kept by the floor of twenty. The grand city's storage floor gains an apiary (city_apiary) in its next free room, dug only while a hive waits in store: up to eight hives round its walls, away from the door. rooms.lua sets each built hive to take a colony, and every other one to be gathered for honeycomb and royal jelly.",
+      "during_run": true
     }
   ]
 }

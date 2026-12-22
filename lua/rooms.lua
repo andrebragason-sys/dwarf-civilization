@@ -612,6 +612,8 @@ local mine_all=room.mine and room.tiles or nil  -- The gallery as planned, befor
     built=b:getBuildStage()==b:getMaxBuildStage()
     if built then r.built=r.built+1 end
     -- A hatch that seals (room.lock) is kept locked; the hatch over a working mine is kept open.
+    -- A hive takes a wild colony when the beekeepers find one; every other hive is gathered (0.100.363).
+    if built and f.type=='Hive' and p.designate then b.hive_flags.do_install=true;b.hive_flags.do_gather=f.gather and true or false end
     if built and (f.type=='Hatch' or (f.type=='Door' and (room.lock or room.unlock))) and p.designate then
      if room.lock then b.door_flags.forbidden=true;r.locked=true
      elseif room.unlock then b.door_flags.forbidden=false;r.locked=false  -- The cavern's one entrance, opened (0.74.0).

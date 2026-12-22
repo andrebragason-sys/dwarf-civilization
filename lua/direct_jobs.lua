@@ -95,6 +95,7 @@ local RECIPES={
  pedestal={ws=W.Masons,job='MakeTool',tool='ITEM_TOOL_PEDESTAL',item='BOULDER',hard=true},
  large_pot={ws=W.Craftsdwarfs,job='MakeTool',tool='ITEM_TOOL_LARGE_POT',item='BOULDER'},
  nest_box={ws=W.Craftsdwarfs,job='MakeTool',tool='ITEM_TOOL_NEST_BOX',item='BOULDER'},
+ hive={ws=W.Craftsdwarfs,job='MakeTool',tool='ITEM_TOOL_HIVE',item='BOULDER'},  -- 0.100.363: beekeeping (stone hives)
  -- 0.100.335: toys straight into the craftsdwarf's queue (work orders were never turned into jobs: the manager did not
  -- run them), a wooden toy boat each.
  toy={ws=W.Craftsdwarfs,job='MakeToy',item='WOOD',category='wood',def='toys',defid='ITEM_TOY_BOAT'},
