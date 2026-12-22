@@ -19,6 +19,10 @@ PROVIDES = {
     'guildrow': {'workshops'}, 'vaults': {'stores', 'arms_store'}, 'terraces': {'homes'},
     'manor': {'fine_homes'}, 'manor_dining': {'fine_homes'}, 'court': {'fine_homes', 'hall'}, 'cloister': {'homes', 'hall'},
     'grand_tavern': {'meals', 'kitchens', 'breweries', 'food_store', 'drink_store', 'water'},
+    # 0.100.360: the floor centre cores (fortress_cores): the great stair, three offices, bedrooms
+    'core_square_cross': {'homes', 'offices'}, 'core_round_cross': {'homes', 'offices'},
+    'core_diamond_cross': {'homes', 'offices'}, 'core_diamond_diagonal': {'homes', 'offices'},
+    'core_round_star': {'homes', 'offices'},
 }
 # 'stores' holds every kind (food, drink, stone, wood, bars, fuel, gems, cloth, leather, goods, furniture).
 STORE_KINDS = {'food_store', 'drink_store', 'stone_store', 'wood_store', 'bars_store', 'fuel_store', 'gem_store',

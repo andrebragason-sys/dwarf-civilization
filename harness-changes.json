@@ -5335,6 +5335,17 @@
       "learned": "to_map lays a plan's x north-south, so a floor kept as drawn is transposed before laying; the floor's main stair is set at the avenue crossing nearest the middle and the layouts' own stair halls stay open floor.",
       "change": "fortress_floor_grid.floor_plan(), laid() and floor_records(): the streets record (every avenue, street and passage, an UpDownStair at each of the 16 crossings of a 3x3 floor), a storeroom record for every 'S' room with stockpile codes in turn (the kinds short of room first), bedroom cells in groups of twelve. Test: a 9-layout floor fitted to a 192x192 map lands inside its origin and size, every storeroom of every layout is recorded, and the records pass the layout rules and the zone rule. Not yet dug: wiring into fortress_rooms and the owner's approval come next.",
       "during_run": true
+    },
+    {
+      "version": "0.100.360",
+      "date": "2026-12-21",
+      "time": "00:35",
+      "fort": "Brassvessels",
+      "title": "centre cores (5) and stairs in the layouts' corners, out of the hallways",
+      "what_went_wrong": "On a floor of layouts the stairs stood in the hallways: a 3x3 stair hall on every layout's street and a stair at every crossing of the avenues, taking hallway space. There was no proper centre for a floor to be dug down to first and grown out from.",
+      "learned": "A curved stair hall reads to reach_edges as a row of dead ends and floods the rock round it; a core joins the avenue only through the hallways at its own edges. Layouts set at their frame's top-left keep both left corners free in 22 of 24 cases; the others stand five tiles in.",
+      "change": "New harness/fortress_cores.py and layouts.js type 'cores' with five centre cores (62x46): square, round or diamond stair halls round a 2x2 great stair, four-wide hallways north-south and east-west (square, round, diamond), to the corners (diamond diagonal), or both (round star); three 5x5 offices round the hall; 3x3 bedrooms along lanes on the north and south sides (28-56 a core); checked by fortress_cores.problems(). fortress_floor_grid: the centre frame holds the core (fit(core=...)); every other frame gets two stair rooms ('V', 3x3, door onto the avenue) in its top-left and bottom-left corners, which line up floor to floor; layouts' own main stairs become street and their northwest stair rooms go; no more stairs at the avenue crossings. Records: the corner stair rooms are their own record; the streets record digs the great stair.",
+      "during_run": true
     }
   ]
 }

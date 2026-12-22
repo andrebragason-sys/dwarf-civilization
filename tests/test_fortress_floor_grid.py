@@ -18,7 +18,7 @@ class FloorGrid(unittest.TestCase):
     def test_a_three_by_three_floor_keeps_the_layout_rules_and_every_door_is_reached(self):
         g, crossings, xs, ys = floor()
         self.assertEqual(lp.check(g, stair=False), [])
-        reached, missed = fg.reachable(g, crossings[0])
+        reached, missed = fg.reachable(g, (1, 1))   # from an avenue
         self.assertEqual(missed, [])
         self.assertGreater(len(reached), 150)
 
@@ -37,7 +37,7 @@ class FloorGrid(unittest.TestCase):
         _, ca, _, _ = fg.compose(a, 3, 3, grids, widths=w, heights=h)
         _, cb, _, _ = fg.compose(b, 3, 3, grids, widths=w, heights=h)
         self.assertEqual(ca, cb)
-        self.assertEqual(len(ca), 16)
+        self.assertEqual(len(ca), 18)          # 0.100.360: two corner stair rooms in every frame
 
     def test_fits_the_map_and_keeps_clear_of_hazards(self):
         self.assertTrue(fg.fits((0, 0), (186, 150), (192, 192)))
@@ -51,7 +51,7 @@ class FloorGrid(unittest.TestCase):
         self.assertLessEqual(got['size'][1], 192)
         self.assertEqual(sorted(got['placement'].values()), sorted(KEYS))
         g, crossings, _, _ = fg.compose(got['placement'], 3, 3)
-        self.assertEqual(fg.reachable(g, crossings[0])[1], [])
+        self.assertEqual(fg.reachable(g, (1, 1))[1], [])
         # A cave in the middle of the map: the floor moves off it, or there is no room.
         cave = fg.hazard_tiles({'blocks': [[5, 5], [6, 6]]})
         moved = fg.fit(KEYS, 3, 3, (192, 192), hazards=cave)
@@ -69,8 +69,9 @@ class FloorGrid(unittest.TestCase):
 
     def test_a_fitted_floor_becomes_room_records_on_the_map(self):
         import fortress_layout_rules as lr
-        keys = ['vaults', 'vaults', 'terraces', 'terraces', 'guildrow', 'grand_tavern', 'terraces', 'vaults', 'cloister']
-        fitted = fg.fit(keys, 3, 3, (192, 192))
+        keys = ['vaults', 'vaults', 'terraces', 'guildrow', 'grand_tavern', 'terraces', 'vaults', 'cloister']
+        fitted = fg.fit(keys, 3, 3, (230, 230), core='core_round_star')
+        self.assertEqual(fitted['placement'][(1, 1)], 'core_round_star')
         recs = fg.floor_records(fitted, 3, 3, 120, store_codes=['u', 'g', 'f'])
         tiles = [t for r in recs.values() for t in r.get('tiles', [])]
         ox, oy = fitted['origin']
@@ -82,9 +83,23 @@ class FloorGrid(unittest.TestCase):
         self.assertEqual([r['stockpiles'][0]['code'] for r in stores[:4]], ['u', 'g', 'f', 'u'])
         self.assertTrue(any('_homes' in n for n in recs))
         streets = recs['grid_streets120']
-        self.assertEqual(sum(1 for t in streets['tiles'] if t.get('dig') == 'UpDownStair'), 16)
+        self.assertEqual(sum(1 for t in streets['tiles'] if t.get('dig') == 'UpDownStair'), 4)    # the great stair
+        corner = recs['grid_stairs120']
+        self.assertEqual(sum(1 for t in corner['tiles'] if t.get('dig') == 'UpDownStair'), 16)   # 8 frames x 2
+        self.assertEqual(len(corner['furniture']), 16)
         self.assertEqual(lr.zone_breaches(recs), [])
         self.assertEqual(lr.strict(recs), ([], []))
+
+    def test_stairs_stand_in_corner_rooms_not_in_the_hallways(self):
+        placement = {(0, 0): 'guildrow', (0, 1): 'core_square_cross', (0, 2): 'terraces'}
+        g, stairs, xs, ys = fg.compose(placement, 1, 3)
+        corners = [p for p in stairs if g[p[1]][p[0]] == 'V']
+        self.assertEqual(len(corners), 4)
+        for x, y in corners:      # each in a walled 3x3 room
+            self.assertTrue(all(g[y + dy][x + dx] == 'V' for dx in (-1, 0, 1) for dy in (-1, 0, 1)))
+        self.assertEqual(sum(1 for p in stairs if g[p[1]][p[0]] == 'X'), 4)   # the core's great stair, 2x2
+        self.assertEqual(lp.check(g, stair=False), [])
+        self.assertEqual(fg.reachable(g, (1, 1))[1], [])
 
 
 if __name__ == '__main__':
