@@ -48,7 +48,8 @@ class RoomTests(unittest.TestCase):
             return {'rooms': {}}
         with patch('fortress_rooms.idle', return_value=False), patch('fortress_rooms.rooms', side_effect=fake):
             step(c, {'year': 1, 'tick': 0, 'citizens': 18, 'save': 's', 'site': 1})
-        self.assertEqual(calls[0], ['gate', 'pantry'])
+        self.assertEqual(calls[0][:2], ['gate', 'pantry'])   # 0.100.391: and the small room after it, so the miners do not wait.
+        self.assertEqual(calls[0], ['gate', 'pantry', 'kitchen0'])
 
 
 class DeepQuarterTests(unittest.TestCase):

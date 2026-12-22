@@ -437,6 +437,7 @@ local out={jobs={},added={},missing={},metal=metal,meals=0,brewed={},unplaced={}
 -- 0.100.197: clothes, rope and bags of whichever cloth the fort has more of, plant or silk, keeping ten plant cloth
 -- for moods. The webs' silk ran short (12 cloth, clothiers waiting) while the looms wove 272 plant cloth.
 local cloth_choice
+local stone_left   -- 0.100.391: boulders the stone workshops may still be given jobs for
 local flex_budget  -- 0.100.282: spare cloth left for clothier jobs this run
 local function cloth_kind()
  if cloth_choice then return cloth_choice end
@@ -792,6 +793,25 @@ for name,count in pairs(p.want or {}) do
    end
    add=math.min(add,flex_budget);flex_budget=flex_budget-add
    out.cloth_budget_left=flex_budget
+  end
+  -- 0.100.391: stone jobs only for the boulders there are. Hallcages, with a handful of dolomite, was set fifteen at a time,
+  -- and door, cabinet and nest box were cancelled over and over ("Needs non-economic hard boulders").
+  if r.item=='BOULDER' and add>0 then
+   if not stone_left then
+    stone_left=0
+    local group=dfhack.maps.getWalkableGroup(xyz2pos(ws.centerx,ws.centery,ws.z))
+    for _,i in ipairs(df.global.world.items.other.BOULDER) do
+     local f=i.flags
+     if i:getMaterial()==0 and not (f.forbid or f.in_job or f.trader or f.in_building or f.construction or f.removed) then
+      local m=dfhack.matinfo.decode(i) local x,y,z=dfhack.items.getPosition(i)
+      if m and m.inorganic and m.material.flags.IS_STONE and df.global.plotinfo.economic_stone[i:getMaterialIndex()]==0
+        and x and (group==0 or dfhack.maps.getWalkableGroup(xyz2pos(x,y,z))==group) then stone_left=stone_left+1 end
+     end
+    end
+    for sname,sr in pairs(RECIPES) do if sr.item=='BOULDER' then stone_left=stone_left-(out.jobs[sname] or 0) end end
+    out.stone_spare=stone_left
+   end
+   add=math.max(0,math.min(add,stone_left));stone_left=stone_left-add
   end
   for _=1,add do
    ws=workshop(r) or ws

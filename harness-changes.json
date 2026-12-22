@@ -5676,6 +5676,17 @@
       "learned": "Two layouts joined by one door's width are two neighbourhoods, not one floor.",
       "change": "fortress_quarter.join_rows: hallways that face each other run straight across at their full width; one that faces rock meets a cross street between the two layouts. The ground between is dug with the first room wanted there, the rest of the layout's hallways with the second.",
       "during_run": true
+    },
+    {
+      "version": "0.100.391",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "Stone, miners and a jail on any ground",
+      "what_went_wrong": "At Hallcages the masons were given fifteen jobs for a handful of boulders and cancelled them all day. The rock there is dolomite, which the first smelter would have locked away from the masons altogether. The miners emptied a room in a day and stood idle for four until the next was marked. And no level was left to look for a jail, for the search stopped at Brassvessels' cavern floor.",
+      "learned": "Count what is in the store before asking for work, and read the ground that is there.",
+      "change": "direct_jobs.lua sets stone jobs only for boulders in reach; flux stone is kept for the smelters only where the masons have forty other stones, and freed where they have none; the next rooms are marked while the miners have less than sixty tiles each; the jail is sought down to twenty-four levels under the gate, never below the map.",
+      "during_run": true
     }
   ]
 }

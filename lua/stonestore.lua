@@ -89,6 +89,8 @@ end
 -- walked. While fewer than p.quarry_below hard boulders lie where a mason can walk to them, a 7x7 block of solid rock
 -- beside the stone workshops is dug out (blind, like every room) with its way in; one at a time (p.quarry_busy).
 out.reachable_stone=0
+local is_flux={} local function fluxstone(ix) if is_flux[ix]==nil then is_flux[ix]=false local r=df.inorganic_raw.find(ix) if r then for _,c in ipairs(r.material.reaction_class) do if c.value=='FLUX' then is_flux[ix]=true end end end end return is_flux[ix] end
+out.other_stone=0   -- hard stone in reach that is no flux
 do
  local hj=df.job_item:new() hj.item_type=df.item_type.BOULDER hj.flags3.hard=true hj.flags2.non_economic=true
  local from
@@ -101,6 +103,7 @@ do
    if mi and x and dfhack.job.isSuitableMaterial(hj,mi.type,mi.index,df.item_type.BOULDER)
      and dfhack.maps.canWalkBetween(xyz2pos(from.centerx,from.centery,from.z),xyz2pos(x,y,z)) then
     out.reachable_stone=out.reachable_stone+1
+    if mi.type==0 and not fluxstone(mi.index) then out.other_stone=out.other_stone+1 end
    end
   end
  end
@@ -142,7 +145,10 @@ if p.flux_below then
  if from then
   -- 0.100.384: flux stone is the smelters': the masons may not use it (the stone menu's own mark). They had made some eighty
   -- doors and fifty slabs of the limestone and chalk, and quarry after quarry was dug for steel in vain.
-  if p.act then for ix,_ in ipairs(df.global.plotinfo.economic_stone) do if df.global.plotinfo.economic_stone[ix]==0 and flux(ix) then df.global.plotinfo.economic_stone[ix]=1 out.flux_kept=(out.flux_kept or 0)+1 end end end
+  -- 0.100.391: only where the masons have other stone. Hallcages' rock is dolomite through and through: kept for the smelters,
+  -- it would have left the fort without a door.
+  if p.act and out.other_stone<10 then for ix,v in ipairs(df.global.plotinfo.economic_stone) do if v==1 and fluxstone(ix) then df.global.plotinfo.economic_stone[ix]=0 out.flux_freed=(out.flux_freed or 0)+1 end end end
+  if p.act and out.other_stone>=p.quarry_below then for ix,_ in ipairs(df.global.plotinfo.economic_stone) do if df.global.plotinfo.economic_stone[ix]==0 and flux(ix) then df.global.plotinfo.economic_stone[ix]=1 out.flux_kept=(out.flux_kept or 0)+1 end end end
   out.flux=0
   for _,i in ipairs(df.global.world.items.other.BOULDER) do local f=i.flags
    if i.mat_type==0 and flux(i.mat_index) and not (f.forbid or f.in_job or f.dump or f.trader or f.construction or f.in_building) then

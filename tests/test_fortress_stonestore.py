@@ -78,6 +78,21 @@ class QuarryTests(unittest.TestCase):
         self.assertFalse(fs.stone_wanted({'stonestore': {'last': {'soil': True, 'reachable_stone': 90}}}))
         self.assertFalse(fs.stone_wanted({}))
 
+    def test_flux_is_kept_only_where_there_is_other_stone(self):
+        """0.100.391: Hallcages' rock is dolomite; kept for the smelters it would have left the masons nothing."""
+        self.assertIn('out.other_stone>=p.quarry_below', fs.SOURCE)
+        self.assertIn('out.flux_freed', fs.SOURCE)
+        from pathlib import Path
+        jobs = (Path(fs.ROOT) / 'lua' / 'direct_jobs.lua').read_text(encoding='utf-8')
+        self.assertIn('add=math.max(0,math.min(add,stone_left))', jobs)
+
+    def test_a_jail_on_shallow_ground(self):
+        import fortress_justice as fj
+        deep = fj.jail_levels({'rooms': {'gate': {'z': 142}}})
+        self.assertEqual((deep[0], deep[-1]), (136, 121))
+        here = fj.jail_levels({'rooms': {'gate': {'z': 47}, 'quarter': {'cores': True}, 'quarter_top': 44}, 'quarry': {'plan': {'mine_z': 38}}})
+        self.assertTrue(here and max(here) < 38 and min(here) > 2, here)
+
     def test_quarry_when_stone_runs_out(self):
         import fortress_stonestore as fs
         self.assertIn('quarry_below', fs.SOURCE)

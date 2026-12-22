@@ -138,7 +138,9 @@ def jail_levels(skills):
     """Levels to try for the jail (0.100.10): down from the old fort's floors to just above the
     cavern floor; the own-floor test leaves out any with something else near."""
     gate = ((skills.get('rooms') or {}).get('gate') or {}).get('z') or 142
-    floor = (((skills.get('delve') or {}).get('cavern') or {}).get('floor_z')) or 118
+    # 0.100.391: with no cavern met, 24 levels under the gate, never below the map (118 was Brassvessels' own; on Hallcages'
+    # shallow ground, its gate at z47, that left not one level to try and the fort would never have had a jail).
+    floor = (((skills.get('delve') or {}).get('cavern') or {}).get('floor_z')) or max(2, gate - 24)
     taken = quarter_levels(skills)
     return [z for z in range(gate - 6, floor + 2, -1) if z not in taken]
 

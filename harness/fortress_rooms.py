@@ -1523,6 +1523,7 @@ def quarter_stair_top(quarry_plan, top):
     return max(quarry_plan['quarry_z'], shaft) if shaft and shaft > top else quarry_plan['quarry_z']
 
 
+DIG_AHEAD = 60  # Tiles of digging marked for each miner before the crews' number holds the next room back (0.100.391).
 MAX_DROPS = 4  # Levels the stone quarter may move down past wet ground.
 
 # The adaptive build order (0.100.116; owner 2026-12-15: "Make the build order adaptive and flexible so progress is always
@@ -2286,6 +2287,16 @@ def step(controller, snapshot):
         limit = max(1, min(limit, int(choice(skills, 'crews', limit) or limit)))
     limit += memory.get('crew_bonus', 0)  # More rooms at once, by a way round (0.100.121).
     held_back = 0
+    # 0.100.391: the miners never stand waiting for the next look. Hallcages' three dug seventy tiles in a day and stood idle
+    # for four, for one room of eighty was marked at a time: while less than two days' work is marked the next room is too.
+    diggers = ((controller.a.get('watchdog') or {}).get('dig') or {}).get('miners') or 1
+    enough, marked = DIG_AHEAD * min(diggers, 8), 0
+
+    def tiles_left(n):
+        left = (records.get(n) or {}).get('left')
+        spec = plan.get(n) or {}
+        return left if left is not None else len(spec.get('tiles') or []) + sum(len(c.get('tiles') or []) for c in spec.get('cells') or [])
+
     # 0.100.290: finished rooms are looked over a few at a time, each about once a game day, not all on every pass: with
     # 177 rooms the pass sent 1.2 MB and held the game still for 5-6 seconds every cycle (owner, 2026-12-20: "the game
     # seems to be stalling every couple of seconds").
@@ -2312,9 +2323,10 @@ def step(controller, snapshot):
                 entry['told'] = True
                 controller.loop.event('room_stalled', room=name, since=entry.get('at'), left=(records.get(name) or {}).get('left'))
                 stalled_now.append(name)
-        elif digging < limit:
+        elif digging < limit or (digging < limit + 3 and 0 < marked < enough):
             active.append(name)
             digging += 1
+            marked += tiles_left(name)
     if digging == 0 and held_back == 0:
         # Nothing new to dig: say once a month what the fort waits for (0.100.116).
         month = (now_tick or 0) // RECHECK
