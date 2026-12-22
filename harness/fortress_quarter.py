@@ -389,6 +389,31 @@ def rooms_of(g):
     return _ROOMS[key]
 
 
+def runs(rows):
+    """The stretches of True: [(first, last)]."""
+    out = []
+    for y, on in enumerate(rows):
+        if on and out and out[-1][1] == y - 1:
+            out[-1] = (out[-1][0], y)
+        elif on:
+            out.append((y, y))
+    return out
+
+
+def join_rows(ours, theirs):
+    """Which rows of the ground between two layouts are dug, so that every hallway that comes out on either side goes on
+    (0.100.390; the owner, 2026-12-22 15:57: "the hallways from the side layouts are not all connecting to the center
+    one"). Hallways that face each other run straight across; where one faces rock, a cross street between the two
+    layouts takes it to its neighbours. Returns the rows, and whether there is a cross street."""
+    both = [a and b for a, b in zip(ours, theirs)]
+    lone = [(a, b) for side in (ours, theirs) for a, b in runs(side) if sum(both[a:b + 1]) < min(3, b - a + 1)]
+    rows = {y for y, on in enumerate(both) if on}
+    if lone:
+        near = [y for y, on in enumerate(both) if on] or [y for y, on in enumerate(ours) if on]
+        rows |= set(range(min([a for a, _ in lone] + near), max([b for _, b in lone] + near) + 1))
+    return sorted(rows), bool(lone)
+
+
 class CoreQuarter(Quarter):
     """The deep main fortress as the owner wants its floors (2026-12-22 00:23: "the center core is what the dwarves dig down
     to start with and build layouts out from"): every level is a centre core, its great stair two by two through all of them,
@@ -451,7 +476,14 @@ class CoreQuarter(Quarter):
             at = lp.CONNECTOR if wing['side'] == 'E' else 0
             for y, row in enumerate(part):
                 block[top + y][at:at + len(row)] = row
-            for y in range(y0, y0 + 3):
+            # The core's edge on this side, and the joined layout's edge that faces it.
+            x0 = pieces[0][1]
+            cw = len(pieces[0][3][0])
+            ours = [row[x0 + cw - 1] == '=' if wing['side'] == 'E' else row[x0] == '=' for row in g]
+            theirs = [False] * len(g)
+            for y, row in enumerate(part):
+                theirs[top + y] = (row[0] if wing['side'] == 'E' else row[-1]) == '='
+            for y in join_rows(ours, theirs)[0]:
                 for x in range(lp.CONNECTOR):
                     block[y][x if wing['side'] == 'E' else len(part[0]) + x] = '='
             if wing['side'] == 'E':
@@ -581,6 +613,17 @@ class CoreQuarter(Quarter):
                 return True
         return False
 
+    def wing_streets(self, k, i, between):
+        """The hallway squares of the i-th joined layout, or of the ground between it and the core."""
+        from fortress_levelplan import CONNECTOR
+        g = self.grid(k)
+        x0, y0, part = next((x, y, p) for n, x, y, p in self._pieces[k] if n == i)
+        w = len(part[0])
+        if between:
+            first = x0 - CONNECTOR if self.m['levels'][k]['wings'][i]['side'] == 'E' else x0 + w
+            return [(x, y) for y in range(len(g)) for x in range(first, first + CONNECTOR) if g[y][x] == '=']
+        return [(x, y) for y in range(y0, y0 + len(part)) for x in range(x0, x0 + w) if g[y][x] == '=']
+
     def great_stair(self, anchor, top_z, k):
         """The great stair's other three columns beside the shaft's, from the first core down to level k. They are `aside`:
         cut from the hall's own floor once the shaft's stair stands, so no digging waits for them."""
@@ -623,6 +666,17 @@ class CoreQuarter(Quarter):
             out[name]['tiles'] = [t for t in out[name]['tiles'] if t.get('dig') or (t['x'], t['y'], t['z']) not in square]
             by_id = {s['id']: s for s in self.slots(k)}
             have = {(t['x'], t['y'], t['z']) for t in out[name]['tiles']}
+            # The first name with a room in a joined layout opens the ground between it and the core, the second the rest
+            # of its hallways: every hallway of the picture is dug, and no room waits for all of them at once.
+            for i in {sid // 1000 - 1 for _, sid in given['rooms'] if sid >= 1000}:
+                turn = [n for n, other in self.m['given'].items() if other['level'] == k
+                        and any(sid // 1000 - 1 == i for _, sid in other['rooms'])].index(name)
+                if turn < 2:
+                    for x, y in self.wing_streets(k, i, between=turn == 0):
+                        t = at(x, y)
+                        if (t['x'], t['y'], t['z']) not in have:
+                            have.add((t['x'], t['y'], t['z']))
+                            out[name]['tiles'].append(t)
             for _, sid in given['rooms']:
                 if sid < 1000 or sid not in by_id:
                     continue

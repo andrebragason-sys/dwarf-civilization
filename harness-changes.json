@@ -5665,6 +5665,17 @@
       "learned": "Who holds the tools must be looked at again when new hands arrive.",
       "change": "miners.lua: once a day, with no pick to spare, the worst digger gives the pick to a clearly better one who has none.",
       "during_run": true
+    },
+    {
+      "version": "0.100.390",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "Every hallway of a joined layout goes on",
+      "what_went_wrong": "The owner saw in the picture of the first floor that only the middle hallway ran between the core and the layouts beside it; the others stopped three tiles short.",
+      "learned": "Two layouts joined by one door's width are two neighbourhoods, not one floor.",
+      "change": "fortress_quarter.join_rows: hallways that face each other run straight across at their full width; one that faces rock meets a cross street between the two layouts. The ground between is dug with the first room wanted there, the rest of the layout's hallways with the second.",
+      "during_run": true
     }
   ]
 }

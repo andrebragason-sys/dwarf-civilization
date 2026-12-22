@@ -187,6 +187,58 @@ class Cores(unittest.TestCase):
         self.assertFalse([t for t in recs['homes1']['tiles'] if t.get('aside')])
         self.assertEqual(max(t['z'] for t in cross), 45)      # never above the first core
 
+    def test_every_hallway_of_a_joined_layout_goes_on(self):
+        """0.100.390 (the owner, 15:57): "the hallways from the side layouts are not all connecting to the center one"."""
+        import fortress_cores as fc
+        C = lp.CONNECTOR
+        for core in fc.CORES:
+            for key in lp.PLANS:
+                for side in 'EW':
+                    memory = {'quarter': {'cores': True, 'given': {}, 'levels': [{'plan': core, 'wings': [{'plan': key, 'side': side}]}]}}
+                    q = fq.quarter_of(memory, 0)
+                    g = q.grid(0)
+                    if len(q._pieces[0]) < 2:
+                        continue
+                    own = next(p for p in q._pieces[0] if p[0] is None)
+                    first = own[1] + len(own[3][0]) if side == 'E' else own[1] - C
+                    street = lambda x, y: g[y][x] in '=X'
+                    for y in range(len(g)):
+                        for edge, dx in ((first - 1, 1), (first + C, -1)):
+                            run = [v for v in range(len(g)) if street(edge, v)]
+                            if y in run:      # some square of its hallway goes on between the two
+                                a = b = y
+                                while a - 1 in run:
+                                    a -= 1
+                                while b + 1 in run:
+                                    b += 1
+                                on = sum(street(edge + dx, v) for v in range(a, b + 1))
+                                self.assertGreaterEqual(on, min(3, b - a + 1), (core, key, side, y))
+                    squares = {(x, y) for y, row in enumerate(g) for x, c in enumerate(row) if c in '=X'}
+                    seen = {next(iter(squares))}
+                    todo = list(seen)
+                    while todo:
+                        x, y = todo.pop()
+                        for n in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                            if n in squares and n not in seen:
+                                seen.add(n)
+                                todo.append(n)
+                    self.assertEqual(squares - seen, set(), (core, key, side))
+                    self.assertEqual(len(q.slots(0)), len(fq.rooms_of(q.base(0))) + len(fq.rooms_of(q.lay(key))), (core, key, side))
+
+    def test_all_the_hallways_are_dug_by_the_second_room(self):
+        memory, q, placed = self.fort()
+        at = {'x': 112, 'y': 119, 'z': 46}
+        recs = q.records(at, 45, 45)
+        dug = {(t['x'], t['y'], t['z']) for n in placed for t in recs[n]['tiles']}
+        for k, level in enumerate(memory['quarter']['levels']):
+            to = lp.to_map(q.grid(k), at, 45 - k)
+            for i, _ in enumerate(level.get('wings') or []):
+                users = [n for n, gv in memory['quarter']['given'].items() if gv['level'] == k and any(s // 1000 - 1 == i for _, s in gv['rooms'])]
+                for between in [True] + [False] * (len(users) > 1):
+                    for x, y in q.wing_streets(k, i, between):
+                        t = to(x, y)
+                        self.assertIn((t['x'], t['y'], t['z']), dug, (k, i, between))
+
     def test_any_landing_place_fits(self):
         """The owner, 2026-12-22 15:17: "the harness has to be adaptive to being able to land wherever"."""
         for size in (96, 144, 192, 288):
