@@ -394,9 +394,9 @@ def ambitions(c):
         return []
     asked = set(m.get('asked_rooms') or []) | set(m.get('unplaced') or [])
     # 0.100.410: the first choice was thirteen more bedrooms, with 31 beds for fourteen dwarves: offered only when beds run low.
-    from fortress_rooms import beds_coming
+    from fortress_rooms import SPARE_BEDROOMS, bedrooms_coming
     heads = ((_skill(c, 'moods').get('last') or {}).get('citizens')) or 0
-    roomy = heads and beds_coming(c.a.get('skills') or {}) >= heads + max(8, heads // 4)
+    roomy = heads and bedrooms_coming(c.a.get('skills') or {}) >= heads + SPARE_BEDROOMS
     return [(n, what) for n, what in AMBITIONS if (records.get(n) or {}).get('status') is None and n not in asked
             and not (roomy and n.startswith('homes'))]
 

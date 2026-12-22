@@ -250,7 +250,7 @@ class Bottleneck(unittest.TestCase):
         self.assertNotIn('homes3', [n for n, _ in fb.ambitions(fort.c)])
         self.assertIn('homes4', [n for n, _ in fb.ambitions(fort.c)])
         fort.c.a['skills']['moods'] = {'last': {'citizens': 14}}
-        with patch('fortress_rooms.beds_coming', return_value=31):
+        with patch('fortress_rooms.bedrooms_coming', return_value=34):
             self.assertNotIn('homes4', [n for n, _ in fb.ambitions(fort.c)])                # beds enough for twice as many
         self.assertTrue(all(n in fr.ORDER for n, _ in fb.AMBITIONS))
         self.assertFalse(fb.FITS[('build_idle', 'more_miners')](fort.c, 'fort', {}))       # no more miners where nothing is to be dug

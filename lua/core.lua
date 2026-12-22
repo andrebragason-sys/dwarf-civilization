@@ -246,7 +246,7 @@ local function dug(q) return OPEN[shape(q)] and not wet(q) end
 for x=o.x1,o.x2 do for y=o.y1,o.y2 do if not dug({x=x,y=y,z=o.z}) then office_dug=false end end end
 office_dug=office_dug and floor(o.door)
 out.office={dug=office_dug}
-if office_dug then
+if office_dug and not p.no_office then
  local zone
  for _,b in ipairs(df.global.world.buildings.other.ACTIVITY_ZONE) do
   if b.z==o.z and b:getSubtype()==df.civzone_type.Office and b.x1==o.x1 and b.y1==o.y1 then zone=b end
@@ -382,6 +382,6 @@ if p.farm and out.remaining==0 then
  end
 end
 if out.remaining==0 then out.status='dug' end
-local all=office_dug and out.office.door=='built' and out.office.table=='built' and out.office.chair=='built'
+local all=p.no_office or office_dug and out.office.door=='built' and out.office.table=='built' and out.office.chair=='built'
 if out.remaining==0 and all then out.status='ready' end
 emit(out)

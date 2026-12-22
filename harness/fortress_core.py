@@ -26,11 +26,11 @@ MESSAGES = {
 
 
 def core(steward, snapshot, mode, plan=None, designate=False, workshops=(), manager=None, avoid=(), dorm=False, farm=False,
-         wood_furnaces=0):
+         wood_furnaces=0, no_office=False):
     from fortress_autonomy import lua_string
     payload = {'save': snapshot['save'], 'site': snapshot['site'], 'mode': mode, 'plan': plan,
                'designate': designate, 'workshops': list(workshops), 'manager': manager, 'avoid': list(avoid),
-               'dorm': dorm, 'farm': farm, 'wood_furnaces': wood_furnaces}
+               'dorm': dorm, 'farm': farm, 'wood_furnaces': wood_furnaces, 'no_office': no_office}
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
     if 'CORE_RESULT:' not in output:
         raise RuntimeError('No core receipt')
@@ -122,13 +122,16 @@ def step(controller, snapshot):
         else:
             memory['status'] = 'no_site'
     if memory.get('plan'):
-        # The dormitory follows as soon as the hall and office are dug.
+        # The dormitory follows as soon as the hall and office are dug. What the fort has given up is not laid out again (0.100.416).
+        given_up = ((controller.a.get('skills') or {}).get('rooms') or {}).get('given_up') or []
+        if 'dorm' in given_up:
+            memory.pop('dorm', None)
         state = core(controller.steward, snapshot, 'advance', memory['plan'], designate=True,
                      workshops=wanted_workshops(controller, snapshot), manager=manager_id(controller),
                      wood_furnaces=(((controller.a.get('skills') or {}).get('metal') or {}).get('wood_furnaces', 0)
                                     if 'kit_short:squads' in (((controller.a.get('skills') or {}).get('workaround') or {}).get('open') or {})
                                     else 0),   # Only while the forges' fuel is the trouble (0.100.141).
-                     dorm=memory['status'] in ('dug', 'ready'), farm=memory['status'] in ('dug', 'ready'))
+                     dorm=memory['status'] in ('dug', 'ready') and 'dorm' not in given_up, no_office='offices' in given_up, farm=memory['status'] in ('dug', 'ready'))
         if state['status'] == 'flooded':
             memory['sites'][-1]['outcome'] = 'flooded'
             memory.pop('plan')

@@ -43,6 +43,9 @@ SHOPS = {
     'array4': [('Workshop', 'MetalsmithsForge'), ('Workshop', 'MetalsmithsForge'), ('Furnace', 'WoodFurnace')],
 }
 PROSPECTS = {'prospect_a': 'N', 'prospect_b': 'S', 'prospect_c': 'E', 'prospect_d': 'W'}
+# An office each for the officers after the first two (0.100.416).
+MORE_OFFICES = tuple('offices%d' % n for n in range(2, 9))
+WANTS.update({name: ('O', 1) for name in MORE_OFFICES})
 # Dining halls with a seat for many (0.100.415).
 MESS = ('mess1', 'mess2', 'mess3')
 WANTS.update({name: ('D', 1) for name in MESS})
@@ -682,6 +685,11 @@ class CoreQuarter(Quarter):
 
     def give(self, name, choose_plan):
         kind = WANTS[name][0] if name in WANTS else None
+        if name in MORE_OFFICES and name not in self.m['given']:     # an office on any level before a bedroom is taken for one
+            got = self.exact('O', None)
+            if got is not None:
+                self.m['given'][name] = {'level': got[0][0], 'rooms': got}
+                return True
         if name in self.m['given'] or name in PROSPECTS or kind == 'streets' or kind in ('B', 'O'):
             return super().give(name, choose_plan)
         want, shops = ('W', len(SHOPS[name])) if name in SHOPS else (kind, None)

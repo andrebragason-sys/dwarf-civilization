@@ -32,7 +32,7 @@ STAND_INS = {'dorm2': ('homes1', 'homes2'), 'dorm3': ('homes2',), 'dining': ('ha
 ORDER = ['gate'] + list(OFFICES) + ['dorm2', 'pantry', 'kitchen0'] + list(FARMS) + ['dining', 'barracks', 'tombs', 'dorm3', 'deep_hall', 'homes1', 'larder',
          # Soon after survival: metal and gems, and tunnels to look for them.
          'hall2', 'hall3', 'foundry', 'smithy', 'prospect_a',
-         'homes2', 'hospital', 'tavern', 'temple', 'works', 'prospect_b', 'library', 'offices',
+         'homes2', 'hospital', 'tavern', 'temple', 'works', 'prospect_b', 'library', 'offices', 'offices2', 'offices3', 'offices4', 'offices5', 'offices6', 'offices7', 'offices8',
          'kitchens', 'leather', 'cloth', 'farmwork', 'prospect_c', 'cross', 'ashery', 'bowyer', 'kilns', 'crafts',
          'prospect_d', 'brewery',
          # Private bedrooms for the dwarves who keep coming: terraces off the side streets.
@@ -70,6 +70,7 @@ LABELS.update({'array1': 'a row of three carpenter\'s workshops', 'array2': 'a r
                'array4': 'two more forges and a wood furnace, to arm the squads'})
 LABELS.update({'granted%d' % n: 'a hall promised to a guild or a faith' for n in range(1, 7)})
 LABELS.update({'mess%d' % n: 'a dining hall with a seat for many' for n in (1, 2, 3)})
+LABELS.update({'offices%d' % n: 'an office for an officer in the main fortress' for n in range(2, 9)})
 LABELS['garden'] = 'a statue garden'
 LABELS['catacomb'] = 'a catacomb of eighteen tombs below the stone quarter'
 LABELS['mine_seal'] = 'a locked hatch over the mine stair, a level above the cavern'
@@ -630,9 +631,17 @@ def overflow_store(quarry_plan, kind, slot, top):
             'label': 'an overflow storeroom for %s on mine level %d' % (kind.replace('_', ' '), n)}
 
 
+SPARE_BEDROOMS = 20   # 0.100.416 (the owner, 2026-12-22 21:15: "at least 20 more bedrooms ready than dwarves that currently reside")
+
+
+def bedrooms_coming(skills):
+    """Private bedrooms built and being furnished."""
+    return sum(planned for planned, _ in _bedrooms(skills))
+
+
 def beds_built(skills):
     records = (skills.get('rooms') or {}).get('rooms') or {}
-    dorms = sum((records.get(n) or {}).get('built', 0) for n in ('dorm2', 'dorm3')) + \
+    dorms = sum((records.get(n) or {}).get('built', 0) for n in ('dorm2', 'dorm3') if 'dorm' not in ((skills.get('rooms') or {}).get('given_up') or [])) + \
         sum((r or {}).get('built', 0) for n, r in records.items() if n.startswith('odorm'))
     homes = sum(planned - missing for planned, missing in _bedrooms(skills))
     return ((skills.get('core') or {}).get('dorm') or {}).get('placed', 0) + dorms + homes
@@ -680,7 +689,7 @@ def wanted(controller, snapshot, memory):
         # 0.100.387: seven dwarves need no second dormitory: the main fortress's core is then begun at once.
         'deep_hall': stone and (settled('dorm2') or citizens <= 8 or stone_wanted(skills)),
         'homes1': stone and done('deep_hall'),
-        'homes2': stone and done('homes1') and beds < citizens + 4,
+        'homes2': stone and done('homes1') and (started('homes2') or bedrooms_coming(skills) < citizens + SPARE_BEDROOMS),
         # The city's public rooms, each once the one before it is dug.
         'hall2': stone and started('homes1'),
         'hospital': stone and done('hall2') and citizens >= 10,
@@ -738,7 +747,10 @@ def wanted(controller, snapshot, memory):
     room_for = beds_coming(skills)
     # 0.100.140: bedrooms ahead of the next migrant wave, a tenth of the fort (four at least), as a player builds them;
     # with the quarter full they go into a wing of compact bedrooms joined to a level.
-    ahead = max(4, citizens // 10)
+    # 0.100.416: private bedrooms are counted now, not beds: twenty more than the dwarves who live here, so a wave of newcomers
+    # finds its lodging ready.
+    room_for = min(room_for, bedrooms_coming(skills))
+    ahead = max(SPARE_BEDROOMS, citizens // 10)
     before = 'homes2'
     for name in ('homes3', 'homes4', 'homes5', 'homes6', 'homes7', 'homes8'):
         street = {20: 'prospect_a', 26: 'prospect_b', 32: 'prospect_c'}[TERRACES[name][0]]
@@ -749,6 +761,10 @@ def wanted(controller, snapshot, memory):
     for n in LEVELS:
         hall, first, second = 'lower%d' % n, 'lower%da' % n, 'lower%db' % n
         short = room_for < citizens + ahead
+        # 0.100.416: never while bedrooms asked for above are still to be dug: three empty levels were opened at once.
+        if status_of(hall) is None and any(need.get(h) and not settled(h) for h in ['homes%d' % i for i in range(3, 9)] +
+                                           ['lower%d%s' % (i, x) for i in LEVELS if i < n for x in ('', 'a', 'b')]):
+            short = False
         # 0.100.387: never before the levels above it: Hallcages began its fourth level first, for no home was asked for yet.
         need[hall] = stone and (settled(before) or not need.get(before)) and (status_of(hall) is not None or (short and done('cross')))
         need[first] = stone and done(hall) and (started(first) or short)
@@ -805,6 +821,22 @@ def wanted(controller, snapshot, memory):
     held = memory.get('officer_offices') or {}
     for name in OFFICES:
         need[name] = core.get('status') == 'ready' and (status_of(name) is not None or held.get(name) is not None)
+    given_up = memory.get('given_up') or []
+    if 'offices' in given_up:
+        need.update({name: False for name in OFFICES})
+    if 'dorm' in given_up:
+        need.update(dorm2=False, dorm3=False)
+    # 0.100.416: an office in the main fortress for every officer: two in the first room pair, then one each. The shallow ones
+    # are given up when all sit below (fortress_retire).
+    from fortress_quarter import MORE_OFFICES
+    need.update({name: False for name in MORE_OFFICES})
+    officers = len({o.get('id') for o in snapshot.get('officers') or [] if o.get('id') is not None}) or len({v for v in held.values() if v is not None})
+    if memory.get('quarter_mode') and officers:
+        need['offices'] = need.get('offices') or (stone and done('cross'))
+        before = 'offices'
+        for k, name in enumerate(MORE_OFFICES, 3):
+            need[name] = stone and done('cross') and settled(before) and (status_of(name) is not None or officers >= k)
+            before = name
     need['kitchen0'] = core.get('status') == 'ready' and (started('dining') or citizens >= 10)  # After beds and food.
     order = list(ORDER)
     if breached_level(records):
@@ -1420,6 +1452,9 @@ def assign_offices(memory, snapshot):
     if not officers and 'officers' not in snapshot:
         return memory.get('officer_offices') or {}
     held = memory.setdefault('officer_offices', {})
+    if 'offices' in (memory.get('given_up') or []):
+        held.clear()
+        return held
     for name in list(held):
         if held[name] not in officers:
             held[name] = None

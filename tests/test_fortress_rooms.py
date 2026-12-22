@@ -99,7 +99,9 @@ class DeepQuarterTests(unittest.TestCase):
                   'quarry': {'status': 'quarried', 'plan': {'quarry_z': 137}}}
         c = SimpleNamespace(a={'skills': skills})
         self.assertEqual(beds_built(skills), 32)  # Eight, eight, and two blocks of eight bedrooms.
-        self.assertNotIn('homes3', wanted(c, {'citizens': 28}, skills['rooms']))
+        with patch('fortress_rooms.beds_coming', return_value=48), patch('fortress_rooms.bedrooms_coming', return_value=48):
+            self.assertNotIn('homes3', wanted(c, {'citizens': 28}, skills['rooms']))
+            self.assertIn('homes3', wanted(c, {'citizens': 29}, skills['rooms']))   # Twenty to spare (0.100.416).
         want = wanted(c, {'citizens': 40}, skills['rooms'])
         self.assertIn('homes3', want)
         self.assertNotIn('homes4', want)  # One terrace at a time.
@@ -159,7 +161,9 @@ class DeepQuarterTests(unittest.TestCase):
         skills = {'core': {'status': 'ready', 'dorm': {'placed': 8}}, 'rooms': {'rooms': records},
                   'quarry': {'status': 'quarried', 'plan': {'quarry_z': 137}}}
         c = SimpleNamespace(a={'skills': skills})
-        self.assertNotIn('lower1', wanted(c, {'citizens': 28}, skills['rooms']))  # Room enough: no new level.
+        with patch('fortress_rooms.beds_coming', return_value=48), patch('fortress_rooms.bedrooms_coming', return_value=48):
+            self.assertNotIn('lower1', wanted(c, {'citizens': 28}, skills['rooms']))  # Room enough: no new level.
+            self.assertIn('lower1', wanted(c, {'citizens': 29}, skills['rooms']))   # Twenty to spare (0.100.416).
         want = wanted(c, {'citizens': 40}, skills['rooms'])
         self.assertIn('lower1', want)
         self.assertNotIn('lower1a', want)  # The hall first.
@@ -167,12 +171,12 @@ class DeepQuarterTests(unittest.TestCase):
         self.assertIn('lower1a', wanted(c, {'citizens': 40}, skills['rooms']))
         records['lower1a'] = {'status': 'done', 'slots': 72, 'missing': [], 'cells': 18}
         self.assertEqual(beds_built(skills), 50)
-        self.assertNotIn('lower1b', wanted(c, {'citizens': 40}, skills['rooms']))  # Fifty beds for forty.
+        self.assertNotIn('lower1b', wanted(c, {'citizens': 14}, skills['rooms']))  # Thirty-four bedrooms for fourteen.
         want = wanted(c, {'citizens': 60}, skills['rooms'])
         self.assertIn('lower1b', want)
         # Residents sleep in the hold too (0.100.95): 38 citizens and 54 residents want beds, not 38.
-        self.assertNotIn('lower1b', wanted(c, {'citizens': 38}, skills['rooms']))
-        self.assertIn('lower1b', wanted(c, {'citizens': 38, 'dwellers': 92}, skills['rooms']))
+        self.assertNotIn('lower1b', wanted(c, {'citizens': 14}, skills['rooms']))
+        self.assertIn('lower1b', wanted(c, {'citizens': 14, 'dwellers': 92}, skills['rooms']))
         self.assertNotIn('lower2', want)  # One level at a time.
 
     def test_the_mine_goes_deeper_a_level_at_a_time(self):

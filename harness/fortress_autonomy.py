@@ -845,6 +845,8 @@ class AutonomousController:
         service('brawl', lambda: brawl_step(self, s))  # Fights among our own stopped before anyone is choked (0.100.26).
         from fortress_housing import step as housing_step
         service('housing', lambda: housing_step(self, s))  # Rooms of the dead freed; every citizen a bedroom.
+        from fortress_retire import step as retire_step
+        service('retire', lambda: retire_step(self, s))  # 0.100.416: the first dormitory and offices, once replaced below.
         from fortress_books import step as books_step
         service('books', lambda: books_step(self, s))  # Bookcases, paper and quires for the libraries and scholars.
         from fortress_petitions import step as petitions_step

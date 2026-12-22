@@ -32,7 +32,7 @@ class CoreTests(unittest.TestCase):
         answers = iter([{'status': 'site', 'plan': self.plan(1)},
                         {'status': 'digging', 'placed': [], 'needs': []},
                         {'status': 'dug', 'placed': ['carpenter', 'mason', 'mechanic'], 'needs': ['door', 'table']}])
-        def fake(steward, snapshot, mode, plan=None, designate=False, workshops=(), manager=None, avoid=(), dorm=False, farm=False, wood_furnaces=0):
+        def fake(steward, snapshot, mode, plan=None, designate=False, workshops=(), manager=None, avoid=(), dorm=False, farm=False, wood_furnaces=0, no_office=False):
             calls.append((mode, list(workshops)))
             return next(answers)
         snap = dict(self.s)
@@ -51,7 +51,7 @@ class CoreTests(unittest.TestCase):
 
     def test_flooded_sites_are_avoided_and_surface_is_the_last_resort(self):
         avoided = []
-        def fake(steward, snapshot, mode, plan=None, designate=False, workshops=(), manager=None, avoid=(), dorm=False, farm=False, wood_furnaces=0):
+        def fake(steward, snapshot, mode, plan=None, designate=False, workshops=(), manager=None, avoid=(), dorm=False, farm=False, wood_furnaces=0, no_office=False):
             if mode == 'survey':
                 avoided.append(len(avoid))
                 return {'status': 'site', 'plan': self.plan(len(avoid))}

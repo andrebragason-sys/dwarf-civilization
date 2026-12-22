@@ -5951,6 +5951,17 @@
       "learned": "The dwarves say what is wrong; somebody has to read it. And a wish that is never crossed off goes on being granted.",
       "change": "The complaints most dwarves share are now read like any other limit: crowded tables and missing chairs lead to another dining hall, drinking without a cup to more cups, and a common complaint nothing here answers is written up by name. Every table gets its chair, and forts of 35, 90 and 150 dwarves get a dining hall more. A cup for every dwarf stays at home when the caravan comes. Furniture is no longer made while plenty stands unused, whoever asks, and the fort is told of the glut once.",
       "during_run": true
+    },
+    {
+      "version": "0.100.416",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "Twenty bedrooms ready for newcomers, and the first quarters given up",
+      "what_went_wrong": "The owner: \"A good thing to have, planning for growth, is to have at least 20 more bedrooms ready than dwarves that currently reside in the fortress, so immigrants immediately have lodging, we should also make sure to disband the initial dormitory and offices when we've built replacements in the main fort.\" Until now only four spare beds were kept, dormitory beds counted among them, the first dormitory and office stayed for ever, and the main fortress held two offices for seven officers.",
+      "learned": "Dig the rooms before the guests knock. And a thing replaced should be put away, or it goes on being looked after.",
+      "change": "The fort now keeps at least twenty private bedrooms more than the dwarves who live there, and opens a new level only when the bedrooms already asked for are dug. When everyone has a bedroom and ten stand empty, the first dormitory is given up and its beds are taken down for use elsewhere. Every officer gets an office in the main fortress; as each is furnished one moves down, and when all sit there the first offices are given up as well. What is given up is never laid out again.",
+      "during_run": true
     }
   ]
 }
