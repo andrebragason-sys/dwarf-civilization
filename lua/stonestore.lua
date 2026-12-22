@@ -154,6 +154,9 @@ if p.flux_below then
    if i.mat_type==0 and flux(i.mat_index) and not (f.forbid or f.in_job or f.dump or f.trader or f.construction or f.in_building) then
     local x,y,z=dfhack.items.getPosition(i)
     if x and dfhack.maps.canWalkBetween(xyz2pos(from.centerx,from.centery,from.z),xyz2pos(x,y,z)) then out.flux=out.flux+1 end end end
+  -- 0.100.421: flux beyond what the smelters need for long is stone like any other: the masons may cut it into blocks.
+  local spare_flux=out.flux>(p.keep_flux or 60)
+  if p.act and spare_flux then for ix,v in ipairs(df.global.plotinfo.economic_stone) do if v==1 and fluxstone(ix) then df.global.plotinfo.economic_stone[ix]=0 out.flux_spared=true end end end
   if out.flux<p.flux_below and not busy and not searched then
    -- The smelter's own level first, then those near it: flux layers are a few levels thick.
    local tried={}

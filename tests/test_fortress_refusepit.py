@@ -46,7 +46,7 @@ class RefusePitTest(unittest.TestCase):
         with patch('fortress_refusepit.idle', return_value=False), patch('fortress_refusepit.run', return_value={'old_bridge': True, 'cell_dug': False, 'tunnel_dug': True}):
             fp.step(c, self.snap(1000))
         memory = c.a['skills']['refusepit']
-        self.assertEqual((memory['phase'], memory['form']), ('dig', 2))
+        self.assertEqual((memory['phase'], memory['form']), ('dig', fp.FORM))
         memory.update(phase='ready', ready_at=0, at=0)
         import json
         now = 282 * 403200 + 1000
@@ -58,7 +58,7 @@ class RefusePitTest(unittest.TestCase):
         self.assertTrue(memory['unused_told'])
 
     def test_crush_only_with_nobody_in_the_cell(self):
-        c = self.controller({'pit': PIT, 'phase': 'ready', 'form': 2, 'crushed_year': 281})
+        c = self.controller({'pit': PIT, 'phase': 'ready', 'form': fp.FORM, 'crushed_year': 281})
         calls = []
         def run(steward, snapshot, step, pit=None, act=True, raise_=None):
             calls.append((step, raise_))
@@ -70,7 +70,7 @@ class RefusePitTest(unittest.TestCase):
         self.assertEqual(calls, [('status', None)])                           # A dwarf in the cell: no crush.
 
     def test_crush_after_spring_cleaning_then_raise(self):
-        c = self.controller({'pit': PIT, 'phase': 'ready', 'form': 2, 'crushed_year': 281})
+        c = self.controller({'pit': PIT, 'phase': 'ready', 'form': fp.FORM, 'crushed_year': 281})
         state = {'raised': True}
         def run(steward, snapshot, step, pit=None, act=True, raise_=None):
             if step == 'status':

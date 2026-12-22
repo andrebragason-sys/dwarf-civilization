@@ -4,6 +4,9 @@ for every extra 42 dwarves, there should be an additional dwarf just making ston
 until we have 200 of at least 3 types of stone blocks, to have available for
 construction").
 
+And (2026-12-22 22:29): "We should not throw away any stone but make it into usable blocks": stone beyond what the workshops
+keep loose is cut into blocks whatever the stock, by more masons the more dwarves are idle (0.100.421).
+
 Once a game day `masonry.lua` counts the stone blocks by kind and keeps one repeating
 "make rock blocks" job at a mason's workshop for every 42 dwarves (from the 43rd), each
 of a kind still short of 200, those nearest 200 first, until three kinds have 200. It
@@ -28,9 +31,10 @@ def masons_wanted(citizens):
     return (c - 1) // PER if c > PER else 0
 
 
-def run(steward, snapshot, act, masons, goal=GOAL):
+def run(steward, snapshot, act, masons, goal=GOAL, keep=80, spare_masons=0):
     from fortress_autonomy import lua_string
-    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act, 'masons': masons, 'goal': goal, 'kinds': KINDS}
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act, 'masons': masons, 'goal': goal, 'kinds': KINDS,
+               'keep': keep, 'spare_masons': spare_masons}
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
     if 'MASONRY_RESULT:' not in output:
         raise RuntimeError('No masonry receipt: ' + output[:600])
@@ -42,6 +46,13 @@ def run(steward, snapshot, act, masons, goal=GOAL):
         if not isinstance(result.get(key), list):
             result[key] = []
     return result
+
+
+def spare_masons(skills):
+    """Block masons for the stone that would otherwise lie about: one at least, and one more for every three idle dwarves."""
+    looks = (skills.get('bottleneck') or {}).get('looks') or []
+    idle_now = (looks[-1].get('idle') or 0) if looks else 0
+    return max(1, min(8, idle_now // 3))
 
 
 def step(controller, snapshot):
@@ -58,12 +69,14 @@ def step(controller, snapshot):
     if polish:
         want = max(want, 1)
     try:
-        result = run(controller.steward, snapshot, True, want, goal)
+        skills = controller.a.get('skills', {})
+        keep = ((skills.get('stonestore') or {}).get('levers') or {}).get('keep_loose', 80)
+        result = run(controller.steward, snapshot, True, want, goal, keep, spare_masons(skills))
     except Exception as exc:
         controller.loop.event('masonry_failed', error=str(exc)[:300])
         return None
     before = memory.get('last') or {}
-    memory['last'] = {k: result.get(k) for k in ('blocks', 'kinds_done', 'done', 'jobs', 'shops', 'masons', 'targets')}
+    memory['last'] = {k: result.get(k) for k in ('blocks', 'kinds_done', 'done', 'jobs', 'shops', 'masons', 'targets', 'usable', 'surplus')}
     memory['last']['wanted'] = want
     controller.loop.save()
     messages = []

@@ -89,7 +89,7 @@ elseif p.pit then
  local function tun(n) return x+P.dx*n,y+P.dy*n end
  local function dig(tx,ty,tz,kind)
   local f=dfhack.maps.getTileFlags(tx,ty,tz)
-  if f and f.dig==df.tile_dig_designation.No then
+  if f and f.dig==df.tile_dig_designation.No and (kind or shape(tx,ty,tz)=='WALL') then
    f.dig=kind or df.tile_dig_designation.Default
    dfhack.maps.getTileBlock(tx,ty,tz).flags.designated=true
    return 1
@@ -104,7 +104,12 @@ elseif p.pit then
  out.cell_dug,out.tunnel_dug,out.mouth_open=cell_dug,tunnel_dug,mouth_open
  local bridge=dfhack.buildings.findAtTile(x,y,z1)
  if bridge and bridge:getType()~=df.building_type.Bridge then bridge=nil end
- if bridge and bridge.x1==bridge.x2 and bridge.y1==bridge.y2 then   -- the old one of a single tile is taken down first
+ local D=df.building_bridgest.T_direction
+ -- it rises away from the tunnel, against the rock
+ local dir=P.dx==1 and D.Left or P.dx==-1 and D.Right or P.dy==1 and D.Up or D.Down
+ -- 0.100.421: one that rises along its side stands as a wall in both its tiles (the direction had been asked for in the wrong
+ -- place and the game took 'Left'): 204 boulders lay in the air over the hole.
+ if bridge and ((bridge.x1==bridge.x2 and bridge.y1==bridge.y2) or bridge.direction~=dir) then   -- taken down first
   out.old_bridge=true
   if p.act and p.step=='dig' and #bridge.jobs==0 then dfhack.buildings.deconstruct(bridge) end
   bridge=nil
@@ -132,18 +137,25 @@ elseif p.pit then
   end
  end
  out.zone=zone and zone.id or nil
+ if zone and p.act then zone.spec_sub_flag.active=(built(bridge) and (p.step=='zone' or p.step=='lock' or p.step=='status' or p.step=='crush')) and true or false end
  -- What lies in the cell (it lands on the floor beneath the raised bridge), and who is in there.
  local items,units=0,0
  -- Only the cell's own map block is read (the whole item list took 19 s at Brassvessels).
  local blk=dfhack.maps.getTileBlock(x,y,z1)
  for _,id in ipairs(blk and blk.items or {}) do
   local i=df.item.find(id)
-  if i and i.pos.x==x and i.pos.y==y and i.pos.z==z1 and i.flags.on_ground then items=items+1 end
+  if i and i.pos.x==x and i.pos.y==y and i.pos.z==z1 and i.flags.on_ground then items=items+1
+   -- Stone, wood and bars are no refuse (the owner, 2026-12-22 22:29): let go, and fetched out while the door stands open.
+   local t=i:getType()
+   if t==df.item_type.BOULDER or t==df.item_type.WOOD or t==df.item_type.BAR or t==df.item_type.BLOCKS then
+    out.useful=(out.useful or 0)+1 if p.save~=false and not i.flags.in_job then i.flags.forbid=false end end
+  end
  end
  for _,u in ipairs(df.global.world.units.active) do
   if dfhack.units.isAlive(u) and u.pos.z==z1 and math.abs(u.pos.x-x)+math.abs(u.pos.y-y)<=1 then units=units+1 end
  end
  out.items,out.units=items,units
+ if out.useful and door then door.door_flags.forbidden=false out.locked=false end
  local function plan(t,bx,by,bz,extra)
   local spec={type=t,pos=xyz2pos(bx,by,bz)}
   for k,v in pairs(extra or {}) do spec[k]=v end
@@ -159,10 +171,7 @@ elseif p.pit then
   if shape(x,y,z0)=='WALL' then out.designated=dig(x,y,z0)
   elseif shape(x,y,z0)=='FLOOR' then out.designated=dig(x,y,z0,df.tile_dig_designation.Channel) end
  elseif p.step=='build' and p.act and cell_dug and tunnel_dug and mouth_open then
-  local D=df.building_bridgest.T_direction
-  -- it rises away from the tunnel, against the rock
-  local dir=P.dx==1 and D.Left or P.dx==-1 and D.Right or P.dy==1 and D.Up or D.Down
-  if not bridge then out.bridge=plan(df.building_type.Bridge,math.min(x,hx),math.min(y,hy),z1,{width=1+math.abs(P.dx),height=1+math.abs(P.dy),fields={direction=dir}}) and 'placed' or 'refused' end
+  if not bridge then out.bridge=plan(df.building_type.Bridge,math.min(x,hx),math.min(y,hy),z1,{width=1+math.abs(P.dx),height=1+math.abs(P.dy),direction=dir}) and 'placed' or 'refused' end
   if not door then out.door=plan(df.building_type.Door,dx1,dy1,z1) and 'placed' or 'refused' end
   if not lever then out.lever=plan(df.building_type.Trap,lx,ly,z1,{subtype=df.trap_type.Lever}) and 'placed' or 'refused' end
  elseif (p.step=='link' or p.step=='raise' or p.step=='crush') and p.act and built(bridge) and built(lever) then
@@ -203,7 +212,7 @@ elseif p.pit then
  elseif p.step=='zone' and p.act and not zone and mouth_open then
   local ok=pcall(reqscript('quickfort').apply_blueprint,{mode='zone',data='d(1x1)',pos=xyz2pos(P.thrower[1],P.thrower[2],z0)})
   out.zone_made=ok
- elseif p.step=='lock' and p.act and built(door) then
+ elseif p.step=='lock' and p.act and built(door) and not out.useful then
   door.door_flags.forbidden=true
   out.locked=true
  end

@@ -184,8 +184,8 @@ def limits(looks, skills):
                 found.append((busy * queue / 5, 'shop_full', name, {
                     'workshops': s['built'], 'busy_percent': round(100 * busy), 'jobs_waiting_each': round(queue, 1),
                     'dwarves_idle_percent': round(100 * idle)}))
-        if idle >= 0.4:
-            found.append((idle / 0.4, 'idle_hands', 'fort', {
+        if idle >= 0.25:     # 0.100.421: company, prayer, drill and rest are not counted as idle (bottleneck.lua)
+            found.append((idle / 0.3, 'idle_hands', 'fort', {
                 'dwarves_idle_percent': round(100 * idle), 'dwarves': last['adults'], 'tiles_marked': last['marked'],
                 'miners': last['miners'], 'spare_picks': last['spare_picks']}))
     return sorted(found, key=lambda f: -f[0])
@@ -399,18 +399,18 @@ AMBITIONS = (
     ('array4', 'two more forges and a wood furnace'))
 
 
-def undug(c):
+def undug(c, most=0):
     """Whether a room asked for is not begun yet. (The backlog of the last pass still counted a room dug since, and the council
     chose twelve more miners for a fort with nothing to dig, 0.100.409.)"""
     m = _skill(c, 'rooms')
     records = m.get('rooms') or {}
-    return any((records.get(n) or {}).get('status') in (None, 'digging') for n in m.get('wanted') or [])
+    return sum((records.get(n) or {}).get('status') in (None, 'digging') for n in m.get('wanted') or []) > most
 
 
-def ambitions(c):
+def ambitions(c, most_undug=0):
     """The halls nobody has asked for that this fort could begin now."""
     m = _skill(c, 'rooms')
-    if not m.get('quarter_mode') or undug(c):
+    if not m.get('quarter_mode') or undug(c, most_undug):
         return []
     records = m.get('rooms') or {}
     if (records.get('deep_hall') or {}).get('status') != 'done':
@@ -427,7 +427,7 @@ def ambitions(c):
 def next_room(c, subject):
     """The council chooses what to build when nothing needs building: the best use of idle picks."""
     from fortress_workaround import choose
-    may = ambitions(c)
+    may = ambitions(c, 2 if subject == 'hands' else 0)
     if not may:
         raise RuntimeError('every hall this fort could begin is begun')
     skills = c.a.get('skills') or {}
@@ -444,6 +444,10 @@ def next_room(c, subject):
 
 
 COOKS = (ROOT / 'lua' / 'cooks.lua').read_text(encoding='utf-8')
+
+
+def another_hall(c, subject):
+    return next_room(c, 'hands')
 
 
 def set_cooks(c, snapshot):
@@ -517,10 +521,28 @@ def unanswered(c):
             c.loop.event('complaint_unanswered', thought=thought, dwarves=n, of=last.get('citizens'))
 
 
+HANDS = (ROOT / 'lua' / 'hands.lua').read_text(encoding='utf-8')
+
+
+def idle_work(c, snapshot, now):
+    """Those who do nothing are put to the smoothing, engraving and gathering that waits (lua/hands.lua, 0.100.421)."""
+    from fortress_autonomy import lua_string
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': not getattr(c, 'dry_run', False)}
+    out = c.steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + HANDS)
+    got = json.JSONDecoder().raw_decode(out.split('HANDS_RESULT:', 1)[1].lstrip())[0]
+    if got.get('added') or got.get('taken_off'):
+        c.loop.event('hands_shared', added=got.get('added'), taken_off=got.get('taken_off'), idle=got.get('idle'), of=got.get('adults'),
+                     in_company=got.get('company'), waiting=got.get('waiting'))
+    return got
+
+
 def upkeep(c, snapshot, now):
     """Remedies that must be kept up as dwarves come and go, once a day."""
     memory = _skill(c, 'bottleneck')
     unanswered(c)
+    if 'save' in snapshot and now - memory.get('hands_at', -10 ** 9) >= DAY:
+        memory['hands_at'] = now
+        memory['hands'] = idle_work(c, snapshot, now)
     if _skill(c, 'food').get('chosen_cooks') and now - memory.get('cooks_at', -10 ** 9) >= DAY:
         memory['cooks_at'] = now
         memory['cooks'] = set_cooks(c, snapshot)
@@ -593,6 +615,8 @@ def dig_ahead(c, subject):
 KINDS = ('complaint', 'need_unmet', 'hall_missed', 'no_newcomers', 'digging_slow', 'miners_elsewhere', 'material_short', 'shop_full', 'idle_hands')
 FITS = {
     ('digging_slow', 'more_miners'): lambda c, s, f: (f.get('spare_picks') or 0) > 0,
+    ('idle_hands', 'another_hall'): lambda c, s, f: bool(ambitions(c, 2)),
+    ('idle_hands', 'more_wares'): lambda c, s, f: _skill(c, 'trade').get('wares', 1.0) < 3.0,
     ('idle_hands', 'more_miners'): lambda c, s, f: (f.get('spare_picks') or 0) > 0,
     ('digging_slow', 'forge_picks'): lambda c, s, f: (f.get('forges') or 0) > 0 and ((f.get('iron_bars') or 0) > 0 or
                                                                                     (f.get('smelters') and f.get('iron_ore'))),

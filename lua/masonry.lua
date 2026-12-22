@@ -33,7 +33,7 @@ local function usable_stone(idx)
  -- kind, so it cannot tell).
  local keep=false
  pcall(function() for _,rc in ipairs(ino.material.reaction_class) do
-  local c=rc.value if c=='FLUX' or c=='COAL' then keep=true end end end)
+  local c=rc.value if (c=='FLUX' and df.global.plotinfo.economic_stone[idx]==1) or c=='COAL' then keep=true end end end)
  if keep then return false end
  return true
 end
@@ -67,6 +67,16 @@ for k,n in pairs(out.blocks) do
 end
 table.sort(cands,function(a,b) if a.have~=b.have then return a.have>b.have end return a.stone>b.stone end)
 out.done=out.kinds_done>=KINDS
+-- 0.100.421 (the owner, 2026-12-22 22:29: "We should not throw away any stone but make it into usable blocks"): stone beyond what the
+-- workshops keep loose (p.keep) is cut into blocks, whatever stock of blocks there is, by up to p.spare_masons at a time.
+local usable,flux=0,0
+for k,n in pairs(out.boulders) do usable=usable+n
+ local ino=df.inorganic_raw.find(k) for _,rc in ipairs(ino.material.reaction_class) do if rc.value=='FLUX' then flux=flux+n end end end
+usable=usable-math.min(flux,tonumber(p.keep_flux) or 60)   -- the smelters' share of the flux
+out.usable=usable
+local over=math.max(0,usable-(tonumber(p.keep) or 80))
+local spare_want=over>0 and math.min(tonumber(p.spare_masons) or 0,math.ceil(over/15)) or 0
+out.surplus=over
 local want=out.done and 0 or WANT
 -- Only as many kinds as are still needed toward the goal, one mason each (more masons
 -- than kinds share the nearest kinds).
@@ -75,6 +85,12 @@ for i=1,want do
  local c=cands[((i-1)%math.max(1,math.min(#cands,KINDS-out.kinds_done)))+1]
  if c then table.insert(targets,c.k) end
 end
+if spare_want>#targets then
+ local most={} for k,n in pairs(out.boulders) do most[#most+1]={k=k,n=n} end
+ table.sort(most,function(a,b) if a.n~=b.n then return a.n>b.n end return a.k<b.k end)
+ local i=1 while #targets<spare_want and #most>0 do table.insert(targets,most[(i-1)%math.min(#most,4)+1].k) i=i+1 end
+end
+want=#targets
 for _,k in ipairs(targets) do table.insert(out.targets,stone_name(k)) end
 
 -- Our jobs: repeating rock-block jobs at mason's workshops.

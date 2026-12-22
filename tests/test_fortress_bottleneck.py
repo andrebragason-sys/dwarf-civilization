@@ -85,7 +85,7 @@ class Bottleneck(unittest.TestCase):
     def test_a_crowded_workshop_and_idle_hands(self):
         fort = Fort()
         got = fort.days(7, 400, idle=4, shops={'Masons': {'built': 1, 'busy': 1, 'queued': 9}})
-        self.assertEqual(list(got), [('shop_full', 'Masons')])
+        self.assertEqual(list(got)[0], ('shop_full', 'Masons'))
         self.assertIn('works', fb.shop_sooner(fort.c, 'Masons'))
         self.assertEqual(fort.c.a['skills']['rooms']['asked_rooms'], ['works'])
         fort = Fort()
@@ -378,6 +378,19 @@ class Bottleneck(unittest.TestCase):
         self.assertEqual(fb.missed_hall(skills)[0], 'temple3')            # that one was given away too
         skills['petitions']['open_temples'] = 1
         self.assertIsNone(fb.missed_hall(skills))
+
+    def test_idle_hands_get_work(self):
+        """0.100.421 (the owner): "we should be trying to have more work they can take up doing on their own accord"."""
+        import fortress_masonry as fm
+        rooms = {'quarter_mode': True, 'rooms': {'deep_hall': {'status': 'done'}, 'homes5': {'status': 'digging'}}, 'wanted': ['deep_hall', 'homes5']}
+        fort = Fort({'rooms': rooms})
+        got = fort.days(7, 400, idle=4)
+        self.assertEqual(list(got), [('idle_hands', 'fort')])                          # four of fourteen
+        self.assertEqual(fb.ambitions(fort.c), [])
+        self.assertIn('begins', fw.encounter(fort.c, 'idle_hands', 'fort', got[('idle_hands', 'fort')], fort.now))   # beside the one being dug
+        self.assertEqual(len(rooms['asked_rooms']), 1)
+        self.assertEqual(fm.spare_masons({}), 1)
+        self.assertEqual(fm.spare_masons({'bottleneck': {'looks': [{'idle': 13}]}}), 4)
 
     def test_the_statue_garden_is_laid(self):
         import fortress_quarter as fq

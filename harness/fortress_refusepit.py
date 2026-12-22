@@ -26,7 +26,7 @@ SOURCE = (ROOT / 'lua' / 'refusepit.lua').read_text(encoding='utf-8')
 EVERY = 1200          # One game day between passes.
 SEARCH_REST = 100800  # A season, after a search found no site.
 FULL = 10             # Things in the cell that call for a crush between spring cleanings.
-FORM = 2              # A two-tile bridge and the zone beside the hole.
+FORM = 3              # A two-tile bridge that rises at its far end, and the zone beside the hole.
 UNUSED = 14 * 1200    # A pit that has swallowed nothing for a fortnight does not work.
 ORDER = ('dig', 'chute', 'build', 'link', 'raise', 'zone', 'lock', 'ready')
 
@@ -106,7 +106,7 @@ def crush(controller, snapshot, memory, act):
     """Lower the bridge on what lies in the cell, then raise it again on the next pass."""
     pit = memory['pit']
     status = run(controller.steward, snapshot, 'status', pit, act=False)
-    memory['last'] = {k: status.get(k) for k in ('raised', 'items', 'units', 'locked', 'zone')}
+    memory['last'] = {k: status.get(k) for k in ('raised', 'items', 'units', 'locked', 'zone', 'useful')}
     if status.get('items'):
         memory['used'] = True
     now = memory.get('at') or 0
@@ -118,7 +118,7 @@ def crush(controller, snapshot, memory, act):
         run(controller.steward, snapshot, 'crush', pit, act, raise_=True)
         return None
     if status.get('raised') and (status.get('items') or 0) > 0 and (spring or (status.get('items') or 0) >= FULL) \
-            and not status.get('units'):
+            and not status.get('units') and not status.get('useful'):   # never stone that can still be cut into blocks
         result = run(controller.steward, snapshot, 'crush', pit, act, raise_=False)
         if result.get('pull') == 'lower':
             memory['crushed_year'] = skills_year(controller)

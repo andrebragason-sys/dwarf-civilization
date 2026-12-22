@@ -6006,6 +6006,17 @@
       "learned": "Two things with the same name need not be the same thing. Before opening a gate, ask what has been waiting behind it.",
       "change": "The stone stores' dumps are kept apart from the garbage dumps and are always open. Only a boulder that lies nearer to a store than to a garbage dump is marked. Stone, wood, blocks and bars that reach a garbage dump are let go again for use; ninety-seven boulders were saved at the first look.",
       "during_run": true
+    },
+    {
+      "version": "0.100.421",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "Work for idle hands, and every stone cut into blocks",
+      "what_went_wrong": "The owner: \"When so many dwarves are unoccupied we should be trying to have more work they can take up doing on their own accord yes?, unless they are socialising (that is important too)\", and: \"We should not throw away any stone but make it into usable blocks\". Seven dwarves might polish stone, a list made when the fort was small, while hundreds of such jobs waited and a dozen stood about. Block masons stopped once three kinds had two hundred. And the rebuilt refuse pit still did not work: its bridge rose along its side and stood as a wall in both its tiles, with 204 boulders lying in the air over the hole.",
+      "learned": "Idle is not the same as at leisure: who talks, prays, drills or rests is well employed. And no stone is waste while there is a mason with nothing to do.",
+      "change": "Once a day the dwarves who truly do nothing are put on the lists for smoothing, engraving and gathering, as many as there is work for, and taken off again when other work lacks hands. A quarter of the fort idle leads the council to begin another hall beside the one being dug, or to make more goods. Stone beyond what the workshops keep loose is cut into blocks whatever the stock, by more masons the more dwarves are idle; flux beyond sixty stones counts too. The pit's bridge now rises at its far end, its dump stays shut until it works, and stone, wood and bars that fall into it are let go and never crushed.",
+      "during_run": true
     }
   ]
 }
