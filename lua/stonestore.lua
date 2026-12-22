@@ -147,8 +147,8 @@ if p.flux_below then
   -- doors and fifty slabs of the limestone and chalk, and quarry after quarry was dug for steel in vain.
   -- 0.100.391: only where the masons have other stone. Hallcages' rock is dolomite through and through: kept for the smelters,
   -- it would have left the fort without a door.
-  if p.act and out.other_stone<10 then for ix,v in ipairs(df.global.plotinfo.economic_stone) do if v==1 and fluxstone(ix) then df.global.plotinfo.economic_stone[ix]=0 out.flux_freed=(out.flux_freed or 0)+1 end end end
-  if p.act and out.other_stone>=p.quarry_below then for ix,_ in ipairs(df.global.plotinfo.economic_stone) do if df.global.plotinfo.economic_stone[ix]==0 and flux(ix) then df.global.plotinfo.economic_stone[ix]=1 out.flux_kept=(out.flux_kept or 0)+1 end end end
+  if p.act and (out.other_stone<10 or p.flux_free) then for ix,v in ipairs(df.global.plotinfo.economic_stone) do if v==1 and fluxstone(ix) then df.global.plotinfo.economic_stone[ix]=0 out.flux_freed=(out.flux_freed or 0)+1 end end end
+  if p.act and out.other_stone>=p.quarry_below and not p.flux_free then for ix,_ in ipairs(df.global.plotinfo.economic_stone) do if df.global.plotinfo.economic_stone[ix]==0 and flux(ix) then df.global.plotinfo.economic_stone[ix]=1 out.flux_kept=(out.flux_kept or 0)+1 end end end
   out.flux=0
   for _,i in ipairs(df.global.world.items.other.BOULDER) do local f=i.flags
    if i.mat_type==0 and flux(i.mat_index) and not (f.forbid or f.in_job or f.dump or f.trader or f.construction or f.in_building) then
@@ -231,6 +231,14 @@ for _,i in ipairs(df.global.world.items.other.BOULDER) do
   local ok=false for _,d in ipairs(dumps) do if dfhack.maps.canWalkBetween(i.pos,xyz2pos(d.x,d.y,d.z)) then ok=true break end end
   if not ok and p.act then i.flags.dump=false;out.unmarked=(out.unmarked or 0)+1 end
  end
+end
+-- 0.100.395: the masons' share stays unmarked. Hallcages had 223 of its 261 boulders marked for dumping, and a marked stone is
+-- no use to a workshop: they cancelled a hundred jobs for want of stone beside a heap of it.
+do
+ local use=0 for _,i in ipairs(df.global.world.items.other.BOULDER) do local f=i.flags if not (f.dump or f.forbid or f.in_job or f.trader or f.construction or f.in_building or f.removed) then use=use+1 end end
+ local short=(p.keep_loose or 80)-use
+ if p.act and short>0 then for _,i in ipairs(df.global.world.items.other.BOULDER) do if short>0 and i.flags.dump and not i.flags.in_job then i.flags.dump=false short=short-1 out.kept=(out.kept or 0)+1 end end end
+ while #cand>math.max(0,use-(p.keep_loose or 80)) do cand[#cand]=nil end
 end
 table.sort(cand,function(a,b) return a.d<b.d end)
 for k=1,math.min(#cand,p.dump_max or 150) do if p.act then cand[k].i.flags.dump=true end out.dumped=out.dumped+1 end

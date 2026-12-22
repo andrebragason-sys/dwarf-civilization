@@ -745,7 +745,8 @@ def brew_step(controller, snapshot):
     core_plan = (skills.get('core') or {}).get('plan') or {}
     home_z = core_plan.get('z') or (((core_plan.get('start') or {}).get('z') or 0) - 1) or None
     deep_z = deep_workshops_level(skills)
-    receipt = direct_jobs(controller.steward, snapshot, want, home_z=home_z, deep_z=deep_z,
+    from fortress_bottleneck import resting
+    receipt = direct_jobs(controller.steward, snapshot, want, home_z=home_z, deep_z=deep_z, resting=resting(controller, snapshot),
                           **({'favourite_stone': stone} if stone else {}))
     if receipt.get('first_kitchen') and receipt.get('kitchen_planned'):
         controller.loop.event('first_kitchen_planned', at=receipt['kitchen_planned'])
@@ -857,12 +858,14 @@ def deep_workshops_level(skills):
     return quarry_z if quarry_z and begun else None
 
 
-def direct_jobs(steward, snapshot, want, favourite_stone=None, home_z=None, deep_z=None):
+def direct_jobs(steward, snapshot, want, favourite_stone=None, home_z=None, deep_z=None, resting=None):
     import json
     from fortress_autonomy import lua_string
     payload = {'save': snapshot['save'], 'site': snapshot['site'], 'want': want}
     if favourite_stone:
         payload['favourite_stone'] = favourite_stone  # Statues and slabs of the leaders' favourite stone.
+    if resting:
+        payload['resting'] = resting
     if home_z is not None:
         payload['home_z'] = home_z  # The main level: the first kitchen goes there (0.100.85).
     if home_z is not None and deep_z is not None:

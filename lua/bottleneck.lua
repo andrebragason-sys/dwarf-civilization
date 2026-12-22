@@ -25,6 +25,33 @@ for _,i in ipairs(df.global.world.items.other.WEAPON) do
 end
 for _,b in ipairs(df.global.world.map.map_blocks) do if b.flags.designated then
  for x=0,15 do for y=0,15 do if b.designation[x][y].dig~=df.tile_dig_designation.No then out.marked=out.marked+1 end end end end end
+-- What work was called off for want of, since the last look: the game says so itself ("cancels Make door: Needs ...").
+local KIND={{'boulder','stone','BOULDER'},{'iron bar','iron','BAR'},{'steel bar','steel','BAR'},{'coal','fuel','BAR'},{'charcoal','fuel','BAR'},{'hide','leather','SKIN_TANNED'},
+ {'leather','leather','SKIN_TANNED'},{'cloth','cloth','CLOTH'},{'thread','thread','THREAD'},{'log','wood','WOOD'},{'wood','wood','WOOD'},{'empty box','chest','BOX'},{'bag','bag','BAG'},
+ {'bucket','bucket','BUCKET'},{'barrel','barrel','BARREL'},{'empty food storage','barrel','BARREL'},{'cookable','food','FOOD'},{'fermentable','brewing plants','PLANT'}}
+out.needs={} out.report=p.report or -1
+local vec={}
+for _,r in ipairs(df.global.world.status.reports) do if r.id>(p.report or -1) then
+ if r.id>out.report then out.report=r.id end
+ if p.report and df.announcement_type[r.type]=='CANCEL_JOB' then
+  local need=r.text:match('Needs (.+)')
+  if need then for _,k in ipairs(KIND) do if need:find(k[1],1,true) then out.needs[k[2]]=(out.needs[k[2]] or 0)+1 vec[k[2]]=k[3] break end end end
+ end end end
+-- And why: where the things of that kind are, as the stocks screen shows them.
+out.why={}
+for name,v in pairs(vec) do
+ local w={all=0,free=0,marked_for_dump=0,forbidden=0,in_use=0,reserved=0} out.why[name]=w
+ for _,i in ipairs(df.global.world.items.other[v]) do local f=i.flags
+  local mi=(v=='BAR' or v=='BOULDER') and dfhack.matinfo.decode(i) or nil
+  local mine=not f.trader and not f.removed and not f.garbage_collect
+  if v=='BAR' then local id=mi and mi:getToken() or '' mine=mine and ((name=='iron' and id=='INORGANIC:IRON') or (name=='steel' and id=='INORGANIC:STEEL') or (name=='fuel' and id:find('COAL')~=nil)) end
+  if mine then w.all=w.all+1
+   if f.dump then w.marked_for_dump=w.marked_for_dump+1 elseif f.forbid then w.forbidden=w.forbidden+1
+   elseif f.in_job or f.in_building or f.construction then w.in_use=w.in_use+1
+   elseif v=='BOULDER' and i:getMaterial()==0 and df.global.plotinfo.economic_stone[i:getMaterialIndex()]==1 then w.reserved=w.reserved+1
+   else w.free=w.free+1 end end
+ end
+end
 local function shop(name,w)
  local s=out.shops[name] or {built=0,busy=0,queued=0} out.shops[name]=s
  if w:getBuildStage()<w:getMaxBuildStage() then s.building=(s.building or 0)+1 return end

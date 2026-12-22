@@ -96,6 +96,37 @@ class Bottleneck(unittest.TestCase):
         self.assertFalse(fb.FITS[(kind, 'smooth_later')](fort.c, subject, facts))
         self.assertTrue(fort.c.a['skills']['rooms']['smooth_later'])
 
+    def test_a_material_that_keeps_running_out_and_why(self):
+        """Hallcages, 285: a hundred jobs called off for want of stone, and 223 of 261 boulders marked for the dump."""
+        fort = Fort()
+        why = {'stone': {'all': 261, 'free': 3, 'marked_for_dump': 223, 'forbidden': 22, 'in_use': 13, 'reserved': 0}}
+        got = fort.days(7, 400, needs={'stone': 2}, why=why)
+        self.assertEqual(list(got), [('material_short', 'stone')])
+        facts = got[('material_short', 'stone')]
+        self.assertEqual(facts['in_store']['marked_for_dump'], 223)
+        offers = [w[0] for w in fw.PLAYBOOK['material_short'] if fb.FITS[('material_short', w[0])](fort.c, 'stone', facts)]
+        self.assertEqual(offers, ['undump', 'ask_less', 'buy'])
+        fw.encounter(fort.c, 'material_short', 'stone', facts, fort.now)
+        self.assertEqual(fort.c.a['skills']['stonestore']['levers'], {'keep_loose': 160})
+        self.assertEqual(fort.days(3, 400), {})                    # no more jobs called off: it worked
+        self.assertIn('bottleneck_eased', [k for k, _ in fort.events])
+
+    def test_a_material_left_alone_for_a_while(self):
+        fort = Fort()
+        fort.c.snapshot = {'year': 285, 'tick': 1000}
+        fb.ask_less(fort.c, 'iron')
+        self.assertEqual(fb.resting(fort.c, {'year': 285, 'tick': 1000 + 13 * DAY}), {'BAR': True})
+        self.assertEqual(fb.resting(fort.c, {'year': 285, 'tick': 1000 + 15 * DAY}), {})
+
+    def test_a_remedy_is_judged_by_what_came_after_it(self):
+        """0.100.395: the miners went back to their rock, and an average with the old looks in it called that a failure."""
+        fort = Fort()
+        got = fort.days(24, 5, every=4, mining=1, miners_at={'SmoothFloor': 2})
+        self.assertEqual(list(got), [('miners_elsewhere', 'fort')])
+        fw.encounter(fort.c, 'miners_elsewhere', 'fort', got[('miners_elsewhere', 'fort')], fort.now)
+        fort.days(12, 5, every=4, mining=3)
+        self.assertIn('bottleneck_eased', [k for k, _ in fort.events])
+
     def test_the_levers_reach_the_forge_and_the_caravan(self):
         import fortress_metal as fm
         import fortress_trade as ft

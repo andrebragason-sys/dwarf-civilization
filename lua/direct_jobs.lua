@@ -794,6 +794,8 @@ for name,count in pairs(p.want or {}) do
    add=math.min(add,flex_budget);flex_budget=flex_budget-add
    out.cloth_budget_left=flex_budget
   end
+  -- 0.100.395: a material that keeps running out is left alone for a while (fortress_bottleneck's lever).
+  if p.resting and (p.resting[r.item or ''] or (r.items and r.items[1] and p.resting[r.items[1].item])) then add=0 end
   -- 0.100.391: stone jobs only for the boulders there are. Hallcages, with a handful of dolomite, was set fifteen at a time,
   -- and door, cabinet and nest box were cancelled over and over ("Needs non-economic hard boulders").
   if r.item=='BOULDER' and add>0 then
@@ -802,7 +804,7 @@ for name,count in pairs(p.want or {}) do
     local group=dfhack.maps.getWalkableGroup(xyz2pos(ws.centerx,ws.centery,ws.z))
     for _,i in ipairs(df.global.world.items.other.BOULDER) do
      local f=i.flags
-     if i:getMaterial()==0 and not (f.forbid or f.in_job or f.trader or f.in_building or f.construction or f.removed) then
+     if i:getMaterial()==0 and not (f.forbid or f.in_job or f.dump or f.trader or f.in_building or f.construction or f.removed) then
       local m=dfhack.matinfo.decode(i) local x,y,z=dfhack.items.getPosition(i)
       if m and m.inorganic and m.material.flags.IS_STONE and df.global.plotinfo.economic_stone[i:getMaterialIndex()]==0
         and x and (group==0 or dfhack.maps.getWalkableGroup(xyz2pos(x,y,z))==group) then stone_left=stone_left+1 end

@@ -254,6 +254,10 @@ PLAYBOOK = {
                      ('buy_picks', bottleneck.buy_picks, 84 * DAY, 'put picks first on the list for the next caravan')),
     'miners_elsewhere': (('miners_only_dig', bottleneck.miners_only_dig, 5 * DAY, 'leave smoothing and plant gathering to dwarves without a pick'),
                          ('smooth_later', bottleneck.smooth_later, 5 * DAY, 'smooth the halls later, when little is left to dig')),
+    'material_short': (('undump', bottleneck.undump, 7 * DAY, 'take the stones marked for the dump back into use'),
+                       ('unreserve', bottleneck.unreserve, 7 * DAY, 'let the masons use the stone kept back for steel'),
+                       ('ask_less', bottleneck.ask_less, 14 * DAY, 'ask for no more work that needs it for a fortnight'),
+                       ('buy', bottleneck.buy, 84 * DAY, 'buy it from the next caravan')),
     'shop_full': (('shop_sooner', bottleneck.shop_sooner, 28 * DAY, 'dig the room with another workshop of this kind next'),),
     'idle_hands': (('dig_ahead', bottleneck.dig_ahead, 7 * DAY, 'mark rooms further ahead, so there is more to build and haul'),
                    ('more_miners', more_miners, 7 * DAY, 'give the spare picks to two more miners'),
@@ -273,6 +277,8 @@ def learned():
 
 def note(kind, way, worked):
     import sys
+    if way == 'tell_owner':
+        return   # Telling is no remedy: it had 'worked' whenever a trouble passed, and the model chose it as the surest way.
     if LEARNED == _REAL and 'unittest' in sys.modules:
         return   # Test runs never write what the forts learned.
     data = learned()
@@ -360,11 +366,12 @@ def encounter(c, kind, subject, facts=None, now=None):
         patience = next((w[2] for w in PLAYBOOK[kind] if w[0] == t['way']), DAY)
         t['looks'] = t.get('looks', 0) + 1
         # Game time and three looks at least (0.100.122): in a fast game two days pass in ninety seconds.
-        if now - t['at'] < patience or t['looks'] < LOOKS:
+        if now - t['at'] < patience or t['looks'] < (6 if kind in bottleneck.KINDS else LOOKS):   # Slow things are judged slowly.
             return None
         note(kind, t['way'], False)
         c.loop.event('workaround_failed', trouble=kind, subject=subject, way=t['way'])
     ways = [w for w in ranked(kind, t['tried']) if bottleneck.FITS.get((kind, w[0]), lambda *a: True)(c, subject, facts or {})]
+    ways = [w for w in ways if w[0] != 'tell_owner'] or ways   # 0.100.395: only when nothing else is left to try.
     if not ways:
         t['exhausted_at'] = now
         t['way'] = None

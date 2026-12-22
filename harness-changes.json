@@ -5720,6 +5720,17 @@
       "learned": "A count of looks and a count of days are two different things when the game runs fast.",
       "change": "The last ten looks are kept however old; polish.lua reads a building's job only when it has one.",
       "during_run": true
+    },
+    {
+      "version": "0.100.395",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "Why a material keeps running out",
+      "what_went_wrong": "Hallcages' masons called off a hundred jobs for want of stone while 223 of the fort's 261 boulders lay marked for the dump. Nothing in the harness asked why. And its first remedy of its own, keeping the miners to their rock, had worked but was judged on an average with the old days in it and written down as a failure.",
+      "learned": "Want of a thing has a reason, and the stocks screen shows it. A remedy is judged by the days after it.",
+      "change": "fortress_bottleneck reads what work was called off for want of, and where the things of that kind are: marked for the dump, kept back, forbidden, in use. The local model chooses among taking them back, freeing them, buying more or asking for less for a while. Remedies are judged only by looks taken after them; telling the owner is no longer counted as a remedy. The dump leaves the masons eighty stones.",
+      "during_run": true
     }
   ]
 }

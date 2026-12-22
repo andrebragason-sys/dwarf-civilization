@@ -22,11 +22,11 @@ QUARRY_BELOW = 40  # 0.100.199: a 7x7 quarry is dug beside the stone workshops w
 FLUX_BELOW = 20    # 0.100.378: the next quarry goes into limestone, chalk or the like while the smelters have fewer flux stones.
 
 
-def run(steward, snapshot, act, have, keep, last_quarry=None, quarry_stale=False, flux_below=FLUX_BELOW):
+def run(steward, snapshot, act, have, keep, last_quarry=None, quarry_stale=False, flux_below=FLUX_BELOW, **levers):
     from fortress_autonomy import lua_string
     payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act, 'have': have, 'keep': keep,
                'quarry_below': QUARRY_BELOW, 'flux_below': flux_below, 'last_quarry': last_quarry, 'quarry_stale': quarry_stale,
-               'dump_rows': DUMP_ROWS, 'dump_max': DUMP_A_DAY}
+               'dump_rows': DUMP_ROWS, 'dump_max': DUMP_A_DAY, **levers}
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
     if 'STONESTORE_RESULT:' not in output:
         raise RuntimeError('No stone store receipt')
@@ -87,7 +87,7 @@ def step(controller, snapshot):
         stale = bool(q and q.get('at') is not None and game_now(snapshot) - q['at'] > 3 * DAY)  # 0.100.202: three days, then a new one
         result = run(controller.steward, snapshot, True, have, keep, q, stale,
                      # 0.100.384: one flux quarry a month at most; five were dug in a row while the masons used the stone up.
-                     FLUX_BELOW if game_now(snapshot) - (memory.get('flux_at') or -10 ** 9) >= 28 * DAY else 0)
+                     FLUX_BELOW if game_now(snapshot) - (memory.get('flux_at') or -10 ** 9) >= 28 * DAY else 0, **(memory.get('levers') or {}))
     except Exception as exc:
         controller.loop.event('stonestore_failed', error=str(exc)[:300])
         return None

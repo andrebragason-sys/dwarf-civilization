@@ -8,6 +8,7 @@ So the harness looks a few times a game day (bottleneck.lua) and keeps a week of
   * digging_slow   weeks of digging lie ahead at the pace the miners keep, though they dig all day: too few picks or hands;
   * miners_elsewhere  much is marked, and those who hold the picks do other work;
   * shop_full      every workshop of a kind is at work, its queue is long, and dwarves stand idle beside it;
+  * material_short work is called off again and again for want of one thing, and where the things of that kind are;
   * idle_hands     many dwarves have nothing to do.
 The heaviest one is handed to the ways round, with the figures: the local model chooses the remedy from those possible
 here, it is given time, the pace is measured again, and what worked is remembered for every fort after this one.
@@ -26,13 +27,14 @@ FASTEST = 120        # Tiles one good miner digs in a day at the very most.
 REST = 28 * DAY      # A limit that was eased is looked at again after this long.
 
 
-def look(steward, snapshot):
+def look(steward, snapshot, report=None):
     from fortress_autonomy import lua_string
-    payload = {'save': snapshot['save'], 'site': snapshot['site']}
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'report': report}
     out = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
     got = json.JSONDecoder().raw_decode(out.split('BOTTLENECK_RESULT:', 1)[1].lstrip())[0]
-    if got.get('shops') == []:
-        got['shops'] = {}
+    for k in ('shops', 'needs', 'why', 'miners_at'):
+        if got.get(k) == []:
+            got[k] = {}
     return got
 
 
@@ -77,6 +79,14 @@ def limits(looks, skills):
         found.append(((1 - at_it) * 2, 'miners_elsewhere', 'fort', {
             'tiles_marked': last['marked'], 'miners': last['miners'], 'miners_digging_percent': round(100 * at_it),
             'what_they_do_instead': [j for j, _ in sorted(doing.items(), key=lambda d: -d[1])[:4]]}))
+    called_off = {}
+    for l in looks:
+        for thing, n in (l.get('needs') or {}).items():
+            called_off.setdefault(thing, []).append(n)
+    for thing, ns in called_off.items():
+        if sum(ns) >= 10 and len(ns) >= 3:
+            why = next(l['why'][thing] for l in reversed(looks) if thing in (l.get('why') or {}))
+            found.append((min(3.0, sum(ns) / 15), 'material_short', thing, dict(jobs_called_off=sum(ns), in_store=why)))
     if last['adults'] >= 10:
         for name, s in last['shops'].items():
             of = [l['shops'].get(name) or {} for l in looks]
@@ -99,6 +109,8 @@ def measure(kind, looks, subject):
         return digging_pace(looks)
     if kind == 'miners_elsewhere':
         return mean(l['mining'] / l['miners'] for l in looks[-12:] if l['miners'] and l['marked'] > 0)
+    if kind == 'material_short':
+        return 1 / (0.2 + mean((l.get('needs') or {}).get(subject, 0) for l in looks))
     if kind == 'shop_full':
         return float((looks[-1]['shops'].get(subject) or {}).get('built', 0))
     return 1.0 - mean(l['idle'] / l['adults'] for l in looks if l['adults'])
@@ -111,7 +123,7 @@ def troubles(c, snapshot, now):
     import fortress_trade
     fortress_trade.RAISED = dict((skills.get('trade') or {}).get('raised') or {})
     looks = memory.setdefault('looks', [])
-    looks.append(dict(look(c.steward, snapshot), at=now))
+    looks.append(dict(look(c.steward, snapshot, looks[-1].get('report') if looks else None), at=now))
     # A week of looks in a slow game; in a fast one four days pass between two, and the last dozen or so are kept.
     looks[:] = [l for i, l in enumerate(looks) if 0 <= now - l['at'] <= (WEEK if len(looks) - i > KEPT else 60 * DAY)]
     rest = memory.setdefault('eased', {})
@@ -119,8 +131,12 @@ def troubles(c, snapshot, now):
     found = {(k, s): (w, f) for w, k, s, f in limits(looks, skills)}
     if current:
         key = (current['kind'], current['subject'])
-        value = measure(*key[:1], looks, key[1])
-        better = value >= BETTER * current['was'] if current['was'] > 0 else value > 0
+        # Judged by the looks since the remedy was taken: the old ones still show the trouble (0.100.395: the miners went back
+        # to their rock, and the average called it a failure).
+        acted = (((skills.get('workaround') or {}).get('open') or {}).get('%s:%s' % key) or {}).get('at') or current['since']
+        since = [l for l in looks if l['at'] > acted]
+        value = measure(key[0], since, key[1]) if since else 0.0
+        better = len(since) >= 3 and (value >= BETTER * current['was'] if current['was'] > 0 else value > 0)
         if key[0] in ('digging_slow', 'miners_elsewhere') and not any(l['mining'] for l in looks[-4:]):
             better = False                  # Judged only while somebody digs.
         if not better and key not in found:
@@ -194,6 +210,45 @@ def shop_sooner(c, subject):
     return 'the room with another %s (%s) is dug next' % (subject, name)
 
 
+TRADED = {'stone': 'stone', 'iron': 'iron', 'steel': 'steel', 'leather': 'leather', 'food': 'food'}
+VECTOR = {'stone': 'BOULDER', 'iron': 'BAR', 'steel': 'BAR', 'leather': 'SKIN_TANNED', 'cloth': 'CLOTH', 'thread': 'THREAD', 'wood': 'WOOD'}
+
+
+def _store(f, key):
+    return ((f or {}).get('in_store') or {}).get(key) or 0
+
+
+def undump(c, subject):
+    levers = _skill(c, 'stonestore').setdefault('levers', {})
+    levers['keep_loose'] = min(400, levers.get('keep_loose', 80) + 80)
+    _skill(c, 'stonestore').pop('checked_at', None)
+    return '%d boulders are kept out of the dump for the workshops' % levers['keep_loose']
+
+
+def unreserve(c, subject):
+    _skill(c, 'stonestore').setdefault('levers', {})['flux_free'] = True
+    _skill(c, 'stonestore').pop('checked_at', None)
+    return 'the stone kept back for steel is given to the masons'
+
+
+def buy(c, subject):
+    _skill(c, 'trade').setdefault('raised', {})[TRADED[subject]] = {'want': 100, 'score': 99}
+    return '%s stands first on the list for the next caravan' % subject
+
+
+def ask_less(c, subject):
+    now = (getattr(c, 'snapshot', None) or {})
+    from fortress_rules import game_now
+    _skill(c, 'bottleneck').setdefault('resting', {})[VECTOR[subject]] = (game_now(now) if now else 0) + 14 * DAY
+    return 'no new work that needs %s is asked for in the next fortnight, so what comes in can gather' % subject
+
+
+def resting(c, snapshot):
+    from fortress_rules import game_now
+    now = game_now(snapshot) if 'tick' in snapshot else 0
+    return {k: True for k, until in (_skill(c, 'bottleneck').get('resting') or {}).items() if until > now}
+
+
 def smooth_later(c, subject):
     _skill(c, 'rooms')['smooth_later'] = True
     return 'halls are smoothed only when little is left to dig'
@@ -201,6 +256,9 @@ def smooth_later(c, subject):
 
 def miners_only_dig(c, subject):
     _skill(c, 'metal')['miners_only_dig'] = True
+    if getattr(c, 'steward', None) and getattr(c, 'snapshot', None):
+        from fortress_skills import miners
+        miners(c.steward, c.snapshot, 0, True, only_dig=True)     # At once; the watchdog keeps it up day by day.
     return 'smoothing and plant gathering are left to those without a pick'
 
 
@@ -211,6 +269,7 @@ def dig_ahead(c, subject):
 
 
 # Whether a way can do anything here: the model is offered only what a player could do now.
+KINDS = ('digging_slow', 'miners_elsewhere', 'material_short', 'shop_full', 'idle_hands')
 FITS = {
     ('digging_slow', 'more_miners'): lambda c, s, f: (f.get('spare_picks') or 0) > 0,
     ('idle_hands', 'more_miners'): lambda c, s, f: (f.get('spare_picks') or 0) > 0,
@@ -221,5 +280,10 @@ FITS = {
     ('digging_slow', 'buy_picks'): lambda c, s, f: 'pick' not in (_skill(c, 'trade').get('raised') or {}),
     ('miners_elsewhere', 'smooth_later'): lambda c, s, f: any(j.startswith(('Smooth', 'Detail')) for j in f.get('what_they_do_instead') or [])
         and not _skill(c, 'rooms').get('smooth_later'),
+    ('miners_elsewhere', 'miners_only_dig'): lambda c, s, f: not _skill(c, 'metal').get('miners_only_dig'),
+    ('material_short', 'undump'): lambda c, s, f: s == 'stone' and _store(f, 'marked_for_dump') >= 5,
+    ('material_short', 'unreserve'): lambda c, s, f: s == 'stone' and _store(f, 'reserved') >= 10,
+    ('material_short', 'buy'): lambda c, s, f: s in TRADED and TRADED[s] not in (_skill(c, 'trade').get('raised') or {}),
+    ('material_short', 'ask_less'): lambda c, s, f: s in VECTOR and _store(f, 'free') < 10,
     ('shop_full', 'shop_sooner'): lambda c, s, f: bool(_room_next(c, _shop_rooms(s))),
 }
