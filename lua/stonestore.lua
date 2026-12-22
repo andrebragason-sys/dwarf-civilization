@@ -201,10 +201,16 @@ for _,h in ipairs(p.have or {}) do
 end
 -- Loose boulders (not on a pile, not claimed) are sent to the dumps, a day's share at a time, the nearest to a store
 -- first; only once some store's dump stands.
-local dumps={}
+local dumps,garbage={},{}   -- 0.100.420: a dwarf carries a marked thing to the nearest dump, and what reaches a garbage dump is gone
 for _,z in ipairs(df.global.world.buildings.other.ACTIVITY_ZONE) do
- if z:getSubtype()==df.civzone_type.Dump then for _,h in ipairs(p.have or {}) do
-  if z.z==h.z and z.x1>=h.x and z.x1<h.x+h.w and z.y1>=h.y and z.y1<h.y+h.h then dumps[#dumps+1]={x=z.x1,y=z.y1,z=z.z} end end end
+ if z:getSubtype()==df.civzone_type.Dump then local own=false
+  for _,h in ipairs(p.have or {}) do if z.z==h.z and z.x1>=h.x and z.x1<h.x+h.w and z.y1>=h.y and z.y1<h.y+h.h then own=true end end
+  if z.spec_sub_flag.active then if own then dumps[#dumps+1]={x=z.x1,y=z.y1,z=z.z} else garbage[#garbage+1]={x=z.x1,y=z.y1,z=z.z} end end
+ end
+end
+local function to_garbage(pos,best)
+ for _,d in ipairs(garbage) do if math.abs(d.x-pos.x)+math.abs(d.y-pos.y)+40*math.abs(d.z-pos.z)<=best then return true end end
+ return false
 end
 out.loose,out.dumped=0,0
 local cand={}
@@ -221,14 +227,17 @@ for _,i in ipairs(df.global.world.items.other.BOULDER) do
       local dd=math.abs(d.x-i.pos.x)+math.abs(d.y-i.pos.y)+40*math.abs(d.z-i.pos.z) if not best or dd<best then best=dd end
      end
     end
-    if best then cand[#cand+1]={i=i,d=best} else out.unreachable=(out.unreachable or 0)+1 end
+    if best and to_garbage(i.pos,best) then out.near_garbage=(out.near_garbage or 0)+1
+    elseif best then cand[#cand+1]={i=i,d=best} else out.unreachable=(out.unreachable or 0)+1 end
    end
   end
  end
 end
 for _,i in ipairs(df.global.world.items.other.BOULDER) do
- if i.flags.dump and not i.flags.in_job and #dumps>0 then
-  local ok=false for _,d in ipairs(dumps) do if dfhack.maps.canWalkBetween(i.pos,xyz2pos(d.x,d.y,d.z)) then ok=true break end end
+ if i.flags.dump and not i.flags.in_job then
+  local best for _,d in ipairs(dumps) do if dfhack.maps.canWalkBetween(i.pos,xyz2pos(d.x,d.y,d.z)) then
+   local dd=math.abs(d.x-i.pos.x)+math.abs(d.y-i.pos.y)+40*math.abs(d.z-i.pos.z) if not best or dd<best then best=dd end end end
+  local ok=best and not to_garbage(i.pos,best)
   if not ok and p.act then i.flags.dump=false;out.unmarked=(out.unmarked or 0)+1 end
  end
 end

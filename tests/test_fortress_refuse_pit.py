@@ -10,7 +10,7 @@ import fortress_refuse as fr
 class RefusePitHandoverTest(unittest.TestCase):
     def test_the_pit_zone_goes_to_the_refuse_pass_once_ready(self):
         seen = {}
-        def run(steward, snapshot, act, threat, gate=None, make_dump=False, clean=False, pit_zone=None):
+        def run(steward, snapshot, act, threat, gate=None, make_dump=False, clean=False, pit_zone=None, stores=()):
             seen['pit_zone'] = pit_zone
             return {'dump': {'zones': 6}}
         for phase, want in (('zone', None), ('ready', 48090)):

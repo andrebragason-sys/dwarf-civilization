@@ -36,11 +36,22 @@ end
 --    rotting fouls the air of the halls. The remains of beasts and of the fort's enemies
 --    are marked, a batch at a time; never a dwarf or one of the fort's own people.
 local dumps={}
+-- 0.100.420: the stone stores' own dumps (`p.stores`, their boxes) are no garbage dumps: a boulder thrown there lies ready for the
+-- masons. They were switched off with the rest when the pit was finished, so the marked stone had nowhere to go but the garbage
+-- dump, where whatever lies is gone: a thousand boulders of Hallcages went that way in one evening.
+local store_dumps={}
+local function in_store(z)
+ for _,h in ipairs(p.stores or {}) do if z.z==h.z and z.x1>=h.x and z.x1<h.x+h.w and z.y1>=h.y and z.y1<h.y+h.h then return true end end
+ return false
+end
 local function find_dumps()
- dumps={}
+ dumps={} store_dumps={}
  for _,z in ipairs(g.world.buildings.other.ACTIVITY_ZONE) do
   local t=df.civzone_type[z.type]
-  if t=='Dump' or t=='GarbageDump' then table.insert(dumps,z) end
+  if t=='Dump' or t=='GarbageDump' then
+   if in_store(z) then table.insert(store_dumps,z) if p.act and not z.spec_sub_flag.active then z.spec_sub_flag.active=true end
+   else table.insert(dumps,z) end
+  end
  end
 end
 find_dumps()
@@ -155,7 +166,7 @@ out.dump.removed=0
 -- marked) for the dwarves to carry to the pit.
 if p.act and p.pit_zone then
  for _,z in ipairs(df.global.world.buildings.other.ACTIVITY_ZONE) do
-  if z.type==df.civzone_type.Dump and z.id~=p.pit_zone and z.spec_sub_flag.active then
+  if z.type==df.civzone_type.Dump and z.id~=p.pit_zone and z.spec_sub_flag.active and not in_store(z) then
    z.spec_sub_flag.active=false;out.dump.switched_off=(out.dump.switched_off or 0)+1
   end
  end
@@ -194,7 +205,12 @@ if p.act and #dumps>0 and not p.pit_zone then
   if (f.dump or f.forbid) and f.on_ground and not (f.in_job or f.in_inventory or f.in_building or f.trader or f.owned or f.removed)
     and not (body(i) and person(i)) then
    local x,y,z=dfhack.items.getPosition(i)
-   if x and on_dump(x,y,z) then table.insert(gone,i) end
+   if x and on_dump(x,y,z) then
+    -- What can still be used is no refuse: stone, wood and bars are let go again.
+    local t=i:getType()
+    if t==df.item_type.BOULDER or t==df.item_type.WOOD or t==df.item_type.BAR or t==df.item_type.BLOCKS then f.dump=false f.forbid=false out.dump.saved=(out.dump.saved or 0)+1
+    else table.insert(gone,i) end
+   end
   end
   if #gone>=400 then break end
  end

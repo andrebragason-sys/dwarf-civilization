@@ -5995,6 +5995,17 @@
       "learned": "A thing is not done when it is built but when it is seen to work. Ask of everything finished: has anybody used it?",
       "change": "The refuse pit is rebuilt with a bridge two tiles long and its dump beside the hole. A pit that swallows nothing in a fortnight is found out, and the other dumps are opened until it works. Plain bedrooms go to whoever needs one. What is begun is always finished. A temple given to a faith no longer counts as open, and another is dug whenever none is.",
       "during_run": true
+    },
+    {
+      "version": "0.100.420",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "Stone is not refuse",
+      "what_went_wrong": "When the refuse pit was finished, every other dump was switched off, the stone stores' own among them, where boulders are thrown to lie ready for the masons. The marked stone had nowhere to go, and when a garbage dump was opened again this evening the dwarves carried about a thousand boulders to it, where whatever lies is taken away. The fort began to dig quarries for want of stone.",
+      "learned": "Two things with the same name need not be the same thing. Before opening a gate, ask what has been waiting behind it.",
+      "change": "The stone stores' dumps are kept apart from the garbage dumps and are always open. Only a boulder that lies nearer to a store than to a garbage dump is marked. Stone, wood, blocks and bars that reach a garbage dump are let go again for use; ninety-seven boulders were saved at the first look.",
+      "during_run": true
     }
   ]
 }
