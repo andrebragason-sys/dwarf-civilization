@@ -33,7 +33,7 @@ def paint(entry, t, char, n=None):
 
 class Works(unittest.TestCase):
     def setUp(self):
-        self.e = w3.builtin()[0]
+        self.e = next(e for e in w3.builtin() if e['key'] == 'well_cistern')
 
     def said(self, entry):
         return ' '.join(w3.problems(entry))
@@ -43,7 +43,7 @@ class Works(unittest.TestCase):
             self.assertEqual(w3.problems(e), [], e['name'])
             w = w3.Work(e)
             wet = {w.tiles[t] for t in w.water(w.last)}
-            self.assertTrue({'S', 'O', 'v', 'G'} <= wet)
+            self.assertTrue({'O', 'v', 'G'} <= wet and wet & {'S', 'A'})
             dry = w.walk(w.last)       # nothing the fort can walk to is wet
             self.assertFalse(dry & w.water(w.last), e['name'])
 
@@ -89,6 +89,36 @@ class Works(unittest.TestCase):
         straight = paint(w3.bank_work(1), (3, 17, 5), 'X', 20)
         self.assertIn('under pressure', self.said(straight))
 
+    def test_a_well_from_wet_stone_lets_water_in_only_when_the_drain_is_open(self):
+        for shaft in (0, 1, 6):
+            e = w3.aquifer_work(shaft)
+            self.assertEqual(w3.problems(e), [])
+            w = w3.Work(e)
+            cut = [n for t, n in w.order.items() if w.tiles[t] == 'A']
+            others = [n for t, n in w.order.items() if w.tiles[t] not in 'AB']
+            self.assertGreater(min(cut), max(others))                        # everything else, the drain too, is done
+            self.assertEqual(w.order[spot(e, 'B')], w.last)                  # the crew is out and the way walled last
+            self.assertNotIn('S', w.tiles.values())
+        early = paint(e, spot(e, 'G'), 'G', w.last)
+        self.assertIn('before the water has a way to the drain', self.said(early))
+        self.assertEqual(w3.builtin()[0]['key'], 'aquifer_cistern')          # the first choice; rivers are the last
+
+    def test_a_river_is_only_thought_of_where_there_is_no_wet_stone(self):
+        asked = []
+        def find(steward, snapshot, script, marker, payload):
+            asked.append((script, payload.get('comb'), payload['levels']))
+            return {'sites': []}
+        from unittest.mock import patch
+        with patch.object(w3, 'find', find):
+            w3.sites(None, {}, 123, [[149, 147], [135, 132]], river=150)
+            self.assertEqual([a[0] for a in asked], ['wellsite.lua'] * 2)
+            self.assertEqual([a[1] for a in asked], [147, 132])              # the lowest level of each
+            self.assertEqual(min(asked[0][2]), 138)                          # the deep of the cistern stays above the next wet stone
+            self.assertEqual(max(asked[1][2]), 130)
+            asked.clear()
+            w3.sites(None, {}, 123, [], river=150)
+            self.assertEqual([a[0] for a in asked], ['worksite.lua'])
+
     def test_the_work_is_turned_eight_ways_for_the_site_finder(self):
         turns = w3.turned(w3.bank_work())
         self.assertEqual(len(turns), 8)
@@ -128,7 +158,7 @@ class Works(unittest.TestCase):
             types = lb.read_bundle()
             types['works3d'] = w3.builtin()
             lb.save_bundle(types, path)
-            self.assertEqual(len(w3.entries(path)), 4)
+            self.assertEqual(len(w3.entries(path)), 5)
             self.assertNotIn('works3d', lf.load_all(path))
             self.assertEqual(len(lb.read_bundle(path)['levels']), 12)
 

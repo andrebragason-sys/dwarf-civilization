@@ -13,6 +13,7 @@ Tiles
   O cistern    W well (over a hole)          l lever                 E the way in from the fort (already dug)
   B a wall built up again at its number      f floodgate (the same)  g grate at its number: water passes, creatures do not
   S the tap: the last rock between the works and the water, dug last, from beside it or from the floor above
+  A a tunnel in wet stone (an aquifer): every wall it lays bare lets water in, slowly, from its number on
   G gold: the drain. A stair dug on down from here, past the fort, then sideways and down to a cavern
 
 A channel, a well's hole, a wall, a floodgate and a grate are all dug out as floor with the tiles round them and become what
@@ -23,15 +24,16 @@ while no drain is wet, and never above the floor its tap is on. Water that came 
 pressure (0.100.374) and climbs back to the tap's floor whatever the drain takes, unless its way holds a place it can only
 pass slantwise: that breaks the pressure, as in the game.
 """
-OPEN = set('.+XvOWlESGBfg')
-WALK = set('.+XOlEGBfgvW')
+OPEN = set('.+XvOWlESGBfgA')
+WALK = set('.+XOlEGBfgvWA')
 SHUTS = set('Bf')            # open until their number, shut after it
 LATE = set('BfgvW')          # dug as floor with the tiles round them, what they are from their number on
 HOLES = set('gvW')           # nobody walks there once they are done
 FAR = 10 ** 9
 DOWN = set('XGvW')           # water and (stairs) dwarves pass to the floor below
 KINDS = {'#': 'rock', '.': 'floor', '+': 'door', 'X': 'stair', 'v': 'channel', 'O': 'cistern', 'W': 'well', 'l': 'lever',
-         'E': 'way in', 'B': 'wall built again', 'f': 'floodgate', 'g': 'grate', 'S': 'tap', 'G': 'drain stair'}
+         'E': 'way in', 'B': 'wall built again', 'f': 'floodgate', 'g': 'grate', 'S': 'tap', 'G': 'drain stair',
+         'A': 'wet stone tunnel'}
 
 
 class Work:
@@ -82,7 +84,7 @@ class Work:
 
     def water(self, n):
         """The wet tiles once step n is done."""
-        wet = {t for t, c in self.tiles.items() if c == 'S' and self.order.get(t) is not None and self.order[t] <= n}
+        wet = {t for t, c in self.tiles.items() if c in 'SA' and self.order.get(t) is not None and self.order[t] <= n}
         if not wet:
             return wet
         taps = list(wet)
@@ -106,6 +108,10 @@ class Work:
             if not todo:
                 return wet
             wet.update(todo)
+
+    def wade(self, n, wet):
+        """Whether the crew may walk through what is wet: only seepage from wet stone, with the drain open."""
+        return any(self.tiles[t] == 'G' for t in wet) and not any(self.tiles[t] == 'S' for t in wet)
 
     def pressed(self, taps, wet, n):
         """The wet tiles joined to a tap by straight steps only: there the water pushes back up to the tap's floor."""
@@ -185,12 +191,18 @@ def problems(entry):
         if c == 'X' and not any(w.tiles.get((t[0] + d, t[1], t[2]), '') in ('X', 'G') for d in (1, -1)):
             out.append('The stair at %s leads nowhere: put a stair above or below it.' % at(t))
     taps = [t for t, c in w.tiles.items() if c == 'S']
+    seeps = [t for t, c in w.tiles.items() if c == 'A']
     drains = [t for t, c in w.tiles.items() if c == 'G']
-    first_water = min([w.order[t] for t in taps] or [FAR])
+    first_water = min([w.order[t] for t in taps + seeps] or [FAR])
     # Step by step: can the crew get to each tile, and are they dry?
     for n in sorted(set(w.order.values()) - {0}):
         group = [t for t in w.order if w.order[t] == n and w.tiles[t] != 'E']
         wet = w.water(n - 1)
+        if any(w.tiles[t] == 'A' for t in group) and not any(w.tiles[t] == 'G' for t in w.water(n)):
+            out.append('Step %d cuts into the wet stone at %s before the water has a way to the drain: open the way down to the '
+                       'cavern first.' % (n, at(min(t for t in group if w.tiles[t] == 'A'))))
+        if w.wade(n - 1, wet):
+            wet = set()
         left = set(group)
         stood = w.walk(n - 1, wet)
         while left:
@@ -207,7 +219,7 @@ def problems(entry):
         if soaked:
             out.append('Step %d is dug under water (%s at %s): dwarves would drown. Give the tap a later number.' % (
                 n, KINDS[w.tiles[min(soaked)]], at(min(soaked))))
-    if taps:
+    if taps or seeps:
         wet = w.water(w.last)
         entry_wet = [t for t in wet if w.tiles[t] == 'E']
         if entry_wet:
@@ -233,12 +245,12 @@ def problems(entry):
             out.append('The water never reaches the drain at %s.' % at(min(drains)))
         for t in drains:
             if w.order[t] >= first_water:
-                out.append('The drain at %s must be dug before the tap is opened.' % at(t))
+                out.append('The drain at %s must be dug before the water is let in.' % at(t))
         for t, c in sorted(w.tiles.items()):
             if c == 'W' and (t[0] + 1, t[1], t[2]) not in wet:
                 out.append('The well at %s has no water under it.' % at(t))
     elif any(c in 'WO' for c in w.tiles.values()):
-        out.append('There is no tap (S), so no water comes in.')
+        out.append('There is no tap (S) and no tunnel in wet stone (A), so no water comes in.')
     return out
 
 
@@ -271,7 +283,7 @@ def number(entry):
     for f in e['floors']:
         f['order'] = {}
     w = Work(e)
-    rank = {'.': 0, '+': 0, 'X': 0, 'O': 0, 'l': 0, 'G': 1, 'v': 2, 'g': 3, 'W': 4, 'B': 5, 'f': 5, 'S': 6}
+    rank = {'.': 0, '+': 0, 'X': 0, 'O': 0, 'l': 0, 'G': 1, 'v': 2, 'g': 3, 'W': 4, 'A': 4.7, 'B': 5, 'f': 5, 'S': 6}
     w.order = {t: 0 for t, c in w.tiles.items() if c == 'E'}
     left = {t for t in w.tiles if t not in w.order}
     n = 0
@@ -360,7 +372,7 @@ def river_work():
     brk[4][15], brk[5][18] = 'B', 'v'       # 17,4 and 18,5 touch only at the corner
     names = ('the gallery beside the river', 'the river tap and the shaft', 'the corner that breaks the pressure', 'the well room',
              'the cistern and its feed', 'the deep of the cistern')
-    return number({'key': 'river_cistern', 'name': 'a well fed by a river high above, with a pressure break',
+    return number({'key': 'river_cistern', 'name': 'river only, where there is no wet stone: a well far below, with a pressure break',
                    'floors': [{'name': n, 'grid': [''.join(r) for r in g]} for n, g in zip(names, [top, river, brk] + low)]})
 
 
@@ -386,12 +398,41 @@ def bank_work(shaft=1):
     floors += [('the water shaft', pipe, {'late': True, 'stretch': True})] * shaft
     floors += [('the corner that breaks the pressure', corner, {'late': True})]
     floors += [(n, g, {}) for n, g in zip(('the well room', 'the cistern and its feed', 'the deep of the cistern'), low)]
-    return number({'key': 'bank_cistern', 'name': 'a well fed by a river, dug from inside the fort',
+    return number({'key': 'bank_cistern', 'name': 'river only, where there is no wet stone: dug from inside the fort',
+                   'floors': [dict({'name': n, 'grid': [''.join(r) for r in g]}, **more) for n, g, more in floors]})
+
+
+def aquifer_work(shaft=1):
+    """The well as the owner wants it (0.100.379; 2026-12-22 12:28): a comb of tunnels in the wet stone, whose bared walls give a
+    small steady stream, feeds a cistern far below inside the fort. First the drain to the cavern, then the cistern and the
+    shaft upwards, and only then the tunnels. The crew's way in is a stair from the well's floor down into the cistern, so
+    seepage never stands higher than the stair's foot; when they are out it is walled off at the top. `shaft`: levels
+    between the wet stone and the corner."""
+    low = [[list(r) for r in f['grid']] for f in well_work(1)['floors']]
+    W, H = len(low[0][0]), len(low[0])
+    for x in range(11, W):
+        low[0][9][x] = '#'
+    for y in (6, 7, 8):
+        low[0][y][18] = '#'
+    low[0][5][18] = low[1][5][18] = 'X'
+    low[0][10][5], low[1][5][7] = 'B', '.'
+    comb, corner, pipe = ([['#'] * W for _ in range(H)] for _ in range(3))
+    for y in (1, 4, 7, 10):
+        for x in range(3, 22):
+            comb[y][x] = 'A'
+    for y in range(1, 11):
+        comb[y][17] = 'A'
+    comb[4][17] = pipe[4][17] = corner[4][17] = corner[5][18] = 'X'      # the corner's two touch only slantwise
+    floors = [('the tunnels in the wet stone', comb, {'late': True})]
+    floors += [('the water shaft', pipe, {'late': True, 'stretch': True})] * shaft
+    floors += [('the corner that breaks the pressure', corner, {'late': True})]
+    floors += [(n, g, {}) for n, g in zip(('the well room', 'the cistern and its feed', 'the deep of the cistern'), low)]
+    return number({'key': 'aquifer_cistern', 'name': 'a well fed from wet stone, drained to a cavern',
                    'floors': [dict({'name': n, 'grid': [''.join(r) for r in g]}, **more) for n, g, more in floors]})
 
 
 def builtin():
-    return [dict(well_work(1), id=0), dict(well_work(2), id=1), dict(river_work(), id=2), dict(bank_work(), id=3)]
+    return [dict(aquifer_work(), id=4), dict(well_work(1), id=0), dict(well_work(2), id=1), dict(river_work(), id=2), dict(bank_work(), id=3)]
 
 
 def entries(path=None):
@@ -430,9 +471,12 @@ def drain_route(steward, snapshot, start, top, keep=(), margin=2, wet=()):
 
 
 # --- a place for the river-fed well --------------------------------------------------------------------------------------
-def turned(entry):
-    """The work's floors turned and mirrored eight ways, as lua/worksite.lua wants them."""
+def turned(entry, well_floor=4):
+    """The work turned and mirrored eight ways, as the site finders want it. Tiles are {x, y, floor counted from 1}."""
     w = Work(entry)
+    def first(c, z=None):
+        return next((t for t, k in sorted(w.tiles.items()) if k == c and z in (None, t[0])), None)
+    tap, door, bank, drain, well = first('S'), first('E', well_floor), first('E', 0), first('G'), first('W')
     out = []
     for flip in (False, True):
         for turn in range(4):
@@ -441,33 +485,52 @@ def turned(entry):
                 for _ in range(turn):
                     x, y = -y, x
                 return [x, y]
-            tap = next(t for t, c in w.tiles.items() if c == 'S')
-            doors = {z: next(t for t, c in w.tiles.items() if c == 'E' and t[0] == z) for z in (0, 4)}
-            out.append({'tap': move(tap[1], tap[2]), 'river': move(tap[1], tap[2] - 1), 'bank': move(*doors[0][1:]),
-                        'door': move(*doors[4][1:]), 'drain': move(*next(t for t, c in w.tiles.items() if c == 'G')[1:]),
-                        'tiles': [move(x, y) + [z + 1] for z, x, y in sorted(w.tiles)]})
+            one = {'door': move(*door[1:]), 'drain': move(*drain[1:]), 'well': move(*well[1:]),
+                   'tiles': [move(x, y) + [z + 1] for z, x, y in sorted(w.tiles)]}
+            if tap:
+                one.update(tap=move(*tap[1:]), river=move(tap[1], tap[2] - 1), bank=move(*bank[1:]))
+            out.append(one)
     return out
 
 
-def sites(steward, snapshot, river, levels, cavern, wet=(), reach=70, most=8):
-    """Places beside the river where bank_work fits, each with its corridor to the halls and its drain's way. Read only."""
+def find(steward, snapshot, script, marker, payload):
     import json
     from fortress_ai import ROOT
     from fortress_autonomy import lua_string
-    turns = turned(bank_work())
-    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'river': river, 'levels': list(levels), 'turns': turns,
-               'reach': reach, 'most': most}
-    source = (ROOT / 'lua' / 'worksite.lua').read_text(encoding='utf-8')
+    source = (ROOT / 'lua' / script).read_text(encoding='utf-8')
+    payload = dict(payload, save=snapshot['save'], site=snapshot['site'])
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + source)
-    if 'SITE_RESULT:' not in output:
+    if marker not in output:
         raise RuntimeError('No site receipt: %s' % output.strip()[:160])
-    got = json.JSONDecoder().raw_decode(output.split('SITE_RESULT:', 1)[1].lstrip())[0]
+    return json.JSONDecoder().raw_decode(output.split(marker, 1)[1].lstrip())[0]
+
+
+def sites(steward, snapshot, cavern, wet, river=None, lowest=None, most=8):
+    """Places for a well, best first, each with its drain's way to the cavern. Read only.
+
+    The owner's rule (2026-12-22 12:28): the water comes from an aquifer wherever the fort has met one; a river is only thought
+    of on a map without."""
     good = []
-    for s in got.get('sites') or []:
+    if wet:
+        turns = turned(aquifer_work(), 3)
+        for top, bottom in sorted(wet, reverse=True):       # the upper wet stone first, its lowest level
+            floor = max([t + 1 for t, b in wet if t < bottom] + [cavern + 5, lowest or 0]) + 2     # the deep of the cistern stays dry of the next
+            levels = [z for z in range(bottom - 2, floor - 1, -1)]
+            if not levels:
+                continue
+            got = find(steward, snapshot, 'wellsite.lua', 'WELLSITE_RESULT:', {'comb': bottom, 'levels': levels, 'turns': turns, 'most': most})
+            good += [dict(s, source='wet stone', comb=bottom) for s in got.get('sites') or []]
+    elif river is not None:
+        turns = turned(bank_work())
+        got = find(steward, snapshot, 'worksite.lua', 'SITE_RESULT:',
+                   {'river': river, 'levels': list(range(river - 5, cavern + 6, -1)), 'turns': turns, 'reach': 70, 'most': most})
+        good = [dict(s, source='river') for s in got.get('sites') or []]
+    out = []
+    for s in good:
         t = turns[s['turn'] - 1]
-        at = {'x': s['ox'] + t['drain'][0], 'y': s['oy'] + t['drain'][1], 'z': s['level'] - 1}
-        s['drain'] = drain_route(steward, snapshot, at, cavern, wet=wet)
+        s['well'] = [s['ox'] + t['well'][0], s['oy'] + t['well'][1], s['level']]
         s['tiles'] = [[s['ox'] + x, s['oy'] + y, f] for x, y, f in t['tiles']]
+        s['drain'] = drain_route(steward, snapshot, {'x': s['ox'] + t['drain'][0], 'y': s['oy'] + t['drain'][1], 'z': s['level'] - 1}, cavern, wet=wet or ())
         if s['drain'].get('ok'):
-            good.append(s)
-    return {'tried': got.get('tried'), 'sites': good, 'without_drain': len(got.get('sites') or []) - len(good)}
+            out.append(s)
+    return out

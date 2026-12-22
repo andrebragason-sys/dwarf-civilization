@@ -5544,6 +5544,17 @@
       "learned": "92 magnetite and 19 chalk boulders lie drowned in an old gallery on Elevation 2. Two iron bars and two flux stones give two steel bars, so steel costs no iron.",
       "change": "stonestore.lua: while the smelters have fewer than twenty flux stones in reach, the next quarry is dug beside a smelter in a flux layer the dwarves have seen. fortress_metal.py: pig iron and steel come before the iron kit while there is flux. cloth_orders.lua: an order with nothing left to make and nothing to make it from is taken off with its jobs.",
       "during_run": true
+    },
+    {
+      "version": "0.100.379",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "Wells are fed from wet stone, not from the river",
+      "what_went_wrong": "The well works were drawn round a river tap. A river is a flood waiting for one slip of a pick, and Brassvessels has two bands of wet stone that give a small, steady stream by themselves, as its main well has always done.",
+      "learned": "The owner's rule (2026-12-22): a river is only thought of where a map has no aquifer. Tunnels in the wet stone, clear of the river's sides and never under it, feed a cistern below; the water is let down only when it has a way through to the cavern.",
+      "change": "New tile A, a tunnel in wet stone, in the harness and the editor, and a first starter 'a well fed from wet stone, drained to a cavern': drain, cistern and shaft first, the tunnels next, and the crew's stair walled off last. The check refuses to cut wet stone before the drain is open. lua/wellsite.lua finds places off finished halls with a passage three wide; the river finder runs only where the fort has met no wet stone. Read only: nothing is dug yet.",
+      "during_run": true
     }
   ]
 }
