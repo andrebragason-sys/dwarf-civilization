@@ -5577,6 +5577,17 @@
       "learned": "Two rules that each put right what the other did will go on for ever; the smaller zone is the true one once its wall stands.",
       "change": "rooms.lua: a zone of the same kind inside the room's own ground is the room's zone, and a doubled one is taken away. enclose.lua: an open corner with ground beyond it is left alone. Where somebody had to be let out, a doorway stays for good.",
       "during_run": true
+    },
+    {
+      "version": "0.100.382",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "The well works can be dug step by step, once the owner says yes",
+      "what_went_wrong": "The works of several floors could be drawn, checked and placed on the map, but nothing could dig them in their order.",
+      "learned": "Wet stone drips through its ceiling as well as its walls, so even the level under it must wait for the drain.",
+      "change": "New service worksdig, switched off until the owner approves a place: the passage three wide, then each step only when the one before is done. The wet stone and the level under it are cut only when the drain's foot meets a cavern's open ground, and the drain goes further down until it does; the last wall waits until everybody is out; water where it should not be stops the work and is told.",
+      "during_run": true
     }
   ]
 }

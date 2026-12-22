@@ -779,6 +779,8 @@ class AutonomousController:
         service('refuge', lambda: refuge_step(self, s))  # 0.100.177: the Refuge burrow and a hatch on every way down.
         from fortress_gatehouse import step as gatehouse_step
         service('gatehouse', lambda: gatehouse_step(self, s))  # 0.100.180: the courtyard wall and its gates.
+        from fortress_worksdig import step as worksdig_step
+        service('worksdig', lambda: worksdig_step(self, s))  # 0.100.382: a work of several floors, only with the owner's yes.
         from fortress_stonestore import step as stonestore_step
         service('stonestore', lambda: stonestore_step(self, s))  # 0.100.182: stone stores beside the stone workshops.
         from fortress_architect import step as architect_step
