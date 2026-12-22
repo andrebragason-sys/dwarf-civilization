@@ -35,7 +35,9 @@ end
 local joins
 local function walk(x,y,z)
  local q=xyz2pos(x,y,z)
- return dfhack.maps.getWalkableGroup(q)~=0 and not dfhack.buildings.findAtTile(x,y,z) and (not joins or dfhack.maps.canWalkBetween(joins,q))
+ -- 0.100.380: never through a room somebody owns or uses: a quarry's way in went through a bedroom, was walled up again as
+ -- the bedroom's wall, and shut its miners in.
+ return dfhack.maps.getWalkableGroup(q)~=0 and not dfhack.buildings.findAtTile(x,y,z) and #(dfhack.buildings.findCivzonesAt(q) or {})==0 and (not joins or dfhack.maps.canWalkBetween(joins,q))
 end
 local have={} for _,h in ipairs(p.have or {}) do have[h.z]=true end
 -- The nearest N x N block of solid rock (with a ring of rock round it) beside the workshops on level z, with a tile of

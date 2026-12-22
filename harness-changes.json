@@ -5555,6 +5555,17 @@
       "learned": "The owner's rule (2026-12-22): a river is only thought of where a map has no aquifer. Tunnels in the wet stone, clear of the river's sides and never under it, feed a cistern below; the water is let down only when it has a way through to the cavern.",
       "change": "New tile A, a tunnel in wet stone, in the harness and the editor, and a first starter 'a well fed from wet stone, drained to a cavern': drain, cistern and shaft first, the tunnels next, and the crew's stair walled off last. The check refuses to cut wet stone before the drain is open. lua/wellsite.lua finds places off finished halls with a passage three wide; the river finder runs only where the fort has met no wet stone. Read only: nothing is dug yet.",
       "during_run": true
+    },
+    {
+      "version": "0.100.380",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "Rooms that walled in their own people",
+      "what_went_wrong": "The rule that closes rooms in took any door as a way out, even one that only led on into another closed room, and walled up the real doorway. Three doorways were bricked up and torn open again some thirty times in a morning, each time with a dwarf or two inside; one child went a long while without water. A quarry's way in was cut through somebody's bedroom.",
+      "learned": "The west wing on Elevation -2 hangs on one street, and four bedrooms were dug right across it.",
+      "change": "enclose.lua: with its gaps closed a room must still reach the fort, or the gap becomes a doorway; a room shut already is opened at a wall with open ground beyond it and gets a door. stonestore.lua: no quarry is entered through a room in use. The west wing gets a second street three tiles wide to the south.",
+      "during_run": true
     }
   ]
 }

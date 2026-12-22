@@ -24,6 +24,15 @@ class EncloseTest(unittest.TestCase):
         self.assertIn("table.insert(shrink,{zone=z,side=side})", lua)
         self.assertIn("if s.side=='W' then x1=x1+1", lua)
 
+    def test_the_only_way_in_is_never_walled(self):
+        lua = (fe.ROOT / 'lua' / 'enclose.lua').read_text(encoding='utf-8')
+        # 0.100.380: a door counts as a way in only when the fort is reached through it with the gaps closed.
+        self.assertLess(lua.index('if not gets_out(z,shut) then has_door=false'), lua.index('local door=(beyond>=2'))
+        self.assertIn('goto next_gap', lua)                     # no doorway to come: the gap stays open
+        self.assertIn("(unbuilt or mine~=home) and not gets_out(z,{})", lua)     # a room shut already is opened again
+        quarry = (fe.ROOT / 'lua' / 'stonestore.lua').read_text(encoding='utf-8')
+        self.assertIn('#(dfhack.buildings.findCivzonesAt(q) or {})==0', quarry)
+
     def test_stale_plans_are_laid_again_first(self):
         c = SimpleNamespace(a={'skills': {}}, steward=MagicMock(), loop=MagicMock(), dry_run=False)
         c.steward._run.side_effect = ['REPLAN_RESULT:{"looked": 15, "stale": 12, "replanned": 12}',
