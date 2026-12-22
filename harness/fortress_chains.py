@@ -30,6 +30,9 @@ def step(controller, snapshot):
         return None
     if memory.get('clay_zone') is True:   # 0.100.337: laid before the check for other zones: looked at again once.
         memory['clay_zone'] = None
+    if not memory.get('clay_fired'):   # 0.100.371: a pit laid before 0.100.370 may lie on loam no kiln can fire: looked at once more.
+        memory['clay_fired'] = True
+        memory['clay_zone'] = None
     if not memory.get('clay_zone'):   # 0.100.329: the clay search goes on every pass (a slice each), not once a day.
         found = clay_zone(controller, snapshot, memory)
         if found:

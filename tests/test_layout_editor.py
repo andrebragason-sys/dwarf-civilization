@@ -19,7 +19,7 @@ def js_list(name):
 
 class EditorTest(unittest.TestCase):
     def test_every_type_is_listed(self):
-        self.assertEqual(set(DATA['types']) - set(js_list('TYPES')), set())
+        self.assertEqual(set(DATA['types']) - set(js_list('TYPES')) - {'works3d'}, set())   # the 3D tab has its own list
 
     def test_grid_types(self):
         grids = {k for k, v in DATA['types'].items() if any(isinstance(e, dict) and 'grid' in e for e in v)}

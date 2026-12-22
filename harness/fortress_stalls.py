@@ -292,7 +292,7 @@ def handle(c, snapshot, memory, key, found):
         c.loop.event('stall_tool_failed', trouble=name, tool=got['tool'], by=who, error=str(exc)[:200])
         return None
     case.update(at=now, tool=got['tool'], did=did)
-    c.loop.event('stall_handled', trouble=name, kind=kind, days=days, by=who, looked=looked, tool=got['tool'], did=did,
+    c.loop.event('stall_handled', trouble=name, sort=kind, days=days, by=who, looked=looked, tool=got['tool'], did=did,
                  why=str(got.get('reason') or '')[:240], called_off=listed(facts.get('called_off'))[:2])
     return 'Stall: %s had not moved for %d days; %s.' % (name, days, did)
 

@@ -5456,6 +5456,17 @@
       "learned": "The game says why a job is called off; that line is the best clue and nothing read it for orders. The clay pit lay on silty clay loam: only soils with a fired product (clay, silty and sandy clay, clay loam, fire clay) give clay. The quarry's way in was walkable ground, but not joined to the workshop.",
       "change": "New service 'stalls' (harness/fortress_stalls.py, lua/stalls.lua): four times a game day it watches orders, untaken or suspended jobs, unbuilt plans and rules that repeat themselves; the longest standing is diagnosed and given to Ollama with three tools to look and nine to act (unsuspend, cancel, open a shop, make what is missing, rest a rule, and so on), each checked and bounded by the rules. The result is judged after three days, credited or marked failed and not offered again; after four tries it goes to the owner. clayzone.lua takes up a pit on soil that gives no clay and finds another; stonestore.lua's quarry must join the workshop's ground.",
       "during_run": true
+    },
+    {
+      "version": "0.100.371",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "3D works: layouts of several floors with a digging order, water checks, a hologram view and the gold drain",
+      "what_went_wrong": "Wells, cisterns and drains cross several floors and must be dug in the right order, and there was no way to draw one: the editor knew single floors only. Separately, the stall detector's event was lost (a field named kind clashes with the log's own), and the old clay pit was never looked at again.",
+      "learned": "The rules caught two mistakes in the first starter: the middle of a pit cannot be channelled once its neighbours are holes (dig it as floor, then channel), and without a wall only the drain keeps the water from the crew's stair. A drain's sideways tunnel must not lie in an aquifer level.",
+      "change": "layouts/editor.html has a 3D works tab with its own list: floors one above another, tiles for channel, cistern, well, floodgate, grate, wall built again, tap and the gold drain, a dig number on every tile, Number all, step by step play with the water shown, and a hologram 3D view. The checks say when a step cannot be reached, would be dug under water, floods the way in, traps the digger at the tap or has no drain. harness/fortress_works3d.py holds the same rules and gives the steps in order; lua/drain.lua finds the gold drain's way on the live map (down, sideways in dry rock, down to a cavern already found) two tiles clear of everything dug or planned. Nothing is dug from a work yet. Two starters: a well over a cistern, and two wells over a tavern cistern.",
+      "during_run": true
     }
   ]
 }

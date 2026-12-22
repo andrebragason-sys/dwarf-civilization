@@ -1,0 +1,104 @@
+"""Layouts of several floors with a digging order (0.100.371)."""
+import sys as _sys, pathlib as _pl; _sys.path.insert(0, str(_pl.Path(__file__).resolve().parent.parent / 'harness'))
+import copy
+import json
+import re
+import tempfile
+import unittest
+from pathlib import Path
+
+import fortress_layout_bundle as lb
+import fortress_layout_files as lf
+import fortress_works3d as w3
+
+EDITOR = (Path(__file__).resolve().parent.parent / 'layouts' / 'editor.html').read_text(encoding='utf-8')
+
+
+def spot(entry, kind):
+    return next(t for t, c in w3.Work(entry).tiles.items() if c == kind)
+
+
+def paint(entry, t, char, n=None):
+    e = copy.deepcopy(entry)
+    f = e['floors'][t[0]]
+    row = f['grid'][t[2]]
+    f['grid'][t[2]] = row[:t[1]] + char + row[t[1] + 1:]
+    key = '%d,%d' % t[1:]
+    if char in '#E':
+        f['order'].pop(key, None)
+    elif n is not None:
+        f['order'][key] = n
+    return e
+
+
+class Works(unittest.TestCase):
+    def setUp(self):
+        self.e = w3.builtin()[0]
+
+    def said(self, entry):
+        return ' '.join(w3.problems(entry))
+
+    def test_the_starters_can_be_dug_dry(self):
+        for e in w3.builtin():
+            self.assertEqual(w3.problems(e), [], e['name'])
+            w = w3.Work(e)
+            wet = {w.tiles[t] for t in w.water(w.last)}
+            self.assertTrue({'S', 'O', 'v', 'G'} <= wet)
+            self.assertFalse({'E', 'X'} & wet)
+
+    def test_the_order_holds_the_drain_before_the_tap_and_the_tap_last(self):
+        w = w3.Work(self.e)
+        self.assertLess(w.order[spot(self.e, 'G')], w.order[spot(self.e, 'S')])
+        self.assertEqual(w.order[spot(self.e, 'S')], w.last)
+        got = w3.steps(self.e)
+        self.assertEqual([s['n'] for s in got], sorted(s['n'] for s in got))
+        self.assertEqual(got[-1]['tiles'][0]['kind'], 'tap')
+        wall = [(s['n'], t['do']) for s in got for t in s['tiles'] if t['kind'] == 'wall built again']
+        self.assertEqual([d for _, d in wall], ['dig', 'build'])
+
+    def test_what_would_drown_dwarves_or_flood_the_fort_is_caught(self):
+        self.assertIn('no way out', self.said(paint(self.e, spot(self.e, 'G'), '#')))
+        self.assertIn('dwarves would drown', self.said(paint(self.e, spot(self.e, 'S'), 'S', 9)))
+        self.assertIn('wall the way off', self.said(paint(self.e, spot(self.e, 'B'), '.', 6)))
+        tap = spot(self.e, 'S')
+        self.assertIn('caught by the water', self.said(paint(self.e, (0, tap[1], 6), '#')))
+        # A way in on the cistern's own floor, with nothing between it and the water.
+        self.assertIn('the fort would flood', self.said(paint(self.e, spot(self.e, 'B'), 'E')))
+
+    def test_without_a_drain_the_water_climbs_into_the_well_room(self):
+        e = paint(self.e, spot(self.e, 'G'), '#')
+        self.assertEqual(max(3 - t[0] for t in w3.Work(e).water(99)), 2)   # never above the floor of its tap
+        self.assertIn('has rock under it', self.said(paint(self.e, (2, 9, 4), 'v', 11)))
+
+    def test_missing_numbers_and_dead_ends(self):
+        e = copy.deepcopy(self.e)
+        e['floors'][0]['order'].pop('10,8')
+        self.assertIn('no dig number', self.said(e))
+        self.assertIn('leads nowhere', self.said(paint(self.e, (1, 5, 11), '#')))
+        self.assertIn('same size', self.said({'floors': [{'grid': ['###']}, {'grid': ['####']}]}))
+
+    def test_numbering_gives_the_same_order_again(self):
+        self.assertEqual(w3.number(self.e)['floors'], self.e['floors'])
+
+    def test_the_editor_holds_the_same_starters_and_tiles(self):
+        text = EDITOR.split('/*STARTERS*/', 1)[1]
+        starters = json.JSONDecoder().raw_decode(text)[0]
+        self.assertEqual(starters, json.loads(json.dumps(w3.builtin())))
+        tiles = re.search(r"const T3=\[(.*?)\];\n", EDITOR, re.S).group(1)
+        self.assertEqual(set(re.findall(r"\['(.)',", tiles)), w3.OPEN | {'#'})
+        for name in ('WALK', 'SHUTS', 'LATE', 'HOLES', 'DOWN'):
+            self.assertEqual(set(re.search(name + r"='([^']+)'", EDITOR).group(1)), getattr(w3, name))
+
+    def test_a_saved_file_with_works_does_not_trouble_the_floor_layouts(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / 'layouts.js'
+            types = lb.read_bundle()
+            types['works3d'] = w3.builtin()
+            lb.save_bundle(types, path)
+            self.assertEqual(len(w3.entries(path)), 2)
+            self.assertNotIn('works3d', lf.load_all(path))
+            self.assertEqual(len(lb.read_bundle(path)['levels']), 12)
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -312,7 +312,8 @@ function drawGrid(){const r=problems(),g=grid();
  if(r.out.length>12){const li=document.createElement('li');li.textContent='… and '+(r.out.length-12)+' more.';ul.appendChild(li)}
  roomPanel()}
 function listPanel(){const box=document.getElementById('list');box.innerHTML='';
- for(const k of [...new Set([...TYPES,...Object.keys(B.types)])]){const items=B.types[k]||[];
+ for(const k of [...new Set([...TYPES,...Object.keys(B.types)])]){if(k==='works3d')continue;  // the 3D tab's own list
+  const items=B.types[k]||[];
   const h=document.createElement('div');h.style.cssText='display:flex;align-items:center;justify-content:space-between;margin:8px 0 2px';
   const t=document.createElement('b');t.textContent={levels:'levels (main fortress plans)',floors:'floors (deep-floor plans)',layouts:'layouts (floor pieces)',cores:'cores (the centre of each floor)',greatworks:'great works',burial:'burial halls',civichalls:'civic halls'}[k]||k;h.appendChild(t);
   const add=document.createElement('button');add.textContent='+ Add';if(k==='civichalls')add.hidden=true;add.onclick=()=>{snap();B.types[k]=B.types[k]||[];B.types[k].push(blank(k,B.types[k].length));pick(k,B.types[k].length-1);status('Added '+k+' '+(B.types[k].length-1)+'. Save to keep it.')};h.appendChild(add);box.appendChild(h);
@@ -432,7 +433,7 @@ document.addEventListener('drop',async e=>{e.preventDefault();const it=e.dataTra
  if(it&&it.getAsFileSystemHandle){const h=await it.getAsFileSystemHandle();if(h&&h.kind==='file'){loadText(await (await h.getFile()).text(),h);return}}
  const f=e.dataTransfer.files[0];if(f)loadText(await f.text())});
 async function save(){if(!Object.keys(B.types).length){status('No layouts loaded.');return}
- const bad=[];for(const[k,v]of Object.entries(B.types))v.forEach(e=>{if(problemsOf(e).length)bad.push(k+' '+e.id)});
+ const bad=[];for(const[k,v]of Object.entries(B.types))v.forEach(e=>{if((k==='works3d'?WORKS.problems(e).out:problemsOf(e)).length)bad.push(k+' '+e.id)});
  if(bad.length&&!confirm('These layouts have problems and the overseer will skip them until they are fixed: '+bad.join(', ')+'. Save anyway?'))return;
  const clean=JSON.parse(JSON.stringify(B));for(const k of DISTRICTS)for(const e of clean.types[k]||[])if(Array.isArray(e.tiles))delete e.grid;
  const text='window.DC_LAYOUTS = '+JSON.stringify(clean,null,1)+';\n';
@@ -453,6 +454,203 @@ window.addEventListener('resize',draw);matchMedia('(prefers-color-scheme: dark)'
 setMode();meta();listPanel();draw();
 if(window.DC_LAYOUTS){loadData(window.DC_LAYOUTS);const n=Object.values(B.types).reduce((a,v)=>a+v.length,0);status(n+' layouts loaded from layouts.js.')}
 else status('layouts.js was not found next to this page.');
+</script>
+<script>
+// ---- 3D works: layouts of several floors with a digging order (0.100.371; owner 2026-12-22 10:09) ----
+// Its own tab, list, tools and canvas; it shares the file (B), Save and Undo with the floor layouts. The rules below are
+// harness/fortress_works3d.py's, and tests/test_fortress_works3d.py keeps the two in step.
+(function(){
+const STARTERS=/*STARTERS*/[{"key":"well_cistern","name":"a well over a cistern with a drain","floors":[{"name":"the well room","grid":["#######################","#######################","#######################","########.....##########","########.....##########","########..W..##########","########.....#####.####","########.....#####.####","##########+#######.####","##E................####","#####.#################","#####X#################","#######################","#######################"],"order":{"3,9":1,"4,9":1,"5,9":1,"5,10":1,"5,11":2,"6,9":1,"7,9":1,"8,3":4,"8,4":4,"8,5":4,"8,6":4,"8,7":4,"8,9":1,"9,3":4,"9,4":4,"9,5":4,"9,6":4,"9,7":4,"9,9":1,"10,3":4,"10,4":4,"10,5":13,"10,6":4,"10,7":4,"10,8":3,"10,9":1,"11,3":4,"11,4":4,"11,5":4,"11,6":4,"11,7":4,"11,9":1,"12,3":4,"12,4":4,"12,5":4,"12,6":4,"12,7":4,"12,9":1,"13,9":1,"14,9":1,"15,9":1,"16,9":1,"17,9":1,"18,6":1,"18,7":1,"18,8":1,"18,9":1}},{"name":"the cistern and its feed","grid":["#######################","#######################","#######################","########OOOOO##########","########OvvvO##########","#####..BOvvvO.....S####","#####.##OvvvO##########","#####.##OOOOO##########","#####.#####.###########","#####.#####.###########","#####.#####g###########","#####X#####G###########","#######################","#######################"],"order":{"5,5":6,"5,6":6,"5,7":6,"5,8":6,"5,9":6,"5,10":6,"5,11":5,"6,5":6,"7,5":14,"8,3":7,"8,4":7,"8,5":7,"8,6":7,"8,7":7,"9,3":7,"9,4":11,"9,5":11,"9,6":11,"9,7":7,"10,3":7,"10,4":11,"10,5":11,"10,6":11,"10,7":7,"11,3":7,"11,4":11,"11,5":11,"11,6":11,"11,7":7,"11,8":8,"11,9":8,"11,10":12,"11,11":10,"12,3":7,"12,4":7,"12,5":7,"12,6":7,"12,7":7,"13,5":9,"14,5":9,"15,5":9,"16,5":9,"17,5":9,"18,5":15}},{"name":"the deep of the cistern","grid":["#######################","#######################","#######################","#######################","#########OOO###########","#########OOO###########","#########OOO###########","#######################","#######################","#######################","#######################","#######################","#######################","#######################"],"order":{"9,4":11,"9,5":11,"9,6":11,"10,4":11,"10,5":11,"10,6":11,"11,4":11,"11,5":11,"11,6":11}}],"id":0},{"key":"tavern_cistern","name":"two wells over a tavern cistern with a drain","floors":[{"name":"the well room","grid":["###########################","###########################","###########################","########.........##########","########.........##########","########..W...W..##########","########.........#####.####","########.........#####.####","##########+###########.####","##E....................####","#####.#####################","#####X#####################","###########################","###########################"],"order":{"3,9":1,"4,9":1,"5,9":1,"5,10":1,"5,11":2,"6,9":1,"7,9":1,"8,3":4,"8,4":4,"8,5":4,"8,6":4,"8,7":4,"8,9":1,"9,3":4,"9,4":4,"9,5":4,"9,6":4,"9,7":4,"9,9":1,"10,3":4,"10,4":4,"10,5":13,"10,6":4,"10,7":4,"10,8":3,"10,9":1,"11,3":4,"11,4":4,"11,5":4,"11,6":4,"11,7":4,"11,9":1,"12,3":4,"12,4":4,"12,5":4,"12,6":4,"12,7":4,"12,9":1,"13,3":4,"13,4":4,"13,5":4,"13,6":4,"13,7":4,"13,9":1,"14,3":4,"14,4":4,"14,5":14,"14,6":4,"14,7":4,"14,9":1,"15,3":4,"15,4":4,"15,5":4,"15,6":4,"15,7":4,"15,9":1,"16,3":4,"16,4":4,"16,5":4,"16,6":4,"16,7":4,"16,9":1,"17,9":1,"18,9":1,"19,9":1,"20,9":1,"21,9":1,"22,6":1,"22,7":1,"22,8":1,"22,9":1}},{"name":"the cistern and its feed","grid":["###########################","###########################","###########################","########OOOOOOOOO##########","########OvvvvvvvO##########","#####..BOvvvvvvvO.....S####","#####.##OvvvvvvvO##########","#####.##OOOOOOOOO##########","#####.#########.###########","#####.#########.###########","#####.#########g###########","#####X#########G###########","###########################","###########################"],"order":{"5,5":6,"5,6":6,"5,7":6,"5,8":6,"5,9":6,"5,10":6,"5,11":5,"6,5":6,"7,5":15,"8,3":7,"8,4":7,"8,5":7,"8,6":7,"8,7":7,"9,3":7,"9,4":11,"9,5":11,"9,6":11,"9,7":7,"10,3":7,"10,4":11,"10,5":11,"10,6":11,"10,7":7,"11,3":7,"11,4":11,"11,5":11,"11,6":11,"11,7":7,"12,3":7,"12,4":11,"12,5":11,"12,6":11,"12,7":7,"13,3":7,"13,4":11,"13,5":11,"13,6":11,"13,7":7,"14,3":7,"14,4":11,"14,5":11,"14,6":11,"14,7":7,"15,3":7,"15,4":11,"15,5":11,"15,6":11,"15,7":7,"15,8":8,"15,9":8,"15,10":12,"15,11":10,"16,3":7,"16,4":7,"16,5":7,"16,6":7,"16,7":7,"17,5":9,"18,5":9,"19,5":9,"20,5":9,"21,5":9,"22,5":16}},{"name":"the deep of the cistern","grid":["###########################","###########################","###########################","###########################","#########OOOOOOO###########","#########OOOOOOO###########","#########OOOOOOO###########","###########################","###########################","###########################","###########################","###########################","###########################","###########################"],"order":{"9,4":11,"9,5":11,"9,6":11,"10,4":11,"10,5":11,"10,6":11,"11,4":11,"11,5":11,"11,6":11,"12,4":11,"12,5":11,"12,6":11,"13,4":11,"13,5":11,"13,6":11,"14,4":11,"14,5":11,"14,6":11,"15,4":11,"15,5":11,"15,6":11}}],"id":1}];
+const T3=[['#','Rock','#5f574f'],['.','Floor','#d8c9a3'],['+','Door','#8a5a2b'],['X','Stair up and down','#2f7fb8'],['v','Channel (hole)','#26333f'],
+ ['O','Cistern','#6fb7cf'],['W','Well','#1f8a8a'],['l','Lever','#b06fc4'],['E','Way in from the fort','#8fbf7a'],['B','Wall built again','#9b4a3c'],
+ ['f','Floodgate','#c2703d'],['g','Grate','#8b95a1'],['S','Water tap (dug last)','#1c5fd1'],['G','Drain: stair on down to a cavern','#e8b923']];
+const COL=Object.fromEntries(T3.map(t=>[t[0],t[2]])),NAME=Object.fromEntries(T3.map(t=>[t[0],t[1].toLowerCase()]));
+const HOLO={'.':'#4aa8ff','+':'#ffb25e','X':'#e0fbfc','v':'#1b4f8a','O':'#38d6e8','W':'#2ec4b6','l':'#c77dff','E':'#9ef01a','B':'#ff6b57','f':'#ff9f1c','g':'#cdd3d8','S':'#3d7bff','G':'#ffd21f'};
+const WALK='.+XOlEGBfgvW',SHUTS='Bf',LATE='BfgvW',HOLES='gvW',DOWN='XGvW',FAR=1e9;
+const KIND={'.':'floor','+':'door','X':'stair','v':'channel','O':'cistern','W':'well','l':'lever','E':'way in','B':'wall built again','f':'floodgate','g':'grate','S':'tap','G':'drain stair'};
+const K=(z,x,y)=>z+','+x+','+y,P=k=>k.split(',').map(Number);
+
+class Work{
+ constructor(e){this.floors=e.floors.map(f=>f.grid);this.order=new Map();this.tiles=new Map();
+  this.floors.forEach((g,z)=>g.forEach((r,y)=>{for(let x=0;x<r.length;x++)if(r[x]!=='#')this.tiles.set(K(z,x,y),r[x])}));
+  e.floors.forEach((f,z)=>{for(const[k,n]of Object.entries(f.order||{})){const t=z+','+k;if(this.tiles.has(t))this.order.set(t,n)}});
+  for(const[t,c]of this.tiles)if(c==='E')this.order.set(t,0);
+  this.last=Math.max(0,...this.order.values());this.redug()}
+ redug(){this.dug=new Map();for(const[t,c]of this.tiles)if(!LATE.includes(c)&&this.order.has(t))this.dug.set(t,this.order.get(t));
+  const todo=[...this.dug.keys()];while(todo.length){const t=todo.pop();for(const q of this.beside(t))if(LATE.includes(this.tiles.get(q))){
+   const n=Math.min(this.dug.get(t),this.order.has(q)?this.order.get(q):FAR);if(!this.dug.has(q)||n<this.dug.get(q)){this.dug.set(q,n);todo.push(q)}}}}
+ done(t,n){return this.order.has(t)&&this.order.get(t)<=n}
+ beside(t,corners){const[z,x,y]=P(t),out=[];for(const[dx,dy]of corners?[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]:[[1,0],[-1,0],[0,1],[0,-1]]){const q=K(z,x+dx,y+dy);if(this.tiles.has(q))out.push(q)}return out}
+ isOpen(t,n){return this.dug.has(t)&&this.dug.get(t)<=n&&!(SHUTS.includes(this.tiles.get(t))&&this.done(t,n))}
+ water(n){const wet=new Set();for(const[t,c]of this.tiles)if(c==='S'&&this.done(t,n))wet.add(t);if(!wet.size)return wet;
+  const top=Math.min(...[...wet].map(t=>P(t)[0]));let todo=[...wet];
+  for(;;){while(todo.length){const t=todo.pop(),go=this.beside(t),[z,x,y]=P(t);if(DOWN.includes(this.tiles.get(t))&&this.done(t,n))go.push(K(z+1,x,y));
+    for(const q of go)if(this.tiles.has(q)&&!wet.has(q)&&this.isOpen(q,n)){wet.add(q);todo.push(q)}}
+   if([...wet].some(t=>this.tiles.get(t)==='G'))return wet;
+   for(const t of wet){const[z,x,y]=P(t),q=K(z-1,x,y);if(z-1>=top&&this.tiles.has(q)&&DOWN.includes(this.tiles.get(q))&&!wet.has(q)&&this.done(q,n))todo.push(q)}
+   if(!todo.length)return wet;todo.forEach(q=>wet.add(q))}}
+ walk(n,wet=new Set()){const seen=new Set();for(const[t,c]of this.tiles)if(c==='E'&&!wet.has(t))seen.add(t);const todo=[...seen];
+  while(todo.length){const t=todo.pop(),go=this.beside(t,true),[z,x,y]=P(t);
+   for(const d of[1,-1]){const q=K(z+d,x,y);if(this.tiles.has(q)&&'XG'.includes(this.tiles.get(q))&&'XG'.includes(this.tiles.get(t)))go.push(q)}
+   for(const q of go){const c=this.tiles.get(q);if(seen.has(q)||wet.has(q)||!WALK.includes(c)||!this.isOpen(q,n)||(HOLES.includes(c)&&this.done(q,n)))continue;seen.add(q);todo.push(q)}}
+  return seen}
+ canWork(t,stood){if(stood.has(t)||this.beside(t,true).some(q=>stood.has(q)))return true;const[z,x,y]=P(t),c=this.tiles.get(t),up=K(z-1,x,y),uc=this.tiles.get(up);
+  if('XG'.includes(c)&&stood.has(up)&&'XG'.includes(uc))return true;
+  if(uc&&'vW'.includes(uc)&&this.done(up,this.order.has(t)?this.order.get(t):0))return true;
+  if(c==='S')for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)if((dx||dy)&&stood.has(K(z-1,x+dx,y+dy)))return true;return false}
+}
+const cmp=(a,b)=>{const p=P(a),q=P(b);return p[0]-q[0]||p[1]-q[1]||p[2]-q[2]},least=l=>[...l].sort(cmp)[0];
+const at=t=>{const[z,x,y]=P(t);return x+','+y+' on floor '+(z+1)};
+// {out:[words], bad:Set(tiles)}
+function problems(e){const out=[],bad=new Set(),say=(m,t)=>{out.push(m);if(t)bad.add(t)};const w=new Work(e);
+ if(![...w.tiles.values()].includes('E'))say('There is no way in from the fort (E).');
+ const bare=[...w.tiles].filter(([t,c])=>c!=='E'&&!w.order.has(t)).map(a=>a[0]);
+ if(bare.length){bare.forEach(t=>bad.add(t));out.push(bare.length+' tiles have no dig number (first at '+at(least(bare))+').');return{out,bad,w}}
+ for(const t of[...w.tiles.keys()].sort(cmp)){const c=w.tiles.get(t),[z,x,y]=P(t);
+  if('vW'.includes(c)&&!w.tiles.has(K(z+1,x,y)))say('The '+KIND[c]+' at '+at(t)+' has rock under it.',t);
+  if(c==='X'&&![1,-1].some(d=>'XG'.includes(w.tiles.get(K(z+d,x,y))||'?')))say('The stair at '+at(t)+' leads nowhere: put a stair above or below it.',t)}
+ const taps=[],drains=[];for(const[t,c]of w.tiles){if(c==='S')taps.push(t);if(c==='G')drains.push(t)}
+ const first=Math.min(FAR,...taps.map(t=>w.order.get(t)));
+ for(const n of[...new Set(w.order.values())].filter(n=>n).sort((a,b)=>a-b)){const group=[...w.order].filter(([t,k])=>k===n&&w.tiles.get(t)!=='E').map(a=>a[0]),wet=w.water(n-1),left=new Set(group),stood=w.walk(n-1,wet);
+  while(left.size){const ready=[...left].filter(t=>w.canWork(t,stood));if(!ready.length)break;ready.forEach(t=>{left.delete(t);const c=w.tiles.get(t);if(WALK.includes(c)&&!LATE.includes(c)&&!wet.has(t))stood.add(t)})}
+  if(left.size){const t=least(left);left.forEach(q=>bad.add(q));out.push('Step '+n+': nobody can '+(n>first?'safely ':'')+'reach '+KIND[w.tiles.get(t)]+' at '+at(t)+'.')}
+  const soaked=group.filter(t=>wet.has(t));if(soaked.length){soaked.forEach(q=>bad.add(q));const t=least(soaked);out.push('Step '+n+' is dug under water ('+KIND[w.tiles.get(t)]+' at '+at(t)+'): dwarves would drown. Give the tap a later number.')}}
+ if(taps.length){const wet=w.water(w.last),ew=[...wet].filter(t=>w.tiles.get(t)==='E');
+  if(ew.length)say('The water reaches the way in at '+at(least(ew))+': the fort would flood. Wall it off (B) or hold it with a floodgate (f) before the tap is opened.',least(ew));
+  const foot=[...wet].filter(t=>w.tiles.get(t)==='X');
+  if(foot.length&&!ew.length)say('The water reaches the stair at '+at(least(foot))+', and only the drain keeps it from climbing to the fort: wall the way off (B) before the tap is opened.',least(foot));
+  const dry=w.walk(w.last,wet);for(const t of taps)if(!w.canWork(t,dry))say('Whoever opens the tap at '+at(t)+' would be caught by the water: open it from the floor above, or from behind a wall.',t);
+  if(!drains.length)out.push('The water has no way out: add a drain (gold) so the cistern cannot run over.');
+  else if(!drains.some(t=>wet.has(t)))say('The water never reaches the drain at '+at(least(drains))+'.',least(drains));
+  for(const t of drains)if(w.order.get(t)>=first)say('The drain at '+at(t)+' must be dug before the tap is opened.',t);
+  for(const t of[...w.tiles.keys()].sort(cmp)){const[z,x,y]=P(t);if(w.tiles.get(t)==='W'&&!wet.has(K(z+1,x,y)))say('The well at '+at(t)+' has no water under it.',t)}}
+ else if([...w.tiles.values()].some(c=>'WO'.includes(c)))out.push('There is no tap (S), so no water comes in.');
+ return{out,bad,w}}
+function number(e){const rank={'.':0,'+':0,X:0,O:0,l:0,G:1,v:2,g:3,W:4,B:5,f:5,S:6};e.floors.forEach(f=>f.order={});const w=new Work(e);const left=new Set([...w.tiles.keys()].filter(t=>!w.order.has(t)));let n=0;
+ while(left.size){w.redug();const stood=w.walk(n),ready=[...left].filter(t=>w.canWork(t,stood));if(!ready.length)break;
+  const lead=ready.sort((a,b)=>rank[w.tiles.get(a)]-rank[w.tiles.get(b)]||cmp(a,b))[0];n++;const patch=new Set([lead]),todo=[lead];
+  while(todo.length){for(const q of w.beside(todo.pop()))if(left.has(q)&&!patch.has(q)&&w.tiles.get(q)===w.tiles.get(lead)){patch.add(q);todo.push(q)}}
+  if('vW'.includes(w.tiles.get(lead)))for(const t of[...patch]){const[z,x,y]=P(t),q=K(z+1,x,y);if(left.has(q)&&!'vW'.includes(w.tiles.get(q)))patch.add(q)}
+  for(const t of patch){w.order.set(t,n);left.delete(t)}}
+ for(const[t,k]of w.order){const[z,x,y]=P(t);if(k)e.floors[z].order[x+','+y]=k}return left.size}
+
+// ---- page ----
+const css3=document.createElement('style');css3.textContent=`#tabs{display:flex;gap:4px}#tabs button.on{background:var(--accent);color:#fff}
+#w3{display:none;gap:16px;padding:16px;align-items:flex-start;flex-wrap:wrap}body.works main{display:none}body.works #w3{display:flex}
+#w3left{flex:3 1 560px;min-width:0;display:flex;flex-direction:column;gap:12px}#w3wrap{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:8px;overflow:auto}
+#w3wrap.holo{background:#050b18;border-color:#1b2a44}#w3cv{display:block;cursor:crosshair}#w3wrap.holo #w3cv{cursor:grab}
+#w3 .bar{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}#w3 .bar .sp{flex:1}#w3 .bar label{font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:center}
+#w3floors{display:flex;flex-wrap:wrap;gap:6px}#w3step{width:min(340px,50vw)}#w3when{min-width:220px;font-size:13px}#w3num{width:64px}#w3aside{flex:1 1 320px;min-width:300px;max-height:calc(100vh - 90px);overflow:auto;display:flex;flex-direction:column;gap:12px;position:sticky;top:70px}
+#w3tool{position:sticky;top:0;z-index:3}#w3bad li{color:var(--bad)}#w3bad.ok{color:var(--ok)}#w3steps{max-height:240px;overflow:auto;margin:0;padding-left:32px}#w3steps li{cursor:pointer}#w3steps li.on{color:var(--accent);font-weight:600}`;
+document.head.appendChild(css3);
+const tabs=document.createElement('div');tabs.id='tabs';tabs.setAttribute('role','tablist');tabs.innerHTML='<button id="tabFloor" role="tab" class="on">Floor layouts</button><button id="tabWork" role="tab">3D works</button>';
+document.querySelector('header h1').after(tabs);
+const box=document.createElement('div');box.id='w3';box.innerHTML=`<div id="w3left">
+ <div class="card bar"><button id="w3two" class="on">2D</button><button id="w3three">3D</button><button id="w3ord" aria-pressed="true" class="on">Dig order</button><span class="sp"></span>
+  <label id="w3spinl" hidden><input type="checkbox" id="w3spin" checked> Turn</label><label id="w3gapl" hidden>Floor height <input type="range" id="w3gap" min="30" max="190" value="115"></label></div>
+ <div id="w3floors"></div>
+ <div id="w3wrap"><canvas id="w3cv"></canvas></div>
+ <div class="card bar"><button id="w3play">Play</button><label>Step <input type="range" id="w3step" min="0" max="1" value="1"></label><span id="w3when"></span></div>
+ <div class="card"><h2>Work</h2><div class="row"><label>Name</label><input id="w3name"></div>
+  <div class="row"><label>Size</label><input id="w3w" type="number" min="7" max="90" style="width:70px;flex:none"> × <input id="w3h" type="number" min="7" max="90" style="width:70px;flex:none"><button id="w3size">Resize</button></div>
+  <div class="row"><label>Floor</label><input id="w3fname" placeholder="what this floor is"></div>
+  <div class="tools"><button id="w3up">Add floor above</button><button id="w3down">Add floor below</button><button id="w3rm">Remove this floor</button></div>
+  <div class="row"><small>The top floor comes first. Water runs along open tiles, falls through channels and stairs, and rises only while no drain is wet. From the gold drain the harness digs a stair on down past the fort, then sideways, until it meets a cavern.</small></div></div></div>
+<aside id="w3aside"><div class="card" id="w3tool"><h2>Tool</h2><div class="tools" id="w3tools"></div>
+  <div class="row"><label>Number</label><input id="w3num" type="number" min="1" max="999" value="1"><button id="w3next" title="One more than the highest number used">Next</button><button id="w3auto">Number all</button></div>
+  <p style="margin:6px 0 0"><small id="w3hint"></small></p><div class="row"><span><input type="checkbox" id="w3rect"> <label for="w3rect" style="width:auto">drag fills a rectangle</label></span></div></div>
+ <div class="card"><h2>Checks</h2><ul id="w3bad"></ul></div>
+ <div class="card"><h2>Works</h2><div id="w3list"></div><div class="tools" style="margin-top:8px"><button id="w3add">+ Add</button><button id="w3dup">Duplicate</button><button id="w3del">Remove</button></div></div>
+ <div class="card"><h2>Digging order</h2><ol id="w3steps"></ol></div></aside>`;
+document.querySelector('main').after(box);
+const $=id=>document.getElementById(id),cv3=$('w3cv'),g3=cv3.getContext('2d');
+let on=false,cur=0,fl=0,brush='.',three=false,showOrder=true,step=null,drag3=null,cs3=20,rot=0.7,tilt=0.52,zoom=1,playing=null,res=null,turning=null;
+const list=()=>B.types.works3d||(B.types.works3d=JSON.parse(JSON.stringify(STARTERS))),E=()=>list()[cur],F=()=>E().floors[fl],W3=()=>F().grid[0].length,H3=()=>F().grid.length;
+const lastStep=()=>res?res.w.last:0,now=()=>step==null?lastStep():Math.min(step,lastStep());
+function snap3(){undo.push(JSON.stringify({B,kind,idx,works:{cur,fl}}));if(undo.length>100)undo.shift();dirty=true}
+function check(){res=problems(E())}
+function setBrush(b){brush=b;$('w3tools').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.t===b));
+ $('w3hint').textContent=b==='n'?'Paint the number above on tiles: the step they are dug or built at. Tiles with the same number are one job.':b==='#'?'Paint rock back (drag).':b==='G'?'Gold: from here the stair goes on down, past the fort, then sideways and down to a cavern. Every tap needs one.':b==='S'?'The last rock between the works and the water. Number it last.':'Paint '+NAME[b]+' with the number above (drag).'}
+function tools3(){const t=$('w3tools');t.innerHTML='';for(const[c,n,col]of[['n','Dig number','#1b1714'],...T3]){const b=document.createElement('button');b.textContent=n;b.dataset.t=c;b.style.borderLeft='10px solid '+col;b.onclick=()=>setBrush(c);t.appendChild(b)}setBrush(brush)}
+function panel(){check();const e=E();fl=Math.max(0,Math.min(fl,e.floors.length-1));
+ $('w3name').value=e.name;$('w3fname').value=F().name||'';$('w3w').value=W3();$('w3h').value=H3();
+ const fb=$('w3floors');fb.innerHTML='';e.floors.forEach((f,z)=>{const b=document.createElement('button');b.textContent=(z+1)+' · '+(f.name||'floor');b.classList.toggle('on',z===fl);b.onclick=()=>{fl=z;panel()};fb.appendChild(b)});
+ const l=$('w3list');l.innerHTML='';list().forEach((w,i)=>{const b=document.createElement('button');let n=0;try{n=problems(w).out.length}catch(x){n=1}b.textContent=i+' · '+w.name+(n?'  ('+n+' problems)':'');b.style.cssText='display:block;width:100%;text-align:left;margin:2px 0';b.classList.toggle('on',i===cur);b.onclick=()=>{cur=i;fl=0;step=null;stop();panel()};l.appendChild(b)});
+ const u=$('w3bad');u.innerHTML='';u.className=res.out.length?'':'ok';if(!res.out.length)u.textContent='No problems: it can be dug in this order, dry, and the water stays where it should.';else for(const p of res.out.slice(0,14)){const li=document.createElement('li');li.textContent=p;u.appendChild(li)}
+ $('w3step').max=lastStep();$('w3step').value=now();steps3();draw3()}
+function what(n){const c={};if(!res)return'';for(const[t,k]of res.w.order)if(k===n&&k){const nm=KIND[res.w.tiles.get(t)];c[nm]=(c[nm]||0)+1}return Object.entries(c).map(([k,v])=>k+(v>1?' ×'+v:'')).join(', ')}
+function steps3(){const o=$('w3steps');o.innerHTML='';for(let n=1;n<=lastStep();n++){const li=document.createElement('li');li.value=n;li.textContent=what(n)||'(unused)';li.classList.toggle('on',step!=null&&n===now());li.onclick=()=>{step=n;when();steps3();draw3()};o.appendChild(li)}when()}
+function when(){$('w3step').value=now();const wet=res?res.w.water(now()).size:0;$('w3when').textContent=step==null||now()===lastStep()?'Finished'+(wet?', '+wet+' tiles wet':''):now()===0?'Before digging':'Step '+now()+' of '+lastStep()+': '+what(now())+(wet?' (water in)':'')}
+function draw3(){if(!on)return;$('w3wrap').classList.toggle('holo',three);three?holo():flat()}
+function flat(){const g=F().grid,w=W3(),h=H3();cs3=Math.max(9,Math.min(34,Math.floor(((window.innerWidth>1000?window.innerWidth-470:window.innerWidth-60))/w),Math.floor((window.innerHeight-260)/h)));
+ const r=devicePixelRatio||1;cv3.width=w*cs3*r;cv3.height=h*cs3*r;cv3.style.width=w*cs3+'px';cv3.style.height=h*cs3+'px';g3.setTransform(r,0,0,r,0,0);
+ const n=now(),wet=showOrder?res.w.water(n):new Set();g3.textAlign='center';g3.textBaseline='middle';
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const c=g[y][x],t=K(fl,x,y);g3.fillStyle=COL[c]||'#f0f';g3.fillRect(x*cs3,y*cs3,cs3,cs3);
+  if(c!=='#'&&showOrder&&!(res.w.dug.get(t)<=n)){g3.fillStyle='rgba(95,87,79,.82)';g3.fillRect(x*cs3,y*cs3,cs3,cs3)}
+  if(wet.has(t)&&c!=='G'){g3.fillStyle='rgba(28,95,209,.5)';g3.fillRect(x*cs3,y*cs3,cs3,cs3)}
+  if(c==='G'){g3.strokeStyle='#fff3b0';g3.lineWidth=2;g3.strokeRect(x*cs3+2,y*cs3+2,cs3-4,cs3-4);g3.lineWidth=1}
+  if(c!=='#'){const k=c==='E'?'in':showOrder?(res.w.order.has(t)?res.w.order.get(t):'?'):({X:'X',v:'▽',W:'W',S:'S',G:'▼',B:'B',f:'f',g:'g',l:'l',O:'',"+":'','.':''})[c];
+   const dark='XvWSBl'.includes(c)||(showOrder&&!(res.w.dug.get(t)<=n));g3.fillStyle=dark?'#fff':'#2a2622';g3.font='600 '+Math.max(8,cs3*0.46)+'px system-ui';g3.fillText(k,(x+.5)*cs3,(y+.53)*cs3)}
+  if(res.bad.has(t)){g3.strokeStyle=css('--bad');g3.lineWidth=2;g3.strokeRect(x*cs3+1,y*cs3+1,cs3-2,cs3-2);g3.lineWidth=1}}
+ g3.strokeStyle='rgba(0,0,0,.12)';for(let x=0;x<=w;x++){g3.beginPath();g3.moveTo(x*cs3,0);g3.lineTo(x*cs3,h*cs3);g3.stroke()}for(let y=0;y<=h;y++){g3.beginPath();g3.moveTo(0,y*cs3);g3.lineTo(w*cs3,y*cs3);g3.stroke()}
+ // Where the floor above and below have holes and stairs, so floors can be lined up.
+ for(const d of[-1,1]){const o=E().floors[fl+d];if(!o)continue;g3.strokeStyle=d<0?'#fff':'#1c5fd1';g3.setLineDash([3,3]);for(let y=0;y<h;y++)for(let x=0;x<w;x++)if('XvWG'.includes(o.grid[y][x])&&!(d>0&&'vW'.includes(o.grid[y][x])))g3.strokeRect(x*cs3+3.5,y*cs3+3.5,cs3-7,cs3-7);g3.setLineDash([])}
+ if(drag3&&$('w3rect').checked){const b=box(drag3);g3.strokeStyle=css('--sel');g3.lineWidth=2;g3.strokeRect(b[0]*cs3,b[1]*cs3,(b[2]-b[0]+1)*cs3,(b[3]-b[1]+1)*cs3);g3.lineWidth=1}}
+function holo(){const e=E(),w=W3(),h=H3(),Z=e.floors.length,vw=Math.max(320,Math.min(1200,$('w3left').clientWidth-20)),vh=Math.max(380,Math.min(760,window.innerHeight-250)),r=devicePixelRatio||1;
+ cv3.width=vw*r;cv3.height=vh*r;cv3.style.width=vw+'px';cv3.style.height=vh+'px';g3.setTransform(r,0,0,r,0,0);g3.fillStyle='#050b18';g3.fillRect(0,0,vw,vh);
+ const gap=+$('w3gap').value,deep=(Z-1)*gap+(e.floors.some(f=>f.grid.some(q=>q.includes('G')))?gap*1.4:0),R=Math.hypot(w,h),s=Math.min(vw/(R*.95),(vh-deep*0.86-30)/(R*tilt*.86),30)*zoom,co=Math.cos(rot),si=Math.sin(rot),n=now(),wet=res.w.water(n),top0=vh/2-deep*0.43;
+ const pt=(x,y,z)=>{const a=(x-w/2)*s,b=(y-h/2)*s;return[vw/2+a*co-b*si,top0+(a*si+b*co)*tilt+z*gap*0.86]};
+ const quad=(x,y,z,m=0)=>{const q=[pt(x+m,y+m,z),pt(x+1-m,y+m,z),pt(x+1-m,y+1-m,z),pt(x+m,y+1-m,z)];g3.beginPath();q.forEach((p,i)=>i?g3.lineTo(p[0],p[1]):g3.moveTo(p[0],p[1]));g3.closePath()};
+ for(let z=Z-1;z>=0;z--){quad2(z);const g=e.floors[z].grid;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const c=g[y][x];if(c==='#')continue;const t=K(z,x,y),dug=!showOrder||res.w.dug.get(t)<=n,built=!showOrder||res.w.done(t,n),col=HOLO[c];
+   quad(x,y,z,.04);
+   if(!dug){g3.strokeStyle='rgba(74,168,255,.22)';g3.lineWidth=.7;g3.stroke();continue}
+   const wt=wet.has(t),show=LATE.includes(c)&&!built?HOLO['.']:col;g3.globalAlpha=c==='G'?.95:wt?.75:c==='v'&&built?.35:.42;g3.fillStyle=wt&&c!=='G'?'#2f7bff':show;g3.fill();g3.globalAlpha=.9;g3.strokeStyle=wt?'#9cc4ff':show;g3.lineWidth=.8;g3.stroke();g3.globalAlpha=1;
+   if(showOrder&&step!=null&&res.w.order.get(t)===n){g3.strokeStyle='#fff';g3.lineWidth=2;g3.stroke()}
+   const link=(col2,wd)=>{const a=pt(x+.5,y+.5,z),b=pt(x+.5,y+.5,z+1);g3.strokeStyle=col2;g3.lineWidth=wd;g3.beginPath();g3.moveTo(a[0],a[1]);g3.lineTo(b[0],b[1]);g3.stroke()};
+   if(c==='X'&&z+1<Z&&'XG'.includes(e.floors[z+1].grid[y][x]))link('rgba(224,251,252,.8)',2);
+   if('vW'.includes(c)&&built)link(wt?'rgba(90,150,255,.75)':'rgba(74,168,255,.3)',wt?2:1);
+   if('Bf'.includes(c)&&built){const a=pt(x+.04,y+.96,z),b=pt(x+.96,y+.96,z),u=gap*.3;g3.fillStyle=col;g3.globalAlpha=.6;g3.beginPath();g3.moveTo(a[0],a[1]);g3.lineTo(b[0],b[1]);g3.lineTo(b[0],b[1]-u);g3.lineTo(a[0],a[1]-u);g3.fill();g3.globalAlpha=1}
+   if(c==='G'){const a=pt(x+.5,y+.5,z),b=pt(x+.5,y+.5,Z-1+.9),d=pt(x+.5+5,y+.5,Z-1+.9),f=pt(x+.5+5,y+.5,Z-1+1.45);g3.strokeStyle='#ffd21f';g3.shadowColor='#ffd21f';g3.shadowBlur=10;g3.lineWidth=3;g3.setLineDash([7,5]);g3.beginPath();g3.moveTo(a[0],a[1]);g3.lineTo(b[0],b[1]);g3.lineTo(d[0],d[1]);g3.lineTo(f[0],f[1]);g3.stroke();g3.setLineDash([]);g3.shadowBlur=0;g3.fillStyle='#ffe98a';g3.font='600 12px system-ui';g3.textAlign='center';g3.fillText('to a cavern',f[0],f[1]+13)}
+   if(res.bad.has(t)){quad(x,y,z);g3.strokeStyle='#ff5a4f';g3.lineWidth=2;g3.stroke()}
+   if(showOrder&&s>13&&c!=='E'&&z===fl){const a=pt(x+.5,y+.5,z);g3.fillStyle='#fff';g3.font='600 '+Math.min(12,s*.5)+'px system-ui';g3.textAlign='center';g3.textBaseline='middle';g3.fillText(res.w.order.has(t)?res.w.order.get(t):'?',a[0],a[1])}}
+  const lp=[pt(0,0,z),pt(w,0,z),pt(w,h,z),pt(0,h,z)].sort((a,b)=>a[0]-b[0])[0];g3.fillStyle=z===fl?'#e0fbfc':'rgba(160,200,255,.7)';g3.font='600 12px system-ui';g3.textAlign='left';g3.textBaseline='middle';g3.fillText((z+1)+' '+(e.floors[z].name||''),Math.max(6,lp[0]-6),lp[1]-12)}
+ function quad2(z){const q=[pt(0,0,z),pt(w,0,z),pt(w,h,z),pt(0,h,z)];g3.beginPath();q.forEach((p,i)=>i?g3.lineTo(p[0],p[1]):g3.moveTo(p[0],p[1]));g3.closePath();g3.fillStyle=z===fl?'rgba(40,110,200,.16)':'rgba(30,80,150,.08)';g3.fill();g3.strokeStyle=z===fl?'rgba(120,190,255,.7)':'rgba(74,168,255,.25)';g3.lineWidth=1;g3.stroke()}}
+function put(x,y){const f=F();if(x<0||y<0||x>=W3()||y>=H3())return;const k=x+','+y,num=Math.max(1,Math.min(999,+$('w3num').value||1));f.order=f.order||{};
+ if(brush==='n'){if(f.grid[y][x]!=='#'&&f.grid[y][x]!=='E')f.order[k]=num;return}
+ f.grid[y]=f.grid[y].slice(0,x)+brush+f.grid[y].slice(x+1);if(brush==='#'||brush==='E')delete f.order[k];else f.order[k]=num}
+const cell3=e=>{const r=cv3.getBoundingClientRect();return[Math.floor((e.clientX-r.left)/cs3),Math.floor((e.clientY-r.top)/cs3)]};
+cv3.addEventListener('pointerdown',e=>{cv3.setPointerCapture(e.pointerId);if(three){turning={x:e.clientX,y:e.clientY,rot,tilt};$('w3spin').checked=false;return}const[x,y]=cell3(e);snap3();step=null;drag3={x0:x,y0:y,x1:x,y1:y};if(!$('w3rect').checked)put(x,y);check();draw3()});
+cv3.addEventListener('pointermove',e=>{if(turning){rot=turning.rot+(e.clientX-turning.x)*.008;tilt=Math.max(.15,Math.min(.95,turning.tilt+(e.clientY-turning.y)*.004));draw3();return}if(!drag3)return;const[x,y]=cell3(e);if(x===drag3.x1&&y===drag3.y1)return;drag3.x1=x;drag3.y1=y;if(!$('w3rect').checked)put(x,y);check();draw3()});
+const up3=()=>{turning=null;if(!drag3)return;if($('w3rect').checked){const b=box(drag3);for(let y=b[1];y<=b[3];y++)for(let x=b[0];x<=b[2];x++)put(x,y)}drag3=null;panel()};
+cv3.addEventListener('pointerup',up3);cv3.addEventListener('pointercancel',up3);
+cv3.addEventListener('wheel',e=>{if(!three)return;e.preventDefault();zoom=Math.max(.5,Math.min(4,zoom*(e.deltaY<0?1.1:1/1.1)));draw3()},{passive:false});
+function tab(w){on=w;document.body.classList.toggle('works',w);$('tabWork').classList.toggle('on',w);$('tabFloor').classList.toggle('on',!w);if(w){tools3();cur=Math.min(cur,list().length-1);panel();spin()}else{stop();listPanel();draw()}}
+$('tabFloor').onclick=()=>tab(false);$('tabWork').onclick=()=>tab(true);
+function view(t){three=t;$('w3three').classList.toggle('on',t);$('w3two').classList.toggle('on',!t);$('w3spinl').hidden=$('w3gapl').hidden=!t;draw3();spin()}
+$('w3two').onclick=()=>view(false);$('w3three').onclick=()=>view(true);
+$('w3ord').onclick=()=>{showOrder=!showOrder;$('w3ord').classList.toggle('on',showOrder);$('w3ord').setAttribute('aria-pressed',showOrder);draw3()};
+let raf=0;function spin(){cancelAnimationFrame(raf);const go=()=>{if(!on||!three||document.hidden)return;if($('w3spin').checked){rot+=.004;draw3()}raf=requestAnimationFrame(go)};if(on&&three)raf=requestAnimationFrame(go)}
+$('w3spin').onchange=spin;document.addEventListener('visibilitychange',spin);$('w3gap').oninput=draw3;
+function stop(){clearInterval(playing);playing=null;$('w3play').textContent='Play'}
+$('w3play').onclick=()=>{if(playing){stop();return}if(!showOrder)$('w3ord').click();step=now()>=lastStep()?0:now();$('w3play').textContent='Stop';when();draw3();playing=setInterval(()=>{if(now()>=lastStep()){stop();step=null;steps3();draw3();return}step=now()+1;steps3();draw3()},700)};
+$('w3step').oninput=e=>{stop();step=+e.target.value;if(!showOrder)$('w3ord').click();steps3();draw3()};
+$('w3next').onclick=()=>{$('w3num').value=lastStep()+1};
+$('w3auto').onclick=()=>{snap3();const left=number(E());step=null;panel();status(left?left+' tiles cannot be reached from a way in, so they have no number.':'Numbered from the way in outward, the tap last. Change any number with the Dig number tool.')};
+$('w3name').onchange=e=>{snap3();E().name=e.target.value.trim()||E().name;panel()};$('w3fname').onchange=e=>{snap3();F().name=e.target.value.trim();panel()};
+const blankG=(w,h)=>Array(h).fill('#'.repeat(w));
+$('w3up').onclick=()=>{snap3();E().floors.splice(fl,0,{name:'a new floor',grid:blankG(W3(),H3()),order:{}});panel()};
+$('w3down').onclick=()=>{snap3();E().floors.splice(fl+1,0,{name:'a new floor',grid:blankG(W3(),H3()),order:{}});fl++;panel()};
+$('w3rm').onclick=()=>{if(E().floors.length<2){status('A work needs at least one floor.');return}snap3();E().floors.splice(fl,1);panel();status('Floor removed. Undo brings it back.')};
+$('w3size').onclick=()=>{const w=Math.max(7,Math.min(90,+$('w3w').value||W3())),h=Math.max(7,Math.min(90,+$('w3h').value||H3()));snap3();for(const f of E().floors){f.grid=Array.from({length:h},(_,y)=>((f.grid[y]||'')+'#'.repeat(w)).slice(0,w));for(const k of Object.keys(f.order||{})){const[x,y]=k.split(',').map(Number);if(x>=w||y>=h)delete f.order[k]}}panel()};
+const renum=()=>list().forEach((e,i)=>e.id=i),key3=()=>{const u=new Set(list().map(e=>e.key));let n=list().length;while(u.has('work'+n))n++;return'work'+n};
+$('w3add').onclick=()=>{snap3();const g=blankG(23,14);g[9]='##E....................'.slice(0,20)+'###';list().push({key:key3(),name:'a new work',floors:[{name:'the top floor',grid:g,order:Object.fromEntries(Array.from({length:17},(_,i)=>[(i+3)+',9',1]))},{name:'the floor below',grid:blankG(23,14),order:{}}]});renum();cur=list().length-1;fl=0;panel();status('Added. Save to keep it.')};
+$('w3dup').onclick=()=>{snap3();const c=JSON.parse(JSON.stringify(E()));c.key=key3();c.name+=' (copy)';list().push(c);renum();cur=list().length-1;panel()};
+$('w3del').onclick=()=>{if(list().length<2){status('Keep at least one work.');return}snap3();list().splice(cur,1);renum();cur=Math.max(0,cur-1);fl=0;panel();status('Removed. Undo brings it back.')};
+window.addEventListener('resize',draw3);
+const undoOld=$('undoBtn').onclick;$('undoBtn').onclick=()=>{const u=undo.length?JSON.parse(undo[undo.length-1]):null;undoOld();if(u&&u.works){cur=u.works.cur;fl=u.works.fl}if(on){cur=Math.min(cur,list().length-1);step=null;panel()}};
+window.WORKS={problems,number,Work,STARTERS,list,tab,view,E,put,panel,setBrush,setStep:n=>{step=n;steps3();draw3()}};
+})();
 </script>
 </body>
 </html>

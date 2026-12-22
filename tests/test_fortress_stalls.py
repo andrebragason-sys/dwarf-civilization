@@ -4,7 +4,7 @@ import json
 import time
 import unittest
 from types import SimpleNamespace
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock, create_autospec, patch
 
 import fortress_stalls as fs
 
@@ -20,6 +20,9 @@ class Fort:
         self.orders = [{'id': 76, 'name': 'CollectClay', 'left': 2, 'total': 2, 'active': True, 'jobs': 0}]
         self.did, self.asked = [], []
         self.c = SimpleNamespace(a={'skills': {}}, loop=MagicMock(), dry_run=False, steward=MagicMock(model='m'))
+        # The real log's own signature: an event may not carry a field called `kind` (0.100.371: one did, and was lost).
+        from fortress_loop import GoalLoop
+        self.c.loop.event = create_autospec(GoalLoop.event.__get__(object()), side_effect=lambda *a, **k: None)
         self.c.steward.client.return_value.chat.side_effect = self.chat
 
     def chat(self, **kw):

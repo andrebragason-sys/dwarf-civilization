@@ -24,7 +24,7 @@ BUNDLE_FORMAT = 'dwarf-civilization-layouts/1'
 BUNDLE_PREFIX = 'window.DC_LAYOUTS = '
 GRID_TYPES = ('levels', 'floors', 'cores', 'layouts')   # 0.100.360: the floor centre cores; 0.100.365: levels and floors kept as layouts
 ROLES = (('level', 'levels'), ('floor', 'floors'))
-OTHER_TYPES = ('greatworks', 'burial', 'civichalls')   # 0.100.212 (civichalls 0.100.213): great works (furniture in a 13x13 hall), burial hall shapes
+OTHER_TYPES = ('greatworks', 'burial', 'civichalls', 'works3d')   # 0.100.212 (civichalls 0.100.213): great works (furniture in a 13x13 hall), burial hall shapes
 LEANINGS = ('splendour', 'arms', 'faith', 'ways', 'depth', 'company', 'learning')
 NEEDS = ('iron', 'fuel', 'dead', 'gods', 'water_works', 'soil', 'glass', 'tame_animals', 'sky_shaft')
 HALL_ACROSS, HALL_DEEP = 6, 13
