@@ -34,6 +34,22 @@ class EditorTest(unittest.TestCase):
                     used |= set(row)
         self.assertEqual(used - tiles, set())
 
+    def test_one_tile_standard(self):
+        # 0.100.366 (owner 2026-12-22 09:32: "make sure we use only one standard, and have it be the newer one"): the
+        # district layouts, great works and burial halls use the grid plans' colours, in light and dark mode alike.
+        self.assertEqual(EDITOR.count('--R:'), 1)
+        self.assertIn('--R:#5f574f;--S:#d8c9a3;--F:#e9dfc8;--D:#8a5a2b;--C:#2f7fb8', EDITOR)
+        self.assertIn("['#','Rock','#5f574f']", EDITOR)
+        self.assertIn("['S','Corridor','Paint corridor or plaza (drag).']", EDITOR)
+        self.assertNotIn("'Street'", EDITOR)
+        self.assertIn('function roomKind(r)', EDITOR)
+
+    def test_tools_stay_in_view(self):
+        # 0.100.366 (owner 09:33): the toolbar stays at the top while the layouts scroll.
+        self.assertIn('position:sticky;top:0;z-index:10', EDITOR)
+        self.assertIn('#toolCard{position:sticky;top:0', EDITOR)
+        self.assertLess(EDITOR.index('id="toolCard"'), EDITOR.index('<h2>Layouts by type</h2>'))
+
     def test_cores_have_their_own_checks(self):
         self.assertIn("if(kind==='cores'){", EDITOR)
         self.assertIn('The great stair must be one 2x2 block of X', EDITOR)

@@ -5401,6 +5401,17 @@
       "learned": "The split only mattered for how a plan is chosen: level plans by the leader's temperament, floor plans by the deep floor they serve. That is a property of a layout (its role), not a separate kind.",
       "change": "layouts/layouts.js keeps one type, 'layouts', each entry with role 'level' or 'floor'. fortress_layout_bundle.read_bundle still hands the harness 'levels' and 'floors' split by role and save_bundle joins them, so the plan modules and Brassvessels' floors are unchanged; an older file still reads. The editor lists 'layouts (floor pieces)', marks main levels, has a 'Used for' choice to change a layout's role, turns an older file's levels and floors into layouts on opening, and shows the Tool box above 'Layouts by type'. Checked in a headless browser: 80 layouts, 0 problems; an older-shaped file opens as 24 layouts.",
       "during_run": true
+    },
+    {
+      "version": "0.100.366",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "Layout editor: one tile standard for every layout, toolbar and tools stay in view",
+      "what_went_wrong": "The older layouts (civic, barracks, guilds and temple districts, great works, burial halls) drew in a second palette with other tool names (Street, Floor, Home) and darker colours in dark mode, unlike the grid plans and cores. The Tool box and the Open/Save bar scrolled away with the long list of layouts.",
+      "learned": "The districts keep their rooms as rectangles with zones, furniture and workshops, which the grid plans do not hold, so their data stays as it is; the standard that matters to the eye is the grid plans' palette and words.",
+      "change": "layouts/editor.html: one set of tile colours (the grid plans') in light and dark mode; district tools named Rock, Corridor, Room floor, Door, Connector, Room, Bedroom with colour swatches; district rooms shaded by kind with the grid plans' colours (barracks, office, hall, tavern, bedroom, workshop, stockpile) and dark labels on them; the header bar is fixed at the top and the Tool box stays at the top of the side column while the layouts list scrolls under it. Checked in a headless browser in light and dark mode.",
+      "during_run": true
     }
   ]
 }
