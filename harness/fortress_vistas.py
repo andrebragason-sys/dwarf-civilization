@@ -75,7 +75,9 @@ def section(sid, title, note, body):
 
 # ----------------------------------------------------------------------------------------------- the hold in motion
 
-def flow_payload(directory, floors=6):
+def flow_payload(directory, most=24):
+    """Every floor walked on (its share of all footsteps at least half a percent, at most 24), cropped to where the
+    feet go: each floor's footsteps as [x, y, count] and its plan (f floor, w built wall) run-length coded."""
     steps = read_json(Path(directory) / 'steps.json', {}) or {}
     heat = steps.get('heat') or {}
     off = steps.get('offset')
@@ -87,27 +89,28 @@ def flow_payload(directory, floors=6):
                 t[key] = t.get(key, 0) + n
     if not total:
         return None
+    sums = {z: sum(t.values()) for z, t in total.items()}
+    whole = sum(sums.values()) or 1
+    keep = sorted(sorted((z for z in sums if sums[z] >= whole * 0.005), key=lambda z: -sums[z])[:most])
+    if not keep:
+        return None
+    pts = {z: [(int(k.split(',')[0]), int(k.split(',')[1]), n) for k, n in total[z].items()] for z in keep}
+    xs = [p[0] for z in keep for p in pts[z]]
+    ys = [p[1] for z in keep for p in pts[z]]
+    x0, x1, y0, y1 = min(xs) - 4, max(xs) + 4, min(ys) - 4, max(ys) + 4
+    w, h = x1 - x0 + 1, y1 - y0 + 1
     stack = read_json(Path(directory) / 'stack.json', {}) or {}
     plans = {}
     try:
-        from fortress_stack import unrle
+        from fortress_stack import unrle, rle
         for level in stack.get('levels') or []:
-            plans[int(level['z'])] = [unrle(r) for r in level['rows']]
+            if int(level['z']) in keep:
+                plans[int(level['z'])] = [unrle(r) for r in level['rows']]
     except Exception:
-        plans = {}
+        plans, rle = {}, None
     sx0, sy0 = int(stack.get('x0') or 0), int(stack.get('y0') or 0)
-    busiest = sorted(total, key=lambda z: -sum(total[z].values()))[:floors]
-    out = []
-    for z in busiest:
-        tiles = {tuple(int(v) for v in k.split(',')): n for k, n in total[z].items()}
-        if len(tiles) < 12:
-            continue
-        xs, ys = [p[0] for p in tiles], [p[1] for p in tiles]
-        x0, x1, y0, y1 = min(xs) - 3, max(xs) + 3, min(ys) - 3, max(ys) + 3
-        w, h = x1 - x0 + 1, y1 - y0 + 1
-        grid = [0] * (w * h)
-        for (x, y), n in tiles.items():
-            grid[(y - y0) * w + (x - x0)] = n
+    floors = []
+    for z in keep:
         rows = plans.get(z) or []
         plan = []
         for y in range(y0, y1 + 1):
@@ -115,89 +118,114 @@ def flow_payload(directory, floors=6):
             for x in range(x0, x1 + 1):
                 ry, rx = y - sy0, x - sx0
                 ch = rows[ry][rx] if 0 <= ry < len(rows) and 0 <= rx < len(rows[ry]) else '?'
-                line.append('w' if ch in '=|' else 'f' if ch in '.+<>X^v~,"WFbtcdO' else ' ')
-            plan.append(''.join(line))
-        out.append({'z': z, 'name': ('Elevation %d' % (z + off)) if isinstance(off, int) else 'level %d' % z,
-                    'w': w, 'h': h, 'heat': grid, 'plan': plan, 'steps': sum(tiles.values())})
-    return {'floors': out} if out else None
+                line.append('w' if ch in '=|' else 'f' if ch in '.+<>X^vWFbtcdO' else 'n')  # Grass, trees, water: not the plan.
+            plan.append(rle(''.join(line)) if rle else ''.join(line))
+        floors.append({'z': z, 'name': ('Elevation %d' % (z + off)) if isinstance(off, int) else 'level %d' % z,
+                       'steps': sums[z], 't': [[x - x0, y - y0, n] for x, y, n in pts[z]], 'plan': plan})
+    return {'w': w, 'h': h, 'floors': floors}
 
 
 def flow_section(directory):
     data = flow_payload(directory)
     if not data:
         return ''
-    chips = ''.join('<button type="button" class="vchip" data-i="%d"%s>%s</button>' % (
-        i, ' aria-pressed="true"' if not i else ' aria-pressed="false"', esc(f['name'])) for i, f in enumerate(data['floors']))
-    body = ('<div class="vflow"><div class="vchips" role="group" aria-label="Floor">%s</div>'
-            '<div class="vflow-stage"><canvas id="vf-base" aria-hidden="true"></canvas><canvas id="vf-sparks" role="img" '
-            'aria-label="The busiest floors\' foot traffic, set flowing as sparks along the tiles most walked"></canvas></div>'
-            '<div class="vkey"><span>Few feet</span><i class="vheat"></i><span>Many feet</span></div></div>'
-            '<script>window.VISTA_FLOW=%s;</script><script>%s</script>') % (chips, dumps(data), FLOW_JS)
+    body = ('<div class="steprow vflow"><div class="stepwrap"><canvas id="vf-cv" role="img" '
+            'aria-label="Every floor the dwarves walk, stacked, with their foot traffic flowing as sparks"></canvas>'
+            '<div class="zoomctl"><button type="button" id="vf-zin" title="Zoom in" aria-label="Zoom in">+</button>'
+            '<button type="button" id="vf-zout" title="Zoom out" aria-label="Zoom out">&minus;</button>'
+            '<button type="button" id="vf-zfit" title="Fit" aria-label="Fit">&#10530;</button></div></div>'
+            '<div class="stepctl"><label class="chk"><input type="checkbox" id="vf-3d" checked> 3D</label>'
+            '<label id="vf-floorrow">Floor <select id="vf-floor"></select></label>'
+            '<label id="vf-rotrow">Turn <input type="range" id="vf-rot" min="0" max="359" value="35"></label>'
+            '<label id="vf-gaprow">Floor height <input type="range" id="vf-gap" min="2" max="40" value="22"></label>'
+            '<label class="chk" id="vf-spinrow"><input type="checkbox" id="vf-spin" checked> Spin</label>'
+            '<p class="note" id="vf-info"></p></div></div>'
+            '<p class="heatkey"><span>Few feet</span><em class="heatbar"></em><span>Many feet</span></p>'
+            '<script>window.VISTA_FLOW=%s;</script><script>%s</script>') % (dumps(data), FLOW_JS)
     return section('vista-flow', 'The hold in motion',
-                   'Every footstep counted since the dwarves were first watched, set flowing again: each spark runs along '
-                   'the tiles the dwarves walk most, gold where hundreds of feet have passed and violet where few have. '
-                   'The faint lines are the floor\'s halls and walls. Choose a floor; the busiest comes first.', body)
+                   'Every footstep counted since the dwarves were first watched, set flowing again on every floor they '
+                   'walk, stacked as in the 3D fort: each spark runs along the tiles the dwarves walk most, gold where '
+                   'hundreds of feet have passed and violet where few have, and the faint lines are each floor\'s halls '
+                   'and walls. Drag to turn it; untick 3D to look down on one floor.', body)
 
 
 FLOW_JS = r'''
 (function(){
-var D=window.VISTA_FLOW, base=document.getElementById('vf-base'), cv=document.getElementById('vf-sparks'); if(!D||!cv) return;
-var stage=cv.parentNode, bx=base.getContext('2d'), x=cv.getContext('2d'), dpr=Math.min(2,window.devicePixelRatio||1);
-var still=matchMedia('(prefers-reduced-motion: reduce)').matches, seen=true, F, S, W, H, OX, OY, heat, maxh, P=[];
+var D=window.VISTA_FLOW, cv=document.getElementById('vf-cv'); if(!D||!cv||!D.floors.length) return;
+var ctx=cv.getContext('2d'), F=D.floors, W=D.w, H=D.h, R=4, NF=F.length, dpr=Math.min(2,window.devicePixelRatio||1);
+var $=function(id){ return document.getElementById(id); };
+var d3=$('vf-3d'), fl=$('vf-floor'), rot=$('vf-rot'), gap=$('vf-gap'), spin=$('vf-spin'), info=$('vf-info');
+var still=matchMedia('(prefers-reduced-motion: reduce)').matches, seen=true;
+if(still) spin.checked=false;
 if('IntersectionObserver' in window) new IntersectionObserver(function(es){ seen=es[0].isIntersecting; }).observe(cv);
+function unrle(r){ return r.replace(/(\D)(\d*)/g,function(m,c,n){ return c.repeat(n?+n:1); }); }
+var MAX=1, TOT=0; F.forEach(function(f){ f.g=new Float32Array(W*H); f.t.forEach(function(p){ f.g[p[1]*W+p[0]]=p[2]; if(p[2]>MAX) MAX=p[2]; }); TOT+=f.steps; });
+var LM=Math.log(1+MAX); function lv(n){ return n>0?Math.log(1+n)/LM:0; }
 function ramp(t){ var c=[[60,40,140],[150,45,150],[215,70,90],[245,130,50],[255,205,90],[255,245,200]], k=Math.min(4.999,Math.max(0,t)*5), i=k|0, f=k-i, a=c[i], b=c[i+1];
   return [a[0]+(b[0]-a[0])*f|0, a[1]+(b[1]-a[1])*f|0, a[2]+(b[2]-a[2])*f|0]; }
-function lv(n){ return n>0?Math.log(1+n)/Math.log(1+maxh):0; }
-function at(i,j){ return (i<0||j<0||i>=F.w||j>=F.h)?0:heat[j*F.w+i]; }
-function setup(k){
-  F=D.floors[k]; heat=F.heat; maxh=1; for(var q=0;q<heat.length;q++) if(heat[q]>maxh) maxh=heat[q];
-  var cw=stage.clientWidth; S=Math.max(2,Math.min((cw-24)/F.w,560/F.h)); W=cw; H=Math.round(F.h*S+24);
-  OX=(W-F.w*S)/2; OY=12;
-  [base,cv].forEach(function(c){ c.width=W*dpr; c.height=H*dpr; c.style.height=H+'px'; });
-  stage.style.height=H+'px';
-  bx.setTransform(dpr,0,0,dpr,0,0); x.setTransform(dpr,0,0,dpr,0,0);
-  bx.fillStyle='#060c1a'; bx.fillRect(0,0,W,H);
-  for(var j=0;j<F.h;j++){ var r=F.plan[j]||''; for(var i=0;i<F.w;i++){ var c=r.charAt(i);
-    if(c==='f'){ bx.fillStyle='rgba(70,120,210,0.10)'; bx.fillRect(OX+i*S,OY+j*S,S,S); }
-    else if(c==='w'){ bx.fillStyle='rgba(110,160,240,0.2)'; bx.fillRect(OX+i*S,OY+j*S,S,S); } } }
-  var g=document.createElement('canvas'); g.width=F.w; g.height=F.h; var gx=g.getContext('2d'), im=gx.createImageData(F.w,F.h);
-  for(var q=0;q<heat.length;q++){ if(!heat[q]) continue; var l=lv(heat[q]), c=ramp(l); im.data[q*4]=c[0]; im.data[q*4+1]=c[1]; im.data[q*4+2]=c[2]; im.data[q*4+3]=Math.round(40+150*l); }
-  gx.putImageData(im,0,0); bx.save(); bx.globalAlpha=0.55; bx.filter='blur('+Math.max(2,S*0.9)+'px)'; bx.imageSmoothingEnabled=true;
-  bx.drawImage(g,OX,OY,F.w*S,F.h*S); bx.restore();
-  x.clearRect(0,0,W,H);
-  var cells=[], wsum=0; for(var q=0;q<heat.length;q++) if(heat[q]){ var wv=Math.pow(heat[q],0.8); wsum+=wv; cells.push([q,wsum]); }
-  function spawn(p){ var r=Math.random()*wsum, lo=0, hi=cells.length-1; while(lo<hi){ var m=(lo+hi)>>1; if(cells[m][1]<r) lo=m+1; else hi=m; }
-    var q=cells[lo][0]; p.i=q%F.w; p.j=(q/F.w)|0; p.x=p.i+.5; p.y=p.j+.5; p.ti=p.i; p.tj=p.j; p.di=0; p.dj=0; p.life=80+Math.random()*220; p.v=0.05+Math.random()*0.07; }
-  var n=Math.round(Math.max(300,Math.min(1100,cells.length*1.15)));
-  P=[]; for(var q=0;q<n;q++){ var p={}; spawn(p); P.push(p); }
-  P.spawn=spawn;
-  cv.setAttribute('aria-label','Foot traffic on '+F.name+' set flowing as sparks: '+F.steps.toLocaleString()+' footsteps counted');
-  if(still) for(var s=0;s<160;s++) step(false);
-}
-function next(p){
-  var best=[], tot=0;
-  for(var dj=-1;dj<=1;dj++) for(var di=-1;di<=1;di++){ if(!di&&!dj) continue; var h=at(p.i+di,p.j+dj); if(!h) continue;
+F.forEach(function(f){
+  var base=document.createElement('canvas'); base.width=W*R; base.height=H*R; var bx=base.getContext('2d'), rows=f.plan.map(unrle);
+  var near=new Uint8Array(W*H); f.t.forEach(function(p){ for(var b=-2;b<=2;b++) for(var a=-2;a<=2;a++){ var i=p[0]+a, j=p[1]+b; if(i>=0&&j>=0&&i<W&&j<H) near[j*W+i]=1; } });
+  for(var j=0;j<H;j++){ var r=rows[j]||''; for(var i=0;i<W;i++){ if(!near[j*W+i]) continue; var c=r.charAt(i);
+    if(c==='f'){ bx.fillStyle='rgba(70,120,210,0.14)'; bx.fillRect(i*R,j*R,R,R); } else if(c==='w'){ bx.fillStyle='rgba(110,160,240,0.26)'; bx.fillRect(i*R,j*R,R,R); } } }
+  var g=document.createElement('canvas'); g.width=W; g.height=H; var gx=g.getContext('2d'), im=gx.createImageData(W,H);
+  for(var q=0;q<f.g.length;q++){ if(!f.g[q]) continue; var l=lv(f.g[q]), c2=ramp(l); im.data[q*4]=c2[0]; im.data[q*4+1]=c2[1]; im.data[q*4+2]=c2[2]; im.data[q*4+3]=Math.round(50+150*l); }
+  gx.putImageData(im,0,0); bx.globalAlpha=0.5; bx.imageSmoothingEnabled=true; bx.drawImage(g,0,0,W*R,H*R); bx.globalAlpha=1;
+  f.base=base; f.sp=document.createElement('canvas'); f.sp.width=W*R; f.sp.height=H*R; f.sx=f.sp.getContext('2d');
+  f.cells=[]; var ws=0; for(var q=0;q<f.g.length;q++) if(f.g[q]){ ws+=Math.pow(f.g[q],0.8); f.cells.push([q,ws]); } f.ws=ws;
+  var n=Math.round(Math.max(10,Math.min(f.cells.length*1.2,1500*f.steps/TOT)));
+  f.P=[]; for(var k=0;k<n;k++){ var p={}; spawn(f,p); p.life=Math.random()*p.life; f.P.push(p); } });
+function spawn(f,p){ var r=Math.random()*f.ws, lo=0, hi=f.cells.length-1; while(lo<hi){ var m=(lo+hi)>>1; if(f.cells[m][1]<r) lo=m+1; else hi=m; }
+  var q=f.cells[lo][0]; p.i=q%W; p.j=(q/W)|0; p.x=p.i+.5; p.y=p.j+.5; p.ti=p.i; p.tj=p.j; p.di=0; p.dj=0; p.life=80+Math.random()*220; p.v=0.05+Math.random()*0.07; }
+function at(f,i,j){ return (i<0||j<0||i>=W||j>=H)?0:f.g[j*W+i]; }
+function next(f,p){ var best=[], tot=0;
+  for(var dj=-1;dj<=1;dj++) for(var di=-1;di<=1;di++){ if(!di&&!dj) continue; var h=at(f,p.i+di,p.j+dj); if(!h) continue;
     var keep=(p.di||p.dj)?(di*p.di+dj*p.dj)/(Math.hypot(di,dj)*Math.hypot(p.di,p.dj)):0; if(keep<0) continue;
     var w=Math.pow(lv(h)+0.05,2)*(0.3+4*keep*keep)/(di&&dj?1.4:1); tot+=w; best.push([di,dj,w]); }
-  if(!best.length){ if(p.di||p.dj){ p.di=0; p.dj=0; next(p); return; } P.spawn(p); return; }
-  var r=Math.random()*tot; for(var k=0;k<best.length;k++){ r-=best[k][2]; if(r<=0) break; }
-  var b=best[Math.min(k,best.length-1)]; p.di=b[0]; p.dj=b[1]; p.ti=p.i+b[0]; p.tj=p.j+b[1];
-}
-function step(draw){
-  if(draw!==false){ x.globalCompositeOperation='destination-out'; x.fillStyle='rgba(0,0,0,0.13)'; x.fillRect(0,0,W,H); x.globalCompositeOperation='lighter'; }
-  for(var k=0;k<P.length;k++){ var p=P[k], tx=p.ti+.5, ty=p.tj+.5, dx=tx-p.x, dy=ty-p.y, d=Math.hypot(dx,dy);
-    if(d<p.v){ p.i=p.ti; p.j=p.tj; p.x=tx; p.y=ty; next(p); } else { p.x+=dx/d*p.v; p.y+=dy/d*p.v; }
-    if(--p.life<0){ P.spawn(p); continue; }
-    var l=lv(at(p.i,p.j)), c=ramp(0.25+0.75*l), a=Math.min(1,p.life/40);
-    x.fillStyle='rgba('+c[0]+','+c[1]+','+c[2]+','+(0.16+0.4*l)*a+')';
-    var r=Math.max(0.7,S*(0.11+0.11*l)); x.beginPath(); x.arc(OX+p.x*S,OY+p.y*S,r,0,6.283); x.fill(); }
-  x.globalCompositeOperation='source-over';
-}
-function loop(){ if(seen&&!still) step(); requestAnimationFrame(loop); }
-var chips=[].slice.call(document.querySelectorAll('.vflow .vchip'));
-chips.forEach(function(b){ b.addEventListener('click',function(){ chips.forEach(function(o){ o.setAttribute('aria-pressed',o===b?'true':'false'); }); setup(+b.dataset.i); }); });
-var cur=0; window.addEventListener('resize',function(){ var k=chips.findIndex(function(b){ return b.getAttribute('aria-pressed')==='true'; }); setup(Math.max(0,k)); });
-setup(0); loop();
+  if(!best.length){ if(p.di||p.dj){ p.di=0; p.dj=0; next(f,p); return; } spawn(f,p); return; }
+  var r=Math.random()*tot, k=0; for(;k<best.length;k++){ r-=best[k][2]; if(r<=0) break; }
+  var b=best[Math.min(k,best.length-1)]; p.di=b[0]; p.dj=b[1]; p.ti=p.i+b[0]; p.tj=p.j+b[1]; }
+function step(){ F.forEach(function(f){ var x=f.sx;
+  x.globalCompositeOperation='destination-out'; x.fillStyle='rgba(0,0,0,0.13)'; x.fillRect(0,0,W*R,H*R); x.globalCompositeOperation='lighter';
+  for(var k=0;k<f.P.length;k++){ var p=f.P[k], tx=p.ti+.5, ty=p.tj+.5, dx=tx-p.x, dy=ty-p.y, d=Math.hypot(dx,dy);
+    if(d<p.v){ p.i=p.ti; p.j=p.tj; p.x=tx; p.y=ty; next(f,p); } else { p.x+=dx/d*p.v; p.y+=dy/d*p.v; }
+    if(--p.life<0){ spawn(f,p); continue; }
+    var l=lv(at(f,p.i,p.j)), c=ramp(0.25+0.75*l), a=Math.min(1,p.life/40);
+    x.fillStyle='rgba('+c[0]+','+c[1]+','+c[2]+','+((0.18+0.3*l-0.12*l*l)*a).toFixed(3)+')';
+    x.beginPath(); x.arc(p.x*R,p.y*R,R*(0.2+0.18*l),0,6.283); x.fill(); }
+  x.globalCompositeOperation='source-over'; }); }
+// The centre and fit: where the feet are, the middle 80% (stray walks do not pull it), as in the heatmap.
+var CORE=(function(){ var pts=[], tot=0; F.forEach(function(f,fi){ f.t.forEach(function(p){ pts.push([p[0],p[1],fi,p[2]]); tot+=p[2]; }); });
+  function q(k,fr){ var s=pts.slice().sort(function(a,b){ return a[k]-b[k]; }), acc=0; for(var i=0;i<s.length;i++){ acc+=s[i][3]; if(acc>=fr*tot) return s[i][k]; } return s[s.length-1][k]; }
+  var x0=q(0,.1),x1=q(0,.9),y0=q(1,.1),y1=q(1,.9); return {x:(x0+x1)/2+.5,y:(y0+y1)/2+.5,span:Math.max(16,(x1-x0)*1.6,(y1-y0)*1.6),f0:q(2,.1),f1:q(2,.9)}; })();
+F.slice().reverse().forEach(function(f){ var o=document.createElement('option'); o.value=F.indexOf(f); o.textContent=f.name+' ('+f.steps.toLocaleString()+')'; fl.appendChild(o); });
+fl.value=F.reduce(function(a,f,i){ return f.steps>F[a].steps?i:a; },0);
+info.textContent=TOT.toLocaleString()+' footsteps on '+NF+' floors, '+F[0].name.replace('Elevation ','Elevation ')+' to '+F[NF-1].name.replace('Elevation ','')+'.';
+var ZOOM=1, angle=+rot.value*Math.PI/180, CW=0, CH=0;
+function layout(){ var w=cv.clientWidth||900; CW=Math.round(w*dpr); CH=Math.round(Math.min(720,Math.max(340,w*0.8))*dpr); cv.width=CW; cv.height=CH; cv.style.height=(CH/dpr)+'px'; }
+function draw(){ ctx.setTransform(1,0,0,1,0,0); ctx.globalCompositeOperation='source-over'; ctx.fillStyle='#07080f'; ctx.fillRect(0,0,CW,CH); ctx.imageSmoothingEnabled=true;
+  if(!d3.checked){ var f=F[+fl.value], s=Math.min(CW/(CORE.span*1.1),CH/(CORE.span*1.1))*ZOOM;
+    ctx.setTransform(s/R,0,0,s/R,CW/2-CORE.x*s,CH/2-CORE.y*s); ctx.drawImage(f.base,0,0); ctx.globalCompositeOperation='lighter'; ctx.drawImage(f.sp,0,0); ctx.globalCompositeOperation='source-over'; return; }
+  var g=+gap.value*dpr*Math.min(1,CW/dpr/700), G=g*ZOOM, depth=CORE.f1-CORE.f0, mid=(CORE.f0+CORE.f1)/2;
+  var scale=Math.max(1,Math.min(CW*0.92/(CORE.span*1.45),Math.max(CH*0.3,CH*0.9-depth*g)/(CORE.span*0.75)))*ZOOM, base=CH/2+mid*G;
+  for(var i=0;i<NF;i++){ ctx.setTransform(1,0,0,1,CW/2,base-i*G); ctx.scale(scale/R,scale*0.5/R); ctx.rotate(angle);
+    ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=0.5+0.5*(NF>1?i/(NF-1):1); ctx.drawImage(F[i].base,-CORE.x*R,-CORE.y*R); ctx.globalAlpha=1;
+    ctx.globalCompositeOperation='lighter'; ctx.drawImage(F[i].sp,-CORE.x*R,-CORE.y*R); }
+  ctx.globalCompositeOperation='source-over'; }
+function mode(){ var on=d3.checked; ['vf-rotrow','vf-gaprow','vf-spinrow'].forEach(function(id){ $(id).style.display=on?'':'none'; }); $('vf-floorrow').style.display=on?'none':''; draw(); }
+var dragging=false, lastX=0;
+cv.addEventListener('pointerdown',function(e){ if(!d3.checked) return; dragging=true; lastX=e.clientX; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove',function(e){ if(!dragging) return; angle+=(e.clientX-lastX)*0.01; lastX=e.clientX; rot.value=Math.round(((angle*180/Math.PI)%360+360)%360); if(still) draw(); });
+cv.addEventListener('pointerup',function(){ dragging=false; });
+rot.addEventListener('input',function(){ angle=+rot.value*Math.PI/180; draw(); }); gap.addEventListener('input',draw);
+fl.addEventListener('change',draw); d3.addEventListener('change',mode);
+function zoom(f){ ZOOM=f?Math.max(0.3,Math.min(8,ZOOM*f)):1; draw(); }
+$('vf-zin').addEventListener('click',function(){ zoom(1.25); }); $('vf-zout').addEventListener('click',function(){ zoom(0.8); }); $('vf-zfit').addEventListener('click',function(){ zoom(0); });
+var lastW=0; function fit(){ var w=cv.clientWidth; if(w&&w!==lastW){ lastW=w; layout(); draw(); } }
+if('ResizeObserver' in window) new ResizeObserver(fit).observe(cv.parentNode); else window.addEventListener('resize',fit);
+if(still){ for(var s=0;s<160;s++) step(); }
+function loop(){ if(seen&&!still){ step(); if(spin.checked&&d3.checked&&!dragging){ angle+=0.0016; rot.value=Math.round(((angle*180/Math.PI)%360+360)%360); } draw(); } requestAnimationFrame(loop); }
+layout(); mode(); fit(); requestAnimationFrame(loop);
 })();
 '''
 
@@ -525,14 +553,7 @@ last=performance.now(); requestAnimationFrame(loop);
 '''
 
 
-STYLE = ('.vista .note{max-width:720px}'
-         '.vchips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;font:13px system-ui,sans-serif}'
-         '.vchip{font:inherit;padding:4px 11px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--muted);cursor:pointer}'
-         '.vchip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}'
-         '.vflow-stage{position:relative;border-radius:10px;overflow:hidden;background:#060c1a;border:1px solid #1b2a44}'
-         '.vflow-stage canvas{position:absolute;left:0;top:0;width:100%;display:block}'
-         '.vkey{display:flex;align-items:center;gap:8px;margin:8px 0 0;font:12px system-ui,sans-serif;color:var(--muted)}'
-         '.vheat{display:inline-block;width:140px;height:8px;border-radius:4px;background:linear-gradient(90deg,#3c288c,#962d96,#d7465a,#f58232,#ffcd5a,#fff5c8)}'
+STYLE = ('.vista .note{max-width:720px}.vflow canvas{width:100%;display:block;cursor:grab;touch-action:pan-y}'
          '.vridges svg,.vlife svg{display:block;overflow:visible}'
          '.vt{font:12px system-ui,sans-serif;fill:var(--muted)}.vy{font:12px system-ui,sans-serif;fill:var(--ink)}'
          '.vbig{font:22px Georgia,"Iowan Old Style",serif;fill:var(--ink)}.vnote{font:italic 13px Georgia,"Iowan Old Style",serif;fill:var(--ink)}'
