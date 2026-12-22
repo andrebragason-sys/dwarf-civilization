@@ -109,7 +109,20 @@ if shops.Farmers and milk>=1 and cheese<keep*2 and not waiting('MakeCheese') the
 --    (a few are kept for moods by the cutting rule).
 local cut=count(items.SMALLGEM)
 out.have.cut_gems=cut
-if shops.Jewelers and cut>=10 and not waiting('EncrustWithGems') then queue('gem setting',{job='EncrustWithGems',amount_total=2}) end
+-- 0.100.377: the order must name the gem and what it is set in, as the jeweller's own list does. Without them the manager
+-- never began it (it stood 25 days beside 898 cut gems). The commonest gem goes first, by turns on finished goods, which
+-- the caravans take, and on furniture; an order without a gem is taken off the list.
+do
+ local list=df.global.world.manager_orders.all
+ if p.act then for i=#list-1,0,-1 do local o=list[i] if o.job_type==df.job_type.EncrustWithGems and o.mat_index==-1 then
+  list:erase(i) o:delete() out.gem_order_mended=true end end end
+ local open=false for _,o in ipairs(list) do if o.job_type==df.job_type.EncrustWithGems and o.mat_index~=-1 and o.amount_left>0 then open=true end end
+ local by,most,best={},0,nil
+ for _,i in ipairs(items.SMALLGEM) do if not i.flags.in_job and not i.flags.forbid and not i.flags.trader then
+  local m=dfhack.matinfo.decode(i) local k=m and m:getToken() if k then by[k]=(by[k] or 0)+1 if by[k]>most then most,best=by[k],k end end end end
+ if shops.Jewelers and cut>=10 and best and most>=3 and not open then
+  queue('gem setting',{job='EncrustWithGems',amount_total=math.min(5,most),material=best,item_category={cut%2==0 and 'finished_goods' or 'furniture'}}) end
+end
 -- 0.100.326: musical instruments and toys (owner 2026-12-21 10:06 "implement everything that is left"; and 2026-12-17:
 -- twenty of every thing that can be made). DF 53 has no instrument job: each instrument is a custom reaction
 -- (MAKE_<instrument>) with its pieces made first; DFHack's `instruments order` queues the pieces and the assembly.

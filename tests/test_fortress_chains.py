@@ -21,7 +21,8 @@ class ChainsTest(unittest.TestCase):
         self.assertIn("if shops.Dyers and dye>=1 and undyed>=1 and dyed<keep and not waiting('DyeCloth') then", LUA)
         self.assertIn("queue('milking',{job='MilkCreature'", LUA)
         self.assertIn("queue('cheese',{job='MakeCheese'", LUA)
-        self.assertIn("if shops.Jewelers and cut>=10 and not waiting('EncrustWithGems') then", LUA)
+        self.assertIn('if shops.Jewelers and cut>=10 and best', LUA)
+        self.assertIn("material=best,item_category=", LUA)      # 0.100.377: an order without a gem never begins
 
     def test_step_reports_orders(self):
         events = []
