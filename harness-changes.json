@@ -5764,6 +5764,17 @@
       "learned": "A rule that counts levels from the gate belongs to one map.",
       "change": "The rooms service tells the defence pass where the mine's hatch is, however high it lies.",
       "during_run": true
+    },
+    {
+      "version": "0.100.399",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "The defence pass runs again",
+      "what_went_wrong": "0.100.398 broke the defence pass for a few minutes: it used a name that is not there, and no test called the function itself.",
+      "learned": "A payload is tested by sending it.",
+      "change": "The hatch's place is handed to the defence pass by its callers, and a test sends the real payload.",
+      "during_run": true
     }
   ]
 }

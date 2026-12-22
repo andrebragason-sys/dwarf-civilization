@@ -310,6 +310,15 @@ class Cores(unittest.TestCase):
         self.assertEqual(fr.first_seal(memory, {'deep_hall': {'status': 'done'}, 'hall3': {'status': 'done'}, 'cross': {'status': 'digging'}}, plan), 43)
         self.assertIsNone(fr.first_seal(memory, {}, plan))
 
+    def test_the_defence_pass_is_told_where_the_hatch_lies(self):
+        import fortress_skills as fs
+        from types import SimpleNamespace
+        sent = []
+        steward = SimpleNamespace(_run=lambda kind, source: sent.append(source) or 'DEFENCE_RESULT:{"squads":[]}')
+        fs.defence(steward, {'save': 's', 'site': 1}, mine_seal={'x': 1, 'y': 2, 'z': 43})
+        payload = bytes(int(n) for n in __import__('re').findall(r'\\(\d{3})', sent[0].split(chr(10), 1)[0])).decode()
+        self.assertEqual(__import__('json').loads(payload)['mine_seal'], {'x': 1, 'y': 2, 'z': 43})
+
     def test_any_landing_place_fits(self):
         """The owner, 2026-12-22 15:17: "the harness has to be adaptive to being able to land wherever"."""
         for size in (96, 144, 192, 288):

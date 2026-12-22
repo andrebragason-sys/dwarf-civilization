@@ -1443,7 +1443,7 @@ def squad_count(citizens):
 
 def defence(steward, snapshot, act=False, size=0, gate=None, barracks=None, iron=False, squads=1, count_kit=False,
             stance=None, volunteers=0, rota=None, stand_down=False, rest_all=False, train_share=0.5,
-            keep_miners=None):
+            keep_miners=None, mine_seal=None):
     import json
     from fortress_autonomy import lua_string
     payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act, 'size': size, 'squads': squads,
@@ -1451,7 +1451,7 @@ def defence(steward, snapshot, act=False, size=0, gate=None, barracks=None, iron
                'gate': gate, 'barracks': barracks, 'iron': iron, 'volunteers': volunteers}
     from fortress_deep import CAVERN_SHUT  # 0.100.285: seals locked and walls rebuilt only while the cavern is shut
     payload['cavern_shut'] = bool(CAVERN_SHUT)
-    payload['mine_seal'] = (((controller.a.get('skills') or {}).get('rooms') or {}).get('mine_seal_at')) or None   # 0.100.398
+    payload['mine_seal'] = mine_seal   # 0.100.398: the hatch over the mine's stair, where the cavern was met
     if keep_miners is not None:
         payload['keep_miners'] = keep_miners  # The miners the digging needs stay out of the squads (0.100.23).
     if rota is not None:
@@ -1550,7 +1550,7 @@ def defence_step(controller, snapshot):
     import time
     drill_note = None
     if size == 0 and not memory.get('squad'):
-        state = defence(controller.steward, snapshot, act=False)  # Too few dwarves to arm: only watch.
+        state = defence(controller.steward, snapshot, mine_seal=((controller.a.get('skills') or {}).get('rooms') or {}).get('mine_seal_at'), act=False)  # Too few dwarves to arm: only watch.
     else:
         from fortress_metal import kit_complete
         places = controller.a.get('skills', {}).get('rooms') or {}
@@ -1589,7 +1589,7 @@ def defence_step(controller, snapshot):
             drill_note = ('Defence: the drill is now %s (%d wait to be diagnosed, %s sparring wounds this week).'
                           % (dial['name'], waiting, spar if isinstance(spar, int) else 'no count of'))
         rule = lambda s: {} if s in (None, 'fight_if_strong') else {'stance': s}  # The rule needs no word.
-        state = defence(controller.steward, snapshot, **rule(stance), **call)
+        state = defence(controller.steward, snapshot, mine_seal=((controller.a.get('skills') or {}).get('rooms') or {}).get('mine_seal_at'), **rule(stance), **call)
         # Enemies newly seen outside (or grown by half): the game waits while the
         # war council answers, swayed by the fort's character (0.75.0).
         from fortress_threat import needs_answer, decide
@@ -1598,7 +1598,7 @@ def defence_step(controller, snapshot):
         if needs_answer(memory, state):
             stance = decide(controller, snapshot, state)
             if rule(stance):  # An answer other than the rule: carry it out now.
-                state = defence(controller.steward, snapshot, **rule(stance), **dict(call, count_kit=False))
+                state = defence(controller.steward, snapshot, mine_seal=((controller.a.get('skills') or {}).get('rooms') or {}).get('mine_seal_at'), **rule(stance), **dict(call, count_kit=False))
             state['threat_answer'] = memory['threat_answer']
         if count_kit and isinstance(state.get('kit_lacking'), dict):
             memory['kit_counted'] = list(season)
