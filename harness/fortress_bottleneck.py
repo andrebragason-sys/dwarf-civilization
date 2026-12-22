@@ -97,6 +97,8 @@ def missed_hall(skills):
         return None
     for need, n in sorted(last.get('needs') or [], key=lambda x: -x[1]):
         hall = HALL_FOR.get(need)
+        if hall == 'temple' and (records.get('temple') or {}).get('status') == 'done' and (skills.get('petitions') or {}).get('open_temples') == 0:
+            hall = 'temple2'
         if hall and heads and n >= 0.6 * heads and (records.get(hall) or {}).get('status') is None:
             return hall, need, n
     return None
@@ -244,7 +246,7 @@ def troubles(c, snapshot, now):
             continue
         (memory.get('spent') or {}).pop(name, None)
         working.append({'kind': kind, 'subject': subject, 'since': now, 'was': measure(kind, looks, subject, skills), 'facts': facts,
-                        **({'many': longing(skills, subject)} if kind == 'need_unmet' else {})})
+                        **({'many': longing(skills, subject)} if kind == 'need_unmet' else {'many': complaining(skills, subject)} if kind == 'complaint' else {})})
         c.loop.event('bottleneck_found', limit=kind, subject=subject, facts=facts, weight=round(weight, 2))
         out[(kind, subject)] = facts
         break   # One new one a look: each choice is the model's own question.
@@ -282,6 +284,11 @@ def follow(c, skills, memory, looks, found, current, now):
         # Three dwarves in ten fewer long for it, and not only because newcomers, who long for nothing yet, came in at the gate
         # (0.100.411: twenty-one arrived, and three remedies were praised for it on the same day).
         better = len(since) >= 3 and value >= current['was'] + 0.3 and longing(skills, key[1]) <= 0.75 * (current.get('many') or 10 ** 9)
+    if key[0] == 'complaint':     # 0.100.417: halved, and not before the hall that was asked for stands
+        asked = [n for n in ('mess1', 'mess2', 'mess3') if n in ((skills.get('rooms') or {}).get('asked_rooms') or [])]
+        records = (skills.get('rooms') or {}).get('rooms') or {}
+        waits = COMPLAINTS.get(key[1]) == 'more_seats' and any((records.get(n) or {}).get('status') in (None, 'digging', 'furnishing') for n in asked)
+        better = len(since) >= 3 and not waits and complaining(skills, key[1]) <= 0.5 * (current.get('many') or 10 ** 9)
     if key[0] in ('digging_slow', 'miners_elsewhere') and not any(l['mining'] for l in looks[-4:]):
         better = False                  # Judged only while somebody digs.
     if better:
@@ -337,11 +344,26 @@ def _shop_rooms(kind):
     return [n for n, shops in SHOPS.items() if any(kind in (s[0], s[1]) for s in shops)]
 
 
+NO_EXTRA = ('Custom', 'Quern', 'Millstone', 'Tool')
+
+
+def _extra_free(c, kind):
+    """The next free name for a room with two more workshops of a kind (0.100.417), or None."""
+    from fortress_quarter import EXTRA
+    m = _skill(c, 'rooms')
+    if not m.get('quarter_mode') or kind in NO_EXTRA:
+        return None
+    return next((n for n in EXTRA if n not in (m.get('extra_shops') or {})), None)
+
+
 def shop_sooner(c, subject):
     name = _room_next(c, _shop_rooms(subject))
-    if not name:
-        raise RuntimeError('no planned room holds another %s' % subject)
     m = _skill(c, 'rooms')
+    if not name:
+        if not _extra_free(c, subject):
+            raise RuntimeError('no room is left for another %s' % subject)
+        name = _extra_free(c, subject)
+        m.setdefault('extra_shops', {})[name] = subject
     m['urgent_rooms'] = sorted(set(m.get('urgent_rooms') or []) | {name})
     m['asked_rooms'] = sorted(set(m.get('asked_rooms') or []) | {name})
     return 'the room with another %s (%s) is dug next' % (subject, name)
@@ -598,5 +620,5 @@ FITS = {
     ('build_idle', 'more_crews'): lambda c, s, f: undug(c),
     ('build_idle', 'hurry_mine'): lambda c, s, f: not any((r or {}).get('status') == 'breached' for n, r in
                                                         (_skill(c, 'rooms').get('rooms') or {}).items() if n.startswith('mine')),
-    ('shop_full', 'shop_sooner'): lambda c, s, f: bool(_room_next(c, _shop_rooms(s))),
+    ('shop_full', 'shop_sooner'): lambda c, s, f: bool(_room_next(c, _shop_rooms(s)) or _extra_free(c, s)),
 }

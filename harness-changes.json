@@ -5962,6 +5962,17 @@
       "learned": "Dig the rooms before the guests knock. And a thing replaced should be put away, or it goes on being looked after.",
       "change": "The fort now keeps at least twenty private bedrooms more than the dwarves who live there, and opens a new level only when the bedrooms already asked for are dug. When everyone has a bedroom and ten stand empty, the first dormitory is given up and its beds are taken down for use elsewhere. Every officer gets an office in the main fortress; as each is furnished one moves down, and when all sit there the first offices are given up as well. What is given up is never laid out again.",
       "during_run": true
+    },
+    {
+      "version": "0.100.417",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "The only temple was given away, and thirty-seven dwarves had nowhere to pray",
+      "what_went_wrong": "When the Misty Doctrine asked for a temple, the fort's one temple, open to every god until then, was dedicated to it. The number who longed to pray went from five to thirty-seven. The harness saw a finished temple and looked no further. A craftsdwarf's workshop was full for months, and since no planned room held another, nothing could be done. The look at the stores counted 2,800 spider webs no dwarf had ever seen as thread, which is also not fair play. And a complaint about crowded tables was called solved before the new hall stood.",
+      "learned": "A thing given to one is taken from all the others. And what lies in the dark, unseen, is not in store.",
+      "change": "The last temple open to all is never given to a single faith; a promised temple gets a hall of its own. Where it has already happened, another open temple is dug. When a kind of workshop is always full and no planned room holds one, a new room for two more is planned in the main fortress. The stores count only what dwarves have seen and gathered. Gems already carried to the depot are no longer promised to the jeweller. A complaint counts as answered when half as many share it and the hall asked for stands.",
+      "during_run": true
     }
   ]
 }

@@ -149,7 +149,9 @@ def keep_guildhalls(controller, snapshot, memory, owed, located=(), open_temples
                 # 0.100.226: a temple to no god is dedicated to it instead (kept once chosen)
                 chosen = memory.setdefault('temples_dedicated', {})
                 used = set(chosen.values())
-                spare = [t for t in open_temples or () if t not in used]
+                # 0.100.417: never the last temple open to all: given to one faith, it is closed to the rest. At Hallcages those
+                # who longed to pray went from five to thirty-seven in two seasons after the only temple was given away.
+                spare = [t for t in open_temples or () if t not in used][:-1]
                 if prof not in chosen and spare:
                     chosen[prof] = spare[0]
                     new.append((prof, 'temple location %d' % spare[0]))
@@ -407,6 +409,8 @@ def step(controller, snapshot):
             controller.loop.event('petitions_answering', count=len(todo), receipt=receipt)
     # 0.100.219: the guildhalls the fort granted are kept: each owed guild is given a finished hall.
     memory['owed'] = result.get('owed') or []
+    given_away = {v for v in (memory.get('temples_dedicated') or {}).values()}
+    memory['open_temples'] = len([t for t in result.get('open_temples') or [] if t not in given_away])
     memory.setdefault('civic_guilds', [])   # 0.100.224: from now on the civic floor builds halls only for these
     try:
         for prof, room in keep_guildhalls(controller, snapshot, memory, memory['owed'], result.get('located') or [],

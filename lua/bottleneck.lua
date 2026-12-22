@@ -55,7 +55,8 @@ for name,v in pairs(vec) do
  local w={all=0,free=0,marked_for_dump=0,forbidden=0,in_use=0,reserved=0} out.why[name]=w
  for _,i in ipairs(df.global.world.items.other[v]) do local f=i.flags if v~='ANY_COOKABLE' or raw_food(i) then
   local mi=(v=='BAR' or v=='BOULDER') and dfhack.matinfo.decode(i) or nil
-  local mine=not f.trader and not f.removed and not f.garbage_collect
+  local mine=not f.trader and not f.removed and not f.garbage_collect and not f.spider_web   -- a web nobody has gathered is no thread in store
+  if mine then local x,y,z=dfhack.items.getPosition(i) local tf=x and dfhack.maps.getTileFlags(x,y,z) if tf and tf.hidden then mine=false end end   -- 0.100.417: nor is what no dwarf has seen
   if v=='BAR' then local id=mi and mi:getToken() or '' mine=mine and ((name=='iron' and id=='INORGANIC:IRON') or (name=='steel' and id=='INORGANIC:STEEL') or (name=='fuel' and id:find('COAL')~=nil)) end
   if mine then w.all=w.all+1
    if f.dump then w.marked_for_dump=w.marked_for_dump+1 elseif f.forbid then w.forbidden=w.forbidden+1

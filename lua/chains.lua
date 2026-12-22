@@ -119,10 +119,12 @@ do
   list:erase(i) o:delete() out.gem_order_mended=true end end end
  local open=false for _,o in ipairs(list) do if o.job_type==df.job_type.EncrustWithGems and o.mat_index~=-1 and o.amount_left>0 then open=true end end
  local by,most,best={},0,nil
- for _,i in ipairs(items.SMALLGEM) do if not i.flags.in_job and not i.flags.forbid and not i.flags.trader then
+ -- 0.100.417: gems carried to the depot to be sold are no longer the jeweller's; a third of the settings were called off for them.
+ local function at_depot(i) local r=dfhack.items.getGeneralRef(dfhack.items.getContainer(i) or i,df.general_ref_type.BUILDING_HOLDER) local b=r and df.building.find(r.building_id) return b and b:getType()==df.building_type.TradeDepot end
+ for _,i in ipairs(items.SMALLGEM) do if not i.flags.in_job and not i.flags.forbid and not i.flags.trader and not at_depot(i) then
   local m=dfhack.matinfo.decode(i) local k=m and m:getToken() if k then by[k]=(by[k] or 0)+1 if by[k]>most then most,best=by[k],k end end end end
- if shops.Jewelers and cut>=10 and best and most>=3 and not open then
-  queue('gem setting',{job='EncrustWithGems',amount_total=math.min(5,most),material=best,item_category={cut%2==0 and 'finished_goods' or 'furniture'}}) end
+ if shops.Jewelers and cut>=10 and best and most>=4 and not open then
+  queue('gem setting',{job='EncrustWithGems',amount_total=math.min(4,most-2),material=best,item_category={cut%2==0 and 'finished_goods' or 'furniture'}}) end
 end
 -- 0.100.326: musical instruments and toys (owner 2026-12-21 10:06 "implement everything that is left"; and 2026-12-17:
 -- twenty of every thing that can be made). DF 53 has no instrument job: each instrument is a custom reaction

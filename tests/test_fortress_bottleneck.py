@@ -323,8 +323,11 @@ class Bottleneck(unittest.TestCase):
         self.assertEqual(fort.c.a['skills']['rooms']['asked_rooms'], ['mess1'])
         fb.unanswered(fort.c); fb.unanswered(fort.c)
         self.assertEqual([d['thought'] for k, d in fort.events if k == 'complaint_unanswered'], ['Itching'])
-        moods['last']['bad_thoughts'] = [['CrowdedTables', 6]]
+        moods['last']['bad_thoughts'] = [['CrowdedTables', 4]]
         fort.days(4, 400)
+        self.assertNotIn('bottleneck_eased', [k for k, _ in fort.events])       # the hall does not stand yet
+        fort.c.a['skills']['rooms']['rooms']['mess1'] = {'status': 'done'}
+        fort.days(2, 400)
         self.assertIn('bottleneck_eased', [k for k, _ in fort.events])
         fb.more_cups(fort.c, 'DrinkWithoutCup')
         self.assertEqual(fort.c.a['skills']['stocks']['demand']['goblet']['n'], 44)
@@ -350,6 +353,29 @@ class Bottleneck(unittest.TestCase):
         self.assertEqual(fs.glut(fort.c, {'bed': 3, 'table': 2}, 44), ['bed'])
         fs.glut(fort.c, {'bed': 3}, 44)
         self.assertEqual([k for k, _ in fort.events], ['glut'])
+
+    def test_another_workshop_where_none_is_planned(self):
+        """0.100.417: the one craftsdwarf's workshop was always full, no planned room held another, and nothing could be done."""
+        import fortress_quarter as fq
+        import fortress_rooms as fr
+        fort = Fort({'rooms': {'quarter_mode': True, 'rooms': {'crafts': {'status': 'done'}, 'deep_hall': {'status': 'done'}}}})
+        self.assertTrue(fb.FITS[('shop_full', 'shop_sooner')](fort.c, 'Craftsdwarfs', {}))
+        self.assertIsNone(fb._extra_free(fort.c, 'Quern'))
+        self.assertIn('extra1', fb.shop_sooner(fort.c, 'Craftsdwarfs'))
+        m = fort.c.a['skills']['rooms']
+        m['quarter'] = {'levels': [], 'given': {}, 'cores': True}
+        q = fq.quarter_of(m)
+        for name in ('deep_hall', 'extra1'):
+            self.assertTrue(fq.handles(name) and q.give(name, lambda k: ('A', 't', 'L')))
+        shops = [f for f in q.records({'x': 112, 'y': 119, 'z': 46}, 44, 45)['extra1']['furniture'] if f['type'] == 'Workshop']
+        self.assertEqual([f['subtype'] for f in shops], ['Craftsdwarfs'] * 2)
+
+    def test_a_temple_given_away_is_missed(self):
+        skills = {'moods': {'last': {'citizens': 44, 'needs': [['PrayOrMeditate', 37]]}}, 'petitions': {'open_temples': 0},
+                  'rooms': {'rooms': {'deep_hall': {'status': 'done'}, 'temple': {'status': 'done'}}}}
+        self.assertEqual(fb.missed_hall(skills), ('temple2', 'PrayOrMeditate', 37))
+        skills['petitions']['open_temples'] = 1
+        self.assertIsNone(fb.missed_hall(skills))
 
     def test_the_statue_garden_is_laid(self):
         import fortress_quarter as fq

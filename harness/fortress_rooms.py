@@ -36,7 +36,7 @@ ORDER = ['gate'] + list(OFFICES) + ['dorm2', 'pantry', 'kitchen0'] + list(FARMS)
          'kitchens', 'leather', 'cloth', 'farmwork', 'prospect_c', 'cross', 'ashery', 'bowyer', 'kilns', 'crafts',
          'prospect_d', 'brewery',
          # Private bedrooms for the dwarves who keep coming: terraces off the side streets.
-         'mess1', 'mess2', 'mess3', 'garden', 'jail_hall', 'homes3', 'homes4', 'homes5', 'homes6', 'homes7', 'homes8'] + \
+         'temple2', 'mess1', 'mess2', 'mess3', 'garden', 'jail_hall', 'homes3', 'homes4', 'homes5', 'homes6', 'homes7', 'homes8'] + \
         ['catacomb'] + list(ARRAY) + [name % n for n in LEVELS for name in ('lower%d', 'lower%da', 'lower%db')] + list(MINES)
 TERRACES = {'homes3': (20, 1), 'homes4': (20, -1), 'homes5': (26, 1), 'homes6': (26, -1),
             'homes7': (32, 1), 'homes8': (32, -1)}
@@ -71,6 +71,8 @@ LABELS.update({'array1': 'a row of three carpenter\'s workshops', 'array2': 'a r
 LABELS.update({'granted%d' % n: 'a hall promised to a guild or a faith' for n in range(1, 7)})
 LABELS.update({'mess%d' % n: 'a dining hall with a seat for many' for n in (1, 2, 3)})
 LABELS.update({'offices%d' % n: 'an office for an officer in the main fortress' for n in range(2, 9)})
+LABELS['temple2'] = 'a temple open to every god'
+LABELS.update({'extra%d' % n: 'a room for two more workshops of a kind that is always busy' for n in range(1, 9)})
 LABELS['garden'] = 'a statue garden'
 LABELS['catacomb'] = 'a catacomb of eighteen tombs below the stone quarter'
 LABELS['mine_seal'] = 'a locked hatch over the mine stair, a level above the cavern'
@@ -722,6 +724,8 @@ def wanted(controller, snapshot, memory):
         'mess1': stone and done('cross') and citizens >= 35,
         'mess2': stone and done('mess1') and citizens >= 90,
         'mess3': stone and done('mess2') and citizens >= 150,
+        # 0.100.417: a temple open to all, when the one there is was given to a faith that asked.
+        'temple2': stone and done('temple') and (skills.get('petitions') or {}).get('open_temples') == 0,
         'garden': False,  # Only when the council asks for it (fortress_bottleneck.next_room).
         'larder': False,  # Only as the stand-in for a lost pantry (0.100.111).
     }
@@ -958,6 +962,9 @@ def wanted(controller, snapshot, memory):
     # 0.100.412: halls promised to guilds and faiths, in the main fortress where the ground has no place for a city.
     from fortress_quarter import GRANTED
     for name, _ in zip(GRANTED, (skills.get('petitions') or {}).get('promised') or []):
+        need[name] = stone and done('deep_hall')
+        order.append(name)
+    for name in sorted(memory.get('extra_shops') or {}):   # 0.100.417: asked for by a workshop kind that is always full
         need[name] = stone and done('deep_hall')
         order.append(name)
     for name in memory.get('asked_rooms') or []:   # 0.100.407: rows, homes and catacomb are reckoned after the first asking.

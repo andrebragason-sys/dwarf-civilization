@@ -52,7 +52,18 @@ WANTS.update({name: ('D', 1) for name in MESS})
 # Halls the fort promised to a guild or a faith (0.100.412), where no grand city will ever hold them.
 GRANTED = tuple('granted%d' % n for n in range(1, 7))
 WANTS.update({name: ('H', 1) for name in GRANTED})
-NAMES = set(WANTS) | set(SHOPS) | set(PROSPECTS)
+WANTS['temple2'] = ('H', 1)     # 0.100.417: a temple to no god, when the first is given to one faith.
+# Another workshop of any kind, where no planned room holds one (0.100.417): which kind is kept in memory['extra_shops'].
+EXTRA = tuple('extra%d' % n for n in range(1, 9))
+FURNACES = ('WoodFurnace', 'Smelter', 'Kiln', 'GlassFurnace')
+
+
+def with_extra(memory):
+    for name, kind in (memory.get('extra_shops') or {}).items():
+        SHOPS[name] = [('Furnace' if kind in FURNACES else 'Workshop', kind)] * 2
+
+
+NAMES = set(EXTRA) | set(WANTS) | set(SHOPS) | set(PROSPECTS)
 
 
 def table_seats(inner, tables=(), most=0):
@@ -106,6 +117,7 @@ class Quarter:
 
     def __init__(self, memory, shift=0):
         self.shift = shift  # 1 when the old quarter holds the stone level: the streets' levels move up one.
+        with_extra(memory)
         self.m = memory.setdefault('quarter', {'levels': [], 'given': {}})
         self.m.setdefault('levels', [])
         self.m.setdefault('given', {})
@@ -361,7 +373,7 @@ class Quarter:
             zones.append(dict(area, code='h{location=tavern}', type='DiningHall'))
             furniture += table_seats(inner, inner[::3][:6], min(16, len(inner) // 3))
             furniture += [dict(t, type='Box') for t in (inside[0], inside[-1])]
-        elif name == 'temple':
+        elif name in ('temple', 'temple2'):
             zones.append(dict(area, code='m{location=temple}', type='MeetingHall'))
             furniture.append(dict(inside[-1], type='Box'))
         elif name == 'library':
