@@ -39,9 +39,11 @@ for _,r in ipairs(df.global.world.status.reports) do if r.id>(p.report or -1) th
  end end end
 -- And why: where the things of that kind are, as the stocks screen shows them.
 out.why={}
+-- 0.100.408: the game's list of cookables holds the barrels and bags too, so an empty larder read as hundreds.
+local RAW={MEAT=true,FISH=true,EGG=true,CHEESE=true,PLANT=true,PLANT_GROWTH=true}
 for name,v in pairs(vec) do
  local w={all=0,free=0,marked_for_dump=0,forbidden=0,in_use=0,reserved=0} out.why[name]=w
- for _,i in ipairs(df.global.world.items.other[v]) do local f=i.flags if v~='ANY_COOKABLE' or i:getType()~=df.item_type.FOOD then
+ for _,i in ipairs(df.global.world.items.other[v]) do local f=i.flags if v~='ANY_COOKABLE' or RAW[df.item_type[i:getType()]] then
   local mi=(v=='BAR' or v=='BOULDER') and dfhack.matinfo.decode(i) or nil
   local mine=not f.trader and not f.removed and not f.garbage_collect
   if v=='BAR' then local id=mi and mi:getToken() or '' mine=mine and ((name=='iron' and id=='INORGANIC:IRON') or (name=='steel' and id=='INORGANIC:STEEL') or (name=='fuel' and id:find('COAL')~=nil)) end

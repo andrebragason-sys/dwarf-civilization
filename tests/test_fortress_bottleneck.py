@@ -250,6 +250,32 @@ class Bottleneck(unittest.TestCase):
         fort.c.a['skills']['rooms']['dig_backlog'] = 200
         self.assertEqual(fb.ambitions(fort.c), [])
 
+    def test_those_who_long_to_drill(self):
+        """0.100.408: eleven of fourteen longed for it, and a volunteers' squad came only with the fortieth dwarf."""
+        import fortress_skills as fs
+        skills = {'moods': {'last': {'citizens': 14, 'needs': [['MartialTraining', 11]]}}, 'defence': {'squad': {'members': 2}},
+                  'rooms': {'rooms': {'barracks_hall': {'status': 'done'}}}}
+        fort = Fort(skills)
+        key = ('need_unmet', 'MartialTraining')
+        facts = fort.days(7, 400)[key]
+        self.assertEqual(facts['soldiers'], 2)
+        self.assertFalse(fb.FITS[('need_unmet', 'drill_squad')](fort.c, key[1], dict(facts, dwarves_idle_percent=5)))
+        fw.encounter(fort.c, *key, facts, fort.now)
+        self.assertEqual(fs.volunteers_wanted(skills['defence'], 14), 1)
+        self.assertEqual(fs.volunteers_wanted(skills['defence'], 162), 4)
+
+    def test_a_cook_learns_by_cooking(self):
+        """0.100.408: with 618 poor meals in store nothing more was cooked, so the chosen cook never learned."""
+        import fortress_skills as fs
+        skills = {'food': {'chosen_cooks': True}, 'bottleneck': {'cooks': {'good': 0, 'meals': 618, 'raw': 30}}}
+        self.assertEqual(fs.cooking_lesson(skills, 14), 3)
+        skills['bottleneck']['cooks'].update(raw=5)
+        self.assertEqual(fs.cooking_lesson(skills, 14), 0)          # the raw food is for eating
+        skills['bottleneck']['cooks'].update(raw=30, good=60)
+        self.assertEqual(fs.cooking_lesson(skills, 14), 0)          # enough good ones
+        skills['food'] = {}
+        self.assertEqual(fs.cooking_lesson(skills, 14), 0)
+
     def test_the_statue_garden_is_laid(self):
         import fortress_quarter as fq
         q = fq.quarter_of({'quarter': {'levels': [], 'given': {}, 'cores': True}})

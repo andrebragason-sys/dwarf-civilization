@@ -5863,6 +5863,17 @@
       "learned": "When nothing needs doing, a good player asks what would be good to have. A list of things not needed yet is as useful as a list of needs.",
       "change": "When nothing is left to dig, the council chooses a hall nobody has asked for: a library, a statue garden (new), homes ready for newcomers, a catacomb, more workshops. It sees what the dwarves long for and how many beds there are. When that hall is done it chooses the next. A way that is newly learned is tried at once and not a season later. A limit with no remedy left gives up its place until next season. A button with a letter or two hidden is read as the word it is.",
       "during_run": true
+    },
+    {
+      "version": "0.100.408",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "A cook learns by cooking, and those who long to drill may",
+      "what_went_wrong": "The council gave the kitchen to one cook so that somebody would learn the trade, but the choice was made afresh every day by a skill that tiredness lowers, and two dwarves took turns. Worse, 618 poor meals lay in store, so by the fort's own rule nothing was cooked at all, and nobody could have learned. The empty barrels were counted as raw food. And eleven of fourteen dwarves longed to drill, while a squad of volunteers came only with the fortieth dwarf.",
+      "learned": "A remedy is only as good as the work it leads to: choosing a cook changes nothing if the kitchen is never lit. After choosing, look whether the thing is happening.",
+      "change": "The kitchen's cook keeps the place unless another is three levels better, and officers do not cook in a larger fort. While good meals are few the chosen cook makes a few lavish meals at a time, however full the larder, as long as there is raw food; cooking loses none. The longing to drill is now one of the needs the council can answer: a volunteers' squad by turns, offered only when there are hands to spare.",
+      "during_run": true
     }
   ]
 }

@@ -609,6 +609,9 @@ def brew_step(controller, snapshot):
     # default, and plump helmets were the only food to cook) while drink stands at half as
     # much again as wanted; leave allowed by the steward, it is taken back when drink runs short.
     cook = 1 if state['drink'] >= 1.5 * target else 0
+    lesson = cooking_lesson(controller.a.get('skills') or {}, state['citizens'])
+    if lesson:
+        want.update(meal=max(want.get('meal', 0), lesson), meal_size=4)
     if 'meal' in want or (memory.get('cook_plants') == 1 and cook == 0):
         want['cook_plants'] = cook
     # Clothes (0.100.43): a few spares of each kind, enough for the tattered and the bare,
@@ -1485,6 +1488,22 @@ def volunteer_squads(citizens):
     """Volunteers' squads grow and shrink with the fort (0.100.61; owner, 2026-12-10 14:42): one squad
     of ten for every forty dwarves (62 dwarves: one; 162: four; 240: six). Until 0.100.254 four at most."""
     return max(0, (citizens or 0) // 40)
+
+
+def cooking_lesson(skills, citizens):
+    """Meals the chosen cook makes though the larder is full (0.100.408). Hallcages held 618 meals for fourteen, none of them
+    good, so nothing was cooked for years and the one cook could never learn. Cooking loses no food: it turns raw into made."""
+    last = (skills.get('bottleneck') or {}).get('cooks') or {}
+    if not (skills.get('food') or {}).get('chosen_cooks') or (last.get('good') or 0) >= 4 * (citizens or 0):
+        return 0
+    return min(3, (last.get('raw') or 0) // 8)
+
+
+def volunteers_wanted(memory, citizens):
+    """More than the numbers ask for when the council chose it for dwarves who long to drill (0.100.408)."""
+    return max(volunteer_squads(citizens), memory.get('volunteers_extra') or 0)
+
+
 ROTA = 4  # Miners and brewers who may drill with the volunteers at once, a season at a time (0.96.0).
 
 
@@ -1568,7 +1587,7 @@ def defence_step(controller, snapshot):
         call = dict(act=True, size=size, squads=count, gate=places.get('gate'), barracks=places.get('barracks'),
                     iron=kit_complete(controller), count_kit=count_kit,
                     # Volunteers who long to drill train in squads of their own (0.95.0).
-                    volunteers=volunteer_squads(citizens), rota=rota(memory, snapshot),
+                    volunteers=volunteers_wanted(memory, citizens), rota=rota(memory, snapshot),
                     keep_miners=miners_wanted(citizens),
                     stand_down=hospital_full(controller, citizens))
         # How hard to drill (0.99.6): a dial set from last week's sparring wounds and the
@@ -1646,7 +1665,7 @@ def defence_step(controller, snapshot):
             messages.append('Defence: a %s squad stood down: the fort of %d asks for %d fighting squad%s and %d of volunteers; '
                             '%s go%s back to their trades.' % (
                                 'volunteers\'' if s.get('volunteers') else 'fighting', citizens, count, '' if count == 1 else 's',
-                                volunteer_squads(citizens), ', '.join(names[:6]) + (' and others' if len(names) > 6 else '') or 'its members',
+                                volunteers_wanted(memory, citizens), ', '.join(names[:6]) + (' and others' if len(names) > 6 else '') or 'its members',
                                 '' if len(names) == 1 else ''))
     if state.get('discharged'):
         controller.loop.event('soldiers_discharged', names=state['discharged'])

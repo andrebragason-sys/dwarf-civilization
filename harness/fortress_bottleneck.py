@@ -11,7 +11,7 @@ So the harness looks a few times a game day (bottleneck.lua) and keeps a week of
   * material_short work is called off again and again for want of one thing, and where the things of that kind are;
   * no_newcomers   the fort is small and nobody has come for most of a year;
   * hall_missed    most dwarves want for something a hall not yet begun would give them, and the miners have time;
-  * need_unmet     most dwarves long for something no hall gives: a good meal, a trinket of their own;
+  * need_unmet     most dwarves long for something no hall gives: a good meal, a trinket of their own, arms to drill with;
   * idle_hands     many dwarves have nothing to do.
 The heaviest one is handed to the ways round, with the figures: the local model chooses the remedy from those possible
 here, it is given time, the pace is measured again, and what worked is remembered for every fort after this one.
@@ -64,7 +64,7 @@ HALL_FOR = {'PrayOrMeditate': 'temple', 'MakeMerry': 'tavern', 'Excitement': 'ta
 
 
 # Needs that no hall answers, with a remedy of their own.
-NEED_WAYS = ('EatGoodMeal', 'AcquireObject')
+NEED_WAYS = ('EatGoodMeal', 'AcquireObject', 'MartialTraining')
 
 
 def need_share(skills, need):
@@ -141,11 +141,11 @@ def limits(looks, skills):
     for need in NEED_WAYS:
         share = need_share(skills, need)
         if share >= 0.6 and last['adults'] >= 10:
-            found.append((1.05 + share / 10, 'need_unmet', need, {'dwarves_who_miss_it_percent': round(100 * share), 'dwarves': last['adults'],
-                                                                 'kitchens': (last['shops'].get('Kitchen') or {}).get('built', 0),
-                                                                 **({'meals_in_store': last.get('meals'), 'meals_good_enough': last.get('good_meals'),
-                                                                     'best_cook_skill_of_20': last.get('best_cook')} if need == 'EatGoodMeal' else
-                                                                    {'trinkets_in_store': ((skills.get('stocks') or {}).get('free') or {}).get('crafts')})}))
+            more = {'kitchens': (last['shops'].get('Kitchen') or {}).get('built', 0), 'meals_in_store': last.get('meals'),
+                    'meals_good_enough': last.get('good_meals'), 'best_cook_skill_of_20': last.get('best_cook')} if need == 'EatGoodMeal' else \
+                {'trinkets_in_store': ((skills.get('stocks') or {}).get('free') or {}).get('crafts')} if need == 'AcquireObject' else \
+                {'dwarves_idle_percent': round(100 * idle), 'soldiers': ((skills.get('defence') or {}).get('squad') or {}).get('members') or 0}
+            found.append((1.05 + share / 10, 'need_unmet', need, {'dwarves_who_miss_it_percent': round(100 * share), 'dwarves': last['adults'], **more}))
     missed = missed_hall(skills)
     if missed and ((skills.get('rooms') or {}).get('dig_backlog') or 0) < 300:
         found.append((1.3, 'hall_missed', missed[0], {'need': missed[1], 'dwarves_who_miss_it': missed[2], 'dwarves': last['adults'],
@@ -384,6 +384,16 @@ def one_cook(c, subject):
     return 'only the best cook works the kitchens from now on, to learn the trade: a good meal is one worth more than twenty'
 
 
+def drill_squad(c, subject):
+    _skill(c, 'defence')['volunteers_extra'] = 1
+    return 'those who long to drill get a squad of their own; they train by turns and keep to their trades between'
+
+
+def barracks_ready(c):
+    records = _skill(c, 'rooms').get('rooms') or {}
+    return any((r or {}).get('status') == 'done' for n, r in records.items() if n.startswith('barracks') or n == 'drill_hall')
+
+
 def fine_food(c, subject):
     _skill(c, 'trade').setdefault('raised', {})['food'] = {'want': 40 * 14, 'score': 97, 'urgent': 60}
     return 'fine food stands high on the list for the next caravans'
@@ -479,6 +489,8 @@ FITS = {
     ('material_short', 'ask_less'): lambda c, s, f: s in VECTOR and _store(f, 'free') < 10,
     ('need_unmet', 'one_cook'): lambda c, s, f: s == 'EatGoodMeal' and (f.get('kitchens') or 0) > 0,
     ('need_unmet', 'fine_food'): lambda c, s, f: s == 'EatGoodMeal',
+    # Only with hands to spare: a drilling dwarf does no other work meanwhile.
+    ('need_unmet', 'drill_squad'): lambda c, s, f: s == 'MartialTraining' and barracks_ready(c) and (f.get('dwarves_idle_percent') or 0) >= 15,
     ('need_unmet', 'export_more'): lambda c, s, f: s == 'AcquireObject',
     ('need_unmet', 'more_wares'): lambda c, s, f: s == 'AcquireObject',
     ('build_idle', 'next_room'): lambda c, s, f: bool(ambitions(c)),

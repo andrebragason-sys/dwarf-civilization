@@ -386,6 +386,8 @@ local function pick_brew(kind)
  if best then drinks_of[best.plant]=(drinks_of[best.plant] or 0)+5 end  -- The next job looks to another plant.
  return best
 end
+-- A learning cook makes lavish meals of four things (0.100.408): more is learned, and only those grow worth calling good.
+if p.want and p.want.meal_size then RECIPES.meal.meal=p.want.meal_size p.want.meal_size=nil end
 local kitchens_wanted=p.want and p.want.kitchens
 if p.want then p.want.kitchens=nil end
 -- Plants for the cooks (0.100.31): the kitchen's own settings (the Kitchen screen's cook
