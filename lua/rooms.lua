@@ -105,11 +105,25 @@ local function busy(q)
   local link=df.global.world.jobs.list.next
   while link do
    local j=link.item
-   if j and T[j.job_type] then pending[j.pos.x..','..j.pos.y..','..j.pos.z]=true end
+   if j and T[j.job_type] then pending[j.pos.x..','..j.pos.y..','..j.pos.z]=j end
    link=link.next
   end
  end
- return pending[q.x..','..q.y..','..q.z] or false
+ return pending[q.x..','..q.y..','..q.z] and true or false
+end
+-- 0.100.414: rock that is to be dug needs no smoothing. The end wall of a hallway waited to be smoothed, and while it waited it was
+-- never marked for the hallway that goes on through it: a bar of rock stood across three hallways of Hallcages for a season.
+-- The smoothing nobody has begun is called off, as the player does by marking the rock to be dug.
+local function dig_busy(q)
+ if not busy(q) then return false end
+ local k=q.x..','..q.y..','..q.z
+ local j=pending[k]
+ local kind=df.job_type[j.job_type]
+ if not (kind:find('^Smooth') or kind:find('^Detail')) then return true end
+ if not p.designate or dfhack.job.getWorker(j) or not dfhack.job.removeJob(j) then return true end
+ pending[k]=nil
+ local f=flags(q) if f then f.smooth=0 end
+ return false
 end
 -- Walls of one kind of block a room (0.100.0; the owner: "constructing walls from the
 -- blocks that are available, ideally all in the same block type around a room").
@@ -449,7 +463,7 @@ local mine_all=room.mine and room.tiles or nil  -- The gallery as planned, befor
     if t.dig and t.aside then
      -- 0.100.387: a great stair's other columns, cut from the hall's own floor once the shaft's stair stands; nothing waits for them.
      local sh=shape(t)
-     if not stair_pending and not dug(t) and f.dig==df.tile_dig_designation.No and not busy(t) then
+     if not stair_pending and not dug(t) and f.dig==df.tile_dig_designation.No and not dig_busy(t) then
       local kind=(sh=='WALL' and t.dig) or ((sh=='STAIR_UP' or (sh=='FLOOR' and t.dig=='DownStair')) and 'DownStair') or nil
       if kind then f.dig=df.tile_dig_designation[kind];dfhack.maps.getTileBlock(xyz(t)).flags.designated=true;AQ.mark(t.x,t.y,t.z) end
      end
@@ -488,7 +502,7 @@ local mine_all=room.mine and room.tiles or nil  -- The gallery as planned, befor
       first=false
      end
     elseif stair_pending then  -- Wait for the stair.
-    elseif not OPEN[shape(t)] and shape(t)=='WALL' and f.dig==df.tile_dig_designation.No and not busy(t) then
+    elseif not OPEN[shape(t)] and shape(t)=='WALL' and f.dig==df.tile_dig_designation.No and not dig_busy(t) then
      f.dig=df.tile_dig_designation.Default;dfhack.maps.getTileBlock(xyz(t)).flags.designated=true
      AQ.mark(t.x,t.y,t.z);if pass_aquifer and t.dig then AQ.damp(t.x,t.y,t.z) end
      urgent_priority(t)
@@ -496,6 +510,11 @@ local mine_all=room.mine and room.tiles or nil  -- The gallery as planned, befor
      urgent_priority(t)
     end
    end
+  end
+  -- Rock of the room that bears no mark and has no job, though no stair is waited for: something keeps it from being dug (0.100.414).
+  if p.designate then
+   local waits=false for _,t in ipairs(room.tiles) do if t.dig and not dug(t) then waits=true end end
+   if not waits then for _,t in ipairs(room.tiles) do if not dug(t) and flags(t).dig==df.tile_dig_designation.No and not busy(t) then r.unmarked=(r.unmarked or 0)+1 end end end
   end
   r.status='digging'
  else

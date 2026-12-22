@@ -5929,6 +5929,17 @@
       "learned": "A shortage can hide by stopping the very work that would complain of it. Look at the shelf, not only at the complaints.",
       "change": "While a cook is learning the trade, fruit and roots are gathered for the kitchen whenever the shelf runs low, whether or not any meal was called off.",
       "during_run": true
+    },
+    {
+      "version": "0.100.414",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "A bar of rock across three hallways, and a remedy praised 135 times for nothing",
+      "what_went_wrong": "Eight tiles of rock stood across three hallways of the third level for a season. They were end walls waiting to be smoothed, and rock with a smoothing job was never marked to be dug. Each time the room stalled, the council planned it afresh, and because that sets the room's clock to nought it counted as solved: 135 times praised, never once blamed, so it was always chosen.",
+      "learned": "A remedy that resets the clock always looks as if it had worked. Ask whether the thing itself has moved.",
+      "change": "Rock that is to be dug loses its smoothing job and is marked; the three hallways were open within a minute. A stalled room counts as helped only when it has come further than when it stalled, and the false praise is struck from the harness's memory. The look now also tells the council how many tiles nobody has marked and what furniture is missing.",
+      "during_run": true
     }
   ]
 }

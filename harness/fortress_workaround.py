@@ -371,7 +371,8 @@ def encounter(c, kind, subject, facts=None, now=None):
     elif back is not None and back.get('way'):
         note(kind, back['way'], True)   # Stayed away long enough: it worked.
     if t is None:
-        t = open_[key] = {'kind': kind, 'subject': subject, 'since': now, 'tried': [], 'way': None, 'at': now}
+        t = open_[key] = {'kind': kind, 'subject': subject, 'since': now, 'tried': [], 'way': None, 'at': now,
+                          **({'score': facts['score']} if (facts or {}).get('score') is not None else {})}
     if t.get('exhausted_at') is not None:
         # 0.100.407: a way that was not there before (newly learned, or possible only now) is tried without waiting for the season.
         fresh = [w for w in ranked(kind, t['tried']) if w[0] != 'tell_owner'
@@ -420,11 +421,25 @@ def encounter(c, kind, subject, facts=None, now=None):
     return 'Way round %s (%s): %s.' % (kind.replace('_', ' '), subject, did)
 
 
+def unmoved(c, t, now=None):
+    """0.100.414: a stalled room is no longer stalled the moment it is planned afresh, for its clock starts anew. Marking afresh was
+    praised 132 times that way, never once blamed, and the model always chose it. The room itself must have come further."""
+    if t.get('kind') != 'room_stalled' or t.get('score') is None or t.get('way') in (None, 'set_aside'):
+        return False
+    from fortress_rooms import progress_score
+    rec = (_rooms(c).get('rooms') or {}).get(t.get('subject'))
+    if rec is None:   # Planned afresh and not looked at yet; a room nobody asks for any more is let go after a week.
+        return now is None or now - t.get('at', now) < 7 * DAY
+    return (rec.get('status') in ('digging', 'furnishing') and progress_score(rec) >= t['score'])
+
+
 def resolve(c, kind, subject, now=None):
     """The trouble is gone. The way is credited once it has stayed away for two game days (0.100.136): before that it
     is 'settling', and a trouble that comes back takes the next way."""
     memory = c.a.setdefault('skills', {}).setdefault('workaround', {})
     key = '%s:%s' % (kind, subject)
+    if unmoved(c, (memory.get('open') or {}).get(key) or {}, now):
+        return None
     t = (memory.get('open') or {}).pop(key, None)
     if t and t.get('way'):
         now = now if now is not None else (game_now(c.snapshot) if getattr(c, 'snapshot', None) else 0)
@@ -445,13 +460,14 @@ def troubles(c, snapshot):
     records = rooms.get('rooms') or {}
     now = game_now(snapshot)
     found = {}
-    from fortress_rooms import stalled, MINES
+    from fortress_rooms import progress_score, stalled, MINES
     wanted_now = set(rooms.get('wanted') or records)   # 0.100.137: only rooms the build order still asks for.
     for name, rec in records.items():
         if name not in wanted_now:
             continue
         if rec.get('status') == 'digging' and stalled(rooms, name, now):
-            found[('room_stalled', name)] = {'tiles_left': rec.get('left')}
+            found[('room_stalled', name)] = {'tiles_left': rec.get('left'), 'tiles_nobody_marked': rec.get('unmarked') or 0,
+                                             'furniture_missing': rec.get('missing') or {}, 'score': progress_score(rec)}
         if rec.get('status') == 'skipped' and rec.get('why') == 'unreachable':
             found[('room_unreachable', name)] = {'retries': rec.get('retries', 0)}
     sound = [i for i, n in enumerate(MINES, 1) if (records.get(n) or {}).get('status') in ('furnishing', 'done')]

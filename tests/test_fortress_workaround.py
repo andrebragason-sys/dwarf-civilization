@@ -72,6 +72,21 @@ class WorkaroundTests(unittest.TestCase):
         self.assertEqual(wa.learned()['room_stalled']['urgent']['failed'], 1)
         self.assertNotIn('worked', [k for k, v in wa.learned()['room_stalled']['urgent'].items() if v])
 
+    def test_a_room_marked_afresh_has_not_moved(self):
+        """0.100.414: eight tiles of three hallways stood undug a season, 'marked afresh' three times, and each time praised."""
+        records = {'array3': {'status': 'digging', 'left': 8, 'placed': 0, 'built': 0}}
+        c = controller({'rooms': {'rooms': records}}, {'way': 'remark', 'reason': 'x'})
+        wa.encounter(c, 'room_stalled', 'array3', {'score': 8}, now=0)
+        self.assertNotIn('array3', records)
+        self.assertIsNone(wa.resolve(c, 'room_stalled', 'array3', now=100))          # its clock starts anew, but it has not moved
+        records['array3'] = {'status': 'digging', 'left': 8, 'placed': 0, 'built': 0}
+        self.assertIsNone(wa.resolve(c, 'room_stalled', 'array3', now=200))
+        for k in range(3):
+            wa.encounter(c, 'room_stalled', 'array3', {'score': 8}, now=6000 + k)      # stalled again: it failed
+        self.assertEqual(wa.learned()['room_stalled']['remark'], {'worked': 0, 'failed': 1})
+        records['array3']['left'] = 3
+        self.assertIsNotNone(wa.resolve(c, 'room_stalled', 'array3', now=9000))       # now it has
+
     def test_every_way_tried_tells_once_and_waits_a_season(self):
         c = controller({})
         wa.encounter(c, 'stall', 'service:x', now=0)
