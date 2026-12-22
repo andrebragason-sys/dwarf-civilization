@@ -184,3 +184,62 @@ def read_hazards(steward, snapshot, zs):
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + HAZARDS)
     result = json.JSONDecoder().raw_decode(output.split('HAZARDS_RESULT:', 1)[1].lstrip())[0]
     return {int(z): hazard_tiles(level) for z, level in (result.get('levels') or {}).items()}, tuple(result.get('size') or (0, 0))
+
+
+# --- step 4: a floor of frames as room records (0.100.359) -----------------------------------------------------------
+def floor_plan(placement, rows, cols, grids=None):
+    """The floor as one plan for fortress_floorplans.Floor: the layouts' own main stairs become street (their 3x3 halls
+    stay open floor), and the one main stair 'X' of the floor stands at the avenue crossing nearest the middle. Returns
+    (grid, crossings)."""
+    g, crossings, xs, ys = compose(placement, rows, cols, grids)
+    g = [['=' if ch == 'X' else ch for ch in row] for row in g]
+    mid = (len(g[0]) / 2, len(g) / 2)
+    cx, cy = min(crossings, key=lambda c: abs(c[0] - mid[0]) + abs(c[1] - mid[1]))
+    g[cy][cx] = 'X'
+    return g, crossings
+
+
+def laid(fitted, rows, cols, grids=None):
+    """(plan, anchor) for a floor found by fit(): to_map lays a plan's x north-south, so a floor fit() keeps as drawn
+    (w along the map's x) is transposed first; the anchor puts the floor's corner on fit()'s origin."""
+    g, crossings = floor_plan(fitted['placement'], rows, cols, grids)
+    if not fitted.get('turned'):
+        g = [list(col) for col in zip(*g)]
+        crossings = [(y, x) for x, y in crossings]
+    sx, sy = lp.stair_of(g)
+    ox, oy = fitted['origin']
+    return g, crossings, {'x': ox + sy, 'y': oy + sx}
+
+
+def records(placement, rows, cols, anchor, z, store_codes=(), name='grid', grids=None, plan=None):
+    """Room records for one floor of frames: `anchor` is the map tile (x, y dict) of the floor's main stair. The streets
+    record digs every avenue, street and passage, with a stair at every avenue crossing (so the floors above and below,
+    laid with the same frames, meet them); storerooms ('S') get the stockpile codes in turn (`store_codes`, quickfort
+    keys, the kinds short of room first); bedrooms ('B') come as cells of twelve. Other rooms wait for their builders."""
+    import fortress_floorplans as fp
+    g, crossings = plan if plan else floor_plan(placement, rows, cols, grids)
+    f = fp.Floor('grid', anchor, z, g=g)
+    out = {}
+    stairs = [dict(f.at(x, y), dig='UpDownStair') for x, y in crossings]
+    out['%s_streets%d' % (name, z)] = {'name': '%s_streets%d' % (name, z), 'tiles': stairs + f.street_tiles(),
+                                        'finish': True, 'label': 'the avenues and streets of a floor of layouts'}
+    codes = list(store_codes) or ['g']
+    for n, s in enumerate([s for s in f.slots if s['kind'] == 'S']):
+        rec_name = '%s_store%d_%d' % (name, z, n + 1)
+        out[rec_name] = {'name': rec_name, 'tiles': f.way(s) + f.inside(s), 'finish': True,
+                         'furniture': [dict(f.at(*s['door']), type='Door')],
+                         'stockpiles': [dict(f.area(s), code=codes[n % len(codes)])],
+                         'label': 'a storeroom on a floor of layouts'}
+    beds = [s for s in f.slots if s['kind'] == 'B']
+    for n in range(0, len(beds), 12):
+        group = beds[n:n + 12]
+        rec_name = '%s_homes%d_%d' % (name, z, n // 12 + 1)
+        out[rec_name] = {'name': rec_name, 'tiles': [t for s in group for t in f.way(s)[:-1]],
+                         'cells': f.bedroom_cells(group), 'finish': True, 'label': 'bedrooms on a floor of layouts'}
+    return out
+
+
+def floor_records(fitted, rows, cols, z, store_codes=(), name='grid', grids=None):
+    """Records for a floor fit() found, laid on the map at its origin."""
+    g, crossings, anchor = laid(fitted, rows, cols, grids)
+    return records(None, rows, cols, anchor, z, store_codes, name, grids, plan=(g, crossings))

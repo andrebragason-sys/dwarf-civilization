@@ -67,6 +67,25 @@ class FloorGrid(unittest.TestCase):
         self.assertIn((16, 32), tiles)
         self.assertIn((31, 47), tiles)
 
+    def test_a_fitted_floor_becomes_room_records_on_the_map(self):
+        import fortress_layout_rules as lr
+        keys = ['vaults', 'vaults', 'terraces', 'terraces', 'guildrow', 'grand_tavern', 'terraces', 'vaults', 'cloister']
+        fitted = fg.fit(keys, 3, 3, (192, 192))
+        recs = fg.floor_records(fitted, 3, 3, 120, store_codes=['u', 'g', 'f'])
+        tiles = [t for r in recs.values() for t in r.get('tiles', [])]
+        ox, oy = fitted['origin']
+        w, h = fitted['size']
+        self.assertTrue(all(ox <= t['x'] < ox + w and oy <= t['y'] < oy + h and t['z'] == 120 for t in tiles))
+        stores = [r for n, r in recs.items() if '_store' in n]
+        want = sum(1 for k in keys for sl in lp.slots(fg.plans()[k]) if sl['kind'] == 'S')
+        self.assertEqual(len(stores), want)            # every storeroom of every layout on the floor
+        self.assertEqual([r['stockpiles'][0]['code'] for r in stores[:4]], ['u', 'g', 'f', 'u'])
+        self.assertTrue(any('_homes' in n for n in recs))
+        streets = recs['grid_streets120']
+        self.assertEqual(sum(1 for t in streets['tiles'] if t.get('dig') == 'UpDownStair'), 16)
+        self.assertEqual(lr.zone_breaches(recs), [])
+        self.assertEqual(lr.strict(recs), ([], []))
+
 
 if __name__ == '__main__':
     unittest.main()

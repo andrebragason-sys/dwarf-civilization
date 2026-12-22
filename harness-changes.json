@@ -5324,6 +5324,17 @@
       "learned": "A barracks zone redrawn smaller would lose its squads' room assignments, so a barracks gets doors and walls on its gaps but its open corridor side is left for now.",
       "change": "lua/enclose.lua: Dormitory and Barracks zones are walled in the same way (a dormitory's open corridor side gets its own wall row with a door and the zone is redrawn one row smaller); a barracks is never redrawn. Dry run: 333 rooms looked at, 10 open, 3 doors and 37 walls planned, one dormitory side walled off.",
       "during_run": true
+    },
+    {
+      "version": "0.100.359",
+      "date": "2026-12-21",
+      "time": "00:16",
+      "fort": "Brassvessels",
+      "title": "floor grid step 4a: a fitted floor as room records on the map",
+      "what_went_wrong": "A floor of frames could be drawn and fitted but not turned into the records the rooms planner digs and furnishes.",
+      "learned": "to_map lays a plan's x north-south, so a floor kept as drawn is transposed before laying; the floor's main stair is set at the avenue crossing nearest the middle and the layouts' own stair halls stay open floor.",
+      "change": "fortress_floor_grid.floor_plan(), laid() and floor_records(): the streets record (every avenue, street and passage, an UpDownStair at each of the 16 crossings of a 3x3 floor), a storeroom record for every 'S' room with stockpile codes in turn (the kinds short of room first), bedroom cells in groups of twelve. Test: a 9-layout floor fitted to a 192x192 map lands inside its origin and size, every storeroom of every layout is recorded, and the records pass the layout rules and the zone rule. Not yet dug: wiring into fortress_rooms and the owner's approval come next.",
+      "during_run": true
     }
   ]
 }
