@@ -185,6 +185,24 @@ class Bottleneck(unittest.TestCase):
             self.assertIn('DIPLOMACY', sa.step(fort.c, {}, 3 * DAY))                # still there: something is wrong
             self.assertIsNone(sa.step(fort.c, {}, 4 * DAY))
 
+    def test_a_longing_no_hall_stills(self):
+        """0.100.404: 664 meals in store, none worth more than ten, and fourteen of fourteen dwarves longed for a good one."""
+        moods = {'last': {'citizens': 14, 'needs': [['EatGoodMeal', 14]]}}
+        fort = Fort({'moods': moods})
+        shops = {'Kitchen': {'built': 1, 'busy': 0, 'queued': 0}}
+        got = fort.days(7, 400, shops=shops)
+        self.assertEqual(list(got), [('need_unmet', 'EatGoodMeal')])
+        offers = [w[0] for w in fw.PLAYBOOK['need_unmet'] if fb.FITS[('need_unmet', w[0])](fort.c, 'EatGoodMeal', got[('need_unmet', 'EatGoodMeal')])]
+        self.assertEqual(offers, ['one_cook', 'fine_food'])
+        fw.encounter(fort.c, 'need_unmet', 'EatGoodMeal', got[('need_unmet', 'EatGoodMeal')], fort.now)
+        self.assertTrue(fort.c.a['skills']['food']['chosen_cooks'])
+        moods['last']['needs'] = [['EatGoodMeal', 12]]
+        fort.days(3, 400, shops=shops)
+        self.assertEqual(fort.c.a['skills']['bottleneck']['current']['subject'], 'EatGoodMeal')    # two of fourteen are not enough
+        moods['last']['needs'] = [['EatGoodMeal', 8]]
+        fort.days(3, 400, shops=shops)
+        self.assertIn('bottleneck_eased', [k for k, _ in fort.events])
+
     def test_the_levers_reach_the_forge_and_the_caravan(self):
         import fortress_metal as fm
         import fortress_trade as ft

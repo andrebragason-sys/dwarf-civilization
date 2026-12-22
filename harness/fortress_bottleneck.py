@@ -11,6 +11,7 @@ So the harness looks a few times a game day (bottleneck.lua) and keeps a week of
   * material_short work is called off again and again for want of one thing, and where the things of that kind are;
   * no_newcomers   the fort is small and nobody has come for most of a year;
   * hall_missed    most dwarves want for something a hall not yet begun would give them, and the miners have time;
+  * need_unmet     most dwarves long for something no hall gives: a good meal, a trinket of their own;
   * idle_hands     many dwarves have nothing to do.
 The heaviest one is handed to the ways round, with the figures: the local model chooses the remedy from those possible
 here, it is given time, the pace is measured again, and what worked is remembered for every fort after this one.
@@ -58,6 +59,15 @@ def digging_pace(looks):
 # Which hall answers which need of the dwarves (fortress_moodcouncil reads the needs).
 HALL_FOR = {'PrayOrMeditate': 'temple', 'MakeMerry': 'tavern', 'Excitement': 'tavern', 'BeWithFriends': 'tavern', 'Socialize': 'tavern',
             'LearnSomething': 'library', 'ThinkAbstractly': 'library'}
+
+
+# Needs that no hall answers, with a remedy of their own.
+NEED_WAYS = ('EatGoodMeal', 'AcquireObject')
+
+
+def need_share(skills, need):
+    last = (skills.get('moods') or {}).get('last') or {}
+    return dict(tuple(x) for x in last.get('needs') or []).get(need, 0) / max(1, last.get('citizens') or 1)
 
 
 def missed_hall(skills):
@@ -126,6 +136,11 @@ def limits(looks, skills):
         found.append((1.6, 'no_newcomers', 'fort', {
             'dwarves': last['adults'], 'days_since_anyone_came': (last['at'] - grown[1]) // DAY, 'wealth_made': wealth.get('made'),
             'wealth_sent_out': wealth.get('exported'), 'wealth_brought_in': wealth.get('imported'), 'dead': last.get('dead')}))
+    for need in NEED_WAYS:
+        share = need_share(skills, need)
+        if share >= 0.6 and last['adults'] >= 10:
+            found.append((1.05 + share / 10, 'need_unmet', need, {'dwarves_who_miss_it_percent': round(100 * share), 'dwarves': last['adults'],
+                                                                 'kitchens': (last['shops'].get('Kitchen') or {}).get('built', 0)}))
     missed = missed_hall(skills)
     if missed and ((skills.get('rooms') or {}).get('dig_backlog') or 0) < 300:
         found.append((1.3, 'hall_missed', missed[0], {'need': missed[1], 'dwarves_who_miss_it': missed[2], 'dwarves': last['adults'],
@@ -154,6 +169,8 @@ def measure(kind, looks, subject, skills=None):
         return mean(l['mining'] / l['miners'] for l in looks[-12:] if l['miners'] and l['marked'] > 0)
     if kind == 'material_short':
         return 1 / (0.2 + mean((l.get('needs') or {}).get(subject, 0) for l in looks))
+    if kind == 'need_unmet':
+        return 1.0 - min(1.0, need_share(skills or {}, subject))
     if kind == 'hall_missed':
         return 1.0 if (((skills or {}).get('rooms') or {}).get('rooms') or {}).get(subject, {}).get('status') == 'done' else 0.0
     if kind == 'no_newcomers':
@@ -185,6 +202,8 @@ def troubles(c, snapshot, now):
         since = [l for l in looks if l['at'] > acted]
         value = measure(key[0], since, key[1], skills) if since else 0.0
         better = len(since) >= 3 and (value >= BETTER * current['was'] if current['was'] > 0 else value > 0)
+        if key[0] == 'need_unmet':
+            better = len(since) >= 3 and value >= current['was'] + 0.3   # Three dwarves in ten fewer long for it.
         if key[0] in ('digging_slow', 'miners_elsewhere') and not any(l['mining'] for l in looks[-4:]):
             better = False                  # Judged only while somebody digs.
         if not better and key not in found:
@@ -272,6 +291,39 @@ def hall_sooner(c, subject):
     return 'the %s is dug next, before its turn' % subject
 
 
+COOKS = (ROOT / 'lua' / 'cooks.lua').read_text(encoding='utf-8')
+
+
+def set_cooks(c, snapshot):
+    from fortress_autonomy import lua_string
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': True, 'want': max(1, (snapshot.get('citizens') or 0) // 40)}
+    out = c.steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + COOKS)
+    got = json.JSONDecoder().raw_decode(out.split('COOKS_RESULT:', 1)[1].lstrip())[0]
+    if got.get('set'):
+        c.loop.event('cooks_chosen', cooks=got.get('cooks'), kitchens=got.get('kitchens'), meals=got.get('meals'), good_meals=got.get('good'))
+    return got
+
+
+def one_cook(c, subject):
+    _skill(c, 'food')['chosen_cooks'] = True
+    if getattr(c, 'steward', None) and getattr(c, 'snapshot', None):
+        set_cooks(c, c.snapshot)
+    return 'only the best cook works the kitchens from now on, to learn the trade: a good meal is one worth more than twenty'
+
+
+def fine_food(c, subject):
+    _skill(c, 'trade').setdefault('raised', {})['food'] = {'want': 40 * 14, 'score': 97, 'urgent': 60}
+    return 'fine food stands high on the list for the next caravans'
+
+
+def upkeep(c, snapshot, now):
+    """Remedies that must be kept up as dwarves come and go, once a day."""
+    memory = _skill(c, 'bottleneck')
+    if _skill(c, 'food').get('chosen_cooks') and now - memory.get('cooks_at', -10 ** 9) >= DAY:
+        memory['cooks_at'] = now
+        memory['cooks'] = set_cooks(c, snapshot)
+
+
 def export_more(c, subject):
     m = _skill(c, 'trade')
     m['export_mark'] = min(120, m.get('export_mark', 20) + 40)
@@ -336,7 +388,7 @@ def dig_ahead(c, subject):
 
 
 # Whether a way can do anything here: the model is offered only what a player could do now.
-KINDS = ('hall_missed', 'no_newcomers', 'digging_slow', 'miners_elsewhere', 'material_short', 'shop_full', 'idle_hands')
+KINDS = ('need_unmet', 'hall_missed', 'no_newcomers', 'digging_slow', 'miners_elsewhere', 'material_short', 'shop_full', 'idle_hands')
 FITS = {
     ('digging_slow', 'more_miners'): lambda c, s, f: (f.get('spare_picks') or 0) > 0,
     ('idle_hands', 'more_miners'): lambda c, s, f: (f.get('spare_picks') or 0) > 0,
@@ -352,6 +404,13 @@ FITS = {
     ('material_short', 'unreserve'): lambda c, s, f: s == 'stone' and _store(f, 'reserved') >= 10,
     ('material_short', 'buy'): lambda c, s, f: s in TRADED and TRADED[s] not in (_skill(c, 'trade').get('raised') or {}),
     ('material_short', 'ask_less'): lambda c, s, f: s in VECTOR and _store(f, 'free') < 10,
+    ('need_unmet', 'one_cook'): lambda c, s, f: s == 'EatGoodMeal' and (f.get('kitchens') or 0) > 0,
+    ('need_unmet', 'fine_food'): lambda c, s, f: s == 'EatGoodMeal',
+    ('need_unmet', 'export_more'): lambda c, s, f: s == 'AcquireObject',
+    ('need_unmet', 'more_wares'): lambda c, s, f: s == 'AcquireObject',
+    # With nothing planned, neither more diggers nor more crews make work (0.100.404).
+    ('build_idle', 'more_miners'): lambda c, s, f: (_skill(c, 'rooms').get('dig_backlog') or 0) > 0,
+    ('build_idle', 'more_crews'): lambda c, s, f: (_skill(c, 'rooms').get('dig_backlog') or 0) > 0,
     ('build_idle', 'hurry_mine'): lambda c, s, f: not any((r or {}).get('status') == 'breached' for n, r in
                                                         (_skill(c, 'rooms').get('rooms') or {}).items() if n.startswith('mine')),
     ('shop_full', 'shop_sooner'): lambda c, s, f: bool(_room_next(c, _shop_rooms(s))),

@@ -258,6 +258,10 @@ PLAYBOOK = {
                        ('unreserve', bottleneck.unreserve, 7 * DAY, 'let the masons use the stone kept back for steel'),
                        ('ask_less', bottleneck.ask_less, 14 * DAY, 'ask for no more work that needs it for a fortnight'),
                        ('buy', bottleneck.buy, 84 * DAY, 'buy it from the next caravan')),
+    'need_unmet': (('one_cook', bottleneck.one_cook, 150 * DAY, 'let only the best cook work the kitchens, so the meals grow fine enough'),
+                   ('fine_food', bottleneck.fine_food, 200 * DAY, 'buy fine food from the caravans'),
+                   ('more_wares', bottleneck.more_wares, 100 * DAY, 'make more trinkets: a dwarf takes one as his own when he carries it to the stores'),
+                   ('export_more', bottleneck.export_more, 200 * DAY, 'send more trinkets out, so new ones are carried and there is room for them')),
     'hall_missed': (('hall_sooner', bottleneck.hall_sooner, 60 * DAY, 'dig the hall the dwarves miss next, before its turn'),),
     'no_newcomers': (('export_more', bottleneck.export_more, 200 * DAY, 'send far more goods out with each caravan: migrants follow the wealth a fort is known to send'),
                      ('more_wares', bottleneck.more_wares, 200 * DAY, 'make many more trinkets for the caravans'),
@@ -502,6 +506,10 @@ def step(controller, snapshot):
     controller.snapshot = snapshot
     now_found = troubles(controller, snapshot)
     messages = []
+    try:
+        bottleneck.upkeep(controller, snapshot, now)
+    except Exception as exc:
+        controller.loop.event('upkeep_failed', error=str(exc)[:200])
     try:
         import fortress_screenalerts
         said = fortress_screenalerts.step(controller, snapshot, now)

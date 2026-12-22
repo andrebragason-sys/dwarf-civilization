@@ -5819,6 +5819,17 @@
       "learned": "A rule about how many dwarves there are must bend to what the dwarves there are want. New hands are tried in the game itself, not only on paper.",
       "change": "The screen's own buttons are read a few times a day; a kind with an answer is answered at once, one without is written up by name. fortress_bottleneck sees when most dwarves miss something a hall not yet begun would give them, and digs it out of turn. Empty offices go to the head of the fort first. Hurrying a mine that ended in a cavern is no longer offered. Pastures: the pen's assignment is made as the game wants it.",
       "during_run": true
+    },
+    {
+      "version": "0.100.404",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "What makes a meal good",
+      "what_went_wrong": "Fourteen of Hallcages' fourteen dwarves longed for a good meal, and every council answered: cook more. There were 664 meals in store, worth three to nine each, and a good one must be worth more than twenty. Whoever stood near the kitchen cooked, so nobody ever learned to.",
+      "learned": "More of a poor thing is not a good thing. A remedy is only one when the longing falls.",
+      "change": "fortress_bottleneck names a longing no hall answers. For a good meal the local model may choose one cook for all the kitchens, who grows into a master, or fine food from the caravans; for a trinket of one's own, more trinkets and more of them sent out. It counts as helped only when three dwarves in ten fewer long for it. A fort with nothing planned is no longer told to find more miners.",
+      "during_run": true
     }
   ]
 }
