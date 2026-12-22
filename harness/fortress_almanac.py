@@ -1011,6 +1011,11 @@ def inject(page, directory, fort_name=None):
                 first = html
             else:
                 parts.append(html)
+    try:  # Four views after the heatmap: the hold in motion, where life moved, the lifeline, what the hold is doing
+        import fortress_vistas  # (owner, 2026-12-22).
+        first += fortress_vistas.sections(directory, fort_name)
+    except Exception as exc:
+        print('vistas skipped: %s' % exc)
     if not parts and not first:
         return page
     block = '<div id="survey-all">%s<p class="note survey-menu">More about the hold: %s</p>%s</div><!--/survey-all-->' % (
