@@ -44,7 +44,8 @@ class Works(unittest.TestCase):
             w = w3.Work(e)
             wet = {w.tiles[t] for t in w.water(w.last)}
             self.assertTrue({'S', 'O', 'v', 'G'} <= wet)
-            self.assertFalse({'E', 'X'} & wet)
+            dry = w.walk(w.last)       # nothing the fort can walk to is wet
+            self.assertFalse(dry & w.water(w.last), e['name'])
 
     def test_the_order_holds_the_drain_before_the_tap_and_the_tap_last(self):
         w = w3.Work(self.e)
@@ -76,6 +77,27 @@ class Works(unittest.TestCase):
         n = river['floors'][2]['order']['17,4']
         self.assertIn('under pressure', self.said(paint(river, (2, 18, 4), '.', n)))   # a straight way instead of the corner
 
+    def test_the_riverbank_work_is_dug_drain_first_and_upwards(self):
+        for shaft in (1, 9):
+            e = w3.bank_work(shaft)
+            self.assertEqual(w3.problems(e), [])
+            w = w3.Work(e)
+            pipe = [w.order[(z, 17, 4)] for z in range(1, shaft + 3)]
+            self.assertEqual(pipe, sorted(pipe, reverse=True))              # from the corner up to the river
+            self.assertLess(w.order[spot(e, 'G')], min(pipe))
+            self.assertEqual(w.order[spot(e, 'B')], w.last - 1)
+        straight = paint(w3.bank_work(1), (3, 17, 5), 'X', 20)
+        self.assertIn('under pressure', self.said(straight))
+
+    def test_the_work_is_turned_eight_ways_for_the_site_finder(self):
+        turns = w3.turned(w3.bank_work())
+        self.assertEqual(len(turns), 8)
+        ways = {(t['river'][0] - t['tap'][0], t['river'][1] - t['tap'][1]) for t in turns}
+        self.assertEqual(ways, {(1, 0), (-1, 0), (0, 1), (0, -1)})        # a river on any side
+        for t in turns:
+            self.assertEqual(abs(t['bank'][0] - t['tap'][0]) + abs(t['bank'][1] - t['tap'][1]), 1)
+            self.assertIn(t['drain'] + [6], t['tiles'])
+
     def test_water_runs_slantwise(self):
         w = w3.Work(next(e for e in w3.builtin() if e['key'] == 'river_cistern'))
         self.assertIn((2, 18, 5), w.water(w.last))
@@ -106,7 +128,7 @@ class Works(unittest.TestCase):
             types = lb.read_bundle()
             types['works3d'] = w3.builtin()
             lb.save_bundle(types, path)
-            self.assertEqual(len(w3.entries(path)), 3)
+            self.assertEqual(len(w3.entries(path)), 4)
             self.assertNotIn('works3d', lf.load_all(path))
             self.assertEqual(len(lb.read_bundle(path)['levels']), 12)
 

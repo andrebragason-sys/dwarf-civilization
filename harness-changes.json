@@ -5511,6 +5511,17 @@
       "learned": "A hatch wants a floor straight beside the stair for its builder. The true seal over the first cavern already stands at Elevation -5.",
       "change": "rooms.lua: a hatch is only planned where a floor lies beside the stair, and such a plan is taken away. fortress_rooms.py: the seal belongs straight over the cavern the fort has found; there it is left unlocked for the defence pass to lock. stalls.lua: reach is judged from where most dwarves stand. fortress_stalls.py: only goods that a job lacks can be ordered.",
       "during_run": true
+    },
+    {
+      "version": "0.100.376",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "A river-fed well dug from inside the fort, and places for it",
+      "what_went_wrong": "The river-fed starter had its crew work beside the river and climb down through wet stone, and nothing could say where such a work fits on the real map. The check also called every wet stair a danger, even a water shaft walled off from the fort.",
+      "learned": "The river bends close by the halls twice. Twelve places fit the work, and five of those have a clear way down for the drain, past the city, to the first cavern.",
+      "change": "New starter in the editor's 3D tab: drain first, then the cistern, then the water shaft dug upwards so that what seeps in runs off, the way walled, and the tap cut last from the riverbank. A stair may be dug from below, and a stair walled off from the fort may be wet. lua/worksite.lua and fortress_works3d.sites find places for it, read only; nothing is dug until the owner approves.",
+      "during_run": true
     }
   ]
 }
