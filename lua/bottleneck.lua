@@ -60,6 +60,10 @@ local function shop(name,w)
 end
 for _,w in ipairs(df.global.world.buildings.other.WORKSHOP_ANY) do shop(df.workshop_type[w:getSubtype()],w) end
 for _,w in ipairs(df.global.world.buildings.other.FURNACE_ANY) do shop(df.furnace_type[w:getSubtype()],w) end
+-- The table: how many meals there are, how many of them are worth calling good (over twenty each), and the best cook's skill.
+out.meals,out.good_meals,out.best_cook=0,0,0
+for _,i in ipairs(df.global.world.items.other.FOOD) do if not i.flags.trader then local n=math.max(1,i:getStackSize()) out.meals=out.meals+n if dfhack.items.getValue(i)/n>20 then out.good_meals=out.good_meals+n end end end
+for _,u in ipairs(dfhack.units.getCitizens(true,true)) do local k=dfhack.units.getEffectiveSkill(u,df.job_skill.COOK) if k>out.best_cook then out.best_cook=k end end
 -- What the home country hears of the fort: its wealth, and what it has sent out.
 pcall(function() local w=df.global.plotinfo.tasks.wealth out.wealth={made=w.total,exported=w.exported,imported=w.imported} out.dead=df.global.plotinfo.tasks.total_deaths end)
 print('BOTTLENECK_RESULT:'..json.encode(out))

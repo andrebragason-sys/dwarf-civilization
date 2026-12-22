@@ -38,6 +38,7 @@ DAY = 1200
 ASK_SECONDS = 20
 SETTLE = 2 * 1200   # A trouble gone this long counts as solved.
 LOOKS = 3
+WAITS = ('buy', 'buy_picks', 'fine_food', 'export_more')   # Ways that bear fruit only when a caravan comes.
 ASKS_PER_HOUR = 30
 AGAIN = 403200 // 4   # A trouble every way failed for is tried round again a season later.
 
@@ -372,12 +373,18 @@ def encounter(c, kind, subject, facts=None, now=None):
         pass   # Already noted failed; straight to the next way.
     elif t['way']:
         patience = next((w[2] for w in PLAYBOOK[kind] if w[0] == t['way']), DAY)
+        if t['way'] in WAITS:
+            patience = min(patience, 7 * DAY)
         t['looks'] = t.get('looks', 0) + 1
         # Game time and three looks at least (0.100.122): in a fast game two days pass in ninety seconds.
         if now - t['at'] < patience or t['looks'] < (6 if kind in bottleneck.KINDS else LOOKS):   # Slow things are judged slowly.
             return None
-        note(kind, t['way'], False)
-        c.loop.event('workaround_failed', trouble=kind, subject=subject, way=t['way'])
+        if t['way'] in WAITS:   # 0.100.406: it waits for a caravan and goes on by itself; the next way is taken beside it.
+            c.loop.event('workaround_waits', trouble=kind, subject=subject, way=t['way'])
+        else:
+            note(kind, t['way'], False)
+        if t['way'] not in WAITS:
+            c.loop.event('workaround_failed', trouble=kind, subject=subject, way=t['way'])
     ways = [w for w in ranked(kind, t['tried']) if bottleneck.FITS.get((kind, w[0]), lambda *a: True)(c, subject, facts or {})]
     ways = [w for w in ways if w[0] != 'tell_owner'] or ways   # 0.100.395: only when nothing else is left to try.
     if not ways:

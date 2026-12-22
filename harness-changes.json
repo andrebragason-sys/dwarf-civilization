@@ -5841,6 +5841,17 @@
       "learned": "A small matter that waits must not stand in the door.",
       "change": "fortress_bottleneck works on up to three limits at once, each judged by its own figures. What the cooks lack is read as raw food, not as finished meals.",
       "during_run": true
+    },
+    {
+      "version": "0.100.406",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "A remedy that waits stands beside the next, and the council knows what the table holds",
+      "what_went_wrong": "Told only that every dwarf longed for a good meal, the local model chose to buy fine food from a caravan months away, and nothing else would have been tried until then. Nobody had told it that not one of the 628 meals in store was good enough, nor that the best cook had barely learned to boil water.",
+      "learned": "A good choice needs the figures a player would look at. And while one waits for a ship, one may still mend the roof.",
+      "change": "The look counts the meals worth calling good and the best cook's skill, and the model is given them. A remedy that waits for a caravan goes on by itself, and after a week the next one is taken beside it, with no mark against the first.",
+      "during_run": true
     }
   ]
 }

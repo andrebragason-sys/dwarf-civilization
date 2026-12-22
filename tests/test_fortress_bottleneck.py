@@ -195,6 +195,22 @@ class Bottleneck(unittest.TestCase):
         fb.buy(fort.c, 'cooking goods')
         self.assertIn('food', fort.c.a['skills']['trade']['raised'])
 
+    def test_a_way_that_waits_for_a_caravan_stands_beside_the_next(self):
+        fort = Fort({'moods': {'last': {'citizens': 14, 'needs': [['EatGoodMeal', 14]]}}, 'food': {}})
+        shops = {'Kitchen': {'built': 1, 'busy': 0, 'queued': 0}}
+        key = ('need_unmet', 'EatGoodMeal')
+        facts = fort.days(7, 400, shops=shops)[key]
+        noted = []
+        with patch('fortress_workaround.choose', side_effect=[('fine_food', 'x'), ('one_cook', 'y')]), \
+                patch('fortress_workaround.note', side_effect=lambda *a: noted.append(a)):
+            fw.encounter(fort.c, *key, facts, fort.now)
+            for _ in range(12):
+                fort.now += DAY
+                fw.encounter(fort.c, *key, facts, fort.now)
+        self.assertTrue(fort.c.a['skills']['food'].get('chosen_cooks'))
+        self.assertIn('food', fort.c.a['skills']['trade']['raised'])
+        self.assertEqual(noted, [])                                # nothing is written down against the one that waits
+
     def test_a_longing_no_hall_stills(self):
         """0.100.404: 664 meals in store, none worth more than ten, and fourteen of fourteen dwarves longed for a good one."""
         moods = {'last': {'citizens': 14, 'needs': [['EatGoodMeal', 14]]}}

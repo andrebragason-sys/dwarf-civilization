@@ -141,7 +141,10 @@ def limits(looks, skills):
         share = need_share(skills, need)
         if share >= 0.6 and last['adults'] >= 10:
             found.append((1.05 + share / 10, 'need_unmet', need, {'dwarves_who_miss_it_percent': round(100 * share), 'dwarves': last['adults'],
-                                                                 'kitchens': (last['shops'].get('Kitchen') or {}).get('built', 0)}))
+                                                                 'kitchens': (last['shops'].get('Kitchen') or {}).get('built', 0),
+                                                                 **({'meals_in_store': last.get('meals'), 'meals_good_enough': last.get('good_meals'),
+                                                                     'best_cook_skill_of_20': last.get('best_cook')} if need == 'EatGoodMeal' else
+                                                                    {'trinkets_in_store': ((skills.get('stocks') or {}).get('free') or {}).get('crafts')})}))
     missed = missed_hall(skills)
     if missed and ((skills.get('rooms') or {}).get('dig_backlog') or 0) < 300:
         found.append((1.3, 'hall_missed', missed[0], {'need': missed[1], 'dwarves_who_miss_it': missed[2], 'dwarves': last['adults'],
