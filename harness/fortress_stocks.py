@@ -38,7 +38,7 @@ STOCKS = (
     {'key': 'chest', 'recipe': 'chest', 'items': ['BOX'], 'need': 1, 'priority': 6},
     {'key': 'cabinet', 'recipe': 'cabinet', 'items': ['CABINET'], 'need': 1, 'priority': 6},
     # A cup to drink from: drinking without one is a bad thought (121 dwarves had it in year 260).
-    {'key': 'goblet', 'recipe': 'goblet', 'items': ['GOBLET'], 'need': 10, 'per_dwarf': 0.5, 'priority': 4, 'when': 'hard_stone'},
+    {'key': 'goblet', 'recipe': 'goblet', 'items': ['GOBLET'], 'need': 10, 'per_dwarf': 1.0, 'priority': 4, 'when': 'hard_stone'},
     # Made only when a planned room waits for them (see fortress_rooms.furniture_needed).
     {'key': 'hatch', 'recipe': 'hatch', 'items': ['HATCH_COVER'], 'need': 0, 'priority': 2},
     {'key': 'coffin', 'recipe': 'coffin', 'items': ['COFFIN'], 'need': 0, 'priority': 5},
@@ -233,6 +233,9 @@ def wants(controller, state, now):
         if stock['key'] == 'statue':  # Statues the temples wait for (fortress_faith, 0.100.28).
             need += int(((controller.a.get('skills', {}).get('faith') or {}).get('statues_waiting')) or 0)
         have = free.get(stock['key'], 0)
+        if stock['key'] == 'goblet':   # 0.100.415: cups carried to the depot for sale serve nobody at table.
+            kept = (((((controller.a.get('skills') or {}).get('trade') or {}).get('last') or {}).get('cups')) or {}).get('kept')
+            have = have if kept is None else min(have, kept)
         if stock['key'] == 'crafts' and acquiring(controller, state.get('citizens', 0)) and have < CRAFTS_CAP:
             # Trinkets keep coming while many dwarves cannot acquire one (0.92.0): the game
             # fulfils the need when a dwarf carries a new trinket to the stores, so a full

@@ -36,7 +36,7 @@ ORDER = ['gate'] + list(OFFICES) + ['dorm2', 'pantry', 'kitchen0'] + list(FARMS)
          'kitchens', 'leather', 'cloth', 'farmwork', 'prospect_c', 'cross', 'ashery', 'bowyer', 'kilns', 'crafts',
          'prospect_d', 'brewery',
          # Private bedrooms for the dwarves who keep coming: terraces off the side streets.
-         'garden', 'jail_hall', 'homes3', 'homes4', 'homes5', 'homes6', 'homes7', 'homes8'] + \
+         'mess1', 'mess2', 'mess3', 'garden', 'jail_hall', 'homes3', 'homes4', 'homes5', 'homes6', 'homes7', 'homes8'] + \
         ['catacomb'] + list(ARRAY) + [name % n for n in LEVELS for name in ('lower%d', 'lower%da', 'lower%db')] + list(MINES)
 TERRACES = {'homes3': (20, 1), 'homes4': (20, -1), 'homes5': (26, 1), 'homes6': (26, -1),
             'homes7': (32, 1), 'homes8': (32, -1)}
@@ -69,6 +69,7 @@ LABELS.update({'array1': 'a row of three carpenter\'s workshops', 'array2': 'a r
                'array3': 'a row of three jeweller\'s workshops',
                'array4': 'two more forges and a wood furnace, to arm the squads'})
 LABELS.update({'granted%d' % n: 'a hall promised to a guild or a faith' for n in range(1, 7)})
+LABELS.update({'mess%d' % n: 'a dining hall with a seat for many' for n in (1, 2, 3)})
 LABELS['garden'] = 'a statue garden'
 LABELS['catacomb'] = 'a catacomb of eighteen tombs below the stone quarter'
 LABELS['mine_seal'] = 'a locked hatch over the mine stair, a level above the cavern'
@@ -708,6 +709,10 @@ def wanted(controller, snapshot, memory):
         'brewery': stone and done('cross') and citizens >= 40,
         # 0.100.400: a jail among the halls where no floor of its own fits (a cavern close under the fort).
         'jail_hall': stone and done('cross') and citizens >= 20 and bool((skills.get('justice') or {}).get('no_jail_level')),
+        # 0.100.415: seats for all: the first dining hall holds six, the tavern eight.
+        'mess1': stone and done('cross') and citizens >= 35,
+        'mess2': stone and done('mess1') and citizens >= 90,
+        'mess3': stone and done('mess2') and citizens >= 150,
         'garden': False,  # Only when the council asks for it (fortress_bottleneck.next_room).
         'larder': False,  # Only as the stand-in for a lost pantry (0.100.111).
     }

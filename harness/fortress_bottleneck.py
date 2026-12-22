@@ -72,6 +72,18 @@ def need_share(skills, need):
     return dict(tuple(x) for x in last.get('needs') or []).get(need, 0) / max(1, last.get('citizens') or 1)
 
 
+# What the dwarves complain of, and what answers it (0.100.415). A complaint most of the fort shares and nothing here answers is
+# written up by name, as an unknown button is.
+COMPLAINTS = {'CrowdedTables': 'more_seats', 'LackChairs': 'more_seats', 'LackTables': 'more_seats', 'DrinkWithoutCup': 'more_cups'}
+KNOWN = {'NeedsUnfulfilled', 'Argument', 'Rain', 'Snow', 'SunIrritated', 'SunNausea', 'SleptGrass', 'SleptFloor', 'SleptRough', 'NoBedroom',
+         'WitnessDeath', 'Conflict', 'Trauma', 'Miasma', 'RoomQuality', 'WatchPerform', 'IntellectualDiscussion', 'Death', 'Thirst', 'Hunger',
+         'OldClothing', 'TatteredClothing', 'RottedClothing', 'GhostHaunt'}
+
+
+def complaining(skills, thought):
+    return dict(tuple(x) for x in ((skills.get('moods') or {}).get('last') or {}).get('bad_thoughts') or []).get(thought, 0)
+
+
 def longing(skills, need):
     return dict(tuple(x) for x in ((skills.get('moods') or {}).get('last') or {}).get('needs') or []).get(need, 0)
 
@@ -150,6 +162,12 @@ def limits(looks, skills):
                 {'trinkets_in_store': ((skills.get('stocks') or {}).get('free') or {}).get('crafts')} if need == 'AcquireObject' else \
                 {'dwarves_idle_percent': round(100 * idle), 'soldiers': ((skills.get('defence') or {}).get('squad') or {}).get('members') or 0}
             found.append((1.05 + share / 10, 'need_unmet', need, {'dwarves_who_miss_it_percent': round(100 * share), 'dwarves': last['adults'], **more}))
+    if last['adults'] >= 10:
+        for thought in COMPLAINTS:
+            n = complaining(skills, thought)
+            if n >= max(4, 0.12 * last['adults']):
+                found.append((1.0 + n / last['adults'], 'complaint', thought, {'dwarves_who_complain': n, 'dwarves': last['adults'],
+                                                                               'cups': ((skills.get('stocks') or {}).get('free') or {}).get('goblet')}))
     missed = missed_hall(skills)
     if missed and ((skills.get('rooms') or {}).get('dig_backlog') or 0) < 300:
         found.append((1.3, 'hall_missed', missed[0], {'need': missed[1], 'dwarves_who_miss_it': missed[2], 'dwarves': last['adults'],
@@ -180,6 +198,8 @@ def measure(kind, looks, subject, skills=None):
         return 1 / (0.2 + mean((l.get('needs') or {}).get(subject, 0) for l in looks))
     if kind == 'need_unmet':
         return 1.0 - min(1.0, need_share(skills or {}, subject))
+    if kind == 'complaint':
+        return 1.0 / (1 + complaining(skills or {}, subject))
     if kind == 'hall_missed':
         return 1.0 if (((skills or {}).get('rooms') or {}).get('rooms') or {}).get(subject, {}).get('status') == 'done' else 0.0
     if kind == 'no_newcomers':
@@ -420,6 +440,29 @@ def one_cook(c, subject):
     return 'only the best cook works the kitchens from now on, to learn the trade: a good meal is one worth more than twenty'
 
 
+def _next_mess(c):
+    records = _skill(c, 'rooms').get('rooms') or {}
+    asked = _skill(c, 'rooms').get('asked_rooms') or []
+    return next((n for n in ('mess1', 'mess2', 'mess3') if (records.get(n) or {}).get('status') is None and n not in asked), None)
+
+
+def more_seats(c, subject):
+    name = _next_mess(c)
+    if not name:
+        raise RuntimeError('every dining hall there is a place for is begun')
+    m = _skill(c, 'rooms')
+    m['asked_rooms'] = sorted(set(m.get('asked_rooms') or []) | {name})
+    return 'another dining hall with a chair at every table is dug next'
+
+
+def more_cups(c, subject):
+    from fortress_rules import game_now
+    from fortress_stocks import ask
+    people = ((_skill(c, 'moods').get('last') or {}).get('citizens')) or 10
+    ask(c, 'goblet', people, (game_now(c.snapshot) if getattr(c, 'snapshot', None) else 0) + SEASON)
+    return 'a second cup for every dwarf is made, for the chests of the halls'
+
+
 def gather_fresh(c, subject):
     _skill(c, 'food')['fresh'] = True
     _skill(c, 'forage').pop('checked_at', None)
@@ -441,9 +484,20 @@ def fine_food(c, subject):
     return 'fine food stands high on the list for the next caravans'
 
 
+def unanswered(c):
+    """A complaint two dwarves in five share, that no rule here answers, is told once."""
+    last = (_skill(c, 'moods').get('last') or {})
+    told = _skill(c, 'bottleneck').setdefault('complaints_told', [])
+    for thought, n in last.get('bad_thoughts') or []:
+        if thought not in COMPLAINTS and thought not in KNOWN and thought not in told and n >= max(5, 0.4 * (last.get('citizens') or 0)):
+            told.append(thought)
+            c.loop.event('complaint_unanswered', thought=thought, dwarves=n, of=last.get('citizens'))
+
+
 def upkeep(c, snapshot, now):
     """Remedies that must be kept up as dwarves come and go, once a day."""
     memory = _skill(c, 'bottleneck')
+    unanswered(c)
     if _skill(c, 'food').get('chosen_cooks') and now - memory.get('cooks_at', -10 ** 9) >= DAY:
         memory['cooks_at'] = now
         memory['cooks'] = set_cooks(c, snapshot)
@@ -513,7 +567,7 @@ def dig_ahead(c, subject):
 
 
 # Whether a way can do anything here: the model is offered only what a player could do now.
-KINDS = ('need_unmet', 'hall_missed', 'no_newcomers', 'digging_slow', 'miners_elsewhere', 'material_short', 'shop_full', 'idle_hands')
+KINDS = ('complaint', 'need_unmet', 'hall_missed', 'no_newcomers', 'digging_slow', 'miners_elsewhere', 'material_short', 'shop_full', 'idle_hands')
 FITS = {
     ('digging_slow', 'more_miners'): lambda c, s, f: (f.get('spare_picks') or 0) > 0,
     ('idle_hands', 'more_miners'): lambda c, s, f: (f.get('spare_picks') or 0) > 0,
@@ -530,6 +584,8 @@ FITS = {
     ('material_short', 'buy'): lambda c, s, f: s in TRADED and TRADED[s] not in (_skill(c, 'trade').get('raised') or {}),
     ('material_short', 'gather_fresh'): lambda c, s, f: s == 'cooking goods' and bool((_skill(c, 'forage').get('edible_shrubs') or 0) >= 10),
     ('material_short', 'ask_less'): lambda c, s, f: s in VECTOR and _store(f, 'free') < 10,
+    ('complaint', 'more_seats'): lambda c, s, f: COMPLAINTS.get(s) == 'more_seats' and bool(_next_mess(c)),
+    ('complaint', 'more_cups'): lambda c, s, f: COMPLAINTS.get(s) == 'more_cups',
     ('need_unmet', 'one_cook'): lambda c, s, f: s == 'EatGoodMeal' and (f.get('kitchens') or 0) > 0,
     ('need_unmet', 'fine_food'): lambda c, s, f: s == 'EatGoodMeal',
     # Only with hands to spare: a drilling dwarf does no other work meanwhile.

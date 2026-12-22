@@ -568,6 +568,10 @@ def brew_step(controller, snapshot):
     if dorm is not None or controller.a.get('skills', {}).get('core', {}).get('status') in ('dug', 'ready'):
         dorm = dorm or {'slots': 8, 'placed': 0, 'free_beds': 0}
         missing = min(state['citizens'], dorm.get('slots', 8)) - dorm.get('placed', 0) - dorm.get('free_beds', 0)
+        # 0.100.415: a pool took the first dormitory, and three beds a day were made for its eight places for two years, 346 of them.
+        missing -= ((controller.a.get('skills', {}).get('stocks') or {}).get('free') or {}).get('bed') or 0
+        if dorm.get('wet') and dorm.get('left'):
+            missing = 0
         if missing > 0:
             want['bed'] = min(3, missing)
     # The manager's office: wooden door, table and chair.
@@ -579,6 +583,8 @@ def brew_step(controller, snapshot):
     stock_want, stalled = stock_wants(controller, state, now)
     for name, count in stock_want.items():
         want[name] = max(want.get(name, 0), count)
+    for name in glut(controller, want, state['citizens']):
+        want.pop(name)
     if stalled:
         controller.loop.event('stocks_stalled', stocks=stalled)
         watchdog = ((watchdog + ' ') if watchdog else '') + \
@@ -1488,6 +1494,23 @@ def volunteer_squads(citizens):
     """Volunteers' squads grow and shrink with the fort (0.100.61; owner, 2026-12-10 14:42): one squad
     of ten for every forty dwarves (62 dwarves: one; 162: four; 240: six). Until 0.100.254 four at most."""
     return max(0, (citizens or 0) // 40)
+
+
+def glut(controller, want, citizens):
+    """Furniture asked for though plenty stands unused, whoever asked (0.100.415): twice what the rooms wait for and a piece for every
+    dwarf. A rule that asks for ever is told once by its goods."""
+    from fortress_rooms import furniture_needed
+    skills = controller.a.get('skills') or {}
+    free = (skills.get('stocks') or {}).get('free') or {}
+    need = furniture_needed(controller)
+    out = [n for n in ('bed', 'table', 'chair', 'chest', 'cabinet', 'coffin', 'hatch', 'statue', 'slab', 'bookcase') if want.get(n)
+           and (free.get(n) or 0) >= max(40, citizens or 0) + 2 * (need.get(n) or 0)]
+    told = skills.setdefault('stocks', {}).setdefault('glut_told', [])
+    for n in out:
+        if n not in told:
+            told.append(n)
+            controller.loop.event('glut', item=n, spare=free.get(n), waited_for=need.get(n) or 0)
+    return out
 
 
 def cooking_lesson(skills, citizens):

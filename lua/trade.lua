@@ -104,6 +104,15 @@ local TRADE_TYPES={FIGURINE=true,AMULET=true,SCEPTER=true,CROWN=true,RING=true,E
  TOTEM=true,TOY=true,INSTRUMENT=true,GOBLET=true,CRAFTS=true,SMALLGEM=true,GEM=true}
 local candidates,gems={},0   -- 0.100.369: cut gems are sold too, and the lightest, dearest goods are carried first
 local goods,marked,at_depot=0,0,0
+-- 0.100.415: a cup for every dwarf stays at home. Thirty of 57 lay at the depot while half the fort drank from its hands.
+local cups,people=0,#dfhack.units.getCitizens(true,true)
+for _,i in ipairs(df.global.world.items.other.GOBLET) do local f=i.flags
+ local ref=dfhack.items.getGeneralRef(i,df.general_ref_type.BUILDING_HOLDER) local box=dfhack.items.getContainer(i)
+ local bref=box and dfhack.items.getGeneralRef(box,df.general_ref_type.BUILDING_HOLDER)
+ if not (f.forbid or f.trader or f.removed or f.garbage_collect) and not (ref and ref.building_id==depot.id) and not (bref and bref.building_id==depot.id) then cups=cups+1 end
+end
+out.cups={kept=cups,wanted=people}
+local function cup(i) return df.item_type[i:getType()]=='GOBLET' end
 for _,i in ipairs(df.global.world.items.other.IN_PLAY) do
  local name=df.item_type[i:getType()]
  if TRADE_TYPES[name] then
@@ -125,7 +134,7 @@ local spare=gems-(p.keep_gems or 200)
 for _,c in ipairs(candidates) do
  if marked>=p.mark then break end
  local i=c.i
- if not i.flags.in_job and (not c.gem or spare>0) then
+ if not i.flags.in_job and (not c.gem or spare>0) and not (cup(i) and cups<=people) then
     -- Whole bins go together: bring the bin, if everything in it is acceptable. A bin of gems goes only while the gems left
     -- behind are enough for the jewellers and for moods; otherwise the gem goes by itself.
     local box=dfhack.items.getContainer(i)
@@ -133,12 +142,12 @@ for _,c in ipairs(candidates) do
     if box and df.item_type[box:getType()]=='BIN' then
      bring=box
      local inside=dfhack.items.getContainedItems(box)
-     for _,x in ipairs(inside) do if not acceptable(x) then bring=nil break end end
+     for _,x in ipairs(inside) do if not acceptable(x) or (cup(x) and cups<=people+#inside) then bring=nil break end end
      if bring and c.gem and #inside>spare then bring=i end
     end
     -- (dfhack.items.canTrade is false for goods not yet at a depot, so it is not asked.)
     if bring and not bring.flags.in_job and dfhack.items.markForTrade(bring,depot) then
-     marked=marked+1
+     marked=marked+1 if cup(i) then cups=cups-1 end
      if c.gem then spare=spare-(bring==i and 1 or #dfhack.items.getContainedItems(bring)) end
     end
  end

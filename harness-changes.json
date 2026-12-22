@@ -5940,6 +5940,17 @@
       "learned": "A remedy that resets the clock always looks as if it had worked. Ask whether the thing itself has moved.",
       "change": "Rock that is to be dug loses its smoothing job and is marked; the three hallways were open within a minute. A stalled room counts as helped only when it has come further than when it stalled, and the false praise is struck from the harness's memory. The look now also tells the council how many tiles nobody has marked and what furniture is missing.",
       "during_run": true
+    },
+    {
+      "version": "0.100.415",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "A chair at every table, a cup in every hand, and 346 beds nobody asked for",
+      "what_went_wrong": "The tavern had six tables and not one chair, the great hall four, and 44 dwarves shared six seats in the first dining hall. Half the fort drank without a cup while 30 of its 57 cups lay at the trade depot, counted as if they were at home. And a rule from the first weeks still ordered three beds a day for a dormitory that a pool had swallowed: 346 spare beds, and as many trees.",
+      "learned": "The dwarves say what is wrong; somebody has to read it. And a wish that is never crossed off goes on being granted.",
+      "change": "The complaints most dwarves share are now read like any other limit: crowded tables and missing chairs lead to another dining hall, drinking without a cup to more cups, and a common complaint nothing here answers is written up by name. Every table gets its chair, and forts of 35, 90 and 150 dwarves get a dining hall more. A cup for every dwarf stays at home when the caravan comes. Furniture is no longer made while plenty stands unused, whoever asks, and the fort is told of the glut once.",
+      "during_run": true
     }
   ]
 }

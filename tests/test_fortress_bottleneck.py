@@ -313,6 +313,44 @@ class Bottleneck(unittest.TestCase):
         self.assertFalse(fb.new_way(fort.c, {'spent': {'material_short:cooking goods': ['gather_fresh']}}, 'material_short', 'cooking goods', {}))
         self.assertFalse(fb.new_way(fort.c, {}, 'material_short', 'cooking goods', {}))
 
+    def test_what_the_dwarves_complain_of(self):
+        """0.100.415: twenty-two of 44 drank without a cup and the tavern had not one chair; nobody read the complaints."""
+        moods = {'last': {'citizens': 44, 'needs': [], 'bad_thoughts': [['CrowdedTables', 9], ['Itching', 30]]}}
+        fort = Fort({'moods': moods, 'rooms': {'rooms': {}}})
+        got = fort.days(7, 400)
+        self.assertEqual(list(got), [('complaint', 'CrowdedTables')])
+        self.assertIn('dining hall', fw.encounter(fort.c, 'complaint', 'CrowdedTables', got[('complaint', 'CrowdedTables')], fort.now))
+        self.assertEqual(fort.c.a['skills']['rooms']['asked_rooms'], ['mess1'])
+        fb.unanswered(fort.c); fb.unanswered(fort.c)
+        self.assertEqual([d['thought'] for k, d in fort.events if k == 'complaint_unanswered'], ['Itching'])
+        moods['last']['bad_thoughts'] = [['CrowdedTables', 6]]
+        fort.days(4, 400)
+        self.assertIn('bottleneck_eased', [k for k, _ in fort.events])
+        fb.more_cups(fort.c, 'DrinkWithoutCup')
+        self.assertEqual(fort.c.a['skills']['stocks']['demand']['goblet']['n'], 44)
+
+    def test_a_chair_at_every_table(self):
+        import fortress_quarter as fq
+        q = fq.quarter_of({'quarter': {'levels': [], 'given': {}, 'cores': True}})
+        for name in ('deep_hall', 'tavern', 'hall2', 'mess1'):
+            self.assertTrue(q.give(name, lambda k: ('A', 't', 'L')), name)
+        recs = q.records({'x': 112, 'y': 119, 'z': 46}, 44, 45)
+        for name, least in (('tavern', 5), ('hall2', 4), ('mess1', 8)):
+            fs = recs[name]['furniture']
+            places = [(f['x'], f['y']) for f in fs]
+            self.assertEqual(len(places), len(set(places)), name)
+            tables = {(f['x'], f['y']) for f in fs if f['type'] == 'Table'}
+            chairs = [(f['x'], f['y']) for f in fs if f['type'] == 'Chair']
+            self.assertGreaterEqual(len(chairs), least, name)
+            self.assertTrue(all(any((x + a, y + b) in tables for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))) for x, y in chairs))
+
+    def test_a_glut_is_no_shortage(self):
+        import fortress_skills as fs
+        fort = Fort({'stocks': {'free': {'bed': 346, 'table': 20}}, 'rooms': {'rooms': {'homes3': {'status': 'furnishing', 'missing': {'Bed': 13}}}}})
+        self.assertEqual(fs.glut(fort.c, {'bed': 3, 'table': 2}, 44), ['bed'])
+        fs.glut(fort.c, {'bed': 3}, 44)
+        self.assertEqual([k for k, _ in fort.events], ['glut'])
+
     def test_the_statue_garden_is_laid(self):
         import fortress_quarter as fq
         q = fq.quarter_of({'quarter': {'levels': [], 'given': {}, 'cores': True}})

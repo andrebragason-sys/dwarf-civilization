@@ -43,10 +43,40 @@ SHOPS = {
     'array4': [('Workshop', 'MetalsmithsForge'), ('Workshop', 'MetalsmithsForge'), ('Furnace', 'WoodFurnace')],
 }
 PROSPECTS = {'prospect_a': 'N', 'prospect_b': 'S', 'prospect_c': 'E', 'prospect_d': 'W'}
+# Dining halls with a seat for many (0.100.415).
+MESS = ('mess1', 'mess2', 'mess3')
+WANTS.update({name: ('D', 1) for name in MESS})
 # Halls the fort promised to a guild or a faith (0.100.412), where no grand city will ever hold them.
 GRANTED = tuple('granted%d' % n for n in range(1, 7))
 WANTS.update({name: ('H', 1) for name in GRANTED})
 NAMES = set(WANTS) | set(SHOPS) | set(PROSPECTS)
+
+
+def table_seats(inner, tables=(), most=0):
+    """Tables with a chair beside each (0.100.415): Hallcages' tavern had six tables and not one chair, and 44 dwarves shared six
+    seats in the first dining hall. The tables given keep their places; more pairs follow until there are `most`."""
+    out, used = [], {(t['x'], t['y']) for t in tables}
+    at = {(t['x'], t['y']): t for t in inner}
+    order = sorted(at, key=lambda p: (p[1], p[0]))
+    beside = lambda p: next((q for q in ((p[0] + 1, p[1]), (p[0] - 1, p[1]), (p[0], p[1] + 1), (p[0], p[1] - 1)) if q in at and q not in used), None)
+    pairs = 0
+    for p in [(t['x'], t['y']) for t in tables] + order:
+        given = pairs < len(tables)
+        if not given and (pairs >= most or p in used):
+            continue
+        q = beside(p)
+        if given:
+            out.append(dict(at[p], type='Table'))
+        elif q is None:
+            continue
+        else:
+            used.add(p)
+            out.append(dict(at[p], type='Table'))
+        if q is not None:
+            used.add(q)
+            out.append(dict(at[q], type='Chair'))
+        pairs += 1
+    return out
 
 
 def handles(name):
@@ -326,8 +356,7 @@ class Quarter:
         inner = [t for t in inside if x1 < t['x'] < x2 and y1 < t['y'] < y2]  # Off the walls' line.
         if name == 'tavern':
             zones.append(dict(area, code='h{location=tavern}', type='DiningHall'))
-            for t in inner[::3][:6]:
-                furniture += [dict(t, type='Table')]
+            furniture += table_seats(inner, inner[::3][:6], min(16, len(inner) // 3))
             furniture += [dict(t, type='Box') for t in (inside[0], inside[-1])]
         elif name == 'temple':
             zones.append(dict(area, code='m{location=temple}', type='MeetingHall'))
@@ -350,6 +379,9 @@ class Quarter:
         elif name == 'garden':
             zones.append(dict(area, code='m', type='MeetingHall'))
             furniture += [dict(t, type='Statue') for t in inner if (t['x'] - x1) % 2 == 1 and (t['y'] - y1) % 3 == 1][:9]
+        elif name in MESS:
+            zones.append(dict(area, code='h', type='DiningHall'))
+            furniture += table_seats(inner, (), min(24, len(inner) * 2 // 5))
         elif name in GRANTED:
             zones.append(dict(area, code='m', type='MeetingHall'))
             seats = [t for t in inner if (t['x'] - x1) % 3 == 1 and (t['y'] - y1) % 3 == 1][:4]
@@ -369,7 +401,7 @@ class Quarter:
             furniture += [dict(g, type='Coffin') for g in graves]
         else:  # hall2: the great hall, a meeting hall.
             zones.append(dict(area, code='m', type='MeetingHall'))
-            furniture += [dict(t, type='Table') for t in inner[::4][:4]]
+            furniture += table_seats(inner, inner[::4][:4])
         return {'name': name, 'tiles': tiles, 'zones': zones, 'furniture': furniture, 'finish': True}
 
     def prospect(self, name, g, at, stairs):

@@ -267,6 +267,8 @@ PLAYBOOK = {
                    ('fine_food', bottleneck.fine_food, 200 * DAY, 'buy fine food from the caravans'),
                    ('more_wares', bottleneck.more_wares, 100 * DAY, 'make more trinkets: a dwarf takes one as his own when he carries it to the stores'),
                    ('export_more', bottleneck.export_more, 200 * DAY, 'send more trinkets out, so new ones are carried and there is room for them')),
+    'complaint': (('more_seats', bottleneck.more_seats, 60 * DAY, 'dig another dining hall with a chair at every table'),
+                  ('more_cups', bottleneck.more_cups, 60 * DAY, 'make more cups for the chests of the halls')),
     'hall_missed': (('hall_sooner', bottleneck.hall_sooner, 60 * DAY, 'dig the hall the dwarves miss next, before its turn'),),
     'no_newcomers': (('export_more', bottleneck.export_more, 200 * DAY, 'send far more goods out with each caravan: migrants follow the wealth a fort is known to send'),
                      ('more_wares', bottleneck.more_wares, 200 * DAY, 'make many more trinkets for the caravans'),
