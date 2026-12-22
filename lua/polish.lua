@@ -181,7 +181,7 @@ elseif p.phase=='build' then
    out.corners=(out.corners or 0)+1
   elseif dfhack.buildings.findAtTile(pos) then waiting=waiting+1
    -- A waiting wall whose block cannot be reached, and nobody at it, is taken down to be placed again.
-   local b=dfhack.buildings.findAtTile(pos) local j=b.jobs[0]
+   local b=dfhack.buildings.findAtTile(pos) local j=#b.jobs>0 and b.jobs[0] or nil
    if j and not dfhack.job.getWorker(j) and #j.items>0 and not reach(j.items[0].item,stand(t)) then
     out.redo=(out.redo or 0)+1
     if p.act then dfhack.buildings.deconstruct(b) end

@@ -5709,6 +5709,17 @@
       "learned": "A fort that is only slow raises no alarm. A good player keeps asking what the fort is waiting for.",
       "change": "fortress_bottleneck: a few looks a day, a week of them kept: how fast the miners dig against what lies ahead, how full each kind of workshop is, how many dwarves stand idle. The heaviest limit goes to the ways round with its figures; the local model chooses among the remedies possible there and then (spare picks, forging picks, the way to the forges first, picks from the caravan, another workshop, more work marked), the pace is measured again, and what helped is remembered for later forts.",
       "during_run": true
+    },
+    {
+      "version": "0.100.394",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "The look at what holds the fort back works in a fast game",
+      "what_went_wrong": "Four days pass between two looks at Hallcages, so a week of looks was two of them and no limit would ever have been named. And polishing stopped each time it met a building that waits without a job.",
+      "learned": "A count of looks and a count of days are two different things when the game runs fast.",
+      "change": "The last ten looks are kept however old; polish.lua reads a building's job only when it has one.",
+      "during_run": true
     }
   ]
 }

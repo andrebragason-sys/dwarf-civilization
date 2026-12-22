@@ -21,11 +21,11 @@ class Fort:
         self.c = SimpleNamespace(a={'skills': skills or {}}, steward=None, dry_run=True,
                                  loop=SimpleNamespace(event=lambda k, **d: self.events.append((k, d)), save=lambda: None))
 
-    def days(self, n, pace, **more):
+    def days(self, n, pace, every=0.25, **more):
         got = {}
-        for _ in range(n * 4):
-            self.now += DAY // 4
-            self.marked -= pace / 4
+        for _ in range(int(n / every)):
+            self.now += int(DAY * every)
+            self.marked -= pace * every
             with patch('fortress_bottleneck.look', return_value=seen(marked=self.marked, **more)):
                 got = fb.troubles(self.c, {}, self.now)
         return got
@@ -41,6 +41,12 @@ class Bottleneck(unittest.TestCase):
         self.assertEqual(facts['picks'], 3)
         self.assertAlmostEqual(facts['tiles_a_day'], 40, delta=3)
         self.assertGreater(facts['days_of_digging_ahead'], 28)
+
+    def test_a_fast_game_is_read_too(self):
+        """At Hallcages four days pass between two looks."""
+        fort = Fort()
+        got = fort.days(28, 30, every=4)
+        self.assertEqual(list(got), [('digging_slow', 'fort')])
 
     def test_only_what_is_possible_is_offered(self):
         fort = Fort()

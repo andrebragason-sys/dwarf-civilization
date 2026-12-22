@@ -19,6 +19,7 @@ from fortress_ai import ROOT
 SOURCE = (ROOT / 'lua' / 'bottleneck.lua').read_text(encoding='utf-8')
 DAY = 1200
 WEEK = 7 * DAY
+KEPT = 10            # Looks kept however long ago they were.
 LONG_WAIT = 28       # Days of digging ahead that are too many.
 BETTER = 1.3         # A pace this many times the old one: the remedy worked.
 FASTEST = 120        # Tiles one good miner digs in a day at the very most.
@@ -111,7 +112,8 @@ def troubles(c, snapshot, now):
     fortress_trade.RAISED = dict((skills.get('trade') or {}).get('raised') or {})
     looks = memory.setdefault('looks', [])
     looks.append(dict(look(c.steward, snapshot), at=now))
-    looks[:] = [l for l in looks if 0 <= now - l['at'] <= WEEK][-40:]
+    # A week of looks in a slow game; in a fast one four days pass between two, and the last dozen or so are kept.
+    looks[:] = [l for i, l in enumerate(looks) if 0 <= now - l['at'] <= (WEEK if len(looks) - i > KEPT else 60 * DAY)]
     rest = memory.setdefault('eased', {})
     current = memory.get('current')
     found = {(k, s): (w, f) for w, k, s, f in limits(looks, skills)}
