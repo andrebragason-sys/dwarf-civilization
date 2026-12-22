@@ -133,6 +133,31 @@ out.spare_picks=spare
 -- Building jobs the game suspended (a fight left bodies on the site, a dwarf
 -- stood in the way) are taken up again; DFHack's unsuspend leaves alone the
 -- ones that wait for materials or would wall a builder in.
+-- 0.100.418: furniture before polish. DFHack's suspendmanager holds back whatever stands on floor still to be smoothed, and with
+-- 3,900 smoothing jobs and a few stoneworkers that was every table, chair, door and cabinet of Hallcages, for seasons. Smoothing
+-- nobody has begun under a building that waits is called off (the finished room is smoothed afterwards), and the building goes on.
+out.unpolished=0
+do
+ local smooth
+ for _,j in utils.listpairs(df.global.world.jobs.list) do
+  if j.job_type==df.job_type.ConstructBuilding and j.flags.suspend then
+   local b=dfhack.job.getHolder(j)
+   if b then
+    if not smooth then smooth={}
+     for _,s in utils.listpairs(df.global.world.jobs.list) do local t=df.job_type[s.job_type]
+      if t and (t:find('^Smooth') or t:find('^Detail')) then smooth[s.pos.x..','..s.pos.y..','..s.pos.z]=s end end end
+    local cleared,held=0,false
+    for x=b.x1,b.x2 do for y=b.y1,b.y2 do
+     local k=x..','..y..','..b.z local s=smooth[k]
+     local block=dfhack.maps.getTileBlock(x,y,b.z)
+     if s then if not dfhack.job.getWorker(s) and dfhack.job.removeJob(s) then smooth[k]=nil cleared=cleared+1 else held=true end end
+     if block and block.designation[x%16][y%16].smooth~=0 then block.designation[x%16][y%16].smooth=0 cleared=cleared+1 end
+    end end
+    if cleared>0 and not held then j.flags.suspend=false out.unpolished=out.unpolished+1 end
+   end
+  end
+ end
+end
 out.suspended=0
 for _,j in utils.listpairs(df.global.world.jobs.list) do
  if j.job_type==df.job_type.ConstructBuilding and j.flags.suspend then out.suspended=out.suspended+1 end

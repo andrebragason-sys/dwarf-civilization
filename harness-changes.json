@@ -5973,6 +5973,17 @@
       "learned": "A thing given to one is taken from all the others. And what lies in the dark, unseen, is not in store.",
       "change": "The last temple open to all is never given to a single faith; a promised temple gets a hall of its own. Where it has already happened, another open temple is dug. When a kind of workshop is always full and no planned room holds one, a new room for two more is planned in the main fortress. The stores count only what dwarves have seen and gathered. Gems already carried to the depot are no longer promised to the jeweller. A complaint counts as answered when half as many share it and the hall asked for stands.",
       "during_run": true
+    },
+    {
+      "version": "0.100.418",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "Furniture before polish",
+      "what_went_wrong": "Every table, chair, door and cabinet not yet standing at Hallcages was held back: the floor under it was to be smoothed first, and 3,900 smoothing jobs waited for a handful of stoneworkers. Rooms that lacked one last piece stayed unfinished for months, and each new bedroom waited for its floor.",
+      "learned": "Polish never goes before use. When everything of a kind waits, look for the one thing all of it waits on.",
+      "change": "Smoothing nobody has begun under a building that waits is called off, and the building goes on; the room is smoothed once it is furnished. Ten of the twelve waiting pieces stood within a minute.",
+      "during_run": true
     }
   ]
 }

@@ -712,7 +712,10 @@ local mine_all=room.mine and room.tiles or nil  -- The gallery as planned, befor
     -- (seen in play: the stair to the new level was dug, then smoothed away).
     local sh=df.tiletype_shape[a.shape]
     if sh~='FLOOR' and sh~='WALL' then return end
-    if dfhack.buildings.findAtTile(xyz(q)) and not is_wall then by_wall=false end
+    local on=dfhack.buildings.findAtTile(xyz(q))
+    if on and not is_wall then by_wall=false
+     if on:getBuildStage()<on:getMaxBuildStage() then return end   -- 0.100.418: what stands half built is finished first
+    end
     local smooth=df.tiletype_special[a.special]=='SMOOTH'
     if not smooth then
      r.smoothing=r.smoothing+1
