@@ -5467,6 +5467,17 @@
       "learned": "The rules caught two mistakes in the first starter: the middle of a pit cannot be channelled once its neighbours are holes (dig it as floor, then channel), and without a wall only the drain keeps the water from the crew's stair. A drain's sideways tunnel must not lie in an aquifer level.",
       "change": "layouts/editor.html has a 3D works tab with its own list: floors one above another, tiles for channel, cistern, well, floodgate, grate, wall built again, tap and the gold drain, a dig number on every tile, Number all, step by step play with the water shown, and a hologram 3D view. The checks say when a step cannot be reached, would be dug under water, floods the way in, traps the digger at the tap or has no drain. harness/fortress_works3d.py holds the same rules and gives the steps in order; lua/drain.lua finds the gold drain's way on the live map (down, sideways in dry rock, down to a cavern already found) two tiles clear of everything dug or planned. Nothing is dug from a work yet. Two starters: a well over a cistern, and two wells over a tavern cistern.",
       "during_run": true
+    },
+    {
+      "version": "0.100.372",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "Ollama's answers reach the stall detector",
+      "what_went_wrong": "In its first half hour every stall was handled by the fallback rules, none by the local model: a question about a kind of goods the game does not know crashed the lookup and threw the whole answer away, and answers that take 17 to 40 seconds were cut off at 25. The rules then took the gem-setting order off the list after a single failure.",
+      "learned": "The model's calls take 39 seconds in the middle. A tool that fails must be told to the model, not end the talk.",
+      "change": "A failed look goes back to the model as an answer; kinds of goods are a fixed list; 60 seconds a question and about 150 a talk; by themselves the rules cancel an order only after ten failures, and otherwise wait. The gem-setting order is asked for again by the chains rule.",
+      "during_run": true
     }
   ]
 }

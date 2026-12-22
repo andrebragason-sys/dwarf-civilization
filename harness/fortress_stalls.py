@@ -32,7 +32,11 @@ LOOP_TIMES, LOOP_DAYS = 4, 28
 PATIENCE = 3 * DAY
 MAX_TRIES = 4
 MAX_LOOKS = 3
-ASK_SECONDS = 25
+ASK_SECONDS = 60         # qwen3:8b answered in 17 to 40 seconds; 25 lost most of its answers
+TALK_SECONDS = 150       # the whole talk about one trouble
+CALLED_OFF_OFTEN = 10    # by themselves the rules take an order off the list only when it has failed this often
+GOODS = ('WOOD', 'BOULDER', 'BAR', 'BLOCKS', 'THREAD', 'CLOTH', 'SKIN_TANNED', 'SMALLGEM', 'POWDER_MISC', 'SEEDS', 'PLANT', 'DRINK',
+         'FOOD', 'BARREL', 'BIN', 'BUCKET', 'BOX', 'BED', 'TABLE', 'CHAIR', 'DOOR', 'COFFIN', 'SLAB', 'TOOL', 'TRAPPARTS', 'GLOB')
 ASKS_PER_HOUR = 40
 QUIET = 28 * DAY         # a trouble given up is left alone this long
 TAIL = 1_500_000
@@ -75,7 +79,7 @@ def call(steward, snapshot, mode, **extra):
     payload = dict(extra, save=snapshot['save'], site=snapshot['site'], mode=mode)
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
     if 'STALLS_RESULT:' not in output:
-        raise RuntimeError('No stall receipt')
+        raise RuntimeError('No stall receipt: %s' % output.strip()[:120])
     return json.JSONDecoder().raw_decode(output.split('STALLS_RESULT:', 1)[1].lstrip())[0]
 
 
@@ -164,9 +168,9 @@ def rule_choice(kind, facts, acts):
             return a
     if facts.get('place_reachable') is False and 'remove_plan' in acts:
         return 'remove_plan'
-    if listed(facts.get('called_off')) and 'cancel_order' in acts:
+    if sum(r.get('times') or 0 for r in listed(facts.get('called_off'))) >= CALLED_OFF_OFTEN and 'cancel_order' in acts:
         return 'cancel_order'
-    for a in ('wait', 'cancel_job', 'cancel_order', 'tell_owner'):
+    for a in ('wait', 'cancel_job', 'tell_owner'):
         if a in acts:
             return a
     return acts[0]
@@ -176,7 +180,7 @@ def ask(c, talk, acts, looks_left):
     names = acts + ([t for t in TOOLS if t.startswith('look_')] if looks_left else [])
     schema = {'type': 'object', 'additionalProperties': False, 'required': ['tool', 'reason'],
               'properties': {'tool': {'type': 'string', 'enum': names}, 'reason': {'type': 'string'},
-                             'kind': {'type': 'string'}, 'word': {'type': 'string'}, 'item': {'type': 'string', 'enum': list(MAKE)},
+                             'kind': {'type': 'string', 'enum': list(GOODS)}, 'word': {'type': 'string'}, 'item': {'type': 'string', 'enum': list(MAKE)},
                              'count': {'type': 'integer'}, 'days': {'type': 'integer'}, 'note': {'type': 'string'}}}
     response = c.steward.client(timeout=ASK_SECONDS).chat(
         model=c.steward.model, think=False, format=schema, options={'temperature': 0, 'num_predict': 160, 'num_ctx': 4096},
@@ -268,14 +272,18 @@ def handle(c, snapshot, memory, key, found):
     looked, got, who = [], None, 'ollama'
     if len(asks) < ASKS_PER_HOUR and not getattr(c, 'dry_run', False):
         try:
+            began = time.time()
             for turn in range(MAX_LOOKS + 1):
                 asks.append(time.time())
-                got = ask(c, talk, acts, turn < MAX_LOOKS)
+                got = ask(c, talk, acts, turn < MAX_LOOKS and time.time() - began < TALK_SECONDS - 2 * ASK_SECONDS)
                 if not got['tool'].startswith('look_'):
                     break
                 what = got['tool'][5:]
-                answer = call(c.steward, snapshot, 'look', what=what, also=got.get('word') if what == 'stock' else None,
-                              word=(got.get('kind') if what == 'stock' else got.get('word')) or '').get('answer')
+                try:
+                    answer = call(c.steward, snapshot, 'look', what=what, also=(got.get('word') or '') if what == 'stock' else '',
+                                  word=(got.get('kind') if what == 'stock' else got.get('word')) or '').get('answer')
+                except Exception as exc:      # a look that fails is told to the model, not the end of the talk
+                    answer = {'error': str(exc)[:120]}
                 looked.append({'tool': got['tool'], 'word': got.get('word'), 'kind': got.get('kind')})
                 talk += [{'role': 'assistant', 'content': json.dumps(got)}, {'role': 'user', 'content': json.dumps({'answer': answer})[:1800]}]
                 got = None

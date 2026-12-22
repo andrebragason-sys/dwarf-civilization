@@ -61,7 +61,8 @@ local home local function start()   -- a place the fort's dwarves walk from
  if not home then for _,u in ipairs(dfhack.units.getCitizens(true)) do local g=dfhack.maps.getWalkableGroup(u.pos) if g~=0 then home=xyz2pos(u.pos.x,u.pos.y,u.pos.z) break end end end return home end
 local function reach(i) local x,y,z=dfhack.items.getPosition(i) return x and start() and dfhack.maps.canWalkBetween(start(),xyz2pos(x,y,z)) end
 local function stock(kind,word)
- local list=df.global.world.items.other[kind] if not list then return nil end
+ -- 0.100.372: a kind the game does not know throws; that lost the model's whole answer three times.
+ local ok,list=pcall(function() return df.global.world.items.other[kind] end) if not ok or not list then return nil end
  local n,r,tied=0,0,0
  for _,i in ipairs(list) do
   local mi=dfhack.matinfo.decode(i) local ok=not word or word=='' or (dfhack.items.getReadableDescription(i)..' '..(mi and mi:toString() or '')):lower():find(word:lower(),1,true)

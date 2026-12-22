@@ -80,6 +80,19 @@ class Stalls(unittest.TestCase):
         self.assertIn('still stood there', last['messages'][1]['content'])
         f.note.assert_any_call('stall_order', 'wait', False)
 
+    def test_a_look_that_fails_does_not_end_the_talk(self):
+        f = Fort([{'tool': 'look_stock', 'kind': 'CLOTH', 'reason': 'x'}, {'tool': 'cancel_order', 'reason': 'no'}])
+        real = f.call
+        f.call = lambda s, n, mode, **k: (_ for _ in ()).throw(RuntimeError('No stall receipt')) if mode == 'look' else real(s, n, mode, **k)
+        f.day(0); f.day(5)
+        self.assertEqual(f.events('stall_handled')[0]['by'], 'ollama')
+        self.assertIn('No stall receipt', f.asked[-1]['messages'][-2]['content'])
+
+    def test_the_rules_alone_never_cancel_for_one_failure(self):
+        acts = ['cancel_order', 'wait', 'tell_owner']
+        self.assertEqual(fs.rule_choice('order', {'called_off': [{'times': 1}, {'times': 1}]}, acts), 'wait')
+        self.assertEqual(fs.rule_choice('order', {'called_off': [{'times': 59}]}, acts), 'cancel_order')
+
     def test_an_order_that_moves_is_left_alone(self):
         f = Fort([])
         for d in range(0, 12, 3):
