@@ -5830,6 +5830,17 @@
       "learned": "More of a poor thing is not a good thing. A remedy is only one when the longing falls.",
       "change": "fortress_bottleneck names a longing no hall answers. For a good meal the local model may choose one cook for all the kitchens, who grows into a master, or fine food from the caravans; for a trinket of one's own, more trinkets and more of them sent out. It counts as helped only when three dwarves in ten fewer long for it. A fort with nothing planned is no longer told to find more miners.",
       "during_run": true
+    },
+    {
+      "version": "0.100.405",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "Several troubles worked on side by side",
+      "what_went_wrong": "The harness worked on one limit at a time. It had food put on the list for the next caravan, two months off, and so the longing for a good meal, felt by every dwarf, was not even looked at.",
+      "learned": "A small matter that waits must not stand in the door.",
+      "change": "fortress_bottleneck works on up to three limits at once, each judged by its own figures. What the cooks lack is read as raw food, not as finished meals.",
+      "during_run": true
     }
   ]
 }

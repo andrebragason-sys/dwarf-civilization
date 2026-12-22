@@ -156,7 +156,7 @@ class Bottleneck(unittest.TestCase):
 
     def test_a_hall_the_dwarves_miss(self):
         """0.100.403: thirteen of fourteen dwarves longed to pray, and the temple waited for a tavern that waited for a fifteenth."""
-        skills = {'moods': {'last': {'citizens': 14, 'needs': [['EatGoodMeal', 14], ['PrayOrMeditate', 13], ['MakeMerry', 12]]}},
+        skills = {'moods': {'last': {'citizens': 14, 'needs': [['PrayOrMeditate', 13], ['MakeMerry', 12]]}},
                   'rooms': {'rooms': {'deep_hall': {'status': 'done'}}, 'dig_backlog': 0}}
         fort = Fort(skills)
         self.assertEqual(list(fort.days(7, 400)), [('hall_missed', 'temple')])
@@ -184,6 +184,16 @@ class Bottleneck(unittest.TestCase):
             self.assertIsNone(sa.step(fort.c, {}, DAY))
             self.assertIn('DIPLOMACY', sa.step(fort.c, {}, 3 * DAY))                # still there: something is wrong
             self.assertIsNone(sa.step(fort.c, {}, 4 * DAY))
+
+    def test_small_matters_do_not_hold_up_great_ones(self):
+        """0.100.404: food for the next caravan kept the one cook from being chosen for two months."""
+        fort = Fort({'moods': {'last': {'citizens': 14, 'needs': [['EatGoodMeal', 14]]}}})
+        why = {'cooking goods': {'all': 0, 'free': 0}}
+        got = fort.days(9, 400, needs={'cooking goods': 2}, why=why, shops={'Kitchen': {'built': 1, 'busy': 0, 'queued': 0}})
+        self.assertEqual(set(got), {('need_unmet', 'EatGoodMeal'), ('material_short', 'cooking goods')})
+        self.assertEqual([k for k, _ in fort.events].count('bottleneck_found'), 2)
+        fb.buy(fort.c, 'cooking goods')
+        self.assertIn('food', fort.c.a['skills']['trade']['raised'])
 
     def test_a_longing_no_hall_stills(self):
         """0.100.404: 664 meals in store, none worth more than ten, and fourteen of fourteen dwarves longed for a good one."""

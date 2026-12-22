@@ -23,6 +23,7 @@ from fortress_ai import ROOT
 SOURCE = (ROOT / 'lua' / 'bottleneck.lua').read_text(encoding='utf-8')
 DAY = 1200
 WEEK = 7 * DAY
+AT_ONCE = 3          # Limits worked on side by side.
 KEPT = 10            # Looks kept however long ago they were.
 LONG_WAIT = 28       # Days of digging ahead that are too many.
 BETTER = 1.3         # A pace this many times the old one: the remedy worked.
@@ -192,43 +193,60 @@ def troubles(c, snapshot, now):
     looks[:] = [l for i, l in enumerate(looks) if 0 <= now - l['at'] <= (WEEK if len(looks) - i > KEPT else 60 * DAY)]
     note_people(memory, looks)
     rest = memory.setdefault('eased', {})
-    current = memory.get('current')
     found = {(k, s): (w, f) for w, k, s, f in limits(looks, skills)}
-    if current:
-        key = (current['kind'], current['subject'])
-        # Judged by the looks since the remedy was taken: the old ones still show the trouble (0.100.395: the miners went back
-        # to their rock, and the average called it a failure).
-        acted = (((skills.get('workaround') or {}).get('open') or {}).get('%s:%s' % key) or {}).get('at') or current['since']
-        since = [l for l in looks if l['at'] > acted]
-        value = measure(key[0], since, key[1], skills) if since else 0.0
-        better = len(since) >= 3 and (value >= BETTER * current['was'] if current['was'] > 0 else value > 0)
-        if key[0] == 'need_unmet':
-            better = len(since) >= 3 and value >= current['was'] + 0.3   # Three dwarves in ten fewer long for it.
-        if key[0] in ('digging_slow', 'miners_elsewhere') and not any(l['mining'] for l in looks[-4:]):
-            better = False                  # Judged only while somebody digs.
-        if not better and key not in found:
-            # Out of sight for a while (nothing marked, a holiday): no remedy is credited with that.
-            current.setdefault('unseen', now)
-            if now - current['unseen'] < WEEK:
-                return {key: current['facts']}
-            ((skills.get('workaround') or {}).get('open') or {}).pop('%s:%s' % key, None)
-            c.loop.event('bottleneck_gone', limit=key[0], subject=key[1])
-            memory['current'] = None
-        elif better:
-            c.loop.event('bottleneck_eased', limit=key[0], subject=key[1], was=round(current['was'], 2), now=round(value, 2),
-                         days=(now - current['since']) // DAY)
-            rest['%s:%s' % key] = now
-            memory['current'] = None
+    # Up to AT_ONCE limits are worked on side by side (0.100.404: food for the next caravan, a small matter that waits two months,
+    # had kept the one cook from ever being chosen). `current` is the first of them, for the pages.
+    working = memory.setdefault('working', [])
+    if memory.get('current') and not working:
+        working.append(memory['current'])
+    out = {}
+    for current in list(working):
+        facts = follow(c, skills, memory, looks, found, current, now)
+        if facts is None:
+            working.remove(current)
         else:
-            current.pop('unseen', None)
-            return {key: found[key][1]}
+            out[(current['kind'], current['subject'])] = facts
     for (kind, subject), (weight, facts) in sorted(found.items(), key=lambda f: -f[1][0]):
-        if now - rest.get('%s:%s' % (kind, subject), -10 ** 9) < REST:
+        if len(working) >= AT_ONCE:
+            break
+        if (kind, subject) in out or now - rest.get('%s:%s' % (kind, subject), -10 ** 9) < REST:
             continue
-        memory['current'] = {'kind': kind, 'subject': subject, 'since': now, 'was': measure(kind, looks, subject, skills), 'facts': facts}
+        working.append({'kind': kind, 'subject': subject, 'since': now, 'was': measure(kind, looks, subject, skills), 'facts': facts})
         c.loop.event('bottleneck_found', limit=kind, subject=subject, facts=facts, weight=round(weight, 2))
-        return {(kind, subject): facts}
-    return {}
+        out[(kind, subject)] = facts
+        break   # One new one a look: each choice is the model's own question.
+    memory['current'] = working[0] if working else None
+    return out
+
+
+def follow(c, skills, memory, looks, found, current, now):
+    """The facts of a limit being worked on, or None once it is eased or gone."""
+    key = (current['kind'], current['subject'])
+    # Judged by the looks since the remedy was taken: the old ones still show the trouble (0.100.395: the miners went back
+    # to their rock, and the average called it a failure).
+    acted = (((skills.get('workaround') or {}).get('open') or {}).get('%s:%s' % key) or {}).get('at') or current['since']
+    since = [l for l in looks if l['at'] > acted]
+    value = measure(key[0], since, key[1], skills) if since else 0.0
+    better = len(since) >= 3 and (value >= BETTER * current['was'] if current['was'] > 0 else value > 0)
+    if key[0] == 'need_unmet':
+        better = len(since) >= 3 and value >= current['was'] + 0.3   # Three dwarves in ten fewer long for it.
+    if key[0] in ('digging_slow', 'miners_elsewhere') and not any(l['mining'] for l in looks[-4:]):
+        better = False                  # Judged only while somebody digs.
+    if better:
+        c.loop.event('bottleneck_eased', limit=key[0], subject=key[1], was=round(current['was'], 2), now=round(value, 2),
+                     days=(now - current['since']) // DAY)
+        memory.setdefault('eased', {})['%s:%s' % key] = now
+        return None
+    if key in found:
+        current.pop('unseen', None)
+        return found[key][1]
+    # Out of sight for a while (nothing marked, a holiday): no remedy is credited with that.
+    current.setdefault('unseen', now)
+    if now - current['unseen'] < WEEK:
+        return current['facts']
+    ((skills.get('workaround') or {}).get('open') or {}).pop('%s:%s' % key, None)
+    c.loop.event('bottleneck_gone', limit=key[0], subject=key[1])
+    return None
 
 
 # --- the remedies (levers for fortress_workaround's playbook) ---------------------------------------------------------------
@@ -277,7 +295,7 @@ def shop_sooner(c, subject):
     return 'the room with another %s (%s) is dug next' % (subject, name)
 
 
-TRADED = {'stone': 'stone', 'iron': 'iron', 'steel': 'steel', 'leather': 'leather', 'food': 'food'}
+TRADED = {'stone': 'stone', 'iron': 'iron', 'steel': 'steel', 'leather': 'leather', 'cooking goods': 'food'}
 VECTOR = {'stone': 'BOULDER', 'iron': 'BAR', 'steel': 'BAR', 'leather': 'SKIN_TANNED', 'cloth': 'CLOTH', 'thread': 'THREAD', 'wood': 'WOOD'}
 
 
