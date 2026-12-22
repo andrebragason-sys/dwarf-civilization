@@ -76,7 +76,7 @@ if p.assign and p.only_dig then
  local digs={} for _,u in ipairs(citizens) do if u.status.labors.MINE then digs[u.id]=true end end
  for _,d in ipairs(df.global.plotinfo.labor_info.work_details) do
   local mode=df.work_detail_mode and df.work_detail_mode[d.flags.mode]
-  if not d.allowed_labors.MINE and (d.allowed_labors.ENGRAVER or d.allowed_labors.HERBALIST)
+  if not d.allowed_labors.MINE and (d.allowed_labors.ENGRAVER or d.allowed_labors.STONECUTTER or d.allowed_labors.HERBALIST)   -- smoothing is the stonecutters (0.100.401)
      and (mode=='EverybodyDoesThis' or (mode=='OnlySelectedDoesThis' and #d.assigned_units>#citizens/2)) then
    d.assigned_units:resize(0)
    for _,u in ipairs(citizens) do if not digs[u.id] and dfhack.units.isAdult(u) then d.assigned_units:insert('#',u.id) end end

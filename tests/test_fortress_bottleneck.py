@@ -127,6 +127,12 @@ class Bottleneck(unittest.TestCase):
         fort.days(12, 5, every=4, mining=3)
         self.assertIn('bottleneck_eased', [k for k, _ in fort.events])
 
+    def test_smoothing_is_the_stonecutters_work(self):
+        """0.100.401: kept from engraving and gathering, Hallcages' miners went on smoothing."""
+        source = (fb.ROOT / 'lua' / 'miners.lua').read_text(encoding='utf-8')
+        for labor in ('ENGRAVER', 'STONECUTTER', 'HERBALIST'):
+            self.assertIn('d.allowed_labors.' + labor, source)
+
     def test_the_levers_reach_the_forge_and_the_caravan(self):
         import fortress_metal as fm
         import fortress_trade as ft

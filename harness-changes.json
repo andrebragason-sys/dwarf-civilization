@@ -5786,6 +5786,17 @@
       "learned": "An animal that grazes needs a meadow from its first day.",
       "change": "pasture.lua, once a day: a pen on the nearest open meadow by the gate, four animals to a pen, every new grazer led there; where nothing grows they go to the butcher before they starve. The jail is never sought at or under a cavern; where no floor is left for it, it is a hall of the main fortress. Work in leather and wood is set only for what is in store.",
       "during_run": true
+    },
+    {
+      "version": "0.100.401",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "Smoothing is the stonecutters' work",
+      "what_went_wrong": "The harness kept its miners from engraving and gathering, and they went on smoothing walls: the game counts smoothing as stonecutting. It found them away from their rock a second time.",
+      "learned": "When the same trouble comes back, the remedy was too narrow.",
+      "change": "miners.lua leaves stonecutting too to those without a pick, when the harness has chosen that remedy.",
+      "during_run": true
     }
   ]
 }
