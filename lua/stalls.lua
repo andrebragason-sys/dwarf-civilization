@@ -11,6 +11,10 @@ if not dfhack.isMapLoaded() or not dfhack.world.isFortressMode() then error('No 
 if df.global.world.cur_savegame.save_dir~=p.save or df.global.plotinfo.site_id~=p.site then error('Different fortress loaded') end
 local json=require('json')
 local out={mode=p.mode}
+-- 0.100.383: the game stands still while this runs. One look held it for 62 seconds, weighing every item of a kind by its full
+-- description. Counting now stops at the time allowed and says so ("at least").
+local T0,ALLOWED=os.clock(),p.allowed or 0.4
+local function late() if os.clock()-T0>ALLOWED then out.counted_only_partly=true return true end return false end
 local function done() print('STALLS_RESULT:'..json.encode(out)) end
 local orders=df.global.world.manager_orders.all or df.global.world.manager_orders
 local function jobs() local link=df.global.world.jobs.list.next return function() while link do local j=link.item link=link.next if j then return j end end end end
@@ -44,6 +48,7 @@ end
 local function cancels(word,most)
  local seen,list={},{} local r=df.global.world.status.reports
  for i=#r-1,math.max(0,#r-4000),-1 do
+  if i%100==0 and late() then break end
   local t=dfhack.df2utf(r[i].text) local a=t:find(' cancels ',1,true)
   if a then
    local what=t:sub(a+9)
@@ -69,8 +74,12 @@ local function stock(kind,word)
  -- 0.100.372: a kind the game does not know throws; that lost the model's whole answer three times.
  local ok,list=pcall(function() return df.global.world.items.other[kind] end) if not ok or not list then return nil end
  local n,r,tied=0,0,0
- for _,i in ipairs(list) do
-  local mi=dfhack.matinfo.decode(i) local ok=not word or word=='' or (dfhack.items.getReadableDescription(i)..' '..(mi and mi:toString() or '')):lower():find(word:lower(),1,true)
+ local said={}   -- the words of a kind and material, asked for once
+ for k,i in ipairs(list) do
+  if k%50==0 and late() then break end
+  local key=i:getType()..':'..i:getSubtype()..':'..i:getMaterial()..':'..i:getMaterialIndex()
+  if word and word~='' and said[key]==nil then local mi=dfhack.matinfo.decode(i) said[key]=(dfhack.items.getReadableDescription(i)..' '..(mi and mi:toString() or '')):lower():find(word:lower(),1,true)~=nil end
+  local ok=not word or word=='' or said[key]
   if ok and not i.flags.trader then n=n+1 if not free(i) then tied=tied+1 elseif reach(i) then r=r+1 end end
  end
  return {kind=kind,word=word,owned=n,free_and_reachable=r,in_use_or_forbidden=tied}
@@ -101,9 +110,11 @@ local function needs(items)
   if ji.has_material_reaction_product and ji.has_material_reaction_product~='' then r.must_yield=ji.has_material_reaction_product end
   if kind and kind~='NONE' then
    local list2=df.global.world.items.other[kind] local n=0
-   if list2 then for _,i in ipairs(list2) do if free(i) then
-    local ok,fit=pcall(function() return dfhack.job.isSuitableItem(ji,i:getType(),i:getSubtype()) and dfhack.job.isSuitableMaterial(ji,i:getMaterial(),i:getMaterialIndex(),i:getType()) end)
-    if ok and fit and reach(i) then n=n+1 if n>=50 then break end end end end end
+   local fits={}
+   if list2 then for k,i in ipairs(list2) do if k%50==0 and late() then break end if free(i) then
+    local key=i:getSubtype()..':'..i:getMaterial()..':'..i:getMaterialIndex()
+    if fits[key]==nil then local ok,fit=pcall(function() return dfhack.job.isSuitableItem(ji,i:getType(),i:getSubtype()) and dfhack.job.isSuitableMaterial(ji,i:getMaterial(),i:getMaterialIndex(),i:getType()) end) fits[key]=ok and fit or false end
+    if fits[key] and reach(i) then n=n+1 if n>=50 then break end end end end end
    r.fitting_and_reachable=n
   end
   list[#list+1]=r

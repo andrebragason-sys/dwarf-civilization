@@ -5588,6 +5588,17 @@
       "learned": "Wet stone drips through its ceiling as well as its walls, so even the level under it must wait for the drain.",
       "change": "New service worksdig, switched off until the owner approves a place: the passage three wide, then each step only when the one before is done. The wet stone and the level under it are cut only when the drain's foot meets a cavern's open ground, and the drain goes further down until it does; the last wall waits until everybody is out; water where it should not be stops the work and is told.",
       "during_run": true
+    },
+    {
+      "version": "0.100.383",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "A time limit on the stall detector's lookups",
+      "what_went_wrong": "The stall detector counted goods with no limit on how long the game had to stand still for it.",
+      "learned": "The minute's silence at 13:38 was not its doing: its counts take a hundredth of a second. It came as a walled-in quarry was opened to the fort. While Ollama thinks, two thirds of the work falls on the processor and the game slows.",
+      "change": "stalls.lua: every count stops after 0.4 seconds and says it was only partly counted; goods of one kind and material are weighed once.",
+      "during_run": true
     }
   ]
 }
