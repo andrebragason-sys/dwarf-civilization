@@ -99,9 +99,9 @@ def elsewhere(skills):
     if not (rooms.get('quarter') and quarry.get('start') and rooms.get('quarter_top')):
         return []
     try:
-        from fortress_quarter import Quarter
+        from fortress_quarter import quarter_of
         from fortress_rooms import quarter_stair_top
-        plans = Quarter(rooms).records(quarry['start'], rooms['quarter_top'], quarter_stair_top(quarry, rooms['quarter_top']))
+        plans = quarter_of(rooms).records(quarry['start'], rooms['quarter_top'], quarter_stair_top(quarry, rooms['quarter_top']))
     except Exception:
         return []
     out = []

@@ -442,11 +442,18 @@ local mine_all=room.mine and room.tiles or nil  -- The gallery as planned, befor
    -- Stairs first, one at a time from the top: ground below an undug stair
    -- cannot be reached, and marking it would only sit there.
    local stair_pending=false
-   for _,t in ipairs(room.tiles) do if t.dig and not dug(t) then stair_pending=true end end
+   for _,t in ipairs(room.tiles) do if t.dig and not t.aside and not dug(t) then stair_pending=true end end
    local first=true
    for _,t in ipairs(room.tiles) do
     local f=flags(t)
-    if t.dig then
+    if t.dig and t.aside then
+     -- 0.100.387: a great stair's other columns, cut from the hall's own floor once the shaft's stair stands; nothing waits for them.
+     local sh=shape(t)
+     if not stair_pending and not dug(t) and f.dig==df.tile_dig_designation.No and not busy(t) then
+      local kind=(sh=='WALL' and t.dig) or ((sh=='STAIR_UP' or (sh=='FLOOR' and t.dig=='DownStair')) and 'DownStair') or nil
+      if kind then f.dig=df.tile_dig_designation[kind];dfhack.maps.getTileBlock(xyz(t)).flags.designated=true;AQ.mark(t.x,t.y,t.z) end
+     end
+    elseif t.dig then
      -- A stair down is cut into the floor that is there; the others into rock.
      local sh=shape(t)
      -- 0.100.120: dry before deeper. Through an aquifer a mine's stair is cut one level lower only once the level above

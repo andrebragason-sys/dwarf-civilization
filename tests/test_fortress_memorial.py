@@ -28,7 +28,7 @@ class MemorialTests(unittest.TestCase):
         hall = {'tiles': [{'x': 0, 'y': 0, 'z': 5, 'dig': 'UpDownStair'}] + [{'x': x, 'y': y, 'z': 5} for x in range(10) for y in range(10)]}
         import fortress_quarter, fortress_rooms
         skills = {'rooms': {'quarter': True, 'quarter_top': 5, 'rooms': {'hall3': {'status': 'done'}}}, 'quarry': {'plan': {'start': [1, 1]}}}
-        with unittest.mock.patch.object(fortress_quarter, 'Quarter', return_value=unittest.mock.Mock(records=lambda *a: {'hall3': hall})), \
+        with unittest.mock.patch.object(fortress_quarter, 'quarter_of', return_value=unittest.mock.Mock(records=lambda *a: {'hall3': hall})), \
                 unittest.mock.patch.object(fortress_rooms, 'quarter_stair_top', return_value=5):
             got = fm.elsewhere(skills)
         self.assertTrue(got)

@@ -673,7 +673,8 @@ def wanted(controller, snapshot, memory):
         'dorm3': citizens > 22 and beds < citizens,
         # The stone quarter: once stone is reached and the wing's dormitory is dug, or lost (0.100.109: Brassvessels'
         # wing stood under seven feet of pool water, its dormitory 'flooded', and the main fortress waited for it for ever).
-        'deep_hall': stone and settled('dorm2'),
+        # 0.100.387: seven dwarves need no second dormitory: the main fortress's core is then begun at once.
+        'deep_hall': stone and (settled('dorm2') or citizens <= 8),
         'homes1': stone and done('deep_hall'),
         'homes2': stone and done('homes1') and beds < citizens + 4,
         # The city's public rooms, each once the one before it is dug.
@@ -734,7 +735,8 @@ def wanted(controller, snapshot, memory):
     for n in LEVELS:
         hall, first, second = 'lower%d' % n, 'lower%da' % n, 'lower%db' % n
         short = room_for < citizens + ahead
-        need[hall] = stone and (settled(before) or not need.get(before)) and (status_of(hall) is not None or short)
+        # 0.100.387: never before the levels above it: Hallcages began its fourth level first, for no home was asked for yet.
+        need[hall] = stone and (settled(before) or not need.get(before)) and (status_of(hall) is not None or (short and done('cross')))
         need[first] = stone and done(hall) and (started(first) or short)
         need[second] = stone and done(hall) and settled(first) and (started(second) or short)
         before = second
@@ -771,6 +773,9 @@ def wanted(controller, snapshot, memory):
         if memory.get('pumped_dry'):       # 0.100.145: a screw pump emptied the stair's foot; the mine goes on below.
             met_at = None
         if met_at and MINES.index(name) + 1 > met_at:
+            need[name] = False
+        mine_top = mine_z((skills.get('quarry') or {}).get('plan') or {})
+        if mine_top and mine_top - (MINES.index(name) + 1) < 2:   # 0.100.387: the map's own floor (Hallcages: 47 levels below the grass)
             need[name] = False
         before = name
     # More farm plots under the shallow fort while the plots are too few for the dwarves.
@@ -1838,7 +1843,7 @@ def step(controller, snapshot):
     # autonomy-runtime/quarter-hold exists the quarter's levels are neither planned nor dug; what the old
     # quarter built stays, and nothing else of the quarter is asked for.
     if quartered:
-        from fortress_quarter import LEVELS, Quarter
+        from fortress_quarter import LEVELS, begin_cores, quarter_of
         top = quarry_plan['quarry_z'] - (1 if quartered == 'below' else 0)
         # 0.100.110: a level of rock between the aquifer and the quarter. An aquifer seeps down into any open tile beneath
         # it, so a level dug right under it leaks (Brassvessels' quarter, planned on z146 under its aquifer at z147, had its
@@ -1863,9 +1868,19 @@ def step(controller, snapshot):
                 if (records_now.get(n) or {}).get('status') in ('flooded', 'skipped'):
                     records_now.pop(n)
             memory['quarter_fix_91'] = True
+        if not held and (memory.get('quarter') or {}).get('cores') is None:
+            # 0.100.387: a fort whose main fortress is not begun lays it on centre cores; the old plan's marks are taken back.
+            was = quarter_of(memory, 1 if quartered == 'below' else 0).records(quarry_plan['start'], top, quarter_stair_top(quarry_plan, top))
+            undone = begin_cores(memory, records_now, quartered, was)
+            if undone is not None:
+                tiles = [t for n in undone for t in (was.get(n) or {}).get('tiles', []) if (records_now.get(n) or {}).get('status') == 'digging']
+                for n in undone:
+                    records_now.pop(n, None)
+                    (memory.get('progress') or {}).pop(n, None)
+                controller.loop.event('quarter_on_cores', undone=sorted(undone), unmarked=take_back_marks(controller, snapshot, tiles))
         if not held:
             plan.update(quarter_mines(quarry_plan, top, memory.get('mine_bypass')))
-            plan.update(Quarter(memory, shift=1 if quartered == 'below' else 0).records(quarry_plan['start'], top, quarter_stair_top(quarry_plan, top)))
+            plan.update(quarter_of(memory, 1 if quartered == 'below' else 0, quarry_plan['start'], __import__('fortress_rules').MAP_W).records(quarry_plan['start'], top, quarter_stair_top(quarry_plan, top)))
             # 0.100.97: the deep floors below the quarter (the grand city, great works, civic, burial, guild, drill
             # and jail floors) were left out of a quartered fort's plan, so they were never dug. Only floors
             # wholly beneath the quarter's levels are taken.
@@ -2005,8 +2020,8 @@ def step(controller, snapshot):
     if quartered and held:
         want = [n for n in want if n in plan]
     if quartered and not held:  # Rooms for the names the fort now asks for, a new level planned when needed (rule 6).
-        from fortress_quarter import Quarter, handles
-        quarter = Quarter(memory, shift=1 if quartered == 'below' else 0)
+        from fortress_quarter import handles, quarter_of
+        quarter = quarter_of(memory, 1 if quartered == 'below' else 0, quarry_plan['start'], __import__('fortress_rules').MAP_W)
         levels_before = len((memory.get('quarter') or {}).get('levels') or [])
         chooser = leader_chooser(controller, snapshot)
         unplaced = []

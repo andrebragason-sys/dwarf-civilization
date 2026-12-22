@@ -5632,6 +5632,17 @@
       "learned": "What every old fort has, a new one may not.",
       "change": "defence.lua: the alert away from dust and gas is only looked for once it exists.",
       "during_run": true
+    },
+    {
+      "version": "0.100.387",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "The main fortress on centre cores, on any ground",
+      "what_went_wrong": "The owner's centre cores stood in the layout editor and were never dug: Hallcages began its deep fortress on the old plans, and began it on the fourth level down with seven dwarves, for the first hall waited on a dormitory nobody needed. The room planning also took a map to be as deep as Brassvessels'.",
+      "learned": "A fort may land anywhere: on a narrow map, near an edge, or over ground only forty-seven levels deep. The plan must be fitted to the place.",
+      "change": "fortress_quarter.CoreQuarter: every level of a new fort is a centre core with a two by two great stair; other layouts are joined east and west of its main hallway as their rooms are wanted, and their halls are dug as wide as they are drawn. Where a layout does not fit the map another is chosen, or it gets a floor of its own. The first hall comes first, lower levels only after the third. The mine stops at the map's floor and the grand city's depth follows the ground there is. Forts already dug keep their plans.",
+      "during_run": true
     }
   ]
 }

@@ -112,6 +112,102 @@ class Quarter(unittest.TestCase):
         stair = [(t['z'], t['dig']) for t in q.records(START, 122, 123)['hall3']['tiles'] if t.get('dig')]
         self.assertEqual(stair, [(123, 'DownStair'), (122, 'UpStair'), (122, 'UpDownStair')])  # Reached from the old stone level; NW stair
 
+class Cores(unittest.TestCase):
+    """0.100.387: a new fort's main fortress on centre cores, other layouts joined to their main hallway."""
+    NAMES = ['deep_hall', 'homes1', 'homes2', 'hall2', 'hospital', 'tavern', 'temple', 'works', 'library', 'offices', 'hall3',
+             'foundry', 'smithy', 'kitchens', 'leather', 'cloth', 'farmwork', 'cross', 'homes3', 'ashery', 'bowyer', 'kilns',
+             'crafts', 'brewery', 'homes4', 'homes5', 'lower1', 'lower1a', 'larder', 'catacomb', 'array1', 'array2']
+
+    def fort(self, plans='ABCABC', size=240, names=None, anchor=None):
+        memory = {'quarter': {'cores': True}}
+        at = anchor or {'x': 112, 'y': 119, 'z': 46}
+        q = fq.quarter_of(memory, 0, at, size)
+        ch = lambda k: (plans[k] if isinstance(plans, (list, tuple, str)) else plans, 'test', 'Urist')
+        placed = [n for n in (names or self.NAMES) if q.give(n, ch)]
+        return memory, q, placed
+
+    def test_every_leaning_lays_a_sound_fort(self):
+        import fortress_cores as fc
+        for plans in ('ABCABC', *[[k] * 6 for k in fq.CORE_FOR]):
+            memory, q, placed = self.fort(plans)
+            self.assertEqual(placed, self.NAMES, plans)
+            for k, level in enumerate(memory['quarter']['levels']):
+                self.assertIn(level['plan'], fc.CORES)
+                g = q.grid(k)
+                self.assertEqual(sum(row.count('X') for row in g), 4)
+                ids = [s['id'] for s in q.slots(k)]
+                self.assertEqual(len(ids), len(set(ids)))
+                self.assertGreaterEqual(len(ids), len(lp.slots(q.base(k))))
+                self.assertTrue(q.inside(k))
+            used = [tuple(r) for gv in memory['quarter']['given'].values() for r in gv['rooms']]
+            self.assertEqual(len(used), len(set(used)))
+            recs = q.records({'x': 112, 'y': 119, 'z': 46}, 45, 45)
+            for name in ('smithy', 'hospital', 'cloth'):
+                self.assertTrue(recs[name]['furniture'], name)
+
+    def test_a_joined_layout_moves_no_room(self):
+        memory, q, _ = self.fort(names=['deep_hall', 'homes1', 'hall2'])
+        at = {'x': 112, 'y': 119, 'z': 46}
+        before = q.records(at, 45, 45)
+        for want in ('W', 'D'):
+            q.add_wing(want)
+        self.assertEqual(len(memory['quarter']['levels'][0]['wings']), 2)
+        key = lambda r: sorted((t['x'], t['y'], t['z'], t.get('dig')) for t in r['tiles'])
+        after = fq.quarter_of(memory, 0, at, 240).records(at, 45, 45)
+        for n in before:
+            self.assertEqual(key(before[n]), key(after[n]), n)
+
+    def test_every_room_is_reached_over_ground_that_is_dug(self):
+        memory, q, placed = self.fort()
+        at = {'x': 112, 'y': 119, 'z': 46}
+        recs = q.records(at, 45, 45)
+        for k in range(len(memory['quarter']['levels'])):
+            z, ground = 45 - k, {(112, 119)}
+            for n in placed:
+                r = recs[n]
+                ground |= {(t['x'], t['y']) for t in r['tiles'] if t['z'] == z}
+                ground |= {(t['x'], t['y']) for c in r.get('cells', []) for t in c['tiles'] if t['z'] == z}
+            seen, todo = {(112, 119)}, [(112, 119)]
+            while todo:
+                x, y = todo.pop()
+                for n in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                    if n in ground and n not in seen:
+                        seen.add(n)
+                        todo.append(n)
+            self.assertEqual(ground - seen, set(), k)
+
+    def test_the_great_stair_never_holds_up_the_digging(self):
+        memory, q, _ = self.fort()
+        at = {'x': 112, 'y': 119, 'z': 46}
+        recs = q.records(at, 45, 45)
+        cross = recs['cross']['tiles']
+        self.assertEqual(len({(t['x'], t['y']) for t in cross if t.get('aside')}), 3)
+        square = {(t['x'], t['y']) for t in cross if t.get('aside')}
+        self.assertFalse([t for t in cross if not t.get('dig') and (t['x'], t['y']) in square])
+        self.assertFalse([t for t in recs['homes1']['tiles'] if t.get('aside')])
+        self.assertEqual(max(t['z'] for t in cross), 45)      # never above the first core
+
+    def test_any_landing_place_fits(self):
+        """The owner, 2026-12-22 15:17: "the harness has to be adaptive to being able to land wherever"."""
+        for size in (96, 144, 192, 288):
+            for y in (40, size // 2):
+                for x in (40, size - 40):
+                    memory, q, placed = self.fort(size=size, anchor={'x': x, 'y': y, 'z': 46})
+                    for n in ('deep_hall', 'homes2', 'smithy', 'hospital', 'kitchens', 'farmwork', 'kilns'):
+                        self.assertIn(n, placed, (size, x, y))
+                    for k in range(len(memory['quarter']['levels'])):
+                        self.assertTrue(q.inside(k), (size, x, y, memory['quarter']['levels'][k]))
+
+    def test_a_fort_already_begun_keeps_its_plans(self):
+        plans = {'lower1': {'tiles': [{}] * 1000}}
+        old = {'levels': [{'plan': 'A'}], 'given': {'lower1': {}}}
+        for rec, begun in (({'status': 'digging', 'left': 1000}, False), ({'status': 'digging', 'left': 700}, True), ({'status': 'done'}, True)):
+            memory = {'quarter': dict(old)}
+            got = fq.begin_cores(memory, {'lower1': rec}, 'full', plans)
+            self.assertEqual(got, None if begun else ['lower1'])
+            self.assertEqual(bool(memory['quarter']['cores']), not begun)
+        self.assertIsNone(fq.begin_cores({'quarter': dict(old)}, {}, 'below', plans))
+
 
 if __name__ == '__main__':
     unittest.main()

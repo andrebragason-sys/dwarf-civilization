@@ -365,3 +365,297 @@ class Quarter:
         dx, dy = {'N': (0, -1), 'S': (0, 1), 'W': (-1, 0), 'E': (1, 0)}[d]
         out = [at(end[0] + dx * n, end[1] + dy * n) for n in range(1, 26)]
         return {'name': name, 'tiles': stairs + [at(x, y) for x, y in st if g[y][x] != 'X'] + out, 'mine': True}
+
+
+# --- the main fortress on centre cores (0.100.387) ----------------------------------------------------------------------
+# Which core suits a leader: the plan the leader would have chosen (fortress_levelplan.choose) names the leaning.
+CORE_FOR = {'martial': 'core_round_star', 'proud': 'core_round_star', 'orderly': 'core_square_cross',
+            'private': 'core_square_cross', 'sociable': 'core_round_cross', 'nature': 'core_round_cross',
+            'craftsman': 'core_diamond_cross'}
+CORE_TURNS = ('core_round_cross', 'core_square_cross', 'core_diamond_cross')
+MARGIN = 3        # tiles kept to the map's edge
+
+
+_ROOMS = {}       # a grid's rooms, read once (the search for ways is slow, and a pass asks for them hundreds of times)
+
+
+def rooms_of(g):
+    from fortress_levelplan import slots
+    key = '\n'.join(''.join(r) for r in g)
+    if key not in _ROOMS:
+        if len(_ROOMS) > 200:
+            _ROOMS.clear()
+        _ROOMS[key] = slots(g)
+    return _ROOMS[key]
+
+
+class CoreQuarter(Quarter):
+    """The deep main fortress as the owner wants its floors (2026-12-22 00:23: "the center core is what the dwarves dig down
+    to start with and build layouts out from"): every level is a centre core, its great stair two by two through all of them,
+    and other layouts are joined to the core's main hallway, one on each side, when a room of theirs is wanted. New forts
+    only (memory['quarter']['cores']); a level laid keeps its core, and a joined layout keeps its place."""
+
+    def __init__(self, memory, shift=0, anchor=None, size=None):
+        super().__init__(memory, shift)
+        self.m['cores'] = True
+        self.anchor, self.size = anchor, size
+        self._pieces = {}
+        self._bases, self._parts, self._kinds = {}, {}, None
+
+    def base(self, k):
+        key = self.m['levels'][k]['plan']
+        if key not in self._bases:
+            self._bases[key] = self.lay(key)
+        return self._bases[key]
+
+    @staticmethod
+    def lay(key):
+        import fortress_cores as fc
+        make = fc.CORES.get(key) or fc.BUILTIN.get(key)
+        if make:
+            return [list(r) for r in make()]
+        import fortress_levelplan as lp
+        return [list(r) for r in lp.strip_nw((lp.PLANS.get(key) or lp.BUILTIN[key])())]
+
+    def wing_part(self, key, side):
+        """A layout as it is joined: its main stair and northwest stair turned to street, and the rows of its street that
+        meet the core's hallway."""
+        import fortress_levelplan as lp
+        if (key, side) not in self._parts:
+            g = lp.strip_nw(lp.PLANS[key]())
+            band = lp.exit_band(g, 'W' if side == 'E' else 'E')
+            self._parts[key, side] = [['=' if c == 'X' else c for c in row] for row in g], band
+        return self._parts[key, side]
+
+    def grid(self, k):
+        import fortress_levelplan as lp
+        if k in self._grids:
+            return self._grids[k][0]
+        g = self.base(k)
+        pieces = [(None, 0, 0, g)]                                   # (wing number, x, y, its own grid)
+        for i, wing in enumerate(self.m['levels'][k].get('wings') or []):
+            band = lp.exit_band(self.base(k), wing['side'])
+            part, meets = self.wing_part(wing['plan'], wing['side'])
+            if not band or not meets:
+                continue
+            y0 = pieces[0][2] + band[0]                              # the hallway's rows in the grid as it stands
+            top = y0 - meets[0]
+            up = max(0, -top)
+            down = max(0, top + len(part) - len(g))
+            W = len(g[0])
+            g = [['#'] * W for _ in range(up)] + g + [['#'] * W for _ in range(down)]
+            pieces = [(n, x, y + up, p) for n, x, y, p in pieces]
+            top += up
+            y0 += up
+            block = [['#'] * (len(part[0]) + lp.CONNECTOR) for _ in g]
+            at = lp.CONNECTOR if wing['side'] == 'E' else 0
+            for y, row in enumerate(part):
+                block[top + y][at:at + len(row)] = row
+            for y in range(y0, y0 + 3):
+                for x in range(lp.CONNECTOR):
+                    block[y][x if wing['side'] == 'E' else len(part[0]) + x] = '='
+            if wing['side'] == 'E':
+                pieces.append((i, W + lp.CONNECTOR, top, part))
+                g = [a + b for a, b in zip(g, block)]
+            else:
+                pieces = [(n, x + len(block[0]), y, p) for n, x, y, p in pieces] + [(i, 0, top, part)]
+                g = [b + a for a, b in zip(g, block)]
+        self._grids[k] = (g, [])
+        self._pieces[k] = pieces
+        return g
+
+    def slots(self, k):
+        """The core's rooms by their own ids; a joined layout's 1000 a wing apart, counted across it from its corner."""
+        import fortress_levelplan as lp
+        g = self.grid(k)
+        out = []
+        base = {frozenset(map(tuple, r['tiles'])): r['id'] for r in rooms_of(self.base(k))}
+        for n, x0, y0, part in self._pieces[k]:
+            W, H = len(part[0]), len(part)
+            mine = [r for r in rooms_of(g) if all(x0 <= x < x0 + W and y0 <= y < y0 + H for x, y in r['tiles'])]
+            if n is None:
+                out += [dict(r, id=base[key]) for r in mine
+                        for key in [frozenset((x - x0, y - y0) for x, y in r['tiles'])] if key in base]
+            else:
+                mine.sort(key=lambda r: (min(x for x, _ in r['tiles']) - x0, min(y for _, y in r['tiles']) - y0))
+                out += [dict(r, id=1000 * (n + 1) + i) for i, r in enumerate(mine)]
+        return out
+
+    def plan_level(self, choose_plan, want=None):
+        k = len(self.m['levels'])
+        if k >= LEVELS:
+            return None
+        import fortress_cores as fc
+        leaning, why, who = choose_plan(k)
+        key = CORE_FOR.get(leaning) or CORE_TURNS[k % len(CORE_TURNS)]
+        if key not in fc.CORES:
+            key = next(iter(fc.CORES))
+        # The leader's core, else another; where the stair stands too near the map's edge for any, the first level plan
+        # that fits there (the owner, 2026-12-22 15:17: "the harness has to be adaptive to being able to land wherever").
+        import fortress_levelplan as lp
+        order = [key] + [c for c in fc.CORES if c != key] + ([leaning] if leaning in lp.PLANS else []) + list(lp.PLANS)
+        if want and k and not self.m['levels'][-1].get('wings'):   # too narrow a map for a layout beside a core: a floor of its own
+            order.sort(key=lambda plan: want not in self.kinds().get(plan, ()))
+        for plan in order:
+            self.m['levels'].append({'plan': plan, 'why': '%s: %s' % (why.split(':')[0], fc.CORE_NAMES.get(plan, plan)),
+                                     'leader': who, 'nw': False, 'core': plan in fc.CORES, 'leaning': leaning})
+            if self.inside(k):
+                return k
+            self.m['levels'].pop()
+            self._grids.pop(k, None)
+        return None
+
+    def inside(self, k):
+        """Whether the level, as it now is, lies on the map: within its edges, and above its floor (Hallcages' map is only
+        64 levels deep, 47 of them below its grass)."""
+        if not (self.anchor and self.size):
+            return True
+        if self.anchor.get('z') is not None and self.anchor['z'] - 5 - k < 2:      # the quarter may lie a few levels under the stair's head
+            return False
+        from fortress_levelplan import to_map
+        g = self.grid(k)
+        at = to_map(g, self.anchor, 0)
+        a, b = at(0, 0), at(len(g[0]) - 1, len(g) - 1)
+        return all(MARGIN <= t[c] < self.size - MARGIN for t in (a, b) for c in ('x', 'y'))
+
+    def kinds(self):
+        """What rooms each layout holds."""
+        import fortress_levelplan as lp
+        if self._kinds is None:
+            self._kinds = {key: [s['kind'] for s in rooms_of(self.lay(key))] for key in lp.PLANS}
+        return self._kinds
+
+    def add_wing(self, want):
+        """Join a layout with rooms of the kind wanted to the core of a level already laid: the leader's own plan first."""
+        kinds = {key: have for key, have in self.kinds().items() if not key.startswith('compact') or want == 'B'}
+        for k, level in enumerate(self.m['levels']):
+            wings = level.setdefault('wings', [])
+            for side in ('E', 'W'):
+                if side in {w['side'] for w in wings}:
+                    continue
+                used = {w['plan'] for w in wings}
+                order = sorted((key for key, have in kinds.items() if have.count(want) and self.wing_part(key, side)[1]),
+                               key=lambda key: (key in used, key != level.get('leaning'), -min(kinds[key].count(want), 4), key))
+                for key in order:
+                    wings.append({'plan': key, 'side': side})
+                    self._grids.pop(k, None)
+                    if self.inside(k):
+                        self.m.setdefault('wings_added', []).append({'level': k, 'side': side, 'plan': key})
+                        return k
+                    wings.pop()
+                    self._grids.pop(k, None)
+        return None
+
+    def exact(self, want, shops):
+        """A room of just this kind, on the highest level that has one free."""
+        for k in range(len(self.m['levels'])):
+            pick, room_for = [], 0
+            for s in self.slots(k):
+                if s['id'] in self.taken(k) or s['kind'] != want:
+                    continue
+                if shops is None:
+                    return [(k, s['id'])]
+                n = len(fits(s['box']))
+                if n:
+                    pick.append(s)
+                    room_for += n
+                if room_for >= shops:
+                    return [(k, p['id']) for p in pick]
+        return None
+
+    def give(self, name, choose_plan):
+        kind = WANTS[name][0] if name in WANTS else None
+        if name in self.m['given'] or name in PROSPECTS or kind == 'streets' or kind in ('B', 'O'):
+            return super().give(name, choose_plan)
+        want, shops = ('W', len(SHOPS[name])) if name in SHOPS else (kind, None)
+        if not self.m['levels'] and self.plan_level(choose_plan) is None:
+            return False
+        for _ in range(2 * LEVELS + 2):
+            got = self.exact(want, shops)
+            if got is None and self.add_wing(want) is None and self.plan_level(choose_plan, want) is None:
+                got = self._find(want, None if shops else WANTS[name][1], shops)     # any great room will do
+                if got is None:
+                    return False
+            if got is not None:
+                self.m['given'][name] = {'level': got[0][0], 'rooms': got}
+                return True
+        return False
+
+    def great_stair(self, anchor, top_z, k):
+        """The great stair's other three columns beside the shaft's, from the first core down to level k. They are `aside`:
+        cut from the hall's own floor once the shaft's stair stands, so no digging waits for them."""
+        from fortress_levelplan import stair_of
+        g = self.base(k)
+        sx, sy = stair_of(g)
+        bottom = top_z - k
+        out = []
+        for x, y in ((x, y) for y, row in enumerate(g) for x, c in enumerate(row) if c == 'X' and (x, y) != (sx, sy)):
+            spot = {'x': anchor['x'] + (y - sy), 'y': anchor['y'] + (x - sx)}
+            if k == 0:
+                out.append(dict(spot, z=bottom))        # one level alone: open floor, a stair is cut into it later
+            else:
+                out += [dict(spot, z=z, dig='DownStair' if z == top_z else 'UpDownStair', aside=True) for z in range(top_z, bottom, -1)]
+                out.append(dict(spot, z=bottom, dig='UpStair', aside=True))
+        return out
+
+    def records(self, anchor, top_z, stair_top=None):
+        """As the plans' records, and the way to a room in a joined layout is dug as wide as its hallway: the joined
+        layout's halls open as its rooms are asked for, not all at once."""
+        from fortress_levelplan import to_map
+        self.anchor = self.anchor or anchor
+        out = super().records(anchor, top_z, stair_top)
+        for name, given in self.m['given'].items():
+            k = given['level']
+            if name not in out:
+                continue
+            g = self.grid(k)
+            at = to_map(g, anchor, top_z - k)
+            x0, y0 = self._pieces[k][0][1:3]
+            W, H = len(self.base(k)[0]), len(self.base(k))
+            great = self.great_stair(anchor, top_z, k)
+            square = {(t['x'], t['y'], t['z']) for t in great}
+            core = lambda x, y: x0 <= x < x0 + W and y0 <= y < y0 + H
+            if name not in PROSPECTS and not given['rooms']:     # the core's halls alone
+                own = {(t['x'], t['y']) for x in range(x0, x0 + W) for y in range(y0, y0 + H) for t in (at(x, y),)}
+                out[name]['tiles'] = [t for t in out[name]['tiles'] if t.get('dig') or (t['x'], t['y']) in own] + great
+                continue
+            # A room's way never takes a square of the great stair for plain floor.
+            out[name]['tiles'] = [t for t in out[name]['tiles'] if t.get('dig') or (t['x'], t['y'], t['z']) not in square]
+            by_id = {s['id']: s for s in self.slots(k)}
+            have = {(t['x'], t['y'], t['z']) for t in out[name]['tiles']}
+            for _, sid in given['rooms']:
+                if sid < 1000 or sid not in by_id:
+                    continue
+                for x, y in by_id[sid]['way']:
+                    for u in range(x - 2, x + 3):
+                        for v in range(y - 2, y + 3):
+                            if 0 <= v < len(g) and 0 <= u < len(g[0]) and g[v][u] == '=' and not core(u, v):
+                                t = at(u, v)
+                                if (t['x'], t['y'], t['z']) not in have:
+                                    have.add((t['x'], t['y'], t['z']))
+                                    out[name]['tiles'].append(t)
+        return out
+
+
+def quarter_of(memory, shift=0, anchor=None, size=None):
+    """The quarter as this fort lays it: on centre cores when it was begun so, else on the level plans."""
+    if (memory.get('quarter') or {}).get('cores'):
+        return CoreQuarter(memory, shift, anchor, size)
+    return Quarter(memory, shift)
+
+
+def begin_cores(memory, records, kind, plans):
+    """A fort whose main fortress is not begun lays it on centre cores. Returns the names whose marks are to be taken back
+    (planned on the old plans, nothing of them dug yet), or None when nothing changes."""
+    quarter = memory.get('quarter') or {}
+    if quarter.get('cores') is not None or kind != 'full':
+        return None
+    given = list(quarter.get('given') or {})
+    for name in given:
+        rec = records.get(name) or {}
+        if rec.get('status') in ('furnishing', 'done') or \
+                (rec.get('status') == 'digging' and (rec.get('left') or 0) < len((plans.get(name) or {}).get('tiles') or []) - 12):
+            memory['quarter'] = dict(quarter, cores=False)
+            return None
+    memory['quarter'] = {'levels': [], 'given': {}, 'cores': True}
+    return given

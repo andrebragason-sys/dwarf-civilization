@@ -39,6 +39,12 @@ def depth_of(level, surface_z, quarry_z):
     return surface_z - (quarry_z - level)
 
 
+def min_depth(surface_z):
+    """How deep the city must lie: MIN_DEPTH, and on a shallow map (0.100.387: Hallcages has 47 levels under its grass, not
+    150) a third of the ground there is, eight levels at the least."""
+    return min(MIN_DEPTH, max(8, surface_z // 3))
+
+
 def exploring(records, surface_z, quarry_z):
     """True while the mine has not yet dug FLOORS sound levels at city depth: it should hurry."""
     return site(records, surface_z, quarry_z) is None
@@ -49,7 +55,7 @@ def site(records, surface_z, quarry_z):
     from fortress_rooms import MINES
     run = []
     for level, name in enumerate(MINES, 1):
-        sound = (records.get(name) or {}).get('status') in SOUND and depth_of(level, surface_z, quarry_z) >= MIN_DEPTH \
+        sound = (records.get(name) or {}).get('status') in SOUND and depth_of(level, surface_z, quarry_z) >= min_depth(surface_z) \
             and not (records.get(name) or {}).get('aquifer_level')   # 0.100.130: never a city floor in an aquifer.
         run = run + [level] if sound else []
         if len(run) == FLOORS:
