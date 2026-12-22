@@ -140,6 +140,7 @@ APPROACH_DEADLINE = 2 * SEASON  # Two seasons to make water flow, then try the o
 WELL_MESSAGES = {
     'needs_designation': None,
     'waiting_mine': 'Well: the mine\'s stair will look for the aquifer on its way down; the well house follows it.',
+    'searching': 'Well: the mine can go no deeper and met no aquifer; trial shafts away from the fort will look for one.',
     'exploring_down': 'Well (tunnel): digging a stair shaft down, a level at a time, looking for an aquifer.',
     'exploring_sideways': 'Well (tunnel): no aquifer below the shaft; tunnelling sideways with probe stairs.',
     'aquifer_found': 'Well (tunnel): the miners uncovered an aquifer; digging the well shaft over it.',
@@ -353,20 +354,27 @@ def well_step(controller, snapshot):
                     message = ((message + ' ') if message else '') + ('Well: two tunnels found no aquifer here; drink must '
                                                                       'come from the stills and from open water.')
             quarry = controller.a.get('skills', {}).get('quarry', {})
-            watching = quarry.get('status') in ('quarried', 'done') and bool((quarry.get('plan') or {}).get('quarry_z')) \
-                and dry < 2 and not emergency
+            # 0.100.423: the mine is waited for only while it can still go deeper. Hallcages' met a cavern at once, and the
+            # well waited for it for ever; from then on trial shafts look for the aquifer (fortress_probe).
+            from fortress_probe import looking, mine_goes_on
+            watching = mine_goes_on(controller.a.get('skills', {})) and dry < 2 and not emergency
+            searching = not watching and quarry.get('status') in ('quarried', 'done') and dry < 2 and not emergency \
+                and looking(controller.a.get('skills', {}))
             if watching and survey.get('tunnel'):
                 # The mine's own stair goes down through this ground and looks at every level for water; a second shaft
                 # beside it would only cut through the halls to come.
                 survey['tunnel'] = None
                 survey['tunnel_reason'] = 'the mine\'s stair looks for the aquifer as it goes down'
+            elif searching and survey.get('tunnel'):
+                survey['tunnel'] = None
+                survey['tunnel_reason'] = 'trial shafts away from the fort look for the aquifer'
             options = [a for a in APPROACHES if survey.get(a) and a not in tried[-1:]]
             if not options:
                 options = [a for a in APPROACHES if survey.get(a)]
             memory['survey'] = {a: bool(survey.get(a)) for a in APPROACHES}
             memory['survey'].update({a + '_reason': survey.get(a + '_reason') for a in APPROACHES})
             if not options:
-                memory['status'] = 'waiting_mine' if watching else 'no_site'
+                memory['status'] = 'waiting_mine' if watching else 'searching' if searching else 'no_site'
             elif 'over_water' in options:
                 # 0.100.99: water already stands below a floor; a well over it works the day it is built.
                 approach, reason = 'over_water', 'fresh water already stands just below a floor here; a well over it draws at once'

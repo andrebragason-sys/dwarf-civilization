@@ -845,6 +845,8 @@ class AutonomousController:
         service('brawl', lambda: brawl_step(self, s))  # Fights among our own stopped before anyone is choked (0.100.26).
         from fortress_housing import step as housing_step
         service('housing', lambda: housing_step(self, s))  # Rooms of the dead freed; every citizen a bedroom.
+        from fortress_probe import step as probe_step
+        service('probe', lambda: probe_step(self, s))  # 0.100.423: trial shafts for the aquifer once the mine can find none.
         from fortress_zones import step as zones_step
         service('zones', lambda: zones_step(self, s))  # 0.100.422: no zone lies on another.
         from fortress_retire import step as retire_step

@@ -27,11 +27,12 @@ UNSTALL = (ROOT / 'lua' / 'unstall.lua').read_text(encoding='utf-8')
 
 # Service -> (statuses where sitting still is fine, game ticks without progress before it is a stall).
 SERVICES = {
-    'well': ({'working', 'waiting_mine'}, 3 * DAY),
+    'well': ({'working', 'waiting_mine', 'searching'}, 3 * DAY),   # Both waits end by themselves (fortress_probe, 0.100.423).
     'core': ({'ready', 'given_up'}, 3 * DAY),
     'quarry': ({'quarried', 'done', 'blocked'}, 5 * DAY),
     'trade': ({'ready', 'caravan', 'no_site'}, 3 * DAY),
 }
+WAIT = 84 * DAY           # 0.100.423: a wait nothing has come of for a season is a stall too, however fine waiting is.
 REPEAT = 7 * DAY          # A stall still there a week later is reported again.
 CLOCK_SECONDS = 300       # Real seconds the game clock may stand still.
 DIG_IDLE = DAY            # Designations with no dig job worked for a day.
@@ -114,11 +115,17 @@ class Watchdog:
         seen = self.memory['services']
         for name, (fine, limit) in SERVICES.items():
             memory = skills.get(name)
-            if not memory or memory.get('status') in fine or memory.get('status') is None:
+            waits = str((memory or {}).get('status')).startswith(('waiting', 'searching'))
+            if not memory or (memory.get('status') in fine and not waits) or memory.get('status') is None:
                 seen.pop(name, None)
                 self.clear('service:' + name)
                 continue
             mark = signal(name, memory)
+            if waits and memory['status'] in fine:   # What it waits for moves: levels of the mine dug, shafts sunk.
+                mark += json.dumps([sum(1 for n, r in ((skills.get('rooms') or {}).get('rooms') or {}).items()
+                                        if n.startswith('mine') and (r or {}).get('status') == 'done'),
+                                    len((skills.get('probe') or {}).get('tried') or [])])
+                limit = WAIT
             record = seen.get(name)
             if not record or record['signal'] != mark:
                 seen[name] = {'signal': mark, 'since': now}

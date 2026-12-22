@@ -6028,6 +6028,17 @@
       "learned": "A room can be one thing at a time. Borrowed ground is for a week, not for years.",
       "change": "The squads get drill halls of their own in the main fortress, one for every three squads, and the animals a training ground. No barracks is laid over a hall and no training ground over a barracks any more, and no room draws its zone where another lies. Once a day all zones are looked over; what lies on borrowed ground is taken away as soon as its own room stands.",
       "during_run": true
+    },
+    {
+      "version": "0.100.423",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "A wait that can end, and trial shafts for the aquifer",
+      "what_went_wrong": "The owner asked why there is no well. The well waited for the mine to find the aquifer, but the mine had met a cavern on its first level and would never go deeper. The watchdog counted the wait as fine, so nobody noticed.",
+      "learned": "A wait is only good while the thing waited for can still happen.",
+      "change": "The mine is waited for only while it can go deeper. After that one-tile trial shafts are sunk at places spread over the map, one at a time and dug blind, away from open water, the fort and the cavern, until one shows a wet wall; that shaft becomes the first small well. A wait that nothing has come of for a season is reported as a stall.",
+      "during_run": true
     }
   ]
 }
