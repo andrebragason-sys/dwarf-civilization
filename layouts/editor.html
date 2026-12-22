@@ -602,7 +602,7 @@ function flat(){const g=F().grid,w=W3(),h=H3();cs3=Math.max(9,Math.min(34,Math.f
  if(drag3&&$('w3rect').checked){const b=box(drag3);g3.strokeStyle=css('--sel');g3.lineWidth=2;g3.strokeRect(b[0]*cs3,b[1]*cs3,(b[2]-b[0]+1)*cs3,(b[3]-b[1]+1)*cs3);g3.lineWidth=1}}
 function holo(){const e=E(),w=W3(),h=H3(),Z=e.floors.length,vw=Math.max(320,Math.min(1200,$('w3left').clientWidth-20)),vh=Math.max(380,Math.min(760,window.innerHeight-250)),r=devicePixelRatio||1;
  cv3.width=vw*r;cv3.height=vh*r;cv3.style.width=vw+'px';cv3.style.height=vh+'px';g3.setTransform(r,0,0,r,0,0);g3.fillStyle='#050b18';g3.fillRect(0,0,vw,vh);
- const gap=+$('w3gap').value,deep=(Z-1)*gap+(e.floors.some(f=>f.grid.some(q=>q.includes('G')))?gap*1.4:0),R=Math.hypot(w,h),s=Math.min(vw/(R*.95),(vh-deep*0.86-30)/(R*tilt*.86),30)*zoom,co=Math.cos(rot),si=Math.sin(rot),n=now(),wet=res.w.water(n),top0=vh/2-deep*0.43;
+ const gap=+$('w3gap').value/115*Math.min(115,vh*.5/(Z+.4)/.86),deep=(Z-1)*gap+(e.floors.some(f=>f.grid.some(q=>q.includes('G')))?gap*1.4:0),R=Math.hypot(w,h),s=Math.min(vw/(R*.95),Math.max(vh*.38,vh-deep*0.86-30)/(R*tilt*.86),30)*zoom,co=Math.cos(rot),si=Math.sin(rot),n=now(),wet=res.w.water(n),top0=vh/2-deep*0.43;
  const pt=(x,y,z)=>{const a=(x-w/2)*s,b=(y-h/2)*s;return[vw/2+a*co-b*si,top0+(a*si+b*co)*tilt+z*gap*0.86]};
  const quad=(x,y,z,m=0)=>{const q=[pt(x+m,y+m,z),pt(x+1-m,y+m,z),pt(x+1-m,y+1-m,z),pt(x+m,y+1-m,z)];g3.beginPath();q.forEach((p,i)=>i?g3.lineTo(p[0],p[1]):g3.moveTo(p[0],p[1]));g3.closePath()};
  for(let z=Z-1;z>=0;z--){quad2(z);const g=e.floors[z].grid;
