@@ -110,7 +110,12 @@ end
 -- them for not one stone, while the first hall waited. A quarry begun in soil is left, and none is dug there: the first hall
 -- of the main fortress, in the rock below, is the quarry.
 local function soil(x,y,z) local a=attrs(x,y,z) return a and df.tiletype_material[a.material]=='SOIL' end
-if p.last_quarry and p.last_quarry.door and soil(p.last_quarry.door.x,p.last_quarry.door.y,p.last_quarry.z) then
+local function in_soil(q)   -- judged by what the dwarves have uncovered of it
+ for x=q.x-1,q.x+q.w do for y=q.y-1,q.y+q.h do local f=dfhack.maps.getTileFlags(x,y,q.z)
+  if f and not f.hidden and soil(x,y,q.z) then return true end end end
+ return false
+end
+if p.last_quarry and in_soil(p.last_quarry) then out.soil=true
  local q=p.last_quarry
  if p.act then for x=q.x,q.x+q.w-1 do for y=q.y,q.y+q.h-1 do local f=dfhack.maps.getTileFlags(x,y,q.z)
   if f and f.dig~=df.tile_dig_designation.No then f.dig=df.tile_dig_designation.No;out.soil_left=(out.soil_left or 0)+1 end end end end
