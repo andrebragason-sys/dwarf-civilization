@@ -15,7 +15,7 @@ Troubles and their ways (each way is a lever the harness already has):
   mine_blocked     the mine has gone no deeper for three days (water, an aquifer, an underground lake, a level given up):
                    wait for the stair to dry and be walled, leave a wet gallery and take the stair on, a new stair away
                    from all water seen (a drowned stair or a lake), an exploration drift away from the water, hurry the mine
-  build_idle       nothing new to dig: hurry the mine (the grand city waits for its site), one more crew, more miners
+  build_idle       nothing new to dig: a hall the council chooses though nobody asked for it, hurry the mine (the grand city waits for its site), one more crew, more miners
   food_short       under six meals a dwarf: gather more, cull the kennel, a fishing zone
   drink_short      under three drinks a dwarf: a water zone, survey the well again, brew from every plant
   kit_short        soldiers without armour while the forges lack fuel: burn more charcoal, two more wood furnaces, more charcoal again, tell the owner
@@ -39,6 +39,7 @@ ASK_SECONDS = 20
 SETTLE = 2 * 1200   # A trouble gone this long counts as solved.
 LOOKS = 3
 WAITS = ('buy', 'buy_picks', 'fine_food', 'export_more')   # Ways that bear fruit only when a caravan comes.
+AGAIN_AND_AGAIN = ('next_room',)   # Ways to be taken afresh each time: a hall dug and the fort idle again is no failure.
 ASKS_PER_HOUR = 30
 AGAIN = 403200 // 4   # A trouble every way failed for is tried round again a season later.
 
@@ -231,7 +232,8 @@ PLAYBOOK = {
                      ('drift', drift, 7 * DAY, 'drive an exploration tunnel out from the last dry level, away from the '
                                                'water, so the next stair starts far from it'),
                      ('hurry_mine', hurry_mine, 7 * DAY, 'hurry the mine')),
-    'build_idle': (('hurry_mine', hurry_mine, 7 * DAY, 'hurry the mine: the grand city waits for its site'),
+    'build_idle': (('next_room', bottleneck.next_room, 7 * DAY, 'begin a hall nobody has asked for yet, one the council chooses'),
+                   ('hurry_mine', hurry_mine, 7 * DAY, 'hurry the mine: the grand city waits for its site'),
                    ('more_crews', more_crews, 3 * DAY, 'one more room dug at once'),
                    ('more_miners', more_miners, 3 * DAY, 'two more miners')),
     'food_short': (('gather_more', gather_more, 2 * DAY, 'mark more bushes for gathering'),
@@ -353,6 +355,9 @@ def encounter(c, kind, subject, facts=None, now=None):
     # 0.100.136: back within two game days of looking solved: the way did not work (setting a stalled side shaft aside
     # 'solved' it every day, and each time counted a win). It is noted failed and the next way is taken.
     back = (memory.get('settling') or {}).pop(key, None)
+    if t is None and back is not None and back.get('way') in AGAIN_AND_AGAIN:
+        note(kind, back['way'], True)
+        back = None
     if t is None and back is not None and now - back.get('resolved_at', now) < SETTLE:
         t = open_[key] = back
         if t.get('way'):
@@ -366,9 +371,15 @@ def encounter(c, kind, subject, facts=None, now=None):
     if t is None:
         t = open_[key] = {'kind': kind, 'subject': subject, 'since': now, 'tried': [], 'way': None, 'at': now}
     if t.get('exhausted_at') is not None:
-        if now - t['exhausted_at'] < AGAIN:
+        # 0.100.407: a way that was not there before (newly learned, or possible only now) is tried without waiting for the season.
+        fresh = [w for w in ranked(kind, t['tried']) if w[0] != 'tell_owner'
+                 and bottleneck.FITS.get((kind, w[0]), lambda *a: True)(c, subject, facts or {})]
+        if fresh:
+            t.update(way=None, exhausted_at=None)
+        elif now - t['exhausted_at'] < AGAIN:
             return None
-        t.update(tried=[], way=None, exhausted_at=None)
+        else:
+            t.update(tried=[], way=None, exhausted_at=None)
     if t['way'] and t.pop('came_back', False):
         pass   # Already noted failed; straight to the next way.
     elif t['way']:

@@ -14,7 +14,18 @@ DAY = 1200
 # Button -> the service that answers it (its clock is set back so it looks at once). ALERT opens the list of announcements,
 # which the chronicle and the services read from the game itself.
 ANSWERS = {'DIPLOMACY': ('trade', 'liaison_looked'), 'PETITION': ('petitions', 'checked_at'), 'PETITIONS': ('petitions', 'checked_at'),
-           'ALERT': None, 'ALE': None, 'ALER': None, 'LE': None}
+           'ALERT': None}
+
+
+def button(name):
+    """The button these letters belong to. The mouse pointer or a passing overlay hides a letter or two ('AL RT', 0.100.407), so
+    letters that stand in a known word in their order, at most three of it missing, are that word."""
+    letters = name.replace(' ', '')
+    for word in ANSWERS:
+        rest = iter(word)
+        if len(letters) >= max(2, len(word) - 3) and all(ch in rest for ch in letters):
+            return word
+    return name
 
 
 def look(steward, snapshot):
@@ -34,6 +45,8 @@ def step(controller, snapshot, now):
         return None
     standing = memory.setdefault('standing', {})
     told = memory.setdefault('told', [])
+    told[:] = [n for n in told if button(n) == n]
+    got['buttons'] = sorted({button(n) for n in got['buttons']})
     messages = []
     for name in list(standing):
         if name not in got['buttons']:

@@ -36,7 +36,7 @@ ORDER = ['gate'] + list(OFFICES) + ['dorm2', 'pantry', 'kitchen0'] + list(FARMS)
          'kitchens', 'leather', 'cloth', 'farmwork', 'prospect_c', 'cross', 'ashery', 'bowyer', 'kilns', 'crafts',
          'prospect_d', 'brewery',
          # Private bedrooms for the dwarves who keep coming: terraces off the side streets.
-         'jail_hall', 'homes3', 'homes4', 'homes5', 'homes6', 'homes7', 'homes8'] + \
+         'garden', 'jail_hall', 'homes3', 'homes4', 'homes5', 'homes6', 'homes7', 'homes8'] + \
         ['catacomb'] + list(ARRAY) + [name % n for n in LEVELS for name in ('lower%d', 'lower%da', 'lower%db')] + list(MINES)
 TERRACES = {'homes3': (20, 1), 'homes4': (20, -1), 'homes5': (26, 1), 'homes6': (26, -1),
             'homes7': (32, 1), 'homes8': (32, -1)}
@@ -68,6 +68,7 @@ LABELS['mine1'] = 'a mine stair from the workshop street and a first gallery bel
 LABELS.update({'array1': 'a row of three carpenter\'s workshops', 'array2': 'a row of three mason\'s workshops',
                'array3': 'a row of three jeweller\'s workshops',
                'array4': 'two more forges and a wood furnace, to arm the squads'})
+LABELS['garden'] = 'a statue garden'
 LABELS['catacomb'] = 'a catacomb of eighteen tombs below the stone quarter'
 LABELS['mine_seal'] = 'a locked hatch over the mine stair, a level above the cavern'
 LABELS.update({'lower%d' % n: 'a stair down and a hall on %s level below the stone quarter' % w for n, w in
@@ -706,6 +707,7 @@ def wanted(controller, snapshot, memory):
         'brewery': stone and done('cross') and citizens >= 40,
         # 0.100.400: a jail among the halls where no floor of its own fits (a cavern close under the fort).
         'jail_hall': stone and done('cross') and citizens >= 20 and bool((skills.get('justice') or {}).get('no_jail_level')),
+        'garden': False,  # Only when the council asks for it (fortress_bottleneck.next_room).
         'larder': False,  # Only as the stand-in for a lost pantry (0.100.111).
     }
     for name in memory.get('asked_rooms') or []:   # Asked for out of turn (fortress_bottleneck, 0.100.393).
@@ -915,6 +917,9 @@ def wanted(controller, snapshot, memory):
             dep = None if name == 'great_streets' else 'great_streets'
             need[name] = stone and (dep is None or settled(dep)) and (status_of(name) is not None or great_safe)
         order += list(great)
+    for name in memory.get('asked_rooms') or []:   # 0.100.407: rows, homes and catacomb are reckoned after the first asking.
+        if name in need and stone and done('deep_hall'):
+            need[name] = True
     return [name for name in order if need[name]]
 
 

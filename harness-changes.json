@@ -5852,6 +5852,17 @@
       "learned": "A good choice needs the figures a player would look at. And while one waits for a ship, one may still mend the roof.",
       "change": "The look counts the meals worth calling good and the best cook's skill, and the model is given them. A remedy that waits for a caravan goes on by itself, and after a week the next one is taken beside it, with no mark against the first.",
       "during_run": true
+    },
+    {
+      "version": "0.100.407",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "A fort with nothing left to do begins something of its own will",
+      "what_went_wrong": "Every planned room was dug and furnished, and the miners sat idle for months: the harness knew only halls that the number of dwarves asked for, and every remedy it had for an idle fort was ruled out here by the cavern. A limit whose remedies were used up also kept its place among the three being worked on, and the mouse pointer lying on the word ALERT was reported as a new kind of button.",
+      "learned": "When nothing needs doing, a good player asks what would be good to have. A list of things not needed yet is as useful as a list of needs.",
+      "change": "When nothing is left to dig, the council chooses a hall nobody has asked for: a library, a statue garden (new), homes ready for newcomers, a catacomb, more workshops. It sees what the dwarves long for and how many beds there are. When that hall is done it chooses the next. A way that is newly learned is tried at once and not a season later. A limit with no remedy left gives up its place until next season. A button with a letter or two hidden is read as the word it is.",
+      "during_run": true
     }
   ]
 }

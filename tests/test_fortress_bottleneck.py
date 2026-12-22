@@ -211,6 +211,54 @@ class Bottleneck(unittest.TestCase):
         self.assertIn('food', fort.c.a['skills']['trade']['raised'])
         self.assertEqual(noted, [])                                # nothing is written down against the one that waits
 
+    def test_a_letter_under_the_mouse_is_no_new_button(self):
+        """0.100.407: the pointer lay on ALERT, and the owner was told of an unknown button that said AL RT."""
+        import fortress_screenalerts as sa
+        self.assertEqual([sa.button(n) for n in ('AL RT', 'LE', 'DIPLO ACY', 'TITLES', 'ALARM')], ['ALERT', 'ALERT', 'DIPLOMACY', 'TITLES', 'ALARM'])
+        fort = Fort({'screenalerts': {'told': ['AL RT'], 'standing': {}}})
+        with patch('fortress_screenalerts.look', return_value={'focus': 'dwarfmode/Default', 'buttons': ['AL RT'], 'alerts': []}):
+            self.assertIsNone(sa.step(fort.c, {}, 0))
+        self.assertEqual(fort.c.a['skills']['screenalerts']['told'], [])
+
+    def test_what_cannot_be_helped_gives_up_its_place(self):
+        fort = Fort({'moods': {'last': {'citizens': 14, 'needs': [['EatGoodMeal', 14]]}}})
+        key = ('need_unmet', 'EatGoodMeal')
+        self.assertIn(key, fort.days(7, 400))
+        fort.c.a['skills']['workaround'] = {'open': {'%s:%s' % key: {'at': fort.now, 'exhausted_at': fort.now, 'tried': ['x']}}}
+        self.assertEqual(fort.days(1, 400), {})
+        self.assertIn('bottleneck_parked', [k for k, _ in fort.events])
+        fort.c.a['skills']['workaround']['open'].clear()
+        self.assertEqual(fort.days(60, 400), {})
+        self.assertIn(key, fort.days(25, 400))                     # a season later it is looked at again
+
+    def test_a_fort_with_nothing_to_do_begins_something(self):
+        """0.100.407: every room was done, the miners sat idle, and nobody asked what else a fort might want."""
+        import fortress_rooms as fr
+        records = {'deep_hall': {'status': 'done'}, 'homes3': {'status': 'done'}}
+        fort = Fort({'rooms': {'rooms': records, 'dig_backlog': 0, 'quarter_mode': True}})
+        open_ = fort.c.a['skills'].setdefault('workaround', {}).setdefault('open', {})
+        open_['build_idle:fort'] = {'kind': 'build_idle', 'subject': 'fort', 'since': 0, 'tried': ['more_crews'], 'way': None, 'at': 0, 'exhausted_at': 5}
+        self.assertIn('begins', fw.encounter(fort.c, 'build_idle', 'fort', {}, 10))        # a new way is not kept waiting a season
+        self.assertEqual(fort.c.a['skills']['rooms']['asked_rooms'], ['library'])
+        fw.resolve(fort.c, 'build_idle', 'fort', 1000)
+        records['library'] = {'status': 'done'}
+        with patch('fortress_workaround.note') as noted:
+            self.assertIn('statue garden', fw.encounter(fort.c, 'build_idle', 'fort', {}, 1500))   # dug in a day: no failure, and the next
+        noted.assert_called_once_with('build_idle', 'next_room', True)
+        self.assertNotIn('homes3', [n for n, _ in fb.ambitions(fort.c)])
+        self.assertTrue(all(n in fr.ORDER for n, _ in fb.AMBITIONS))
+        fort.c.a['skills']['rooms']['dig_backlog'] = 200
+        self.assertEqual(fb.ambitions(fort.c), [])
+
+    def test_the_statue_garden_is_laid(self):
+        import fortress_quarter as fq
+        q = fq.quarter_of({'quarter': {'levels': [], 'given': {}, 'cores': True}})
+        self.assertTrue(q.give('deep_hall', lambda k: ('A', 't', 'L')) and q.give('garden', lambda k: ('A', 't', 'L')))
+        garden = q.records({'x': 112, 'y': 119, 'z': 46}, 44, 45)['garden']
+        statues = [f for f in garden['furniture'] if f['type'] == 'Statue']
+        self.assertGreaterEqual(len(statues), 3)
+        self.assertEqual(garden['zones'][0]['type'], 'MeetingHall')
+
     def test_a_longing_no_hall_stills(self):
         """0.100.404: 664 meals in store, none worth more than ten, and fourteen of fourteen dwarves longed for a good one."""
         moods = {'last': {'citizens': 14, 'needs': [['EatGoodMeal', 14]]}}

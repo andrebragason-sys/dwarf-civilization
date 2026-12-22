@@ -21,6 +21,7 @@ WANTS = {
     'lower1a': ('B', 9), 'lower1b': ('B', 10), 'lower2a': ('B', 9), 'lower2b': ('B', 10), 'lower3a': ('B', 9), 'lower3b': ('B', 10),
     'hall2': ('H', 1), 'temple': ('H', 1), 'library': ('H', 1), 'tavern': ('D', 1), 'hospital': ('M', 1),
     'offices': ('O', 2), 'catacomb': ('S', 1),
+    'garden': ('H', 1),     # 0.100.407: a statue garden, begun when the fort has nothing else to do.
     'jail_hall': ('S', 1),  # 0.100.400: the jail, where the ground has no level left for a floor of its own.
     'larder': ('S', 1),  # 0.100.111: a food store in the stone, the stand-in for a lost pantry.
 }
@@ -343,6 +344,9 @@ class Quarter:
         elif name == 'larder':
             # Food and drink kept together: one food stockpile over the whole room.
             return {'name': name, 'tiles': tiles, 'stockpiles': [dict(area, code='f')], 'furniture': furniture, 'finish': True}
+        elif name == 'garden':
+            zones.append(dict(area, code='m', type='MeetingHall'))
+            furniture += [dict(t, type='Statue') for t in inner if (t['x'] - x1) % 2 == 1 and (t['y'] - y1) % 3 == 1][:9]
         elif name == 'jail_hall':
             zones.append(dict(area, code='j', type='Dungeon'))
             furniture += [dict(t, type='Chain') for t in inner[::3][:8]]

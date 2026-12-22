@@ -28,6 +28,7 @@ KEPT = 10            # Looks kept however long ago they were.
 LONG_WAIT = 28       # Days of digging ahead that are too many.
 BETTER = 1.3         # A pace this many times the old one: the remedy worked.
 FASTEST = 120        # Tiles one good miner digs in a day at the very most.
+SEASON = 84 * DAY
 REST = 28 * DAY      # A limit that was eased is looked at again after this long.
 
 
@@ -225,6 +226,12 @@ def troubles(c, snapshot, now):
 def follow(c, skills, memory, looks, found, current, now):
     """The facts of a limit being worked on, or None once it is eased or gone."""
     key = (current['kind'], current['subject'])
+    spent = (((skills.get('workaround') or {}).get('open') or {}).get('%s:%s' % key) or {}).get('exhausted_at')
+    if spent is not None:
+        # 0.100.407: every way was tried. It gives its place to the next limit and is taken up again a season later.
+        c.loop.event('bottleneck_parked', limit=key[0], subject=key[1], tried=skills['workaround']['open']['%s:%s' % key].get('tried'))
+        memory.setdefault('eased', {})['%s:%s' % key] = spent + SEASON - REST
+        return None
     # Judged by the looks since the remedy was taken: the old ones still show the trouble (0.100.395: the miners went back
     # to their rock, and the average called it a failure).
     acted = (((skills.get('workaround') or {}).get('open') or {}).get('%s:%s' % key) or {}).get('at') or current['since']
@@ -310,6 +317,51 @@ def hall_sooner(c, subject):
     m = _skill(c, 'rooms')
     m['asked_rooms'] = sorted(set(m.get('asked_rooms') or []) | {subject})
     return 'the %s is dug next, before its turn' % subject
+
+
+# What a fort with nothing left to do may begin of its own will, though its numbers do not ask for it yet (0.100.407).
+AMBITIONS = (
+    ('library', 'a library, with shelves and desks, for those who long to learn and think'),
+    ('garden', 'a statue garden: a hall of statues to walk among, which lifts every heart that passes'),
+    ('homes3', 'thirteen more private bedrooms, ready for newcomers and children'),
+    ('homes4', 'thirteen more private bedrooms still'),
+    ('catacomb', 'a catacomb of eighteen tombs, so nobody who dies lies unburied'),
+    ('jail_hall', 'a jail, before the first crime'),
+    ('brewery', 'two more stills in a brewery'),
+    ('array1', 'three carpenter\'s workshops in a row'),
+    ('array2', 'three mason\'s workshops in a row'),
+    ('array3', 'three jeweller\'s workshops in a row'),
+    ('array4', 'two more forges and a wood furnace'))
+
+
+def ambitions(c):
+    """The halls nobody has asked for that this fort could begin now."""
+    m = _skill(c, 'rooms')
+    if not m.get('quarter_mode') or (m.get('dig_backlog') or 0) > 0:
+        return []
+    records = m.get('rooms') or {}
+    if (records.get('deep_hall') or {}).get('status') != 'done':
+        return []
+    asked = set(m.get('asked_rooms') or []) | set(m.get('unplaced') or [])
+    return [(n, what) for n, what in AMBITIONS if (records.get(n) or {}).get('status') is None and n not in asked]
+
+
+def next_room(c, subject):
+    """The council chooses what to build when nothing needs building: the best use of idle picks."""
+    from fortress_workaround import choose
+    may = ambitions(c)
+    if not may:
+        raise RuntimeError('every hall this fort could begin is begun')
+    skills = c.a.get('skills') or {}
+    last = (skills.get('moods') or {}).get('last') or {}
+    from fortress_rooms import beds_coming
+    facts = {'dwarves': last.get('citizens'), 'beds': beds_coming(skills), 'longed_for': (last.get('needs') or [])[:8],
+             'note': 'nothing is stuck: the miners are idle and every planned room is done; which hall serves the dwarves best next?'}
+    name, why = choose(c, 'next_room', 'fort', [(n, None, 0, what) for n, what in may], facts)
+    c.loop.event('ambition_chosen', room=name, why=why, offered=[n for n, _ in may])
+    m = _skill(c, 'rooms')
+    m['asked_rooms'] = sorted(set(m.get('asked_rooms') or []) | {name})
+    return 'nothing needs digging, so the council begins %s' % dict(may)[name]
 
 
 COOKS = (ROOT / 'lua' / 'cooks.lua').read_text(encoding='utf-8')
@@ -429,6 +481,7 @@ FITS = {
     ('need_unmet', 'fine_food'): lambda c, s, f: s == 'EatGoodMeal',
     ('need_unmet', 'export_more'): lambda c, s, f: s == 'AcquireObject',
     ('need_unmet', 'more_wares'): lambda c, s, f: s == 'AcquireObject',
+    ('build_idle', 'next_room'): lambda c, s, f: bool(ambitions(c)),
     # With nothing planned, neither more diggers nor more crews make work (0.100.404).
     ('build_idle', 'more_miners'): lambda c, s, f: (_skill(c, 'rooms').get('dig_backlog') or 0) > 0,
     ('build_idle', 'more_crews'): lambda c, s, f: (_skill(c, 'rooms').get('dig_backlog') or 0) > 0,
