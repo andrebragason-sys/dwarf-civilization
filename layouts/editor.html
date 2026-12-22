@@ -623,7 +623,24 @@ function holo(){const e=E(),w=W3(),h=H3(),Z=e.floors.length,vw=Math.max(320,Math
    if(c==='G'){const a=pt(x+.5,y+.5,z),b=pt(x+.5,y+.5,Z-1+.9),d=pt(x+.5+5,y+.5,Z-1+.9),f=pt(x+.5+5,y+.5,Z-1+1.45);g3.strokeStyle='#ffd21f';g3.shadowColor='#ffd21f';g3.shadowBlur=10;g3.lineWidth=3;g3.setLineDash([7,5]);g3.beginPath();g3.moveTo(a[0],a[1]);g3.lineTo(b[0],b[1]);g3.lineTo(d[0],d[1]);g3.lineTo(f[0],f[1]);g3.stroke();g3.setLineDash([]);g3.shadowBlur=0;g3.fillStyle='#ffe98a';g3.font='600 12px system-ui';g3.textAlign='center';g3.fillText('to a cavern',f[0],f[1]+13)}
    if(res.bad.has(t)){quad(x,y,z);g3.strokeStyle='#ff5a4f';g3.lineWidth=2;g3.stroke()}
    if(showOrder&&s>13&&c!=='E'&&z===fl){const a=pt(x+.5,y+.5,z);g3.fillStyle='#fff';g3.font='600 '+Math.min(12,s*.5)+'px system-ui';g3.textAlign='center';g3.textBaseline='middle';g3.fillText(res.w.order.has(t)?res.w.order.get(t):'?',a[0],a[1])}}
+  walls(z);
   const lp=[pt(0,0,z),pt(w,0,z),pt(w,h,z),pt(0,h,z)].sort((a,b)=>a[0]-b[0])[0];g3.fillStyle=z===fl?'#e0fbfc':'rgba(160,200,255,.7)';g3.font='600 12px system-ui';g3.textAlign='left';g3.textBaseline='middle';g3.fillText((z+1)+' '+(e.floors[z].name||''),Math.max(6,lp[0]-6),lp[1]-12)}
+ // The volume of each space (owner, 2026-12-22 14:33: "make each tile more 3-dimensional, so you can more easily read the
+ // volume of the space"): a wall rises two thirds of a floor wherever open ground meets rock (or ground not dug yet), with a
+ // bright rim on top; walls facing the eye are lit, those facing away fainter; water fills the spaces it has reached.
+ function walls(z){const g=e.floors[z].grid,HT=.66,open=(x,y)=>{if(x<0||y<0||x>=w||y>=h)return false;const c=g[y][x];return c!=='#'&&(!showOrder||res.w.dug.get(K(z,x,y))<=n)},list=[];
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(!open(x,y))continue;
+   if(wet.has(K(z,x,y))&&g[y][x]!=='G'){const q=[pt(x,y,z-.4),pt(x+1,y,z-.4),pt(x+1,y+1,z-.4),pt(x,y+1,z-.4)];g3.beginPath();q.forEach((p,i)=>i?g3.lineTo(p[0],p[1]):g3.moveTo(p[0],p[1]));g3.closePath();g3.fillStyle='rgba(60,140,255,.22)';g3.fill()}
+   for(const[dx,dy,x1,y1,x2,y2]of[[1,0,x+1,y,x+1,y+1],[-1,0,x,y+1,x,y],[0,1,x+1,y+1,x,y+1],[0,-1,x,y,x+1,y]]){if(open(x+dx,y+dy))continue;
+    const mx=(x1+x2)/2-w/2,my=(y1+y2)/2-h/2,ny=dx*si+dy*co,nx=dx*co-dy*si,tx=x2-x1,ty=y2-y1,
+     goes=(px,py)=>open(px,py)&&!open(px+dx,py+dy);  // Does the same wall run on into the next tile?
+    const prev=goes(x-tx,y-ty),next=goes(x+tx,y+ty);list.push([mx*si+my*co,x1,y1,x2,y2,ny,nx,!prev,!next])}}
+  list.sort((a,b)=>a[0]-b[0]);
+  for(const[,x1,y1,x2,y2,ny,nx,s0,s1]of list){const a=pt(x1,y1,z),b=pt(x2,y2,z),c=pt(x2,y2,z-HT),d=pt(x1,y1,z-HT),far=ny<0,lum=Math.max(.35,Math.min(1,.62-ny*.3+nx*.18));
+   g3.beginPath();g3.moveTo(a[0],a[1]);g3.lineTo(b[0],b[1]);g3.lineTo(c[0],c[1]);g3.lineTo(d[0],d[1]);g3.closePath();
+   g3.fillStyle='rgba('+Math.round(60+70*lum)+','+Math.round(130+60*lum)+',255,'+(far?.2*lum:.07)+')';g3.fill();
+   g3.strokeStyle='rgba(150,210,255,'+(far?.75*lum:.32)+')';g3.lineWidth=far?1:.7;g3.beginPath();g3.moveTo(d[0],d[1]);g3.lineTo(c[0],c[1]);g3.stroke();
+   if(s0||s1){g3.strokeStyle='rgba(140,200,255,'+(far?.45:.18)+')';g3.lineWidth=.8;g3.beginPath();if(s0){g3.moveTo(a[0],a[1]);g3.lineTo(d[0],d[1])}if(s1){g3.moveTo(b[0],b[1]);g3.lineTo(c[0],c[1])}g3.stroke()}}}
  function quad2(z){const q=[pt(0,0,z),pt(w,0,z),pt(w,h,z),pt(0,h,z)];g3.beginPath();q.forEach((p,i)=>i?g3.lineTo(p[0],p[1]):g3.moveTo(p[0],p[1]));g3.closePath();g3.fillStyle=z===fl?'rgba(40,110,200,.16)':'rgba(30,80,150,.08)';g3.fill();g3.strokeStyle=z===fl?'rgba(120,190,255,.7)':'rgba(74,168,255,.25)';g3.lineWidth=1;g3.stroke()}}
 function put(x,y){const f=F();if(x<0||y<0||x>=W3()||y>=H3())return;const k=x+','+y,num=Math.max(1,Math.min(999,+$('w3num').value||1));f.order=f.order||{};
  if(brush==='n'){if(f.grid[y][x]!=='#'&&f.grid[y][x]!=='E')f.order[k]=num;return}
