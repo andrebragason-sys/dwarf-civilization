@@ -386,8 +386,7 @@ def encounter(c, kind, subject, facts=None, now=None):
         did = fn(c, subject)
     except Exception as exc:
         c.loop.event('workaround_unusable', trouble=kind, subject=subject, way=way, error=str(exc)[:200])
-        t['at'] = now - 10 ** 9   # Unusable here: the next way at the next look.
-        t['looks'] = LOOKS
+        t['way'] = None   # Unusable here: the next way at the next look, and no mark against this one (0.100.397).
         return None
     c.loop.event('workaround_chosen', trouble=kind, subject=subject, way=way, why=why, did=did)
     return 'Way round %s (%s): %s.' % (kind.replace('_', ' '), subject, did)
@@ -441,7 +440,7 @@ def troubles(c, snapshot):
     # given up as wet, is a blockage like a flood (Brassvessels' mine stood at a lake for a game year, unseen here).
     nrec = (records.get(nxt) or {}) if nxt else {}
     blocked = nrec.get('status') == 'flooded' or nrec.get('status') == 'skipped' or \
-        (nrec.get('status') == 'breached' and nrec.get('breach') != 'a cavern')
+        (nrec.get('status') == 'breached' and nrec.get('breach') not in ('a cavern', 'open ground'))   # 0.100.397: open ground met deep down is the cavern
     if nxt and blocked and now - seen[1] >= 3 * DAY:
         found[('mine_blocked', nxt)] = {'deepest_sound_level': deepest, 'bypass': rooms.get('mine_bypass'),
                                         'why': nrec.get('breach') or nrec.get('why') or nrec.get('status'),

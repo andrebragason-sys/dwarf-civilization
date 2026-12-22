@@ -5731,6 +5731,28 @@
       "learned": "Want of a thing has a reason, and the stocks screen shows it. A remedy is judged by the days after it.",
       "change": "fortress_bottleneck reads what work was called off for want of, and where the things of that kind are: marked for the dump, kept back, forbidden, in use. The local model chooses among taking them back, freeing them, buying more or asking for less for a while. Remedies are judged only by looks taken after them; telling the owner is no longer counted as a remedy. The dump leaves the masons eighty stones.",
       "during_run": true
+    },
+    {
+      "version": "0.100.396",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "A game that crashed is started again",
+      "what_went_wrong": "Dwarf Fortress went down at 17:17 inside DFHack itself, and the harness called into nothing until somebody looked.",
+      "learned": "A player whose game crashes starts it again and loads the last autosave.",
+      "change": "fortress_revive: when the game is gone and a crash was the last thing it did, the keeper starts it, waits for the title, loads the newest save through the title's own choices and checks the fort is the same; an older save if that one will not load, three tries a crash. A game the owner closed stays closed. The file autonomy-runtime/no-revive turns it off. Its first real use brought Hallcages back in under two minutes.",
+      "during_run": true
+    },
+    {
+      "version": "0.100.397",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "A cavern straight under the fort",
+      "what_went_wrong": "Hallcages' first cavern lies ten levels under its grass, and the mine's first level opened into it. A hatch was only planned when the second level or a deeper one met the cavern, so this stair stood open to it. The ways round tried to dig on for a season, and each way that could not even be tried was written down as a failure.",
+      "learned": "On shallow ground the deep is close. The hatch goes over the stair wherever the cavern is met.",
+      "change": "rooms: the seal is planned at the first level too, over the lowest hall dug, and follows the halls down; no hall of the main fortress is laid within a level of the cavern. Open ground met deep down is the cavern, not a blockage. A way that cannot be tried is passed over without a mark against it.",
+      "during_run": true
     }
   ]
 }

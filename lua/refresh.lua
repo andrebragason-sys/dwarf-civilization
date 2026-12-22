@@ -143,11 +143,12 @@ if p.phase=='pick' then
  local fort
  for _,h in ipairs(t.savegame_header) do if h.filename_noext==p.save then fort=h.fort_name end end
  local w,h=dfhack.screen.getWindowSize()
- for y=0,h-1 do
+ if not p.folder then for y=0,h-1 do
   local s=row_text(y,w) local a,b=s:find('Active save',1,true)
   if a and fort and s:find(fort,1,true) then
    local x=math.floor((a+b-2)/2) click(x,y,t) out.ok=true out.x=x out.y=y out.line=s out.active=true return done()
   end
+ end
  end
  local y=folder_row(p.save)
  if not y then out.why='the save is not on the screen' return done() end

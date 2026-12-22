@@ -81,23 +81,19 @@ def reload(runner, save, site, fort, sleep=time.sleep, clock=time.monotonic):
         receipt.update(stage='save', why='the title did not come back')
         return receipt
     receipt['saved_after'] = int(clock() - started)
+    load(runner, save, site, fort, receipt, sleep, clock)
+    receipt['seconds'] = int(clock() - started)
+    return receipt
+
+
+def load(runner, save, site, fort, receipt, sleep=time.sleep, clock=time.monotonic, folder=False):
+    """From the title screen into the fort: Continue, the save's world, the save, and wait for the map. `folder`: the save in
+    that very folder (after a crash the newest autosave, fortress_revive), not the timeline's active save."""
     if not poll(runner, 'title', lambda a: a.get('ok'), TITLE_WAIT, sleep, clock):
         receipt.update(stage='title', why='no Continue choice')
         return receipt
     sleep(5)
-    picked = None
-    for n in range(1, WORLD_TRIES + 1):
-        world = poll(runner, 'world', lambda a: a.get('ok') or a.get('why') in ('no more worlds', 'the save is not in the list'),
-                     60, sleep, clock, save=save, n=n)
-        if not world or not world.get('ok'):
-            receipt['why'] = world and world.get('why')
-            break
-        sleep(5)
-        picked = poll(runner, 'pick', lambda a: a.get('ok'), 20, sleep, clock, save=save, fort=fort)
-        if picked:
-            break
-        call(runner, 'back')
-        sleep(5)
+    picked = pick(runner, save, fort, receipt, sleep, clock, folder)
     if not picked:
         receipt.update(stage='pick', why=receipt.get('why') or 'the save was not under any world of its name')
         return receipt
@@ -105,9 +101,25 @@ def reload(runner, save, site, fort, sleep=time.sleep, clock=time.monotonic):
     if not status:
         receipt.update(stage='load', why='the fort did not come back')
         return receipt
-    receipt.update(ok=True, stage='done', flows_after=status.get('flows'), loaded_save=status.get('save'),
-                   seconds=int(clock() - started))
+    receipt.update(ok=True, stage='done', flows_after=status.get('flows'), loaded_save=status.get('save'))
     return receipt
+
+
+def pick(runner, save, fort, receipt, sleep, clock, folder):
+    """The save clicked under the world that holds it: worlds may share a name, so they are tried in turn."""
+    for n in range(1, WORLD_TRIES + 1):
+        world = poll(runner, 'world', lambda a: a.get('ok') or a.get('why') in ('no more worlds', 'the save is not in the list'),
+                     60, sleep, clock, save=save, n=n)
+        if not world or not world.get('ok'):
+            receipt['why'] = world and world.get('why')
+            return None
+        sleep(5)
+        found = poll(runner, 'pick', lambda a: a.get('ok'), 20, sleep, clock, save=save, fort=fort, folder=folder)
+        if found:
+            return found
+        call(runner, 'back')
+        sleep(5)
+    return None
 
 
 def wanted(controller):

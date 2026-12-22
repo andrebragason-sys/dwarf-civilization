@@ -293,6 +293,23 @@ class Cores(unittest.TestCase):
                         t = to(x, y)
                         self.assertIn((t['x'], t['y'], t['z']), dug, (k, i, between))
 
+    def test_no_hall_opens_into_the_cavern(self):
+        """0.100.397: Hallcages' cavern lies straight under its main fortress."""
+        memory = {'quarter': {'cores': True}, 'quarter_top': 44, 'quarter_floor': 41}
+        q = fq.quarter_of(memory, 0, {'x': 112, 'y': 119, 'z': 46}, 240)
+        ch = lambda k: ('A', 't', 'L')
+        placed = [n for n in self.NAMES if q.give(n, ch)]
+        self.assertEqual(len(memory['quarter']['levels']), 2)            # z44 and z43; z42 is the rock over it
+        self.assertIn('hall3', placed)
+        self.assertNotIn('lower1', placed)
+
+    def test_a_hatch_over_a_cavern_met_at_the_first_level(self):
+        plan = {'start': {'x': 112, 'y': 119, 'z': 46}}
+        memory = {'quarter_top': 44, 'quarter': {'given': {'deep_hall': {'level': 0, 'rooms': []}, 'hall3': {'level': 1, 'rooms': []},
+                                                           'cross': {'level': 2, 'rooms': []}, 'hall2': {'level': 0, 'rooms': [[0, 1]]}}}}
+        self.assertEqual(fr.first_seal(memory, {'deep_hall': {'status': 'done'}, 'hall3': {'status': 'done'}, 'cross': {'status': 'digging'}}, plan), 43)
+        self.assertIsNone(fr.first_seal(memory, {}, plan))
+
     def test_any_landing_place_fits(self):
         """The owner, 2026-12-22 15:17: "the harness has to be adaptive to being able to land wherever"."""
         for size in (96, 144, 192, 288):

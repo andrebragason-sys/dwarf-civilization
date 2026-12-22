@@ -440,6 +440,7 @@ class CoreQuarter(Quarter):
         self.m['cores'] = True
         self.anchor, self.size = anchor, size
         self._pieces = {}
+        self.floor, self.top = memory.get('quarter_floor'), memory.get('quarter_top')
         self._bases, self._parts, self._kinds = {}, {}, None
 
     def base(self, k):
@@ -572,6 +573,8 @@ class CoreQuarter(Quarter):
         if not (self.anchor and self.size):
             return True
         if self.anchor.get('z') is not None and self.anchor['z'] - 5 - k < 2:      # the quarter may lie a few levels under the stair's head
+            return False
+        if self.floor is not None and self.top is not None and self.top - k <= self.floor + 1:   # a level of rock over the cavern
             return False
         from fortress_levelplan import to_map
         g = self.grid(k)

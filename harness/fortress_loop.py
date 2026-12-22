@@ -407,6 +407,11 @@ def main():
             except Exception as exc:
                 if controller:
                     print(controller.failure(exc), flush=True)
+                    if 'Could not connect' in str(exc):   # 0.100.396: a game that is gone is the keeper's to start again.
+                        import fortress_revive
+                        if fortress_revive.last_crash(loop.steward.game) and not fortress_revive.running():
+                            print('The game has crashed. Progress is saved; the keeper starts it again.', flush=True)
+                            break
                     if args.cycles and n + 1 >= args.cycles:
                         raise RuntimeError('Last requested cycle failed; the saved loop will retry on restart.')
                     n += 1

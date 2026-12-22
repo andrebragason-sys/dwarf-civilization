@@ -125,6 +125,17 @@ def main():
     try:
         fort = ask_game()
     except Exception as exc:
+        try:   # 0.100.396: a game that crashed is started again and its newest save loaded.
+            import fortress_revive
+            from fortress_ai import Steward
+            config = json.loads((ROOT / 'config.json').read_text(encoding='utf-8-sig'))
+            got = fortress_revive.maybe(config['df_directory'], lambda source: Steward(dict(config, bridge=False))._run('lua', source))
+            if got:
+                print('The game had crashed. It was started again: %s.' % ('the fort is back from "%s"' % got['save'] if got.get('ok')
+                                                                       else 'no luck yet (%s)' % got.get('why')))
+                return 1   # Asked again in half a minute.
+        except Exception as trouble:
+            print('The game could not be started again: %s' % str(trouble)[:200])
         print('Dwarf Fortress with DFHack is not answering (%s). Start the game and load or embark a fort.' % str(exc)[:120])
         return 1
     if not fort.get('loaded') or fort.get('site') is None:

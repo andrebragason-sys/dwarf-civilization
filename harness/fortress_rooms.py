@@ -916,6 +916,19 @@ def wanted(controller, snapshot, memory):
     return [name for name in order if need[name]]
 
 
+def first_seal(memory, records, quarry_plan):
+    """The mine's very first level met the cavern (0.100.397: Hallcages' lies ten levels under its grass, straight below the
+    main fortress, and its stair stood open to it with no hatch at all, for a seal was only planned from the second level on).
+    The hatch lies on the stair of the lowest hall dug so far, where a builder can stand; not locked, for the halls below it
+    are still to be dug through it. The defence pass locks it when a great beast comes. A new one follows each new hall."""
+    top = memory.get('quarter_top')
+    if top is None:
+        return None
+    dug = [g['level'] for n, g in ((memory.get('quarter') or {}).get('given') or {}).items()
+           if not g.get('rooms') and (records.get(n) or {}).get('status') in ('furnishing', 'done')]
+    return top - max(dug) if dug else None
+
+
 def known_cavern_seal(controller, bypass, hatch_z):
     """The level straight over the cavern the fort has found, when the mine's own reckoning would put the seal higher up on the
     same stair (0.100.375). Brassvessels' wide city halls passed for a cavern at z131, so the seal was planned at z135: built
@@ -1911,7 +1924,7 @@ def step(controller, snapshot):
     records = memory.setdefault('rooms', {})
     # A mine level that met a cavern: the stair is shut with a locked hatch one level above it.
     met = breached_level(records)
-    if met and met >= 2 and 'mine1' in plan:
+    if met and 'mine1' in plan:
         # 0.100.133: its own name; 'top' is the quarter's top level, used again below (the first breach, Brassvessels'
         # mine8, stopped every room with "'>' not supported between 'int' and 'dict'").
         seal_at = plan['mine1']['tiles'][0]
@@ -1931,7 +1944,10 @@ def step(controller, snapshot):
         below_city = known_cavern_seal(controller, bp, hatch_z)
         if below_city:
             seal_at, hatch_z = dict(seal_at, x=bp['x'], y=bp['y']), below_city
-        plan['mine_seal'] = {'name': 'mine_seal', 'tiles': [], 'lock': not below_city,
+        above = first_seal(memory, records, quarry_plan) if met == 1 and quartered and not bp else None
+        if above:
+            hatch_z = above
+        plan['mine_seal'] = {'name': 'mine_seal', 'tiles': [], 'lock': not below_city and not above,
                              'furniture': [dict(seal_at, z=hatch_z, type='Hatch')]}
         plan['mine_seal']['furniture'][0].pop('dig', None)
         # The seal is the one way into the cavern: opened while monster slayers live here (0.74.0).
@@ -2416,6 +2432,8 @@ def step(controller, snapshot):
         if new.get('trimmed') and new.get('trimmed') != (records_before.get(name) or {}).get('trimmed'):
             controller.loop.event('mine_trimmed', room=name, dropped=new['trimmed'])
             messages.append('the gallery of %s stops short of water: %d of its tiles are left undug' % (label(name, plan), new['trimmed']))
+        if name in MINES and new.get('status') == 'breached' and quartered:   # 0.100.397: no hall of the main fortress into it.
+            memory['quarter_floor'] = mine_z(quarry_plan) - (MINES.index(name) + 1)
         if (name in MINES or __import__('fortress_deep').is_shaft(name)) and name not in memory.setdefault('mine_at', {}):
             memory['mine_at'][name] = game_now(snapshot)
         if new['status'] != old:
