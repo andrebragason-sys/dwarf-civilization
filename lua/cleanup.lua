@@ -38,7 +38,7 @@ local where={}
 for _,f in ipairs(df.global.flows) do
  local tname=df.flow_type[f.type] or tostring(f.type)
  out.flow_types[tname]=(out.flow_types[tname] or 0)+1
- local wk=tname..'@'..f.pos.z local w=where[wk] if not w then w={type=tname,z=f.pos.z,elevation=f.pos.z-129,n=0,x=f.pos.x,y=f.pos.y,mat_type=f.mat_type,mat_index=f.mat_index} where[wk]=w end w.n=w.n+1
+ local wk=tname..'@'..f.pos.z local w=where[wk] if not w then w={type=tname,z=f.pos.z,elevation=f.pos.z+df.global.world.map.region_z-100,n=0,x=f.pos.x,y=f.pos.y,mat_type=f.mat_type,mat_index=f.mat_index} where[wk]=w end w.n=w.n+1
  if f.flags.DEAD then
   out.flows_dead=out.flows_dead+1
   if p.act then wake(f) end

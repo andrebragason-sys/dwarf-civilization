@@ -148,11 +148,13 @@ ORDER = (('guilds', 2, 'the guild halls'), ('temple', 3, 'the temple district'),
 MAP_MARGIN = 2
 
 
-def where(skills, z, map_w=192, stair_y=35):
+def where(skills, z, map_w=None, stair_y=35):
     """Where a district goes on level z: (x0, y0, mirror, connector tiles). East of the floor if it fits on the map,
     else west of it (turned east to west). Its main street (3 rows) lines up with three rows of the floor's own street
     and a straight connector runs from the district to that street through rock, never through a room of the floor;
     of the rows that allow it, the nearest the stair's row is taken."""
+    import fortress_rules
+    map_w = map_w or fortress_rules.MAP_W
     from fortress_rooms import city_rooms
     rooms = city_rooms(skills)
     tiles = [(t['x'], t['y']) for r in rooms.values() for t in r.get('tiles') or [] if t.get('z') == z]
@@ -196,7 +198,7 @@ def where(skills, z, map_w=192, stair_y=35):
     return None
 
 
-def placed(skills, map_w=192):
+def placed(skills, map_w=None):
     """The districts laid on the map, each east (or west) of its host floor, its main street meeting the floor's at the
     stair's row: the civic centre (the workshop floor, top - 1), then one at a time, each once the one before is built
     and its layout chosen (fortress_architect): guild halls (the stores floor, top - 2), temple (homes, top - 3),

@@ -5,7 +5,7 @@ than ten of the product do: bone, horn and shell crafts; green glass vials and g
 import json
 
 from fortress_ai import ROOT
-from fortress_rules import due, game_now, idle
+from fortress_rules import due, game_now, idle, shown
 
 SOURCE = (ROOT / 'lua' / 'chains.lua').read_text(encoding='utf-8')
 EVERY = 1200
@@ -76,7 +76,7 @@ def clay_zone(controller, snapshot, memory):
         found = result.get('found') or {}
         controller.loop.event('clay_zone_made', at=found)
         return 'Pottery: a clay pit is marked at %s,%s (Elevation %s); the dwarves will dig clay for the kilns.' % (
-            found.get('x'), found.get('y'), (found.get('z') or 129) - 129)
+            found.get('x'), found.get('y'), shown(found.get('z')))
     elif result.get('none'):
         memory['clay_zone'] = 'none'   # No clay soil under the roof: not searched again.
     return None

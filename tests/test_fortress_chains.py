@@ -42,7 +42,9 @@ class ClayZoneTest(unittest.TestCase):
         c = SimpleNamespace(a={'skills': {}}, steward=MagicMock(), loop=MagicMock(), dry_run=False)
         c.steward._run.return_value = 'CLAYZONE_RESULT:{"made": true, "found": {"x": 96, "y": 86, "z": 150, "w": 1, "h": 1}}'
         memory = {}
-        message = fc.clay_zone(c, {'save': 's', 'site': 1}, memory)
+        import fortress_rules
+        with mock.patch.object(fortress_rules, 'ELEVATION_OFFSET', -129):
+            message = fc.clay_zone(c, {'save': 's', 'site': 1}, memory)
         self.assertIn('Elevation 21', message)
         self.assertTrue(memory['clay_zone'])
         c.steward._run.return_value = 'CLAYZONE_RESULT:{"none": true}'

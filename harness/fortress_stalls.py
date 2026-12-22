@@ -22,7 +22,7 @@ import json
 import time
 
 from fortress_ai import ROOT
-from fortress_rules import due, game_now, idle
+from fortress_rules import due, game_now, idle, shown
 
 SOURCE = (ROOT / 'lua' / 'stalls.lua').read_text(encoding='utf-8')
 DAY = 1200
@@ -107,7 +107,7 @@ def marks(scan):
         out['job:%d' % j['id']] = ('job', j['id'], j['name'], SUSPENDED_DAYS if j.get('suspended') else JOB_DAYS,
                                    bool(j.get('suspended')))
     for b in listed(scan.get('buildings')):
-        out['building:%d' % b['id']] = ('building', b['id'], '%s on Elevation %d' % (b['type'], b['z'] - 129),
+        out['building:%d' % b['id']] = ('building', b['id'], '%s on Elevation %d' % (b['type'], shown(b['z'])),
                                         BUILD_DAYS if not b.get('suspended') else SUSPENDED_DAYS * 2, [b.get('stage'), bool(b.get('suspended'))])
     return out
 

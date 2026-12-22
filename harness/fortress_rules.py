@@ -67,6 +67,14 @@ def fort_name():
 ELEVATION_OFFSET = None  # 0.100.295: z + this = the game's Elevation readout (set from region_z by Steward.state)
 
 
+MAP_W = 192      # tiles along the map's side (0.100.385: set by Steward.state; Hallcages' map is 240)
+
+
+def shown(z):
+    """The Elevation for a message: the number the player sees, or the level itself before the game has been asked."""
+    return z if ELEVATION_OFFSET is None or z is None else z + ELEVATION_OFFSET
+
+
 def elevation(z):
     """The Elevation the player sees in the game for map level z, or None when not known yet."""
     if z is None or ELEVATION_OFFSET is None:

@@ -148,7 +148,9 @@ def grid_top(skills):
     return None if lowest is None else lowest - GRID_BELOW
 
 
-def grid_tiles(cx, cy, z, reach=GRID_REACH, step=GRID_STEP, size=192):
+def grid_tiles(cx, cy, z, reach=GRID_REACH, step=GRID_STEP, size=None):
+    import fortress_rules
+    size = size or fortress_rules.MAP_W
     seen, tiles = set(), []
     for off in range(-reach, reach + 1, step):
         for d in range(-reach, reach + 1):

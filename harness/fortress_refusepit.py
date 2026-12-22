@@ -20,7 +20,7 @@ The refuse pass keeps taking away what reaches the other dumps (the 0.100.20 rul
 import json
 
 from fortress_ai import ROOT
-from fortress_rules import game_now, idle
+from fortress_rules import game_now, idle, shown
 
 SOURCE = (ROOT / 'lua' / 'refusepit.lua').read_text(encoding='utf-8')
 EVERY = 1200          # One game day between passes.
@@ -76,7 +76,7 @@ def step(controller, snapshot):
             controller.loop.event('refuse_pit_site', pit=found)
             controller.loop.save()
             return ('Refuse pit: a garbage chute will be dug through the corridor wall at %d,%d (Elevation %d), its crushing '
-                    'cell one level below.') % (found['x'], found['y'], found['z0'] - 129)
+                    'cell one level below.') % (found['x'], found['y'], shown(found['z0']))
         pit, phase = memory['pit'], memory.get('phase', 'dig')
         if phase == 'ready':
             return crush(controller, snapshot, memory, act)

@@ -12,7 +12,7 @@ stone pile over its whole floor; rooms.lua gives every stone pile three wheelbar
 import json
 
 from fortress_ai import ROOT
-from fortress_rules import due, game_now, idle
+from fortress_rules import due, game_now, idle, shown
 
 SOURCE = (ROOT / 'lua' / 'stonestore.lua').read_text(encoding='utf-8')
 DAY = 1200
@@ -108,7 +108,7 @@ def step(controller, snapshot):
         controller.loop.event('stone_stores_unlinked', links=result['unlinked'])
     if (result.get('quarry') or {}).get('flux'):
         return 'Rooms: the smelters want flux stone for steel (%d in reach); a quarry is dug in the flux rock on Elevation %d.' % (
-            result.get('flux') or 0, result['quarry']['z'] - 129)
+            result.get('flux') or 0, shown(result['quarry']['z']))
     if result.get('quarry'):
         return 'Rooms: the masons have run out of stone they can reach (%d boulders); a quarry is dug beside the workshops on z%d.' % (
             result.get('reachable_stone') or 0, result['quarry']['z'])

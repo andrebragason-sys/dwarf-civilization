@@ -5610,6 +5610,17 @@
       "learned": "The stone menu marks which stone is kept for its own uses; the marks on limestone and chalk had been lifted.",
       "change": "stonestore.lua: flux stone is marked as the smelters' while there is a smelter, and one flux quarry a month at most. direct_jobs.lua: masons' work takes no such stone. chains.lua and wool.lua ask only for animals that can be milked or shorn now. fortress_stalls.py: what a dwarf is working at is no stall, a suspended job is let go on without a question, and answers are kept short enough to finish.",
       "during_run": true
+    },
+    {
+      "version": "0.100.385",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "Hallcages is founded, and numbers that belonged to Brassvessels",
+      "what_went_wrong": "Five messages counted Elevation with Brassvessels' own number, and the search grid and the districts took every map to be 192 tiles wide. At Hallcages (240 wide, another depth) they would have been wrong.",
+      "learned": "Brassvessels was retired with its people in early summer 284; Hallcages was founded in mid-summer with light wet stone, clay near the surface, flux stone, iron and a river along the west edge.",
+      "change": "fortress_rules.shown gives the number the player sees, read from the game; the map's width is read from the game too.",
+      "during_run": true
     }
   ]
 }
