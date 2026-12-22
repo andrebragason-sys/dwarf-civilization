@@ -81,6 +81,12 @@ local function shops(word)
   if (not word or word=='' or dfhack.buildings.getName(b):lower():find(word:lower(),1,true)) and #list<12 then list[#list+1]=shop_rec(b) end end end
  return list
 end
+-- What the job already holds, and whether a dwarf can fetch it: a block built into another wall never comes (0.100.374).
+local function holds(j)
+ local list={} for _,r in ipairs(j.items) do local i=r.item if i and #list<4 then
+  list[#list+1]={name=dfhack.items.getReadableDescription(i),built_into_something=i.flags.construction or i.flags.in_building or nil,can_be_fetched=not i.flags.construction and reach(i) or false} end end
+ return list
+end
 local function needs(items)
  local list={}
  for _,ji in ipairs(items) do
@@ -110,14 +116,14 @@ if p.mode=='why' then
  elseif p.kind=='job' then
   for j in jobs() do if j.id==p.id then local h=holder(j)
    out.name=job_name(j) out.suspended=j.flags.suspend or false out.has_worker=dfhack.job.getWorker(j)~=nil out.needs=needs(j.job_items.elements or j.job_items)
-   out.items_brought=#j.items out.shop=h and (h:getType()==df.building_type.Workshop or h:getType()==df.building_type.Furnace) and shop_rec(h) or nil
+   out.holds=holds(j) out.shop=h and (h:getType()==df.building_type.Workshop or h:getType()==df.building_type.Furnace) and shop_rec(h) or nil
    out.place_reachable=start() and dfhack.maps.canWalkBetween(start(),xyz2pos(j.pos.x,j.pos.y,j.pos.z)) or false
    out.called_off=cancels(out.name,5) end end
   if not out.name then out.gone=true end
  else
   local b=df.building.find(p.id) if not b then out.gone=true return done() end
   out.name=df.building_type[b:getType()] out.z=b.z out.stage=b:getBuildStage() out.jobs={}
-  for _,j in ipairs(b.jobs) do out.jobs[#out.jobs+1]={id=j.id,name=job_name(j),suspended=j.flags.suspend or nil,has_worker=dfhack.job.getWorker(j)~=nil,needs=needs(j.job_items.elements or j.job_items),items_brought=#j.items} end
+  for _,j in ipairs(b.jobs) do out.jobs[#out.jobs+1]={id=j.id,name=job_name(j),suspended=j.flags.suspend or nil,has_worker=dfhack.job.getWorker(j)~=nil,needs=needs(j.job_items.elements or j.job_items),holds=holds(j)} end
   local ok=false for dx=-1,1 do for dy=-1,1 do if start() and dfhack.maps.canWalkBetween(start(),xyz2pos(b.centerx+dx,b.centery+dy,b.z)) then ok=true end end end
   out.place_reachable=ok
  end

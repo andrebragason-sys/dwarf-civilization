@@ -70,6 +70,17 @@ class Works(unittest.TestCase):
         self.assertEqual(max(3 - t[0] for t in w3.Work(e).water(99)), 2)   # never above the floor of its tap
         self.assertIn('has rock under it', self.said(paint(self.e, (2, 9, 4), 'v', 11)))
 
+    def test_water_from_a_river_above_needs_its_pressure_broken(self):
+        river = next(e for e in w3.builtin() if e['key'] == 'river_cistern')
+        self.assertEqual(w3.problems(river), [])
+        n = river['floors'][2]['order']['17,4']
+        self.assertIn('under pressure', self.said(paint(river, (2, 18, 4), '.', n)))   # a straight way instead of the corner
+
+    def test_water_runs_slantwise(self):
+        w = w3.Work(next(e for e in w3.builtin() if e['key'] == 'river_cistern'))
+        self.assertIn((2, 18, 5), w.water(w.last))
+        self.assertNotIn((2, 18, 5), w.pressed([t for t, c in w.tiles.items() if c == 'S'], w.water(w.last), w.last))
+
     def test_missing_numbers_and_dead_ends(self):
         e = copy.deepcopy(self.e)
         e['floors'][0]['order'].pop('10,8')
@@ -95,7 +106,7 @@ class Works(unittest.TestCase):
             types = lb.read_bundle()
             types['works3d'] = w3.builtin()
             lb.save_bundle(types, path)
-            self.assertEqual(len(w3.entries(path)), 2)
+            self.assertEqual(len(w3.entries(path)), 3)
             self.assertNotIn('works3d', lf.load_all(path))
             self.assertEqual(len(lb.read_bundle(path)['levels']), 12)
 

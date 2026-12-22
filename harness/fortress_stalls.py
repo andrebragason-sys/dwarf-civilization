@@ -107,9 +107,10 @@ def marks(scan):
     return out
 
 
-def loops(lines, now):
+def loops(lines, now, since=None):
     """Rules that did the same thing LOOP_TIMES within LOOP_DAYS. `lines`: history lines; game time is taken from the
-    order events come in, so real time stands for it (a game day is a minute or more)."""
+    order events come in, so real time stands for it (a game day is a minute or more). `since`: {key: when it was last dealt
+    with}; what happened before that is not counted again."""
     counts = {}
     for line in lines:
         if not any('"%s"' % k in line for k in LOOPS):
@@ -121,6 +122,8 @@ def loops(lines, now):
         rule = LOOPS.get(e.get('event'))
         if rule and time.time() - (e.get('time') or 0) < 4 * 3600:
             key = '%s:%s' % (e['event'], rule[1](e))
+            if (e.get('time') or 0) <= (since or {}).get('loop:' + key, 0):
+                continue
             counts[key] = counts.get(key, 0) + 1
     return {'loop:' + k: ('loop', k, k.replace('_', ' '), 0, n) for k, n in counts.items() if n >= LOOP_TIMES}
 
@@ -178,7 +181,7 @@ def rule_choice(kind, facts, acts):
 
 def ask(c, talk, acts, looks_left):
     names = acts + ([t for t in TOOLS if t.startswith('look_')] if looks_left else [])
-    schema = {'type': 'object', 'additionalProperties': False, 'required': ['tool', 'reason'],
+    schema = {'type': 'object', 'additionalProperties': False, 'required': ['tool', 'kind', 'word', 'item', 'count', 'days', 'reason'],   # all: what was left out was asked for blank
               'properties': {'tool': {'type': 'string', 'enum': names}, 'reason': {'type': 'string'},
                              'kind': {'type': 'string', 'enum': list(GOODS)}, 'word': {'type': 'string'}, 'item': {'type': 'string', 'enum': list(MAKE)},
                              'count': {'type': 'integer'}, 'days': {'type': 'integer'}, 'note': {'type': 'string'}}}
@@ -300,6 +303,8 @@ def handle(c, snapshot, memory, key, found):
         c.loop.event('stall_tool_failed', trouble=name, tool=got['tool'], by=who, error=str(exc)[:200])
         return None
     case.update(at=now, tool=got['tool'], did=did)
+    if kind == 'loop':
+        memory.setdefault('loops_dealt', {})[key] = time.time()
     c.loop.event('stall_handled', trouble=name, sort=kind, days=days, by=who, looked=looked, tool=got['tool'], did=did,
                  why=str(got.get('reason') or '')[:240], called_off=listed(facts.get('called_off'))[:2])
     return 'Stall: %s had not moved for %d days; %s.' % (name, days, did)
@@ -346,7 +351,7 @@ def step(controller, snapshot):
         return None
     try:
         from fortress_decision_health import read_tail
-        found.update(loops(read_tail(controller.loop.directory / 'history.jsonl'), now))
+        found.update(loops(read_tail(controller.loop.directory / 'history.jsonl'), now, memory.get('loops_dealt')))
     except Exception:
         pass
     stuck = standing(memory, found, now)

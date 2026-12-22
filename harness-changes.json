@@ -5489,6 +5489,17 @@
       "learned": "The freezes were the dead clouds, so the suspicion was wrong. Relaying alone cannot help while the planner chooses; 468 free blocks lay within a walk.",
       "change": "lua/replan.lua gives each relaid plan a free block a dwarf can walk to, stone before wood, and never one built in, claimed or forbidden; the repair is on again. Tried on two walls live: both now hold blocks that can be fetched.",
       "during_run": true
+    },
+    {
+      "version": "0.100.374",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "Water under pressure, a river-fed well, and clearer tools for Ollama",
+      "what_went_wrong": "The 3D works' rules let a river high above feed a well below without a word: in the game that water is under pressure and would climb out of the well and flood the fort. They also missed that water runs slantwise. In the stall detector Ollama's questions often came without saying what they asked about, it could not see that a wall's block was built into another wall, and a rule's old repeats were counted again after it had rested.",
+      "learned": "Brassvessels' river runs at Elevation 21, far above the halls, so every well fed from it needs its pressure broken: one step the water can only pass from corner to corner.",
+      "change": "fortress_works3d.py and the editor: water runs slantwise, and a tap on a higher floor pushes it back up unless a corner step breaks the pressure; the check names the well that would overflow. New starter 'a well fed by a river high above, with a pressure break' (six floors); the 3D view fits any number of floors. stalls: every question says what it asks about, the facts show what a job holds and whether it can be fetched, and only repeats since a rule was last dealt with count.",
+      "during_run": true
     }
   ]
 }
