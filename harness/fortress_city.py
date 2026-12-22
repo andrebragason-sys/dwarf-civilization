@@ -104,7 +104,7 @@ def cavern_top(skills):
     base = mine_z(quarry)
     for n, name in enumerate(MINES, 1):
         rec = records.get(name) or {}
-        if rec.get('status') == 'breached' and rec.get('breach') == 'a cavern' and base:
+        if rec.get('status') == 'breached' and rec.get('breach') in ('a cavern', 'open ground') and base:   # 0.100.400: as Hallcages' was called
             return base - n
     levels = (((skills.get('delve') or {}).get('cavern') or {}).get('levels') or {})
     open_levels = [int(z) for z, v in levels.items() if (v or {}).get('open')]

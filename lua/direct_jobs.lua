@@ -437,6 +437,7 @@ local out={jobs={},added={},missing={},metal=metal,meals=0,brewed={},unplaced={}
 -- 0.100.197: clothes, rope and bags of whichever cloth the fort has more of, plant or silk, keeping ten plant cloth
 -- for moods. The webs' silk ran short (12 cloth, clothiers waiting) while the looms wove 272 plant cloth.
 local cloth_choice
+local item_left={}   -- 0.100.400: the same for hides, bones and logs
 local stone_left   -- 0.100.391: boulders the stone workshops may still be given jobs for
 local flex_budget  -- 0.100.282: spare cloth left for clothier jobs this run
 local function cloth_kind()
@@ -798,6 +799,15 @@ for name,count in pairs(p.want or {}) do
   if p.resting and (p.resting[r.item or ''] or (r.items and r.items[1] and p.resting[r.items[1].item])) then add=0 end
   -- 0.100.391: stone jobs only for the boulders there are. Hallcages, with a handful of dolomite, was set fifteen at a time,
   -- and door, cabinet and nest box were cancelled over and over ("Needs non-economic hard boulders").
+  if add>0 and (r.item=='SKIN_TANNED' or r.item=='WOOD') then
+   if not item_left[r.item] then
+    local n=0 for _,i in ipairs(df.global.world.items.other[r.item]) do local f=i.flags
+     if not (f.forbid or f.in_job or f.dump or f.trader or f.in_building or f.construction or f.removed or f.owned) then n=n+1 end end
+    for sname,sr in pairs(RECIPES) do if sr.item==r.item then n=n-(out.jobs[sname] or 0) end end
+    item_left[r.item]=n
+   end
+   add=math.max(0,math.min(add,item_left[r.item]));item_left[r.item]=item_left[r.item]-add
+  end
   if r.item=='BOULDER' and add>0 then
    if not stone_left then
     stone_left=0

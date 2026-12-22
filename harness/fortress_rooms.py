@@ -36,7 +36,7 @@ ORDER = ['gate'] + list(OFFICES) + ['dorm2', 'pantry', 'kitchen0'] + list(FARMS)
          'kitchens', 'leather', 'cloth', 'farmwork', 'prospect_c', 'cross', 'ashery', 'bowyer', 'kilns', 'crafts',
          'prospect_d', 'brewery',
          # Private bedrooms for the dwarves who keep coming: terraces off the side streets.
-         'homes3', 'homes4', 'homes5', 'homes6', 'homes7', 'homes8'] + \
+         'jail_hall', 'homes3', 'homes4', 'homes5', 'homes6', 'homes7', 'homes8'] + \
         ['catacomb'] + list(ARRAY) + [name % n for n in LEVELS for name in ('lower%d', 'lower%da', 'lower%db')] + list(MINES)
 TERRACES = {'homes3': (20, 1), 'homes4': (20, -1), 'homes5': (26, 1), 'homes6': (26, -1),
             'homes7': (32, 1), 'homes8': (32, -1)}
@@ -704,6 +704,8 @@ def wanted(controller, snapshot, memory):
         'crafts': stone and started('kilns'),
         'prospect_d': stone and started('crafts'),
         'brewery': stone and done('cross') and citizens >= 40,
+        # 0.100.400: a jail among the halls where no floor of its own fits (a cavern close under the fort).
+        'jail_hall': stone and done('cross') and citizens >= 20 and bool((skills.get('justice') or {}).get('no_jail_level')),
         'larder': False,  # Only as the stand-in for a lost pantry (0.100.111).
     }
     for name in memory.get('asked_rooms') or []:   # Asked for out of turn (fortress_bottleneck, 0.100.393).
@@ -1924,6 +1926,10 @@ def step(controller, snapshot):
     records = memory.setdefault('rooms', {})
     # A mine level that met a cavern: the stair is shut with a locked hatch one level above it.
     met = breached_level(records)
+    from fortress_city import cavern_top
+    roof = cavern_top(skills) if quartered else None
+    if roof is not None:
+        memory['quarter_floor'] = roof   # 0.100.400: read on every pass; no hall of the main fortress into the cavern.
     if met and 'mine1' in plan:
         # 0.100.133: its own name; 'top' is the quarter's top level, used again below (the first breach, Brassvessels'
         # mine8, stopped every room with "'>' not supported between 'int' and 'dict'").

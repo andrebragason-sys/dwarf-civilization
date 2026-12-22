@@ -93,6 +93,20 @@ class QuarryTests(unittest.TestCase):
         here = fj.jail_levels({'rooms': {'gate': {'z': 47}, 'quarter': {'cores': True}, 'quarter_top': 44}, 'quarry': {'plan': {'mine_z': 38}}})
         self.assertTrue(here and max(here) < 38 and min(here) > 2, here)
 
+    def test_no_jail_in_the_cavern(self):
+        """0.100.400: Hallcages' jail had been given a level five under the cavern's roof."""
+        import fortress_justice as fj
+        import fortress_quarter as fq
+        skills = {'rooms': {'gate': {'z': 47}, 'quarter': {'cores': True}, 'quarter_top': 44, 'rooms': {'mine1': {'status': 'breached', 'breach': 'open ground'}}},
+                  'quarry': {'plan': {'mine_z': 38, 'quarry_z': 44, 'start': {'x': 112, 'y': 119, 'z': 46}}}}
+        self.assertEqual(fj.jail_levels(skills), [])          # nothing left between the halls and the cavern
+        memory = {'quarter': {'cores': True}}
+        q = fq.quarter_of(memory, 0, {'x': 112, 'y': 119, 'z': 46}, 240)
+        self.assertTrue(q.give('deep_hall', lambda k: ('A', 't', 'L')) and q.give('jail_hall', lambda k: ('A', 't', 'L')))
+        jail = q.records({'x': 112, 'y': 119, 'z': 46}, 44, 45)['jail_hall']
+        self.assertEqual(jail['zones'][0]['type'], 'Dungeon')
+        self.assertGreaterEqual(sum(f['type'] == 'Chain' for f in jail['furniture']), 5)
+
     def test_quarry_when_stone_runs_out(self):
         import fortress_stonestore as fs
         self.assertIn('quarry_below', fs.SOURCE)

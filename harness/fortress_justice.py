@@ -134,13 +134,19 @@ def room_name(memory):
     return 'jail_floor%d' % entry['z'] if entry.get('z') else 'jail_floor'
 
 
+def gate_of(skills):
+    return ((skills.get('rooms') or {}).get('gate') or {}).get('z')
+
+
 def jail_levels(skills):
     """Levels to try for the jail (0.100.10): down from the old fort's floors to just above the
     cavern floor; the own-floor test leaves out any with something else near."""
     gate = ((skills.get('rooms') or {}).get('gate') or {}).get('z') or 142
+    from fortress_city import cavern_top
+    roof = cavern_top(skills)
     # 0.100.391: with no cavern met, 24 levels under the gate, never below the map (118 was Brassvessels' own; on Hallcages'
     # shallow ground, its gate at z47, that left not one level to try and the fort would never have had a jail).
-    floor = (((skills.get('delve') or {}).get('cavern') or {}).get('floor_z')) or max(2, gate - 24)
+    floor = (((skills.get('delve') or {}).get('cavern') or {}).get('floor_z')) or (roof if roof is not None else max(2, gate - 24))
     taken = quarter_levels(skills)
     return [z for z in range(gate - 6, floor + 2, -1) if z not in taken]
 
@@ -343,9 +349,20 @@ def step(controller, snapshot):
             messages.append('Justice: the jail\'s %s belongs to the quarter; another level is sought.' % __import__('fortress_rules').level_name(memory['jail_z'], None))
             for k in ('jail_z', 'entry', 'below_z'):
                 memory.pop(k, None)
+        # Or one at or under the cavern that was met since (0.100.400: Hallcages' was chosen five levels below its roof).
+        from fortress_city import cavern_top
+        roof = cavern_top(skills)
+        if roof is not None and memory.get('jail_z') is not None and memory['jail_z'] < roof + 2 and \
+                (gate_of(skills) or 0) > roof and not (records.get(room_name(memory)) or {}).get('status'):
+            memory.setdefault('bad_levels', []).append(memory['jail_z'])
+            controller.loop.event('jail_level_in_cavern', z=memory['jail_z'], cavern=roof)
+            for k in ('jail_z', 'entry', 'below_z'):
+                memory.pop(k, None)
         if not memory.get('entry'):
             c = centre(skills)
             zs = [z for z in jail_levels(skills) if z not in (memory.get('bad_levels') or [])]
+            if c and not zs:
+                memory['no_jail_level'] = True   # The main fortress keeps the jail among its halls (jail_hall).
             if c and zs:
                 found = run(controller.steward, snapshot, {'mode': 'entry', 'cx': c[0], 'cy': c[1], 'r': 80, 'zs': zs,
                                                            'levels_of': {str(z): [z + 1, z + 2, z + 3] for z in zs}})
@@ -358,7 +375,7 @@ def step(controller, snapshot):
                         __import__('fortress_rules').level_name(memory['jail_z'], None), __import__('fortress_rules').level_name(found['entry']['top'], None)))
                 else:
                     memory['no_jail_level'] = True
-        jail_done = (records.get(room_name(memory)) or {}).get('status') == 'done'
+        jail_done = 'done' in ((records.get(room_name(memory)) or {}).get('status'), (records.get('jail_hall') or {}).get('status'))
         payload = {'mode': 'state', 'act': True, 'reports_from': memory.get('reports_from', 0)}
         # Once (0.100.14): read every report again for the agents it names; the confessions kept
         # only twelve findings each, and the long ones named their agents further down.
@@ -375,7 +392,7 @@ def step(controller, snapshot):
             payload['agents'] = memory['agents'][-40:]  # Named in confessions (0.100.13).
         if citizens >= GUARD_FROM:
             payload['guard'] = GUARD_SIZE  # The fortress guard (0.100.7).
-        if jail_done:
+        if jail_done and memory.get('jail_z') is not None:
             payload['retire_z'] = memory['jail_z']
             # 0.100.279: a jail room the plans still hold (the civic district's jail wing) keeps its zone; only the
             # old civic floor's jail is retired (year 277: the district jail's zone was laid and taken down every few

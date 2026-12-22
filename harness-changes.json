@@ -5775,6 +5775,17 @@
       "learned": "A payload is tested by sending it.",
       "change": "The hatch's place is handed to the defence pass by its callers, and a test sends the real payload.",
       "during_run": true
+    },
+    {
+      "version": "0.100.400",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "Pastures, a jail that keeps out of the cavern, and leather counted",
+      "what_went_wrong": "Hallcages' horse, camel and alpacas starved one after another: grazing animals live on grass, and the harness had never laid a pasture in any fort. The jail had been given a level five under the roof of the cavern. And fifty-six leather waterskins were called off for want of a hide.",
+      "learned": "An animal that grazes needs a meadow from its first day.",
+      "change": "pasture.lua, once a day: a pen on the nearest open meadow by the gate, four animals to a pen, every new grazer led there; where nothing grows they go to the butcher before they starve. The jail is never sought at or under a cavern; where no floor is left for it, it is a hall of the main fortress. Work in leather and wood is set only for what is in store.",
+      "during_run": true
     }
   ]
 }

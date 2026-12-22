@@ -19,6 +19,21 @@ class Loop:
 
 
 class HerdTests(unittest.TestCase):
+    def test_grazers_are_led_to_grass(self):
+        """0.100.400: Hallcages' horse and alpacas starved, for nobody had ever laid a pasture."""
+        import json
+        sent = []
+        answers = iter([{'grazers': 3, 'unpenned': 3, 'assigned': 3, 'made': 1, 'pens': 0}, {'grazers': 3, 'unpenned': 0, 'assigned': 0, 'made': 0},
+                        {'grazers': 2, 'unpenned': 2, 'assigned': 0, 'made': 0, 'no_grass': True}])
+        steward = SimpleNamespace(_run=lambda kind, source: sent.append(source) or 'PASTURE_RESULT:' + json.dumps(next(answers)))
+        with tempfile.TemporaryDirectory() as d:
+            c = SimpleNamespace(a={'skills': {'rooms': {'gate': {'x': 1, 'y': 2, 'z': 47, 'type': 'Hatch'}}}}, loop=Loop(d), steward=steward)
+            snap = {'save': 's', 'site': 1}
+            self.assertIn('3 grazing animals led out', herd.pasture(c, snap))
+            self.assertIsNone(herd.pasture(c, snap))
+            self.assertIn('butcher', herd.pasture(c, snap))
+        self.assertIn('general_ref_building_civzone_assignedst', sent[0])
+
     def test_surplus_marked_once_a_day_and_told(self):
         calls = []
         real = herd.run

@@ -30,6 +30,31 @@ def run(steward, snapshot, act, famine=False):
     return result
 
 
+PASTURE = (ROOT / 'lua' / 'pasture.lua').read_text(encoding='utf-8')
+
+
+def pasture(controller, snapshot):
+    """Grazing animals are given grass (pasture.lua). Returns a message or None."""
+    from fortress_autonomy import lua_string
+    skills = controller.a.get('skills') or {}
+    gate = (skills.get('rooms') or {}).get('gate') or ((skills.get('core') or {}).get('plan') or {}).get('start')
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': True,
+               'gate': {k: gate[k] for k in 'xyz'} if gate else None}
+    out = controller.steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + PASTURE)
+    got = json.JSONDecoder().raw_decode(out.split('PASTURE_RESULT:', 1)[1].lstrip())[0]
+    memory = skills.setdefault('herd', {})
+    memory['pasture'] = got
+    if got.get('made') or got.get('assigned'):
+        controller.loop.event('pastured', **got)
+        return 'Herds: %d grazing animals led out to grass%s.' % (got['assigned'], ', a new pasture laid by the gate' if got.get('made') else '')
+    if got.get('no_grass') and got.get('unpenned') and not memory.get('no_grass_told'):
+        memory['no_grass_told'] = True   # Nothing grows here: better eaten than starved (the famine rule takes them).
+        memory['famine_forced'] = True
+        controller.loop.event('no_grass', grazers=got['grazers'])
+        return 'Herds: %d grazing animals and no meadow within reach; they go to the butcher before they starve.' % got['unpenned']
+    return None
+
+
 def words(marked):
     kinds = {}
     for m in marked:
@@ -62,11 +87,16 @@ def step(controller, snapshot):
         controller.loop.event('herd_gelding', marked=gelding)
         note = 'Herds: %s marked for gelding (one male of each kind is kept whole).' % ', '.join(
             '%d %s%s' % (n, kind.lower(), 's' if n != 1 else '') for kind, n in sorted(gelding.items()))
+    led = None
+    try:
+        led = pasture(controller, snapshot)
+    except Exception as exc:
+        controller.loop.event('pasture_failed', error=str(exc)[:300])
     if marked:
         memory['marked'] = (memory.get('marked') or []) + [m.get('id') for m in marked]
         controller.loop.event('herd_culled', marked=marked)
         kept = KEEP_CROWDED if result.get('crowded') else KEEP
         crowd = (' The map is crowded (%s creatures), so fewer are kept.' % result.get('units')) if result.get('crowded') else ''
         return 'Herds: %s from the surplus marked for the butcher (%s adults of each kind are kept, and no more than %d dogs).' % (
-            words(marked), {4: 'four', 6: 'six'}.get(kept, kept), CAPS['DOG']) + crowd + ((' ' + note) if note else '')
-    return note
+            words(marked), {4: 'four', 6: 'six'}.get(kept, kept), CAPS['DOG']) + crowd + ((' ' + note) if note else '') + ((' ' + led) if led else '')
+    return ' '.join(x for x in (note, led) if x) or None
