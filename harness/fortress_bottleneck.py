@@ -351,7 +351,12 @@ def ambitions(c):
     if (records.get('deep_hall') or {}).get('status') != 'done':
         return []
     asked = set(m.get('asked_rooms') or []) | set(m.get('unplaced') or [])
-    return [(n, what) for n, what in AMBITIONS if (records.get(n) or {}).get('status') is None and n not in asked]
+    # 0.100.410: the first choice was thirteen more bedrooms, with 31 beds for fourteen dwarves: offered only when beds run low.
+    from fortress_rooms import beds_coming
+    heads = ((_skill(c, 'moods').get('last') or {}).get('citizens')) or 0
+    roomy = heads and beds_coming(c.a.get('skills') or {}) >= heads + max(8, heads // 4)
+    return [(n, what) for n, what in AMBITIONS if (records.get(n) or {}).get('status') is None and n not in asked
+            and not (roomy and n.startswith('homes'))]
 
 
 def next_room(c, subject):

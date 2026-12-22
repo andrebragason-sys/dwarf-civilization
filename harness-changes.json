@@ -5885,6 +5885,17 @@
       "learned": "When only one dwarf may do a job, that job must come before the work everybody shares.",
       "change": "Meals for the chosen cook are marked to be done now, as a player marks a task that must not wait; it was seen to work within a minute. More miners or crews are offered for an idle fort only when a room asked for is truly not begun, and never more than a third of the dwarves are miners.",
       "during_run": true
+    },
+    {
+      "version": "0.100.410",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "No thirteenth bedroom for a dwarf who has two",
+      "what_went_wrong": "Free to choose a hall for its own sake, the council's first choice was thirteen more bedrooms, though the fort had 31 beds for fourteen dwarves.",
+      "learned": "A free choice should still be offered only what makes sense: a full cupboard needs no more plates.",
+      "change": "More bedrooms are offered to an idle fort only when beds are fewer than the dwarves and eight to spare.",
+      "during_run": true
     }
   ]
 }
