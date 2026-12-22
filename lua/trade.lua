@@ -101,31 +101,46 @@ end
 
 -- A caravan is here or coming: call the broker and carry goods over.
 local TRADE_TYPES={FIGURINE=true,AMULET=true,SCEPTER=true,CROWN=true,RING=true,EARRING=true,BRACELET=true,
- TOTEM=true,TOY=true,INSTRUMENT=true,GOBLET=true,CRAFTS=true}
+ TOTEM=true,TOY=true,INSTRUMENT=true,GOBLET=true,CRAFTS=true,SMALLGEM=true,GEM=true}
+local candidates,gems={},0   -- 0.100.369: cut gems are sold too, and the lightest, dearest goods are carried first
 local goods,marked,at_depot=0,0,0
 for _,i in ipairs(df.global.world.items.other.IN_PLAY) do
  local name=df.item_type[i:getType()]
  if TRADE_TYPES[name] then
   local f=i.flags
-  if not (f.forbid or f.dump or f.removed or f.garbage_collect or f.trader or f.owned or f.construction or f.in_building) then
+  if not (f.forbid or f.dump or f.removed or f.garbage_collect or f.trader or f.owned or f.construction or f.in_building or f.artifact or f.artifact_mood) then
+   if name=='SMALLGEM' or name=='GEM' then gems=gems+1 end
    goods=goods+1
    local ref=dfhack.items.getGeneralRef(i,df.general_ref_type.BUILDING_HOLDER)
    if ref and ref.building_id==depot.id then at_depot=at_depot+1
    elseif f.in_job then marked=marked+1
-   elseif active and p.mark and marked<p.mark and acceptable(i) then
-    -- Whole bins go together: bring the bin, if everything in it is acceptable.
+   elseif active and p.mark and acceptable(i) then
+    candidates[#candidates+1]={i=i,gem=name=='SMALLGEM' or name=='GEM',d=TN.density(dfhack.items.getValue(i),TN.weight(i))}
+   end
+  end
+ end
+end
+table.sort(candidates,function(a,b) return a.d>b.d end)
+local spare=gems-(p.keep_gems or 200)
+for _,c in ipairs(candidates) do
+ if marked>=p.mark then break end
+ local i=c.i
+ if not i.flags.in_job and (not c.gem or spare>0) then
+    -- Whole bins go together: bring the bin, if everything in it is acceptable. A bin of gems goes only while the gems left
+    -- behind are enough for the jewellers and for moods; otherwise the gem goes by itself.
     local box=dfhack.items.getContainer(i)
     local bring=i
     if box and df.item_type[box:getType()]=='BIN' then
      bring=box
-     for _,c in ipairs(dfhack.items.getContainedItems(box)) do if not acceptable(c) then bring=nil break end end
+     local inside=dfhack.items.getContainedItems(box)
+     for _,x in ipairs(inside) do if not acceptable(x) then bring=nil break end end
+     if bring and c.gem and #inside>spare then bring=i end
     end
     -- (dfhack.items.canTrade is false for goods not yet at a depot, so it is not asked.)
     if bring and not bring.flags.in_job and dfhack.items.markForTrade(bring,depot) then
      marked=marked+1
+     if c.gem then spare=spare-(bring==i and 1 or #dfhack.items.getContainedItems(bring)) end
     end
-   end
-  end
  end
 end
 out.goods={owned=goods,on_the_way=marked,at_depot=at_depot}

@@ -1234,9 +1234,10 @@ TRADE_MESSAGES = {
 def trade(steward, snapshot, designate=False, avoid=(), refused=(), mark=0):
     import json
     from fortress_autonomy import lua_string
+    from fortress_trade import KEEP_GEMS, NEEDS   # 0.100.369: cut gems sold, light and dear goods first
     payload = {'save': snapshot['save'], 'site': snapshot['site'], 'designate': designate,
-               'avoid': list(avoid), 'refused': list(refused), 'mark': mark}
-    output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + TRADE_SOURCE)
+               'avoid': list(avoid), 'refused': list(refused), 'mark': mark, 'keep_gems': KEEP_GEMS}
+    output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + NEEDS + '\n' + TRADE_SOURCE)
     if 'TRADE_RESULT:' not in output:
         raise RuntimeError('No trade receipt')
     return json.JSONDecoder().raw_decode(output.split('TRADE_RESULT:', 1)[1].lstrip())[0]
@@ -1307,8 +1308,11 @@ TRADE_HAGGLES = 6  # Offers per attempt, asking for a little less each time.
 def trade_screen(steward, snapshot, mode, **extra):
     import json
     from fortress_autonomy import lua_string
+    from fortress_trade import NEEDS, targets
     payload = {'save': snapshot['save'], 'site': snapshot['site'], 'mode': mode, **extra}
-    output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + TRADE_SCREEN_SOURCE)
+    if mode in ('select', 'reduce'):
+        payload['targets'] = targets(snapshot.get('citizens'))
+    output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + NEEDS + '\n' + TRADE_SCREEN_SOURCE)
     if 'TRADE_SCREEN_RESULT:' not in output:
         raise RuntimeError('No trade screen receipt')
     return json.JSONDecoder().raw_decode(output.split('TRADE_SCREEN_RESULT:', 1)[1].lstrip())[0]
@@ -1344,7 +1348,12 @@ def trade_on_screen(controller, snapshot):
         # 0.100.266: the world council's trade stance sets how much more the fort offers than it asks.
         stance = (((controller.a.get('skills') or {}).get('world') or {}).get('choices') or {}).get('trade')
         chosen = step('select', margin=TRADE_MARGIN.get(stance, 1.15))
-        outcome['chosen'] = {k: chosen.get(k) for k in ('bought', 'asked', 'offer_value', 'available', 'ethics')}
+        # 0.100.369: a rich fort offers well over the asking price: the first offer is taken, and the merchants go home glad.
+        from fortress_trade import margin
+        better = margin(stance, chosen.get('available'), chosen.get('asked'))
+        if chosen.get('status') == 'selected' and better > TRADE_MARGIN.get(stance, 1.15):
+            chosen = step('select', margin=better)
+        outcome['chosen'] = {k: chosen.get(k) for k in ('bought', 'asked', 'offer_value', 'available', 'ethics', 'kinds', 'sold', 'offer_weight')}
         if chosen.get('status') != 'selected':
             outcome['message'] = 'Trade: the merchants have nothing the fort wants that our goods can pay for.'
             return outcome
@@ -1363,6 +1372,14 @@ def trade_on_screen(controller, snapshot):
             if before is not None and result.get('ours') is not None and result['ours'] < before:
                 outcome['traded'] = True
                 break
+            # 0.100.369: a refusal may be a counter-offer the screen waits on; take it when it asks for no more than half again.
+            counter = step('counter', limit=(chosen.get('asked') or 0) * 0.5)
+            if counter.get('status') == 'accepted':
+                step('confirm')
+                again = step('outcome')
+                if before is not None and again.get('ours') is not None and again['ours'] < before:
+                    outcome['traded'] = outcome['countered'] = True
+                    break
             reduced = step('reduce')
             if reduced.get('status') != 'reduced':
                 break

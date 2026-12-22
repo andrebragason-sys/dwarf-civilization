@@ -739,6 +739,8 @@ class AutonomousController:
         service('herd', lambda: herd_step(self, s))  # The herds' surplus to the butcher (0.100.51).
         from fortress_cleanup import step as cleanup_step
         service('cleanup', lambda: cleanup_step(self, s))  # What clears away with time (0.100.78).
+        from fortress_trade import liaison_step
+        service('liaison', lambda: liaison_step(self, s))  # 0.100.369: the outpost liaison is told what the fort lacks.
         from fortress_refresh import step as refresh_step
         service('refresh', lambda: refresh_step(self, s))  # 0.100.361: save and reload when the dead clouds pile up.
         from fortress_westwell import step as westwell_step

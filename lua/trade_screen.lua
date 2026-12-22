@@ -8,6 +8,7 @@
 --              (enough value with a margin, ethics respected);
 --   'click'  : click a word on screen (p.word), the lowest match: buttons
 --              such as the depot's and the trade screen's "Trade";
+--   'counter': (0.100.369) the merchant's counter-offer or spoken reply: say what it is, take it when it is fair;
 --   'close'  : leave the trade screen.
 -- Rules after df-ai: ask only for what our offer can cover; offer 10-25% more
 -- than we ask; never offer what the merchants' ethics forbid.
@@ -96,6 +97,9 @@ if p.mode=='close' then
 end
 
 if not trade.open or trade.choosing_merchant then out.status='not_open' emit() return end
+-- 0.100.369: what the merchant said or asks for, kept with every step, so a refusal is never a riddle again.
+pcall(function() out.talk=df.talk_line_type[trade.talkline] or tostring(trade.talkline) end)
+out.counter=trade.counter_offer or nil
 local common=reqscript('internal/caravan/common')
 local mer=trade.mer
 local wood_ethics=common.is_tree_lover_caravan(mer)
@@ -167,6 +171,18 @@ local function want_score(item)
  if t=='CLOTH' or t=='THREAD' or t=='SKIN_TANNED' then return 30 end
  return 0
 end
+-- 0.100.369: what the fort lacks decides (p.targets, trade_needs.lua); a waiting mood's demand still comes before all.
+local lack=p.targets and TN.lack(p.targets,TN.stock()) or nil
+local function wish(item)   -- score, kind, how many it brings
+ local old=want_score(item)
+ if not lack then return old,nil,1 end
+ if old>=200 then return old,nil,1 end
+ local ok,kind=pcall(TN.kind,item)
+ if not ok or not kind or not lack[kind] then return 0 end
+ local n=TN.amount(item)
+ if #dfhack.items.getContainedItems(item)>0 then n=0 for _,c in ipairs(dfhack.items.getContainedItems(item)) do if TN.kind(c)==kind then n=n+TN.amount(c) end end end
+ return p.targets[kind].score,kind,math.max(n,1)
+end
 
 if p.mode=='select' then
  local ours,theirs=trade.good[1],trade.good[0]
@@ -175,29 +191,38 @@ if p.mode=='select' then
  local total=0
  for i,item in ipairs(ours) do
   trade.goodflag[1][i].selected=false
-  if ethical(item) then local v=value(item);table.insert(offer,{i=i,v=v});total=total+v end
+  -- Our own bins and barrels stay (what is in them is listed by itself), and so does anything of legend.
+  local holds=#dfhack.items.getContainedItems(item)>0
+  if ethical(item) and not (lack and (holds or item.flags.artifact)) then
+   local v=value(item);table.insert(offer,{i=i,v=v,d=TN and TN.density(v,TN.weight(item)) or 0,w=TN and TN.weight(item) or 0,
+    name=dfhack.items.getReadableDescription(item)});total=total+v end
  end
- table.sort(offer,function(a,b) return a.v<b.v end)
+ -- 0.100.369: the lightest, dearest goods first (cheapest first before), so a caravan leaves with little weight.
+ table.sort(offer,function(a,b) if lack and a.d~=b.d then return a.d>b.d end return a.v<b.v end)
  -- Their side: wanted goods, best first, while our offer covers them with a margin.
  local wants={}
  for i,item in ipairs(theirs) do
   trade.goodflag[0][i].selected=false
-  local s=want_score(item)
-  if s>0 then table.insert(wants,{i=i,s=s,v=value(item),name=dfhack.items.getReadableDescription(item)}) end
+  local s,kind,n=wish(item)
+  if s>0 then table.insert(wants,{i=i,s=s,kind=kind,n=n,v=value(item),name=dfhack.items.getReadableDescription(item)}) end
  end
  table.sort(wants,function(a,b) if a.s~=b.s then return a.s>b.s end return a.v<b.v end)
  local MARGIN=tonumber(p.margin) or 1.15
- local asked=0;out.bought={}
+ local asked=0;out.bought={};out.kinds={}
+ -- A container and what is in it are both listed: the container brings its contents, so its kind is counted once.
  for _,w in ipairs(wants) do
-  if (asked+w.v)*MARGIN<=total then
+  local open=not w.kind or (lack[w.kind] or 0)>0
+  if open and (asked+w.v)*MARGIN<=total then
+   if w.kind then lack[w.kind]=lack[w.kind]-w.n;out.kinds[w.kind]=(out.kinds[w.kind] or 0)+w.n end
    trade.goodflag[0][w.i].selected=true;asked=asked+w.v
    table.insert(out.bought,{name=w.name,value=w.v})
   end
  end
- local offered=0;out.offered=0
+ local offered=0;out.offered=0;out.offer_weight=0;out.sold={}
  for _,o in ipairs(offer) do
   if offered>=asked*MARGIN then break end
   trade.goodflag[1][o.i].selected=true;offered=offered+o.v;out.offered=out.offered+1
+  out.offer_weight=out.offer_weight+o.w;if #out.sold<12 then table.insert(out.sold,{name=o.name,value=o.v}) end
  end
  out.asked,out.offer_value,out.available=asked,offered,total
  out.ethics={wood=wood_ethics,animals=animal_ethics}
@@ -222,13 +247,31 @@ if p.mode=='outcome' then
  emit() return
 end
 
+if p.mode=='counter' then
+ local w,h=dfhack.screen.getWindowSize() out.rows={}
+ for y=0,h-1 do local line={} for x=0,w-1 do local t=dfhack.screen.readTile(x,y) local c=t and t.ch or 32 line[#line+1]=(c>=32 and c<127) and string.char(c) or ' ' end
+  local s=table.concat(line):gsub('%s+$',''):gsub('^%s+','') if #s>0 and #out.rows<70 then table.insert(out.rows,y..':'..s) end end
+ if not trade.counter_offer then out.status='no_counter' emit() return end
+ local extra=0 out.asks={}
+ for _,item in ipairs(trade.counter_offer_item) do extra=extra+value(item);table.insert(out.asks,dfhack.items.getReadableDescription(item)) end
+ out.extra=extra
+ if extra>(tonumber(p.limit) or 0) then out.status='too_dear' emit() return end
+ for _,word in ipairs({'Accept','Agree','Okay'}) do
+  local found=find_words({word})
+  if #found>0 then local f=found[#found] click(f.x,f.y) out.clicked=f out.status='accepted' emit() return end
+ end
+ out.status='button_unknown'   -- the rows above are written to trade-screens.jsonl to learn it from
+ emit() return
+end
+
 if p.mode=='reduce' then
  -- Ask for less: drop the least wanted of the goods asked for (the most
  -- valuable among equals), so the offer covers the rest with more margin.
  local worst,wi,wv
  for i,item in ipairs(trade.good[0]) do
   if trade.goodflag[0][i].selected then
-   local s,v=want_score(item),value(item)
+   local s,v=(wish(item)),value(item)
+   if lack then s=math.max(s,want_score(item)) end
    if not worst or s<worst or (s==worst and v>wv) then worst,wi,wv=s,i,v end
   end
  end

@@ -1,0 +1,62 @@
+"""Smart trading (0.100.369): buy what the fort lacks, sell light and dear, answer the liaison."""
+import sys as _sys, pathlib as _pl; _sys.path.insert(0, str(_pl.Path(__file__).resolve().parent.parent / 'harness'))
+import json
+import shutil
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
+
+import fortress_trade as ft
+
+ROOT = Path(__file__).resolve().parent.parent
+LUA = next((x for x in ('texlua', 'lua5.3', 'lua5.4', 'lua') if shutil.which(x)), None)
+
+
+class Trade(unittest.TestCase):
+    def deal(self, fort):
+        out = subprocess.run([LUA, str(ROOT / 'tests' / 'trade_stub.lua'), str(ROOT / 'lua'), fort, '2.0'],
+                             capture_output=True, text=True, timeout=30)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        return json.loads(out.stdout.split('TRADE_SCREEN_RESULT:')[1])
+
+    @unittest.skipUnless(LUA, 'no Lua to run the script with')
+    def test_a_rich_fort_buys_what_it_lacks_and_sells_gems(self):
+        got = self.deal('rich')
+        self.assertEqual(got['kinds'], {'steel': 40, 'flux': 20, 'food': 100})     # each only up to its target, no beer
+        self.assertEqual({s['name'] for s in got['sold']}, {'ruby'})               # weightless and dear; no bin, no artifact
+        self.assertEqual(got['offer_weight'], 0)
+        self.assertGreaterEqual(got['offer_value'], 2 * got['asked'])
+
+    @unittest.skipUnless(LUA, 'no Lua to run the script with')
+    def test_a_poor_thirsty_fort_buys_drink_first(self):
+        got = self.deal('poor')
+        self.assertEqual(got['bought'][0]['name'], 'beer barrel')
+
+    def test_the_offer_grows_with_wealth(self):
+        self.assertEqual(ft.margin('fair', 334945, 1317), 2.0)
+        self.assertEqual(ft.margin('fair', 5000, 1000), 1.5)
+        self.assertEqual(ft.margin('hard', 1100, 1000), 1.08)
+        self.assertEqual(ft.margin('fair', 0, 0), 1.15)
+
+    def test_the_liaison_is_told_and_every_page_kept(self):
+        with tempfile.TemporaryDirectory() as folder:
+            c = SimpleNamespace(a={'skills': {}}, steward=MagicMock(), dry_run=False, loop=MagicMock(directory=Path(folder)))
+            c.steward._run.return_value = 'LIAISON_RESULT:' + json.dumps({'open': True, 'asked': {'Stone': 4}, 'rows': ['x']})
+            snap = {'save': 's', 'site': 1, 'year': 283, 'tick': 1, 'citizens': 177}
+            with patch.object(ft, 'idle', return_value=False):
+                self.assertIn('Stone', ft.liaison_step(c, snap))
+                self.assertIsNone(ft.liaison_step(c, snap))       # looked a moment ago
+            self.assertTrue((Path(folder) / 'liaison.jsonl').exists())
+
+    def test_counter_offers_are_answered(self):
+        text = (ROOT / 'lua' / 'trade_screen.lua').read_text(encoding='utf-8')
+        self.assertIn("if p.mode=='counter' then", text)
+        self.assertIn('trade.counter_offer', text)
+        self.assertIn("step('counter'", (ROOT / 'harness' / 'fortress_skills.py').read_text(encoding='utf-8'))
+
+
+if __name__ == '__main__':
+    unittest.main()

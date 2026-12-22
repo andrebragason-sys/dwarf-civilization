@@ -5434,6 +5434,17 @@
       "learned": "A name on a list is not enough: practice has to go to few hands. A workshop's own list of permitted workers does that the way a player would, and only where a craft has two or more shops, so the others stay open. A manager, bookkeeper or broker learns only in the post, so those stand-ins are the best dwarves for it, not trained ones.",
       "change": "New service 'succession' (harness/fortress_succession.py, lua/succession.lua): above 60 citizens, once a game week, sixteen key jobs get a stand-in (no officer, no soldier, never the same dwarf twice, kept while they live), the labour is switched on, and one shop of each craft with two or more becomes its school for the master, the stand-in and two more. An empty office goes to its stand-in first. Checked live in report mode.",
       "during_run": true
+    },
+    {
+      "version": "0.100.369",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "Smart trading: buy what the fort lacks, sell cut gems, answer the liaison and counter-offers",
+      "what_went_wrong": "With goods worth 334,945 to offer, the fort bought 1,317 worth in 283, mostly cave fish and beer with 4,500 drinks in store. 955 cut gems worth 161,000 never went to the depot. In five of about twenty visits the merchant turned the first offer down and every later try found no Trade question. Nobody ever told the outpost liaison what the fort needs.",
+      "learned": "The trade screen has a counter-offer state (counter_offer, counter_offer_item) the driver never read; a refused offer most likely waited there. Cut gems are worth 275 for each unit of weight, goblets 14. The fort in fact holds 20 flux boulders and 7 of clay.",
+      "change": "lua/trade_needs.lua counts eighteen kinds of goods the fort needs against targets; the trade screen buys each only up to its target, hunger and thirst first; it offers light, dear goods first and never our bins or artifacts; a rich fort offers double. trade.lua carries cut gems (200 kept back). A counter-offer is taken when it asks at most half again. lua/liaison.lua sets the liaison's request priorities for what the fort lacks and passes the pages on. Proved offline against a pretend merchant and read-only in the live fort; the next caravan is the first live test, and every page is logged for it.",
+      "during_run": true
     }
   ]
 }

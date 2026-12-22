@@ -659,7 +659,7 @@ class ControllerTests(unittest.TestCase):
         self.assertIn('mechanism', message)
         self.assertNotIn('leather', message)  # Dropped from the request when refused.
         self.assertEqual([m for m, _ in screens],
-                         ['scan', 'open', 'click', 'select', 'outcome', 'click', 'confirm', 'outcome', 'reduce',
+                         ['scan', 'open', 'click', 'select', 'outcome', 'click', 'confirm', 'outcome', 'counter', 'reduce',
                           'click', 'confirm', 'outcome', 'close', 'scan'])
         self.assertEqual(screens[5][1], 36)  # The second Trade button is searched low on the screen.
 
