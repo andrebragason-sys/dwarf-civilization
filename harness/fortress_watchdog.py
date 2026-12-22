@@ -181,6 +181,12 @@ class Watchdog:
                 self.c.loop.event('miners_added', added=crew['added'], wanted=want)
                 messages.append('Miners: %s took up a pick (%d miners wanted for %d dwarves).' % (
                     ', '.join(m['name'] for m in crew['added']), want, snapshot.get('citizens') or 0))
+        elif state.get('miners') and state.get('spare_picks') == 0 and now - self.memory.setdefault('picks_seen', now) >= DAY:   # Once a day: is every pick in the best hands?
+            self.memory['picks_seen'] = now
+            from fortress_skills import miners
+            for s in miners(self.c.steward, snapshot, 0, assign=True).get('swapped') or []:
+                self.c.loop.event('pick_handed_over', **{'from': s['from'], 'to': s['to'], 'skill': s['skill'], 'was': s['was']})
+                messages.append('Miners: %s gave the pick to %s, the better digger.' % (s['from'].split(',')[0], s['to'].split(',')[0]))
         if state.get('placed'):  # Planned furniture given a loose item of its kind (0.100.2).
             self.c.loop.event('furniture_placed', count=state['placed'])
             messages.append('Rooms: %d beds and other furniture that waited for a match were placed with the ones to hand.'

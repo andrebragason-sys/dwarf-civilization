@@ -55,4 +55,19 @@ if p.assign then
   table.insert(out.added,{id=u.id,name=dfhack.units.getReadableName(u),via=detail and 'work detail' or 'labor'})
  end
 end
+-- 0.100.389: the pick goes to the better digger. Hallcages gave its three picks to whoever landed; a legendary fisher held one
+-- on the river bank while a migrant miner of ten years' skill stood idle for want of it.
+out.swapped={}
+if p.assign and detail and out.spare_picks==0 and #out.added==0 then
+ local function skill(u) return dfhack.units.getEffectiveSkill(u,df.job_skill.MINING) end
+ table.sort(miners,function(a,b) return skill(a)<skill(b) end)
+ table.sort(others,function(a,b) return skill(a)>skill(b) end)
+ local worst,best=miners[1],others[1]
+ if worst and best and skill(best)>skill(worst)+2 then
+  for k=#detail.assigned_units-1,0,-1 do if detail.assigned_units[k]==worst.id then detail.assigned_units:erase(k) end end
+  detail.assigned_units:insert('#',best.id)
+  worst.status.labors.MINE=false best.status.labors.MINE=true
+  table.insert(out.swapped,{from=dfhack.units.getReadableName(worst),to=dfhack.units.getReadableName(best),skill=skill(best),was=skill(worst)})
+ end
+end
 print('MINERS_RESULT:'..json.encode(out))

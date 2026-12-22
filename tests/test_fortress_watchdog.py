@@ -69,6 +69,18 @@ class WatchdogTests(unittest.TestCase):
             self.run_at(700, dig)
         call.assert_not_called()  # Three miners are enough for thirty.
 
+    def test_the_pick_goes_to_the_better_digger(self):
+        """0.100.389: a fisher held Hallcages' third pick while a skilled miner stood idle."""
+        dig = {'designated': 0, 'jobs': 0, 'working': 0, 'miners': 3, 'spare_picks': 0, 'unreached': [], 'unreached_count': 0}
+        self.s['citizens'] = 14
+        got = {'miners': 3, 'added': [], 'swapped': [{'from': 'Fath, Fisherdwarf', 'to': 'Urvad, Miner', 'skill': 10, 'was': 0}]}
+        with patch('fortress_skills.miners', return_value=got) as call:
+            self.run_at(0, dig)
+            call.assert_not_called()
+            self.assertIn('Fath gave the pick to Urvad', self.run_at(DAY, dig))
+            self.run_at(DAY + 100, dig)
+            self.assertEqual(call.call_count, 1)
+
     def test_slow_digging_is_not_a_stall(self):
         dig = {'designated': 13, 'jobs': 0, 'working': 0, 'miners': 3, 'unreached': [], 'unreached_count': 0}
         self.assertIsNone(self.run_at(0, dig))

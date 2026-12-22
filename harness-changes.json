@@ -5654,6 +5654,17 @@
       "learned": "Clay is not stone, and a search given up is not a search made.",
       "change": "stonestore.lua digs no quarry in soil and leaves one begun there; the main fortress's first hall goes first while there is no stone. Tunnels given up count for nothing; once the quarry has reached rock the mine's own stair looks for the aquifer and the well house follows it wherever it is met. A well tunnel starts only over solid ground.",
       "during_run": true
+    },
+    {
+      "version": "0.100.389",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "The pick goes to the better digger",
+      "what_went_wrong": "Hallcages has three picks, given out on the first day. A fisher who had never dug held one on the river bank, and the skilled miner who came with the migrants stood idle.",
+      "learned": "Who holds the tools must be looked at again when new hands arrive.",
+      "change": "miners.lua: once a day, with no pick to spare, the worst digger gives the pick to a clearly better one who has none.",
+      "during_run": true
     }
   ]
 }
