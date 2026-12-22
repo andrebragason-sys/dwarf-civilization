@@ -8,6 +8,12 @@ Grid types (`levels`: the main fortress's level plans; `floors`: the deep floors
 page drew it: rows of characters ('#' rock, '=' corridor, '+' door, 'X' the main stair, 'F' garden court, capital
 letters rooms). Each entry: {"id": number within the type, "key": the name the harness keeps, "name", "grid": [rows],
 "pools": [the deep floors it may serve, e.g. "homes", "shops"]}.
+
+0.100.365 (owner 2026-12-22 09:25, agreeing that the main-fortress levels and the deep floors are one kind of thing now
+that the floor grid puts several layouts on each floor): the file keeps both in one type, `layouts`, each entry with a
+`role` ('level' for a main-fortress level plan, chosen by the leader's temperament; 'floor' for a deep-floor plan).
+read_bundle still hands the harness `levels` and `floors`, split by role, and save_bundle joins them again, so the plan
+modules are unchanged. A file of the older shape (separate `levels` and `floors`) still reads.
 """
 import json
 from pathlib import Path
@@ -16,7 +22,8 @@ FOLDER = Path(__file__).resolve().parent.parent / 'layouts'
 BUNDLE = FOLDER / 'layouts.js'
 BUNDLE_FORMAT = 'dwarf-civilization-layouts/1'
 BUNDLE_PREFIX = 'window.DC_LAYOUTS = '
-GRID_TYPES = ('levels', 'floors', 'cores')   # 0.100.360: the floor centre cores
+GRID_TYPES = ('levels', 'floors', 'cores', 'layouts')   # 0.100.360: the floor centre cores; 0.100.365: levels and floors kept as layouts
+ROLES = (('level', 'levels'), ('floor', 'floors'))
 OTHER_TYPES = ('greatworks', 'burial', 'civichalls')   # 0.100.212 (civichalls 0.100.213): great works (furniture in a 13x13 hall), burial hall shapes
 LEANINGS = ('splendour', 'arms', 'faith', 'ways', 'depth', 'company', 'learning')
 NEEDS = ('iron', 'fuel', 'dead', 'gods', 'water_works', 'soil', 'glass', 'tame_animals', 'sky_shaft')
@@ -36,13 +43,42 @@ def read_bundle(path=None):
         return {}
     if not isinstance(data, dict) or data.get('format') != BUNDLE_FORMAT:
         return {}
-    return {t: list(v) for t, v in (data.get('types') or {}).items() if isinstance(v, list)}
+    return split_layouts({t: list(v) for t, v in (data.get('types') or {}).items() if isinstance(v, list)})
+
+
+def split_layouts(types):
+    """0.100.365: the one `layouts` type as `levels` and `floors` by each entry's role (no role: a floor)."""
+    if 'layouts' not in types:
+        return types
+    out = {k: v for k, v in types.items() if k != 'layouts'}
+    for role, kind in ROLES:
+        got = [dict(e) for e in types['layouts'] if isinstance(e, dict) and (e.get('role') or 'floor') == role]
+        lst = out.setdefault(kind, [])
+        for e in got:
+            e.pop('role', None)
+            e['id'] = len(lst)
+            lst.append(e)
+    return out
+
+
+def join_layouts(types):
+    """0.100.365: `levels` and `floors` written back as the one `layouts` type, each entry with its role."""
+    if 'levels' not in types and 'floors' not in types:
+        return types
+    out = {k: v for k, v in types.items() if k not in ('levels', 'floors', 'layouts')}
+    joined = [dict(e) for e in types.get('layouts') or []]
+    for role, kind in ROLES:
+        joined += [dict(e, role=role) for e in types.get(kind) or []]
+    for i, e in enumerate(joined):
+        e['id'] = i
+    out['layouts'] = joined
+    return out
 
 
 def save_bundle(types, path=None):
     path = Path(path or BUNDLE)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(BUNDLE_PREFIX + json.dumps({'format': BUNDLE_FORMAT, 'types': types}, indent=1) + ';\n',
+    path.write_text(BUNDLE_PREFIX + json.dumps({'format': BUNDLE_FORMAT, 'types': join_layouts(types)}, indent=1) + ';\n',
                     encoding='utf-8')
 
 

@@ -5390,6 +5390,17 @@
       "learned": "The editor's checks must follow each grid type's own standard: the cores' rules live in fortress_cores.problems (one 2x2 great stair with open floor round it, three offices, bedrooms north and south, hallways to every edge). The editor's list also judged every layout by the type then open, so it must pass each layout's own type.",
       "change": "layouts/editor.html: 'cores' is a grid type with its own label and checks matching fortress_cores.problems, no northwest-stair marker, and '+ Add' starts a core (a square hall round the 2x2 stair, lanes to all four edges). New brushes: Q (well room or cistern) and V (corner stair room). The list's problem counts use each layout's own type. tests/test_layout_editor.py: every type in layouts.js is listed, every grid type is a grid, every tile used has a brush. Checked in a headless browser: 80 layouts, 0 problems; a bare core shows its missing offices and bedrooms.",
       "during_run": true
+    },
+    {
+      "version": "0.100.365",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "One list of floor pieces: main-fortress levels and deep floors become 'layouts'; tools above the list",
+      "what_went_wrong": "The layout editor showed two lists of whole-floor plans, 'levels (main fortress plans)' and 'floors (deep-floor plans)', though the floor grid already uses both as pieces of one floor around a centre core. It read as two systems. The Tool box sat below the long list of layouts, far from the plan being drawn.",
+      "learned": "The split only mattered for how a plan is chosen: level plans by the leader's temperament, floor plans by the deep floor they serve. That is a property of a layout (its role), not a separate kind.",
+      "change": "layouts/layouts.js keeps one type, 'layouts', each entry with role 'level' or 'floor'. fortress_layout_bundle.read_bundle still hands the harness 'levels' and 'floors' split by role and save_bundle joins them, so the plan modules and Brassvessels' floors are unchanged; an older file still reads. The editor lists 'layouts (floor pieces)', marks main levels, has a 'Used for' choice to change a layout's role, turns an older file's levels and floors into layouts on opening, and shows the Tool box above 'Layouts by type'. Checked in a headless browser: 80 layouts, 0 problems; an older-shaped file opens as 24 layouts.",
+      "during_run": true
     }
   ]
 }

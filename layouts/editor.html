@@ -60,6 +60,7 @@ select.plus{flex:none;width:38px;padding:5px 0;text-align:center;font-weight:700
    <div class="row"><label>Name</label><input id="lname"></div>
    <div id="gridMeta" hidden>
     <div class="row"><label>Size</label><input id="gw" type="number" min="9" max="120" style="width:70px;flex:none"> × <input id="gh" type="number" min="9" max="120" style="width:70px;flex:none"><button id="resizeBtn">Resize</button></div>
+    <div class="row" id="roleRow" hidden><label>Used for</label><select id="lrole"><option value="floor">deep floors and floor grids</option><option value="level">main-fortress levels (chosen by the leader's temperament) and floor grids</option></select></div>
     <div class="row poolsRow" style="align-items:flex-start"><label>Serves</label><div id="pools" class="tools"></div></div>
     <div class="row poolsRow"><small>Serves: the deep floors this plan may be chosen for (a plan must still hold what the floor needs). Main-fortress level plans are chosen by the leader's temperament.</small></div>
    </div>
@@ -84,8 +85,6 @@ select.plus{flex:none;width:38px;padding:5px 0;text-align:center;font-weight:700
   </div>
  </div>
  <aside>
-  <div class="card"><h2>Layouts by type</h2><div id="list"><small>No layouts found: layouts.js should be in the same folder as this page.</small></div>
-   <div class="tools" style="margin-top:8px"><button id="dupBtn">Duplicate</button><button id="delBtn">Remove</button></div></div>
   <div class="card">
    <h2>Tool</h2>
    <div class="tools" id="tools"></div>
@@ -99,6 +98,8 @@ select.plus{flex:none;width:38px;padding:5px 0;text-align:center;font-weight:700
     <span><i class="sw" style="background:var(--C)"></i>Connector</span><span><i class="sw" style="background:var(--unreach)"></i>Cut off</span>
    </div>
   </div>
+  <div class="card"><h2>Layouts by type</h2><div id="list"><small>No layouts found: layouts.js should be in the same folder as this page.</small></div>
+   <div class="tools" style="margin-top:8px"><button id="dupBtn">Duplicate</button><button id="delBtn">Remove</button></div></div>
   <div class="card" id="roomCard" hidden>
    <h2>Room</h2>
    <div class="row"><label>Name</label><input id="rname"></div>
@@ -113,7 +114,7 @@ select.plus{flex:none;width:38px;padding:5px 0;text-align:center;font-weight:700
  </aside>
 </main>
 <script>
-let W=64,H=31;const STREET=13,FORMAT='dwarf-civilization-layouts/1',TYPES=['civic','barracks','guilds','temple','levels','floors','cores','greatworks','burial','civichalls'],GRID_TYPES=['levels','floors','cores','burial'];
+let W=64,H=31;const STREET=13,FORMAT='dwarf-civilization-layouts/1',TYPES=['civic','barracks','guilds','temple','layouts','cores','greatworks','burial','civichalls'],GRID_TYPES=['levels','floors','layouts','cores','burial'];
 const LEANINGS=['splendour','arms','faith','ways','depth','company','learning'],NEEDS=['iron','fuel','dead','gods','water_works','soil','glass','tame_animals','sky_shaft'];
 const BURIAL_TILES=[['#','Rock','#5f574f'],['.','Floor','#e9dfc8'],['X','Stair','#2f7fb8'],['C','Coffin','#8c6a4a'],['S','Statue','#c8962e'],['L','Slab','#9aa3ad']];
 const HALL_PIECES=['Statue','Table','Chair','Box','Bookcase','Weaponrack','Armorstand','Slab','Coffin','Cage','Workshop:MetalsmithsForge','Workshop:Craftsdwarfs','Workshop:Masons','Workshop:Jewelers','Furnace:Smelter','Furnace:GlassFurnace'];
@@ -145,7 +146,7 @@ function blank(k,n){if(k==='greatworks')return {id:n,key:newKey(k),name:'a new g
   for(let y=22;y<24;y++)for(let x=30;x<32;x++)a[y][x]='X';return {id:n,key:newKey(k),name:'New centre core',grid:a.map(r=>r.join('')),pools:[]}}
  if(GRID_TYPES.includes(k)){const g=[];for(let y=0;y<41;y++)g.push('#'.repeat(53));const a=g.map(r=>r.split(''));for(let y=19;y<22;y++)for(let x=31;x<34;x++)a[y][x]='=';a[20][32]='X';
   for(let y=12;y<15;y++)for(let x=3;x<6;x++)a[y][x]='N';  // the northwest stair room, 28 west and 7 north of the stair
-  return {id:n,key:newKey(k),name:'New plan',grid:a.map(r=>r.join('')),pools:[]}}
+  return Object.assign({id:n,key:newKey(k),name:'New plan',grid:a.map(r=>r.join('')),pools:[]},k==='layouts'?{role:'floor'}:{})}
  return {id:n,key:newKey(k),name:'New layout',gives:'',traits:{},values:{},extra:{},width:W,height:H,street_row:STREET,tiles:blankTiles(),rooms:[],homes:[]}}
 function newKey(k){const used=new Set(Object.values(B.types).flat().map(e=>e.key));let n=(B.types[k]||[]).length;while(used.has(k+n))n++;return k+n}
 function grid(){return (isGrid()?L.grid:L.tiles).map(r=>r.split(''))}
@@ -263,15 +264,16 @@ function drawGrid(){const r=problems(),g=grid();
 function listPanel(){const box=document.getElementById('list');box.innerHTML='';
  for(const k of [...new Set([...TYPES,...Object.keys(B.types)])]){const items=B.types[k]||[];
   const h=document.createElement('div');h.style.cssText='display:flex;align-items:center;justify-content:space-between;margin:8px 0 2px';
-  const t=document.createElement('b');t.textContent={levels:'levels (main fortress plans)',floors:'floors (deep-floor plans)',cores:'cores (the centre of each floor)',greatworks:'great works',burial:'burial halls',civichalls:'civic halls'}[k]||k;h.appendChild(t);
+  const t=document.createElement('b');t.textContent={levels:'levels (main fortress plans)',floors:'floors (deep-floor plans)',layouts:'layouts (floor pieces)',cores:'cores (the centre of each floor)',greatworks:'great works',burial:'burial halls',civichalls:'civic halls'}[k]||k;h.appendChild(t);
   const add=document.createElement('button');add.textContent='+ Add';if(k==='civichalls')add.hidden=true;add.onclick=()=>{snap();B.types[k]=B.types[k]||[];B.types[k].push(blank(k,B.types[k].length));pick(k,B.types[k].length-1);status('Added '+k+' '+(B.types[k].length-1)+'. Save to keep it.')};h.appendChild(add);box.appendChild(h);
   items.forEach((e,i)=>{const b=document.createElement('button');const n=problemsOf(e).length;
-   b.textContent=e.id+' · '+e.name+(n?'  ('+n+' problems)':'');b.style.cssText='display:block;width:100%;text-align:left;margin:2px 0';
+   b.textContent=e.id+' · '+e.name+(k==='layouts'&&e.role==='level'?'  · main level':'')+(n?'  ('+n+' problems)':'');b.style.cssText='display:block;width:100%;text-align:left;margin:2px 0';
    if(k===kind&&i===idx)b.classList.add('on');b.onclick=()=>pick(k,i);box.appendChild(b)})}}
 function pick(k,i){kind=k;idx=i;L=B.types[k][i];sel=-1;pending=null;size();setMode();meta();listPanel();draw()}
 function renumber(k){(B.types[k]||[]).forEach((e,i)=>e.id=i)}
 document.getElementById('resizeBtn').onclick=()=>{if(!isGrid())return;const nw=Math.max(9,Math.min(120,+document.getElementById('gw').value||W)),nh=Math.max(9,Math.min(120,+document.getElementById('gh').value||H));
  snap();const g=grid();const out=[];for(let y=0;y<nh;y++){let r='';for(let x=0;x<nw;x++)r+=(g[y]&&g[y][x]!==undefined)?g[y][x]:'#';out.push(r)}L.grid=out;size();listPanel();draw();status('Resized to '+nw+'×'+nh+' (added rock to the right and bottom, or cut from there).')};
+document.getElementById('lrole').onchange=e=>{if(!L||kind!=='layouts')return;snap();L.role=e.target.value;listPanel();status('Now used for '+(L.role==='level'?'main-fortress levels':'deep floors')+'. Save to keep it.')};
 document.getElementById('dupBtn').onclick=()=>{if(!L)return;if(kind==='civichalls'){status('The civic halls are fixed: edit them in place.');return}snap();const c=JSON.parse(JSON.stringify(L));c.key=newKey(kind);c.name=L.name+' (copy)';B.types[kind].push(c);renumber(kind);pick(kind,B.types[kind].length-1);status('Duplicated. Save to keep it.')};
 document.getElementById('delBtn').onclick=()=>{if(!L)return;if(kind==='civichalls'){status('The civic halls are fixed: edit them in place.');return}if(!confirm('Remove '+kind+' '+L.id+' ('+L.name+')? The overseer will no longer choose it; a district already built from it is kept.'))return;
  snap();B.types[kind].splice(idx,1);renumber(kind);const n=B.types[kind].length;if(n)pick(kind,Math.min(idx,n-1));else{L=null;idx=-1;meta();listPanel();draw()}status('Removed. Save to keep the change.')};
@@ -320,12 +322,12 @@ function checks(id,list,field){const box=document.getElementById(id);box.innerHT
   const cb=document.createElement('input');cb.type='checkbox';cb.checked=(L[field]||[]).includes(f);cb.onchange=()=>{snap();const s=new Set(L[field]||[]);cb.checked?s.add(f):s.delete(f);L[field]=list.filter(k=>s.has(k))};lab.appendChild(cb);lab.appendChild(document.createTextNode(f.replace(/_/g,' ')));box.appendChild(lab)}}
 function meta(){const on=!!L;const hm=on&&isHall(),bm=on&&isGrid()&&L.leaning!==undefined;const gm=on&&isGrid();
  const cm=hm&&kind==='civichalls';document.getElementById('hallMeta').hidden=!hm||cm;document.getElementById('civicMeta').hidden=!cm;document.getElementById('burialMeta').hidden=!bm;document.querySelectorAll('.poolsRow').forEach(e=>e.hidden=bm);
- document.getElementById('gridMeta').hidden=!gm;document.getElementById('districtMeta').hidden=gm||hm;
+ document.getElementById('gridMeta').hidden=!gm;if(!gm||bm)document.getElementById('roleRow').hidden=true;document.getElementById('districtMeta').hidden=gm||hm;
  if(hm||bm){document.getElementById('lname').value=L.name;document.getElementById('lname').disabled=false;document.getElementById('lwhere').textContent=kind+' '+L.id+'  (remembered as '+L.key+')'}
  if(cm)return;
  if(hm){checks('hleanings',LEANINGS,'leanings');checks('hneeds',NEEDS,'needs');document.getElementById('hspheres').value=(L.spheres||[]).join(', ');document.getElementById('hzone').value=L.zone?L.zone.join('|'):'';return}
  if(bm){document.getElementById('bleaning').value=L.leaning;document.getElementById('gw').value=W;document.getElementById('gh').value=H;return}
- if(gm){document.getElementById('gw').value=W;document.getElementById('gh').value=H;poolsPanel();document.getElementById('lname').value=L.name;document.getElementById('lname').disabled=false;
+ if(gm){document.getElementById('gw').value=W;document.getElementById('gh').value=H;poolsPanel();document.getElementById('roleRow').hidden=kind!=='layouts';document.getElementById('lrole').value=L.role||'floor';document.getElementById('lname').value=L.name;document.getElementById('lname').disabled=false;
   document.getElementById('lwhere').textContent=kind+' '+L.id+'  (remembered as '+L.key+')';return}for(const id of['lname','lgives','ltraits','lvalues'])document.getElementById(id).disabled=!on;
  document.getElementById('lwhere').textContent=on?kind+' '+L.id+'  (remembered as '+L.key+')':'—';
  document.getElementById('lname').value=on?L.name:'';document.getElementById('lgives').value=on?L.gives||'':'';
@@ -359,6 +361,7 @@ const bl=document.getElementById('bleaning');for(const l of LEANINGS){const o=do
 function status(s){document.getElementById('status').textContent=s}
 function parse(text){text=text.trim();if(!text.startsWith('{'))text=text.slice(text.indexOf('=')+1).trim().replace(/;\s*$/,'');return JSON.parse(text)}
 function loadData(d,handle){try{if(d.format!==FORMAT||!d.types)throw new Error('this is not a layouts file');
+ if(d.types.levels||d.types.floors){const lay=d.types.layouts||[];for(const[k,r]of[['levels','level'],['floors','floor']])for(const e of d.types[k]||[])lay.push(Object.assign({},e,{role:r}));lay.forEach((e,i)=>e.id=i);d.types.layouts=lay;delete d.types.levels;delete d.types.floors}  // 0.100.365: an older file's levels and floors become layouts
   B=d;if(handle)fileHandle=handle;undo=[];dirty=false;const k=TYPES.find(t=>(B.types[t]||[]).length)||Object.keys(B.types)[0];
   if(k)pick(k,0);else{L=null;meta();listPanel();draw()}if(handle)remember(handle)}
  catch(e){status('Could not open: '+e.message)}}
