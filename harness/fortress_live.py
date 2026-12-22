@@ -1248,11 +1248,43 @@ def publish_pages(forts):
     return {'time': time.time(), 'ok': True, 'output': 'published', 'commit': commit}
 
 
+def build_running():
+    """True while a site build runs (owner, 2026-12-22 21:19: "The charts for the currently running fort look broken,
+    everything is missing!?"): a build writes the bare charts page first and adds the 3D views and the almanac a minute
+    later, and a publish that fell in between put the bare page online. A build holds autonomy-runtime/blog-build.lock
+    (the top-level fortress_blog.py), whoever started it; the syncer's own build is also watched directly."""
+    job = globals().get('_BLOG', {}).get('job')
+    if job is not None and job.poll() is None:
+        return True
+    if os.name != 'nt':
+        return False
+    import msvcrt
+    try:
+        f = open(RUNTIME / 'blog-build.lock', 'a+')
+    except OSError:
+        return False
+    try:
+        f.seek(0)
+        msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+    except OSError:
+        f.close()
+        return True
+    try:
+        f.seek(0)
+        msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
+    except OSError:
+        pass
+    f.close()
+    return False
+
+
 def maybe_publish(forts, stamps):
     settings = config()
     if not settings.get('publish_pages'):
         return
     if time.time() - stamps.get('pages', 0) < float(settings.get('publish_pages_minutes', 60)) * 60:
+        return
+    if build_running():  # Never publish half a site: wait for the build to finish (it is tried again next pass).
         return
     stamps['pages'] = time.time()
     try:
