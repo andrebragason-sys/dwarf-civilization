@@ -70,7 +70,9 @@ def fresh(skills, citizens):
     """Bushes to keep marked for the kitchen though the larder is full (0.100.411): 624 dull meals counted as food enough, so
     nothing was gathered beside 262 bushes in sight, and the cook had two things to put in the pot."""
     last = (skills.get('bottleneck') or {}).get('cooks') or {}
-    if not (skills.get('food') or {}).get('fresh') or (last.get('raw') or 0) >= 30:
+    food = skills.get('food') or {}
+    # 0.100.413: a chosen cook with an empty shelf learns nothing, and with nothing ordered no job is called off to say so.
+    if not (food.get('fresh') or (food.get('chosen_cooks') and last)) or (last.get('raw') or 0) >= 30:
         return 0
     return max(8, min(24, (citizens or 0) // 2))
 

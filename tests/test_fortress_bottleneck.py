@@ -306,6 +306,8 @@ class Bottleneck(unittest.TestCase):
         self.assertEqual(ff.fresh(skills, 35), 17)
         skills['bottleneck']['cooks']['raw'] = 40
         self.assertEqual(ff.fresh(skills, 35), 0)
+        skills['food'], skills['bottleneck']['cooks']['raw'] = {'chosen_cooks': True}, 0
+        self.assertEqual(ff.fresh(skills, 35), 17)                  # nobody complains, for nothing was ordered: gathered all the same
         memory = {'spent': {'material_short:cooking goods': []}}
         self.assertTrue(fb.new_way(fort.c, memory, 'material_short', 'cooking goods', {}))       # given up on, but there is a new way
         self.assertFalse(fb.new_way(fort.c, {'spent': {'material_short:cooking goods': ['gather_fresh']}}, 'material_short', 'cooking goods', {}))

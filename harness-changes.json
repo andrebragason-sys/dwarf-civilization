@@ -5918,6 +5918,17 @@
       "learned": "Press the button a player would press; the game does things behind it. And before promising a hall, know where it can stand.",
       "change": "The petitions screen is opened by its own button, and both petitions were approved within a minute. An answer that does not go through is tried again every ten days. Where no city can be built, each promised hall gets a great room in the main fortress with tables, chairs and statues, and becomes that guild's hall or that faith's temple when it is done.",
       "during_run": true
+    },
+    {
+      "version": "0.100.413",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "The cook's shelf is filled before anyone complains",
+      "what_went_wrong": "With nothing to cook, no meal was ordered; with no meal ordered, no job was called off; and with no complaint the harness saw no shortage. The chosen cook stood before an empty shelf and the trouble was invisible.",
+      "learned": "A shortage can hide by stopping the very work that would complain of it. Look at the shelf, not only at the complaints.",
+      "change": "While a cook is learning the trade, fruit and roots are gathered for the kitchen whenever the shelf runs low, whether or not any meal was called off.",
+      "during_run": true
     }
   ]
 }
