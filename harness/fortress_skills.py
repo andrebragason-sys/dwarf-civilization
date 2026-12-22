@@ -139,6 +139,7 @@ APPROACHES = ('over_water', 'tunnel', 'cistern')  # over_water: 0.100.99.
 APPROACH_DEADLINE = 2 * SEASON  # Two seasons to make water flow, then try the other way.
 WELL_MESSAGES = {
     'needs_designation': None,
+    'waiting_mine': 'Well: the mine\'s stair will look for the aquifer on its way down; the well house follows it.',
     'exploring_down': 'Well (tunnel): digging a stair shaft down, a level at a time, looking for an aquifer.',
     'exploring_sideways': 'Well (tunnel): no aquifer below the shaft; tunnelling sideways with probe stairs.',
     'aquifer_found': 'Well (tunnel): the miners uncovered an aquifer; digging the well shaft over it.',
@@ -307,14 +308,17 @@ def well_step(controller, snapshot):
     memory['paused_at'] = now
     if memory.get('plan') and (exhausted or now - memory.get('started_at', now) >= APPROACH_DEADLINE):
         failed = memory['approach']
-        outcome = 'explored without finding an aquifer' if exhausted else 'no working well after two seasons'
+        # 0.100.388: a tunnel the stuck ledger gave up on looked at nothing, and proves nothing about the ground.
+        gave_up = exhausted and bool(memory.pop('exhausted_by', None))
+        outcome = 'given up before it was dug' if gave_up else \
+            'explored without finding an aquifer' if exhausted else 'no working well after two seasons'
         memory.setdefault('attempts', []).append({'approach': failed, 'outcome': outcome,
                                                  'last_status': memory['status'],
                                                  'start': (memory.get('plan') or {}).get('start')})
         memory.pop('plan')
         controller.loop.event('well_approach_failed', approach=failed, last_status=memory['status'])
         text = ('Well by tunnel failed: ten levels down and two corridors found no aquifer; prefer a cistern here.'
-                if exhausted else 'Well by %s failed: still "%s" after two seasons; try the other approach sooner.' % (
+                if exhausted and not gave_up else 'Well by %s failed: still "%s" after two seasons; try the other approach sooner.' % (
                     failed, memory['status'].replace('_', ' ')))
         controller.lessons.add([text], snapshot['save'], snapshot['year'], 'well_attempt')
         message = 'The %s well failed (%s); switching approach.' % (failed, outcome)
@@ -323,6 +327,10 @@ def well_step(controller, snapshot):
         core_plan = controller.a.get('skills', {}).get('core', {}).get('plan') or {}
         avoid = [{k: t[k] for k in ('x', 'y', 'z')} for t in core_plan.get('dig', [])]
         avoid += [a['start'] for a in memory.get('attempts', []) if a.get('start')]
+        if memory.get('no_aquifer') and memory.pop('exhausted_by', None):   # Hallcages' two tunnels, never dug, had "proved" its ground dry.
+            for a in memory.get('attempts', []):
+                a['outcome'] = 'given up before it was dug'
+            memory.pop('no_aquifer')
         survey = well(controller.steward, snapshot, 'survey', avoid=avoid)
         if any(w.get('complete') and w.get('reachable') for w in survey.get('wells', [])):
             memory['status'] = 'working'  # A well the player or the game already built.
@@ -344,13 +352,21 @@ def well_step(controller, snapshot):
                     controller.loop.event('well_no_aquifer', tunnels=dry)
                     message = ((message + ' ') if message else '') + ('Well: two tunnels found no aquifer here; drink must '
                                                                       'come from the stills and from open water.')
+            quarry = controller.a.get('skills', {}).get('quarry', {})
+            watching = quarry.get('status') in ('quarried', 'done') and bool((quarry.get('plan') or {}).get('quarry_z')) \
+                and dry < 2 and not emergency
+            if watching and survey.get('tunnel'):
+                # The mine's own stair goes down through this ground and looks at every level for water; a second shaft
+                # beside it would only cut through the halls to come.
+                survey['tunnel'] = None
+                survey['tunnel_reason'] = 'the mine\'s stair looks for the aquifer as it goes down'
             options = [a for a in APPROACHES if survey.get(a) and a not in tried[-1:]]
             if not options:
                 options = [a for a in APPROACHES if survey.get(a)]
             memory['survey'] = {a: bool(survey.get(a)) for a in APPROACHES}
             memory['survey'].update({a + '_reason': survey.get(a + '_reason') for a in APPROACHES})
             if not options:
-                memory['status'] = 'no_site'
+                memory['status'] = 'waiting_mine' if watching else 'no_site'
             elif 'over_water' in options:
                 # 0.100.99: water already stands below a floor; a well over it works the day it is built.
                 approach, reason = 'over_water', 'fresh water already stands just below a floor here; a well over it draws at once'

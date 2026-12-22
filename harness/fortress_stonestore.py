@@ -37,6 +37,12 @@ def run(steward, snapshot, act, have, keep, last_quarry=None, quarry_stale=False
     return result
 
 
+def stone_wanted(skills):
+    """No stone in reach and only soil beside the workshops (0.100.388): the main fortress's first hall is the quarry."""
+    last = (skills.get('stonestore') or {}).get('last') or {}
+    return bool(last.get('soil')) and (last.get('reachable_stone') or 0) < QUARRY_BELOW
+
+
 def rooms_of(stores):
     """The planned rooms: name -> room spec."""
     out = {}
@@ -92,10 +98,13 @@ def step(controller, snapshot):
     if result.get('dumped'):
         controller.loop.event('boulders_to_dump', count=result['dumped'], loose=result.get('loose'))
     memory['last']['reachable_stone'] = result.get('reachable_stone')
+    memory['last']['soil'] = bool(result.get('soil'))
+    if result.get('soil_left'):
+        controller.loop.event('soil_quarry_left', tiles=result['soil_left'])
     if (result.get('quarry') or {}).get('flux'):
         memory['flux_at'] = game_now(snapshot)
     if result.get('quarry'):
-        memory['quarry'] = dict({k: result['quarry'][k] for k in ('x', 'y', 'z', 'w', 'h')}, at=game_now(snapshot))
+        memory['quarry'] = dict({k: result['quarry'][k] for k in ('x', 'y', 'z', 'w', 'h', 'door') if k in result['quarry']}, at=game_now(snapshot))
         controller.loop.event('stone_quarry_dug', quarry=result['quarry'], reachable=result.get('reachable_stone'), flux=result.get('flux'))
     controller.loop.save()
     if new:

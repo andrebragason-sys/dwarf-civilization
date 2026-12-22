@@ -71,6 +71,13 @@ if __name__ == '__main__':
 
 
 class QuarryTests(unittest.TestCase):
+    def test_no_quarry_in_soil(self):
+        """0.100.388: ten quarries in clay gave Hallcages not one boulder; the first hall in the rock is its quarry."""
+        self.assertIn('soil(q.door.x,q.door.y,z)', fs.SOURCE)
+        self.assertTrue(fs.stone_wanted({'stonestore': {'last': {'soil': True, 'reachable_stone': 0}}}))
+        self.assertFalse(fs.stone_wanted({'stonestore': {'last': {'soil': True, 'reachable_stone': 90}}}))
+        self.assertFalse(fs.stone_wanted({}))
+
     def test_quarry_when_stone_runs_out(self):
         import fortress_stonestore as fs
         self.assertIn('quarry_below', fs.SOURCE)

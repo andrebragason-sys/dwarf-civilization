@@ -27,7 +27,7 @@ UNSTALL = (ROOT / 'lua' / 'unstall.lua').read_text(encoding='utf-8')
 
 # Service -> (statuses where sitting still is fine, game ticks without progress before it is a stall).
 SERVICES = {
-    'well': ({'working'}, 3 * DAY),
+    'well': ({'working', 'waiting_mine'}, 3 * DAY),
     'core': ({'ready', 'given_up'}, 3 * DAY),
     'quarry': ({'quarried', 'done', 'blocked'}, 5 * DAY),
     'trade': ({'ready', 'caravan', 'no_site'}, 3 * DAY),

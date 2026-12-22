@@ -49,10 +49,16 @@ def words(phase, plan):
             'engrave': 'engraving the well room', 'done': 'nothing'}[phase]
 
 
-def aquifer_top(quarry_plan):
+def aquifer_top(quarry_plan, rooms=None):
+    """The highest aquifer level the diggers have met: on the quarry's shaft, or (0.100.388) on a mine level below it."""
     sealed = quarry_plan.get('sealed') or []
     found = [int(n) for n in re.findall(r'aquifer at level (\d+)', ' '.join(quarry_plan.get('log') or []))]
     levels = list(sealed) + found
+    if not levels and rooms:
+        from fortress_rooms import MINES, mine_z
+        base = mine_z(quarry_plan)
+        met = [base - n for n, name in enumerate(MINES, 1) if base and ((rooms.get('rooms') or {}).get(name) or {}).get('aquifer_level')]
+        levels = met
     return max(levels) if levels else None
 
 
@@ -72,7 +78,7 @@ def plan_for(skills, side=1, spot=None):
     quarry = (skills.get('quarry') or {}).get('plan') or {}
     if not core.get('start') or not core.get('dir'):
         return None
-    top = aquifer_top(quarry)
+    top = aquifer_top(quarry, skills.get('rooms'))
     if top is None:
         return None
     s, (fx, fy) = core['start'], core['dir']

@@ -5643,6 +5643,17 @@
       "learned": "A fort may land anywhere: on a narrow map, near an edge, or over ground only forty-seven levels deep. The plan must be fitted to the place.",
       "change": "fortress_quarter.CoreQuarter: every level of a new fort is a centre core with a two by two great stair; other layouts are joined east and west of its main hallway as their rooms are wanted, and their halls are dug as wide as they are drawn. Where a layout does not fit the map another is chosen, or it gets a floor of its own. The first hall comes first, lower levels only after the third. The mine stops at the map's floor and the grand city's depth follows the ground there is. Forts already dug keep their plans.",
       "during_run": true
+    },
+    {
+      "version": "0.100.388",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "No quarry in clay, and a tunnel never dug proves nothing",
+      "what_went_wrong": "Hallcages' workshops stand in clay. The stone rule dug ten quarries of fifty tiles beside them for not one boulder, so the miners were always busy, the masons idle and the first hall unbegun. The well rule had written the ground down as dry after two tunnels nobody dug: one began over the fort's own open hall.",
+      "learned": "Clay is not stone, and a search given up is not a search made.",
+      "change": "stonestore.lua digs no quarry in soil and leaves one begun there; the main fortress's first hall goes first while there is no stone. Tunnels given up count for nothing; once the quarry has reached rock the mine's own stair looks for the aquifer and the well house follows it wherever it is met. A well tunnel starts only over solid ground.",
+      "during_run": true
     }
   ]
 }

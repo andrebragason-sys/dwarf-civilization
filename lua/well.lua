@@ -120,7 +120,11 @@ if p.mode=='survey' then
  local tunnel,tunnel_reason
  for n=1,math.min(#starts,200) do
   local s=starts[n]
-  if safe(at(s,0,0,-1)) and not seen_wet_neighbour(s) then
+  -- 0.100.388: never over ground already dug: a stair cannot be cut into a hall's open floor, and Hallcages' tunnel
+  -- waited over its own workshop hall for ever.
+  local solid=true
+  for dz=1,10 do local b=at(s,0,0,-dz) if inside(b) and revealed(b) and shape(b)~='WALL' then solid=false break end end
+  if solid and safe(at(s,0,0,-1)) and not seen_wet_neighbour(s) then
    tunnel={kind='tunnel',start=s,explore={phase='down',bottom=s.z,levels=0,watch={},pending={},tried_dirs=0}}
    break
   end

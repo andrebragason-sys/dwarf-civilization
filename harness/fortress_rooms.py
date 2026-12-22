@@ -662,6 +662,7 @@ def wanted(controller, snapshot, memory):
     done = lambda name: (records.get(name) or {}).get('status') == 'done' or moving_on(name)
     settled = lambda name: (records.get(name) or {}).get('status') in ('furnishing', 'done', 'flooded', 'skipped', 'breached')
     status_of = lambda name: (records.get(name) or {}).get('status')
+    from fortress_stonestore import stone_wanted
     deaths = bool((controller.a.get('saga_deaths') or 0)) or citizens >= 15
     need = {
         'gate': core.get('status') == 'ready',
@@ -674,7 +675,7 @@ def wanted(controller, snapshot, memory):
         # The stone quarter: once stone is reached and the wing's dormitory is dug, or lost (0.100.109: Brassvessels'
         # wing stood under seven feet of pool water, its dormitory 'flooded', and the main fortress waited for it for ever).
         # 0.100.387: seven dwarves need no second dormitory: the main fortress's core is then begun at once.
-        'deep_hall': stone and (settled('dorm2') or citizens <= 8),
+        'deep_hall': stone and (settled('dorm2') or citizens <= 8 or stone_wanted(skills)),
         'homes1': stone and done('deep_hall'),
         'homes2': stone and done('homes1') and beds < citizens + 4,
         # The city's public rooms, each once the one before it is dug.
@@ -2242,6 +2243,9 @@ def step(controller, snapshot):
     for n in memory.get('urgent_rooms') or []:  # Dug first by a way round (fortress_workaround, 0.100.121).
         if n in plan:
             plan[n] = dict(plan[n], urgent=True)
+    from fortress_stonestore import stone_wanted
+    if stone_wanted(skills) and 'deep_hall' in plan:   # 0.100.388: the fort's first stone comes out of its first hall.
+        plan['deep_hall'] = dict(plan['deep_hall'], urgent=True)
     citizens_now = max(snapshot.get('citizens') or 0, snapshot.get('dwellers') or 0)
     beds_short = beds_coming(skills) < citizens_now
     food_short = ((skills.get('food') or {}).get('food') or 0) < 6 * max(citizens_now, 1)

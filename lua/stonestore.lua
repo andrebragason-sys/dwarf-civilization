@@ -106,6 +106,16 @@ do
  end
  hj:delete()
 end
+-- 0.100.388: soil gives no boulders. Hallcages' workshops stand in clay, and ten quarries of fifty tiles each were dug beside
+-- them for not one stone, while the first hall waited. A quarry begun in soil is left, and none is dug there: the first hall
+-- of the main fortress, in the rock below, is the quarry.
+local function soil(x,y,z) local a=attrs(x,y,z) return a and df.tiletype_material[a.material]=='SOIL' end
+if p.last_quarry and p.last_quarry.door and soil(p.last_quarry.door.x,p.last_quarry.door.y,p.last_quarry.z) then
+ local q=p.last_quarry
+ if p.act then for x=q.x,q.x+q.w-1 do for y=q.y,q.y+q.h-1 do local f=dfhack.maps.getTileFlags(x,y,q.z)
+  if f and f.dig~=df.tile_dig_designation.No then f.dig=df.tile_dig_designation.No;out.soil_left=(out.soil_left or 0)+1 end end end end
+ p.last_quarry=nil
+end
 local busy=false
 if p.last_quarry then   -- the last quarry is still being dug while any of its tiles is marked and still rock
  local q=p.last_quarry
@@ -157,6 +167,7 @@ if p.quarry_below and not out.quarry and out.reachable_stone<p.quarry_below and 
  for _,z in ipairs(zs) do
   if not out.quarry then
    local q=search(z,shops[z],7)
+   if q and soil(q.door.x,q.door.y,z) then q=nil;out.soil=true end
    if q then
     out.quarry=q
     if p.act then

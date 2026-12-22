@@ -190,3 +190,25 @@ class DrinkGuard(unittest.TestCase):
     def test_tunnel_dropped_after_two_dry_tries(self):
         src = (Path(__file__).resolve().parent.parent / 'harness' / 'fortress_skills.py').read_text(encoding='utf-8')
         self.assertIn('two tunnels found no aquifer', src)
+
+    def test_a_tunnel_never_dug_proves_nothing(self):
+        """0.100.388: Hallcages stands over a light aquifer; two tunnels the stuck ledger gave up on had 'found none'."""
+        import fortress_skills as fs
+        from unittest.mock import patch
+        gave = {'approach': 'tunnel', 'outcome': 'explored without finding an aquifer', 'start': {'x': 1, 'y': 1, 'z': 47}}
+        well = {'status': 'exhausted', 'exhausted_by': 'stuck ledger', 'no_aquifer': True, 'attempts': [dict(gave), dict(gave)]}
+        c = SimpleNamespace(a={'skills': {'well': well, 'quarry': {'status': 'quarried', 'plan': {'quarry_z': 45}}}}, steward=None,
+                            loop=SimpleNamespace(event=lambda *a, **k: None, save=lambda: None),
+                            lessons=SimpleNamespace(add=lambda *a, **k: None))
+        survey = {'wells': [], 'tunnel': {'kind': 'tunnel'}, 'cistern': None}
+        with patch('fortress_skills.well', return_value=survey), patch('fortress_skills.idle', return_value=False):
+            fs.well_step(c, {'save': 's', 'site': 1, 'year': 284, 'tick': 9000, 'citizens': 7, 'supplies': {'DRINK': 200}})
+        self.assertEqual(well['status'], 'waiting_mine')
+        self.assertNotIn('no_aquifer', well)
+        self.assertNotIn('without finding', well['attempts'][0]['outcome'])
+
+    def test_the_well_house_follows_an_aquifer_the_mine_met(self):
+        import fortress_wellhouse as wh
+        plan = {'quarry_z': 45, 'mine_z': 39, 'log': [], 'sealed': []}
+        self.assertIsNone(wh.aquifer_top(plan, {'rooms': {'mine2': {'status': 'done'}}}))
+        self.assertEqual(wh.aquifer_top(plan, {'rooms': {'mine2': {'aquifer_level': True}, 'mine3': {'aquifer_level': True}}}), 37)
