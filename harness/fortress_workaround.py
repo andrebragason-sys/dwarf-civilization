@@ -259,6 +259,7 @@ PLAYBOOK = {
                          ('smooth_later', bottleneck.smooth_later, 5 * DAY, 'smooth the halls later, when little is left to dig')),
     'material_short': (('undump', bottleneck.undump, 7 * DAY, 'take the stones marked for the dump back into use'),
                        ('unreserve', bottleneck.unreserve, 7 * DAY, 'let the masons use the stone kept back for steel'),
+                       ('gather_fresh', bottleneck.gather_fresh, 28 * DAY, 'send the gatherers for fruit and roots that can go into a pot'),
                        ('ask_less', bottleneck.ask_less, 14 * DAY, 'ask for no more work that needs it for a fortnight'),
                        ('buy', bottleneck.buy, 84 * DAY, 'buy it from the next caravan')),
     'need_unmet': (('one_cook', bottleneck.one_cook, 150 * DAY, 'let only the best cook work the kitchens, so the meals grow fine enough'),

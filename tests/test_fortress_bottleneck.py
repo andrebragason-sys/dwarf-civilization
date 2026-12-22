@@ -225,10 +225,12 @@ class Bottleneck(unittest.TestCase):
         key = ('need_unmet', 'EatGoodMeal')
         self.assertIn(key, fort.days(7, 400))
         fort.c.a['skills']['workaround'] = {'open': {'%s:%s' % key: {'at': fort.now, 'exhausted_at': fort.now, 'tried': ['x']}}}
-        self.assertEqual(fort.days(1, 400), {})
+        with patch('fortress_bottleneck.new_way', return_value=False):
+            self.assertEqual(fort.days(1, 400), {})
         self.assertIn('bottleneck_parked', [k for k, _ in fort.events])
         fort.c.a['skills']['workaround']['open'].clear()
-        self.assertEqual(fort.days(60, 400), {})
+        with patch('fortress_bottleneck.new_way', return_value=False):
+            self.assertEqual(fort.days(60, 400), {})
         self.assertIn(key, fort.days(25, 400))                     # a season later it is looked at again
 
     def test_a_fort_with_nothing_to_do_begins_something(self):
@@ -281,6 +283,33 @@ class Bottleneck(unittest.TestCase):
         self.assertEqual(fs.cooking_lesson(skills, 14), 0)          # enough good ones
         skills['food'] = {}
         self.assertEqual(fs.cooking_lesson(skills, 14), 0)
+
+    def test_newcomers_are_no_remedy(self):
+        """0.100.411: twenty-one dwarves arrived who longed for nothing yet, and one cook was praised for good meals."""
+        moods = {'last': {'citizens': 14, 'needs': [['EatGoodMeal', 14]]}}
+        fort = Fort({'moods': moods})
+        fort.days(7, 400)
+        moods['last'] = {'citizens': 35, 'needs': [['EatGoodMeal', 14]]}
+        fort.days(4, 400)
+        self.assertNotIn('bottleneck_eased', [k for k, _ in fort.events])
+        moods['last'] = {'citizens': 35, 'needs': [['EatGoodMeal', 9]]}
+        fort.days(4, 400)
+        self.assertIn('bottleneck_eased', [k for k, _ in fort.events])
+
+    def test_the_kitchen_is_fed(self):
+        """0.100.411: a larder of dull meals counted as food enough, and the cook had nothing to put in the pot."""
+        import fortress_forage as ff
+        skills = {'forage': {'edible_shrubs': 262}, 'bottleneck': {'cooks': {'raw': 2}}, 'food': {}, 'trade': {'raised': {'food': {}}}}
+        fort = Fort(skills)
+        self.assertEqual(ff.fresh(skills, 35), 0)
+        fw.encounter(fort.c, 'material_short', 'cooking goods', {'in_store': {'free': 2}}, 10)
+        self.assertEqual(ff.fresh(skills, 35), 17)
+        skills['bottleneck']['cooks']['raw'] = 40
+        self.assertEqual(ff.fresh(skills, 35), 0)
+        memory = {'spent': {'material_short:cooking goods': []}}
+        self.assertTrue(fb.new_way(fort.c, memory, 'material_short', 'cooking goods', {}))       # given up on, but there is a new way
+        self.assertFalse(fb.new_way(fort.c, {'spent': {'material_short:cooking goods': ['gather_fresh']}}, 'material_short', 'cooking goods', {}))
+        self.assertFalse(fb.new_way(fort.c, {}, 'material_short', 'cooking goods', {}))
 
     def test_the_statue_garden_is_laid(self):
         import fortress_quarter as fq

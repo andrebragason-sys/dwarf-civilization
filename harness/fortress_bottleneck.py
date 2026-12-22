@@ -72,6 +72,10 @@ def need_share(skills, need):
     return dict(tuple(x) for x in last.get('needs') or []).get(need, 0) / max(1, last.get('citizens') or 1)
 
 
+def longing(skills, need):
+    return dict(tuple(x) for x in ((skills.get('moods') or {}).get('last') or {}).get('needs') or []).get(need, 0)
+
+
 def missed_hall(skills):
     """(hall, need, how many want it): the hall most dwarves miss that is not begun, or None."""
     last = (skills.get('moods') or {}).get('last') or {}
@@ -213,14 +217,29 @@ def troubles(c, snapshot, now):
     for (kind, subject), (weight, facts) in sorted(found.items(), key=lambda f: -f[1][0]):
         if len(working) >= AT_ONCE:
             break
-        if (kind, subject) in out or now - rest.get('%s:%s' % (kind, subject), -10 ** 9) < REST:
+        name = '%s:%s' % (kind, subject)
+        if (kind, subject) in out:
             continue
-        working.append({'kind': kind, 'subject': subject, 'since': now, 'was': measure(kind, looks, subject, skills), 'facts': facts})
+        if now - rest.get(name, -10 ** 9) < REST and not new_way(c, memory, kind, subject, facts):
+            continue
+        (memory.get('spent') or {}).pop(name, None)
+        working.append({'kind': kind, 'subject': subject, 'since': now, 'was': measure(kind, looks, subject, skills), 'facts': facts,
+                        **({'many': longing(skills, subject)} if kind == 'need_unmet' else {})})
         c.loop.event('bottleneck_found', limit=kind, subject=subject, facts=facts, weight=round(weight, 2))
         out[(kind, subject)] = facts
         break   # One new one a look: each choice is the model's own question.
     memory['current'] = working[0] if working else None
     return out
+
+
+def new_way(c, memory, kind, subject, facts):
+    """Whether a limit given up on has a remedy now that it had not then: newly learned, or possible only now (0.100.411)."""
+    tried = (memory.get('spent') or {}).get('%s:%s' % (kind, subject))
+    if tried is None:
+        return False
+    from fortress_workaround import PLAYBOOK
+    return any(w[0] not in tried and w[0] != 'tell_owner' and FITS.get((kind, w[0]), lambda *a: True)(c, subject, facts)
+               for w in PLAYBOOK.get(kind) or ())
 
 
 def follow(c, skills, memory, looks, found, current, now):
@@ -231,6 +250,7 @@ def follow(c, skills, memory, looks, found, current, now):
         # 0.100.407: every way was tried. It gives its place to the next limit and is taken up again a season later.
         c.loop.event('bottleneck_parked', limit=key[0], subject=key[1], tried=skills['workaround']['open']['%s:%s' % key].get('tried'))
         memory.setdefault('eased', {})['%s:%s' % key] = spent + SEASON - REST
+        memory.setdefault('spent', {})['%s:%s' % key] = list(skills['workaround']['open']['%s:%s' % key].get('tried') or [])
         return None
     # Judged by the looks since the remedy was taken: the old ones still show the trouble (0.100.395: the miners went back
     # to their rock, and the average called it a failure).
@@ -239,7 +259,9 @@ def follow(c, skills, memory, looks, found, current, now):
     value = measure(key[0], since, key[1], skills) if since else 0.0
     better = len(since) >= 3 and (value >= BETTER * current['was'] if current['was'] > 0 else value > 0)
     if key[0] == 'need_unmet':
-        better = len(since) >= 3 and value >= current['was'] + 0.3   # Three dwarves in ten fewer long for it.
+        # Three dwarves in ten fewer long for it, and not only because newcomers, who long for nothing yet, came in at the gate
+        # (0.100.411: twenty-one arrived, and three remedies were praised for it on the same day).
+        better = len(since) >= 3 and value >= current['was'] + 0.3 and longing(skills, key[1]) <= 0.75 * (current.get('many') or 10 ** 9)
     if key[0] in ('digging_slow', 'miners_elsewhere') and not any(l['mining'] for l in looks[-4:]):
         better = False                  # Judged only while somebody digs.
     if better:
@@ -374,6 +396,7 @@ def next_room(c, subject):
     c.loop.event('ambition_chosen', room=name, why=why, offered=[n for n, _ in may])
     m = _skill(c, 'rooms')
     m['asked_rooms'] = sorted(set(m.get('asked_rooms') or []) | {name})
+    _skill(c, 'resilience')['extra_miners'] = (_skill(c, 'resilience').get('extra_miners') or 0) // 2   # Idle picks: fewer are wanted.
     return 'nothing needs digging, so the council begins %s' % dict(may)[name]
 
 
@@ -395,6 +418,12 @@ def one_cook(c, subject):
     if getattr(c, 'steward', None) and getattr(c, 'snapshot', None):
         set_cooks(c, c.snapshot)
     return 'only the best cook works the kitchens from now on, to learn the trade: a good meal is one worth more than twenty'
+
+
+def gather_fresh(c, subject):
+    _skill(c, 'food')['fresh'] = True
+    _skill(c, 'forage').pop('checked_at', None)
+    return 'bushes that can go into a pot are gathered for the kitchen while it has little to cook, however full the larder'
 
 
 def drill_squad(c, subject):
@@ -499,6 +528,7 @@ FITS = {
     ('material_short', 'undump'): lambda c, s, f: s == 'stone' and _store(f, 'marked_for_dump') >= 5,
     ('material_short', 'unreserve'): lambda c, s, f: s == 'stone' and _store(f, 'reserved') >= 10,
     ('material_short', 'buy'): lambda c, s, f: s in TRADED and TRADED[s] not in (_skill(c, 'trade').get('raised') or {}),
+    ('material_short', 'gather_fresh'): lambda c, s, f: s == 'cooking goods' and bool((_skill(c, 'forage').get('edible_shrubs') or 0) >= 10),
     ('material_short', 'ask_less'): lambda c, s, f: s in VECTOR and _store(f, 'free') < 10,
     ('need_unmet', 'one_cook'): lambda c, s, f: s == 'EatGoodMeal' and (f.get('kitchens') or 0) > 0,
     ('need_unmet', 'fine_food'): lambda c, s, f: s == 'EatGoodMeal',

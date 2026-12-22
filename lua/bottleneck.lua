@@ -40,10 +40,18 @@ for _,r in ipairs(df.global.world.status.reports) do if r.id>(p.report or -1) th
 -- And why: where the things of that kind are, as the stocks screen shows them.
 out.why={}
 -- 0.100.408: the game's list of cookables holds the barrels and bags too, so an empty larder read as hundreds.
+-- What a cook can really use (0.100.411): fit to be cooked, and not forbidden on the kitchen's own page. (That page forbids every
+-- plant that brews: 105 'raw' stacks held two that could go into a pot.)
 local RAW={MEAT=true,FISH=true,EGG=true,CHEESE=true,PLANT=true,PLANT_GROWTH=true}
+local no_cook={} do local k=df.global.plotinfo.kitchen for x=0,#k.item_types-1 do if k.exc_types[x].Cook then no_cook[k.item_types[x]..':'..k.mat_types[x]..':'..k.mat_indices[x]]=true end end end
+local function raw_food(i)
+ if not RAW[df.item_type[i:getType()]] or i.flags.rotten then return false end
+ local m=dfhack.matinfo.decode(i)
+ return m~=nil and m.material.flags.EDIBLE_COOKED==true and not no_cook[i:getType()..':'..i:getMaterial()..':'..i:getMaterialIndex()]
+end
 for name,v in pairs(vec) do
  local w={all=0,free=0,marked_for_dump=0,forbidden=0,in_use=0,reserved=0} out.why[name]=w
- for _,i in ipairs(df.global.world.items.other[v]) do local f=i.flags if v~='ANY_COOKABLE' or RAW[df.item_type[i:getType()]] then
+ for _,i in ipairs(df.global.world.items.other[v]) do local f=i.flags if v~='ANY_COOKABLE' or raw_food(i) then
   local mi=(v=='BAR' or v=='BOULDER') and dfhack.matinfo.decode(i) or nil
   local mine=not f.trader and not f.removed and not f.garbage_collect
   if v=='BAR' then local id=mi and mi:getToken() or '' mine=mine and ((name=='iron' and id=='INORGANIC:IRON') or (name=='steel' and id=='INORGANIC:STEEL') or (name=='fuel' and id:find('COAL')~=nil)) end

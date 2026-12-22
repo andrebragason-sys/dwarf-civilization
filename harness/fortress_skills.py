@@ -1496,7 +1496,7 @@ def cooking_lesson(skills, citizens):
     last = (skills.get('bottleneck') or {}).get('cooks') or {}
     if not (skills.get('food') or {}).get('chosen_cooks') or (last.get('good') or 0) >= 4 * (citizens or 0):
         return 0
-    return min(3, (last.get('raw') or 0) // 8)
+    return min(3, (last.get('raw') or 0) // 6)
 
 
 def volunteers_wanted(memory, citizens):

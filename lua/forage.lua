@@ -28,13 +28,14 @@ for _,b in ipairs(df.global.world.buildings.other.FARM_PLOT) do
 end
 -- Gathering: edible shrubs in sight, nearest first.
 -- Edible: the plant itself (onions, parsnips) or a growth it bears (bilberries, grapes, beans).
+-- `p.cook` (0.100.411): only what can go into a pot.
 local function edible(raw)
  for _,m in ipairs(raw.material) do
-  if m.id=='STRUCTURAL' and (m.flags.EDIBLE_RAW or m.flags.EDIBLE_COOKED) then return true end
+  if m.id=='STRUCTURAL' and ((m.flags.EDIBLE_RAW and not p.cook) or m.flags.EDIBLE_COOKED) then return true end
  end
  for _,g in ipairs(raw.growths) do
   local mi=dfhack.matinfo.decode(g.mat_type,g.mat_index);local m=mi and mi.material
-  if m and (m.flags.EDIBLE_RAW or m.flags.EDIBLE_COOKED) then return true end
+  if m and ((m.flags.EDIBLE_RAW and not p.cook) or m.flags.EDIBLE_COOKED) then return true end
  end
 end
 -- 0.100.194: a gathering mark as the game's own screen makes it (DFHack quickfort does the same): the plant marked,

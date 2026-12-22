@@ -74,10 +74,11 @@ local miners={}
 for _,d in ipairs(df.global.plotinfo.labor_info.work_details) do
  if d.allowed_labors.MINE then for _,id in ipairs(d.assigned_units) do miners[id]=true end end
 end
+local cook_of={} for _,w in ipairs(df.global.world.buildings.other.WORKSHOP_KITCHEN) do for _,id in ipairs(w.profile.permitted_workers) do cook_of[id]=true end end
 local function eligible(u)
  local s=u.status.current_soul
  return dfhack.units.isAdult(u) and u.military.squad_id<0 and #(dfhack.units.getNoblePositions(u) or {})==0
-  and not miners[u.id] and not busy[u.id] and s and s.personality.stress<50000
+  and not cook_of[u.id] and not miners[u.id] and not busy[u.id] and s and s.personality.stress<50000
   -- Never the brewers or the smiths: drink and the squads' iron come first. 0.100.174: a brewer is one skilled at
   -- it, not one merely allowed to brew; with work details nearly every civilian may, and all nine halls had stood
   -- empty of staff (43 of the 43 free citizens were 'brewers').

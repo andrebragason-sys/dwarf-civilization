@@ -8,6 +8,8 @@ if df.global.world.cur_savegame.save_dir~=p.save or df.global.plotinfo.site_id~=
 local json=require('json')
 local citizens=dfhack.units.getCitizens(true,true)
 local miners,others,resting={},{},0
+-- 0.100.411: one dwarf, one calling. The chosen cook was handed a pick within minutes, and the next one a scribe's desk.
+local cook_of={} for _,w in ipairs(df.global.world.buildings.other.WORKSHOP_KITCHEN) do for _,id in ipairs(w.profile.permitted_workers) do cook_of[id]=true end end
 -- A miner lying wounded does not dig (0.87.0: after the elf siege of 261, eight of
 -- nine miners rested and the hall of the dead stood half dug): they are not counted.
 local function laid_up(u)
@@ -20,7 +22,7 @@ end
 for _,u in ipairs(citizens) do
  if u.status.labors.MINE and laid_up(u) then resting=resting+1
  elseif u.status.labors.MINE then table.insert(miners,u)
- elseif dfhack.units.isAdult(u) and #(dfhack.units.getNoblePositions(u) or {})==0 and u.military.squad_id==-1 then
+ elseif dfhack.units.isAdult(u) and #(dfhack.units.getNoblePositions(u) or {})==0 and u.military.squad_id==-1 and not cook_of[u.id] then
   table.insert(others,u)
  end
 end

@@ -5896,6 +5896,17 @@
       "learned": "A free choice should still be offered only what makes sense: a full cupboard needs no more plates.",
       "change": "More bedrooms are offered to an idle fort only when beds are fewer than the dwarves and eight to spare.",
       "during_run": true
+    },
+    {
+      "version": "0.100.411",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "One dwarf, one calling, and something for the pot",
+      "what_went_wrong": "Twenty-one newcomers arrived, and the same day three remedies were praised for easing longings that the newcomers simply did not have yet. The chosen cook was handed a pick within minutes, and the next one a scribe's desk. And 29 lavish meals were called off: the larder of dull meals counted as food enough, so nobody gathered beside 262 fruiting bushes, and of 105 stacks counted as raw food only two could go into a pot, for the kitchen's own page forbids whatever brews.",
+      "learned": "Count what can be used, not what looks alike. Do not thank the medicine when it was the guests who were healthy. And a dwarf asked to be three things becomes none of them.",
+      "change": "A longing counts as eased only when fewer dwarves have it, not only a smaller share. The chosen cook is not given a pick, a post in a hall or a place in a squad, and nobody with a post is made cook. Raw food is what the kitchen may really cook. When the kitchen lacks it, the council can send gatherers for fruit and roots however full the larder. A trouble given up on is taken up again as soon as there is a new way to try.",
+      "during_run": true
     }
   ]
 }

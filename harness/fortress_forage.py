@@ -38,12 +38,12 @@ def famine(skills, citizens):
     return food is not None and food < FAMINE_PER_HEAD * max(citizens or 0, 1)
 
 
-def run(steward, snapshot, anchor, gather, farm_tiles, act):
+def run(steward, snapshot, anchor, gather, farm_tiles, act, cook=False):
     from fortress_autonomy import lua_string
     from fortress_deep import CAVERN_SHUT  # 0.100.276: no gathering beyond the cavern seal while it is shut.
     payload = {'save': snapshot['save'], 'site': snapshot['site'], 'anchor': anchor, 'gather': gather,
                'cavern_shut': bool(CAVERN_SHUT),
-               'farm_tiles': farm_tiles, 'act': act}
+               'farm_tiles': farm_tiles, 'act': act, 'cook': cook}
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
     if 'FORAGE_RESULT:' not in output:
         raise RuntimeError('No forage receipt')
@@ -66,6 +66,15 @@ def wants(food, citizens, surface_seeds, under_seeds, surface_tiles, under_tiles
     return gather, farm
 
 
+def fresh(skills, citizens):
+    """Bushes to keep marked for the kitchen though the larder is full (0.100.411): 624 dull meals counted as food enough, so
+    nothing was gathered beside 262 bushes in sight, and the cook had two things to put in the pot."""
+    last = (skills.get('bottleneck') or {}).get('cooks') or {}
+    if not (skills.get('food') or {}).get('fresh') or (last.get('raw') or 0) >= 30:
+        return 0
+    return max(8, min(24, (citizens or 0) // 2))
+
+
 def step(controller, snapshot):
     skills = controller.a.setdefault('skills', {})
     memory = skills.setdefault('forage', {})
@@ -85,7 +94,8 @@ def step(controller, snapshot):
         look = run(controller.steward, snapshot, start, 0, 0, False)
         gather, farm = wants(food, citizens, look.get('surface_seeds'), look.get('under_seeds'),
                              look.get('surface_tiles') or 0, look.get('under_tiles') or 0, memory.get('boost', 1))
-        result = look if not (gather or farm) else run(controller.steward, snapshot, start, gather, farm, True)
+        kitchen = 0 if gather else fresh(skills, citizens)
+        result = look if not (gather or farm or kitchen) else run(controller.steward, snapshot, start, gather or kitchen, farm, True, cook=bool(kitchen))
     except Exception as exc:
         controller.loop.event('forage_failed', error=str(exc)[:300])
         return None

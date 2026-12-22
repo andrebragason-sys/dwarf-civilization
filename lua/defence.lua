@@ -63,6 +63,8 @@ local function working(u)
  if u.status.current_soul then for _,s in ipairs(u.status.current_soul.skills) do n=n+s.rating end end
  return n
 end
+-- 0.100.411: the kitchen's chosen cook is not called to arms.
+local cook_of={} for _,w in ipairs(df.global.world.buildings.other.WORKSHOP_KITCHEN) do for _,id in ipairs(w.profile.permitted_workers) do cook_of[id]=true end end
 local candidates={}
 local citizens=dfhack.units.getCitizens(true,true)
 -- The miners the digging needs (the best diggers, p.keep_miners of them) stay out of the squads;
@@ -82,7 +84,7 @@ for _,u in ipairs(citizens) do if dfhack.units.isAdult(u) then adults=adults+1;i
 local spare_brewers=brewers*3<=adults
 for _,u in ipairs(citizens) do
  if dfhack.units.isAdult(u) and u.hist_figure_id>=0 and not officers[u.hist_figure_id]
-   and not keep_miner[u.id] and not (spare_brewers and u.status.labors.BREWER) and u.military.squad_id<0
+   and not cook_of[u.id] and not keep_miner[u.id] and not (spare_brewers and u.status.labors.BREWER) and u.military.squad_id<0
    -- Not a miserable dwarf (stress 90000 and over); the unhappy (50000) only after the calm.
    and not (u.status.current_soul and u.status.current_soul.personality.stress>=90000) then
   local f=fighting(u)
@@ -555,7 +557,7 @@ if false and p.act and p.rota then
 end
 for _,u in ipairs(citizens) do
  if dfhack.units.isAdult(u) and u.hist_figure_id>=0 and not officers[u.hist_figure_id] and u.military.squad_id<0
-   and (not trade(u) or rota[u.id]) and not (commander and u.id==commander.id) and longs(u)
+   and not cook_of[u.id] and (not trade(u) or rota[u.id]) and not (commander and u.id==commander.id) and longs(u)
    -- Not a patient, and not one who may diagnose (0.99.1: drill and sparring filled the
    -- hospital, and the diagnosers lay in it themselves).
    and not u.status.labors.DIAGNOSE and #u.body.wounds==0
