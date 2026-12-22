@@ -19,6 +19,7 @@ MEANT = {
     ('fortress_rooms', 'wanted', 'before'), ('fortress_scene', 'draw_portrait', 'ground'),
     ('fortress_tribunal', 'confessions', 'found'), ('fortress_world_ui', 'carry_out', 'seen'),
     ('fortress_floor_grid', 'fit', 'best'),   # 0.100.357: the best arrangement so far, kept over the tries
+    ('fortress_refresh', 'reload', 'picked'),   # 0.100.361: the save row found, the world rows tried until it shows
 }
 
 

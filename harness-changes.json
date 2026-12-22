@@ -5346,6 +5346,17 @@
       "learned": "A curved stair hall reads to reach_edges as a row of dead ends and floods the rock round it; a core joins the avenue only through the hallways at its own edges. Layouts set at their frame's top-left keep both left corners free in 22 of 24 cases; the others stand five tiles in.",
       "change": "New harness/fortress_cores.py and layouts.js type 'cores' with five centre cores (62x46): square, round or diamond stair halls round a 2x2 great stair, four-wide hallways north-south and east-west (square, round, diamond), to the corners (diamond diagonal), or both (round star); three 5x5 offices round the hall; 3x3 bedrooms along lanes on the north and south sides (28-56 a core); checked by fortress_cores.problems(). fortress_floor_grid: the centre frame holds the core (fit(core=...)); every other frame gets two stair rooms ('V', 3x3, door onto the avenue) in its top-left and bottom-left corners, which line up floor to floor; layouts' own main stairs become street and their northwest stair rooms go; no more stairs at the avenue crossings. Records: the corner stair rooms are their own record; the streets record digs the great stair.",
       "during_run": true
+    },
+    {
+      "version": "0.100.361",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "The fort saves and reloads itself when the dead clouds pile up",
+      "what_went_wrong": "52,000 dead flows (miasma, item clouds, gas) stayed in the list the game walks every tick and froze Brassvessels for half an hour at a time; only a reload empties that list, and only the owner could do one. The first reload by hand then crashed the game at the title (01:28): the title screen's fields were set by hand and SELECT sent before the save list had loaded.",
+      "learned": "Open the game's menu with its own key (setting the menu open by hand shows an empty menu), click only what the screen shows, and pick the row marked 'Active save': 'Save to this timeline' writes the timeline's active save (region10), not the autosave folder in use. Several worlds share a name (Intelligent Arc three times), so each is tried and left with Escape until the save shows.",
+      "change": "New service 'refresh' (harness/fortress_refresh.py, lua/refresh.lua): when the cleanup says reload_wanted (over 20,000 dead flows), at a quiet moment (no alert, no loose invader, no strange mood, no autosave) and at most once in six hours, it saves over the timeline, waits for the title, clicks Continue, the fort's world and its Active save, and waits for the map with site 2192. Two live test reloads: 194 s and 165 s, flows 12,850 to 0, the fort back with no time lost on the second.",
+      "during_run": true
     }
   ]
 }
