@@ -5566,6 +5566,17 @@
       "learned": "The west wing on Elevation -2 hangs on one street, and four bedrooms were dug right across it.",
       "change": "enclose.lua: with its gaps closed a room must still reach the fort, or the gap becomes a doorway; a room shut already is opened at a wall with open ground beyond it and gets a door. stonestore.lua: no quarry is entered through a room in use. The west wing gets a second street three tiles wide to the south.",
       "during_run": true
+    },
+    {
+      "version": "0.100.381",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "Two zones on one dormitory, and a doorway bricked up for it",
+      "what_went_wrong": "The doorways on Elevations 7 and 9 were walled up once more after 0.100.380. The enclosing rule draws a dormitory's zone a row smaller when it builds a wall inside it, and the rooms service, not finding its own zone, drew the wide one again on top. The wide zone's corner lay in the next room's doorway, and a corner always got a wall.",
+      "learned": "Two rules that each put right what the other did will go on for ever; the smaller zone is the true one once its wall stands.",
+      "change": "rooms.lua: a zone of the same kind inside the room's own ground is the room's zone, and a doubled one is taken away. enclose.lua: an open corner with ground beyond it is left alone. Where somebody had to be let out, a doorway stays for good.",
+      "during_run": true
     }
   ]
 }

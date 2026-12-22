@@ -56,6 +56,7 @@ local function gets_out(z,shut)
  return false
 end
 local home do local n={} for _,u in ipairs(dfhack.units.getCitizens(true)) do local g=dfhack.maps.getWalkableGroup(u.pos) if g~=0 then n[g]=(n[g] or 0)+1 if not home or n[g]>n[home] then home=g end end end end
+local never={} for _,t in ipairs(p.never or {}) do never[t[1]..','..t[2]..','..t[3]]=true end
 local planned=0
 local shrink={}
 local most=p.most or 20
@@ -123,7 +124,10 @@ for _,z in ipairs(df.global.world.buildings.other.ACTIVITY_ZONE) do
       local nx,ny=x+d[1],y+d[2]
       if not inz(nx,ny) and not ring(nx,ny) and walk(nx,ny,z.z) then beyond=beyond+1 end
      end
+     if never[x..','..y..','..z.z] then beyond=2 end   -- somebody was shut in here once: a doorway for good
      local door=(beyond>=2 or (not has_door and beyond>=1)) and not corner
+     -- 0.100.381: an open corner with ground beyond it is somebody else's doorway or street, not this room's gap.
+     if corner and beyond>=1 then out.kept_open=(out.kept_open or 0)+1 goto next_gap end
      if door then has_door=true end
      -- With no way in yet, a gap that is not itself the doorway may be walled only if a doorway is still to come.
      if not door and not has_door then

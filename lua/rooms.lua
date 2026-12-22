@@ -495,6 +495,21 @@ local mine_all=room.mine and room.tiles or nil  -- The gallery as planned, befor
   r.zones=0
   for _,z in ipairs(room.zones or {}) do
    local zone=zone_at(z)
+   -- 0.100.381: the enclosing rule draws a zone a row smaller when it gives an open side a wall. That zone is the room's:
+   -- the full one used to be drawn again over it, and the wider one's corner lay in the doorway of the next room, which was
+   -- walled up again and again (95,88 on z136 and z138). Of two, the smaller stays, with the owner.
+   if not z.old then
+    local inner
+    for _,b in ipairs(df.global.world.buildings.other.ACTIVITY_ZONE) do
+     if b.z==z.z and b~=zone and df.civzone_type[b:getSubtype()]==z.type and b.x1>=z.x and b.y1>=z.y and b.x2<=z.x+z.w-1 and b.y2<=z.y+z.h-1
+      and (b.x2-b.x1+1)*(b.y2-b.y1+1)*10>=z.w*z.h*6 then inner=b break end end
+    if inner then
+     if zone and p.designate then local own=dfhack.buildings.getOwner(zone)
+      if own and not dfhack.buildings.getOwner(inner) then pcall(dfhack.buildings.setOwner,inner,own) end
+      pcall(dfhack.buildings.deconstruct,zone) r.doubled=(r.doubled or 0)+1 end
+     zone=inner
+    end
+   end
    -- A bedroom zoned on one tile before 0.100.142: that zone is taken away and the whole room zoned, its owner kept.
    local keep_owner
    -- A zone smaller than the room (the old one-tile zone, even one at the room's corner) is replaced.

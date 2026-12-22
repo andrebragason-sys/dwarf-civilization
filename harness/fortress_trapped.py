@@ -68,6 +68,11 @@ def step(controller, snapshot):
         return None
     trapped = result.get('trapped') or []
     memory['last'] = len(trapped)
+    # 0.100.381: where somebody had to be let out, the enclosing rule never builds a wall again.
+    for t in trapped:
+        w = t.get('wall')
+        if w and t.get('opened') and [w['x'], w['y'], w['z']] not in memory.setdefault('doorways', []):
+            memory['doorways'] = (memory['doorways'] + [[w['x'], w['y'], w['z']]])[-200:]
     breach_note = seal_breaches(controller, snapshot, memory)
     controller.loop.save()
     if breach_note and not trapped:

@@ -33,6 +33,23 @@ class EncloseTest(unittest.TestCase):
         quarry = (fe.ROOT / 'lua' / 'stonestore.lua').read_text(encoding='utf-8')
         self.assertIn('#(dfhack.buildings.findCivzonesAt(q) or {})==0', quarry)
 
+    def test_where_somebody_was_shut_in_no_wall_is_built_again(self):
+        import json
+        import fortress_trapped as ft
+        c = SimpleNamespace(a={'skills': {}}, steward=MagicMock(), loop=MagicMock(), dry_run=False)
+        got = {'trapped': [{'name': 'Urist', 'pos': {'x': 1, 'y': 2, 'z': 3}, 'wall': {'x': 95, 'y': 88, 'z': 136}, 'opened': True}]}
+        with patch.object(ft, 'idle', return_value=False), patch.object(ft, 'due', return_value=True), \
+                patch.object(ft, 'run', return_value=got), patch.object(ft, 'seal_breaches', return_value=None):
+            ft.step(c, {'save': 's', 'site': 1, 'year': 283, 'tick': 1})
+            ft.step(c, {'save': 's', 'site': 1, 'year': 283, 'tick': 1})
+        self.assertEqual(c.a['skills']['trapped']['doorways'], [[95, 88, 136]])
+        c.steward._run.side_effect = ['REPLAN_RESULT:{}', 'ENCLOSE_RESULT:{"rooms": 1}']
+        with patch.object(fe, 'idle', return_value=False), patch.object(fe, 'due', return_value=True):
+            fe.step(c, {'save': 's', 'site': 1, 'year': 283, 'tick': 1})
+        sent = c.steward._run.call_args_list[-1][0][1]
+        self.assertIn('never[x', sent)
+        self.assertIn('if inner then', (fe.ROOT / 'lua' / 'rooms.lua').read_text(encoding='utf-8'))
+
     def test_stale_plans_are_laid_again_first(self):
         c = SimpleNamespace(a={'skills': {}}, steward=MagicMock(), loop=MagicMock(), dry_run=False)
         c.steward._run.side_effect = ['REPLAN_RESULT:{"looked": 15, "stale": 12, "replanned": 12}',

@@ -48,7 +48,7 @@ def step(controller, snapshot):
     relaid = replan(controller, snapshot) or {}
     from fortress_autonomy import lua_string
     payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': not getattr(controller, 'dry_run', False),
-               'most': MOST}
+               'most': MOST, 'never': (controller.a['skills'].get('trapped') or {}).get('doorways') or []}
     try:
         output = controller.steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n'
                                          + SOURCE)
