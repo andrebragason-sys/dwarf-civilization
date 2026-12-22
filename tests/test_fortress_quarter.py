@@ -225,6 +225,60 @@ class Cores(unittest.TestCase):
                     self.assertEqual(squares - seen, set(), (core, key, side))
                     self.assertEqual(len(q.slots(0)), len(fq.rooms_of(q.base(0))) + len(fq.rooms_of(q.lay(key))), (core, key, side))
 
+    def test_corner_stairs_line_up_and_stand_in_their_own_rooms(self):
+        """0.100.392 (the owner, 2026-12-22 00:23): stairs in the corners of the other layouts, not in hallways."""
+        at = {'x': 112, 'y': 119, 'z': 46}
+        spots = {'E': set(), 'W': set()}
+        import fortress_cores as fc
+        for core in fc.CORES:
+            for key in lp.PLANS:
+                for side in 'EW':
+                    memory = {'quarter': {'cores': True, 'given': {}, 'levels': [
+                        {'plan': core, 'core': True, 'wings': [{'plan': key, 'side': side, 'corners': True}]}]}}
+                    q = fq.quarter_of(memory, 0, at, 240)
+                    g = q.grid(0)
+                    if len(q._pieces[0]) < 2:
+                        continue
+                    self.assertEqual(sum(row.count('N') for row in g), 18, (core, key, side))
+                    self.assertEqual(len(q.slots(0)), len(fq.rooms_of(q.base(0))) + len(fq.rooms_of(q.lay(key))), (core, key, side))
+                    to = lp.to_map(g, at, 45)
+                    for (x, y), (dx, dy) in q.corners(0, 0):
+                        self.assertEqual({g[y + b][x + a] for a in (-1, 0, 1) for b in (-1, 0, 1)}, {'N'})
+                        ring = [(x + a, y + b) for a in range(-2, 3) for b in range(-2, 3) if max(abs(a), abs(b)) == 2]
+                        self.assertEqual([(u, v) for u, v in ring if g[v][u] != '#'], [(dx, dy)], (core, key, side))
+                        self.assertIn('=', (g[dy][dx + 1], g[dy][dx - 1]))
+                        spots[side].add((to(x, y)['x'], to(x, y)['y']))
+        self.assertEqual([len(s) for s in spots.values()], [2, 2])       # the same two columns whatever the plans
+
+    def test_corner_stairs_run_from_level_to_level(self):
+        memory, q, placed = self.fort()
+        at = {'x': 112, 'y': 119, 'z': 46}
+        recs = q.records(at, 45, 45)
+        kinds = {}
+        for n in placed:
+            for t in recs[n]['tiles']:
+                if t.get('dig'):
+                    kinds.setdefault((t['x'], t['y']), {}).setdefault(t['z'], set()).add(t['dig'])
+        levels = [k for k, l in enumerate(memory['quarter']['levels']) if any(w['side'] == 'E' and w.get('corners') for w in l.get('wings') or [])]
+        self.assertGreater(len(levels), 1)
+        for (x, y), _ in q.corners(levels[0], 0):
+            t = lp.to_map(q.grid(levels[0]), at, 0)(x, y)
+            col = kinds[(t['x'], t['y'])]
+            self.assertEqual(set(col), set(range(45 - levels[-1], 45 - levels[0] + 1)))
+            self.assertTrue(all('UpDownStair' in col[z] for z in col if z != min(col)), col)
+            self.assertEqual(col[min(col)], {'UpStair'})
+
+    def test_no_corner_stair_through_a_floor_joined_before_them(self):
+        """Hallcages' first floor got its two layouts before the corner stairs were there."""
+        at = {'x': 112, 'y': 119, 'z': 46}
+        core = lambda **w: {'plan': 'core_round_cross', 'core': True, 'wings': [dict({'plan': 'craftsman', 'side': 'E'}, **w)]}
+        memory = {'quarter': {'cores': True, 'given': {}, 'levels': [core(), core(corners=True), core(corners=True)],
+                              'wings_added': [{'level': k, 'side': 'E'} for k in range(3)]}}
+        q = fq.quarter_of(memory, 0, at, 240)
+        self.assertEqual(q.corner_stairs(at, 45, 0, 0), [])
+        self.assertEqual({t['z'] for t in q.corner_stairs(at, 45, 1, 0)}, {44})
+        self.assertEqual({(t['z'], t['dig']) for t in q.corner_stairs(at, 45, 2, 0)}, {(44, 'UpDownStair'), (43, 'UpStair')})
+
     def test_all_the_hallways_are_dug_by_the_second_room(self):
         memory, q, placed = self.fort()
         at = {'x': 112, 'y': 119, 'z': 46}

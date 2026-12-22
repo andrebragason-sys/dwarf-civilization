@@ -5687,6 +5687,17 @@
       "learned": "Count what is in the store before asking for work, and read the ground that is there.",
       "change": "direct_jobs.lua sets stone jobs only for boulders in reach; flux stone is kept for the smelters only where the masons have forty other stones, and freed where they have none; the next rooms are marked while the miners have less than sixty tiles each; the jail is sought down to twenty-four levels under the gate, never below the map.",
       "during_run": true
+    },
+    {
+      "version": "0.100.392",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "Corner stairs in the joined layouts",
+      "what_went_wrong": "The owner asked for stairs in the corners of the layouts round the centre, and the layouts were joined without any: every walk from a side layout to the floor below went through the great stair.",
+      "learned": "Stairs line up only where every floor has the same ground kept free for them.",
+      "change": "fortress_quarter: between a core and a layout joined to it lies a strip with two 3x3 stair rooms, each with its door on the cross street. They stand in the same two places on every level, and a stair is cut down through them as each level's layout is joined. Floors joined before this keep their shape, and no stair is cut through them.",
+      "during_run": true
     }
   ]
 }

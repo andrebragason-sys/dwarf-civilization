@@ -376,6 +376,21 @@ CORE_TURNS = ('core_round_cross', 'core_square_cross', 'core_diamond_cross')
 MARGIN = 3        # tiles kept to the map's edge
 
 
+# The corner stairs (0.100.392; the owner, 2026-12-22 00:23: stairs in the top left and bottom left corners of the other
+# layouts, not in hallways). Between the core and a joined layout lies a strip five wide with two 3x3 stair rooms, then the
+# cross street their doors open on. Every core is as large and has its stair at the same square, so the rooms stand over one
+# another on every level and one stair goes down through them all.
+STRIP = 5
+CORNERS = (12, 33)        # the rooms' middle rows, counted from the core's top row
+CROSS = (6, 40)           # the cross street's rows beside them
+
+
+def gap(wing):
+    """The width of the ground between the core and a joined layout."""
+    from fortress_levelplan import CONNECTOR
+    return CONNECTOR + (STRIP if wing.get('corners') else 0)
+
+
 _ROOMS = {}       # a grid's rooms, read once (the search for ways is slow, and a pass asks for them hundreds of times)
 
 
@@ -472,8 +487,9 @@ class CoreQuarter(Quarter):
             pieces = [(n, x, y + up, p) for n, x, y, p in pieces]
             top += up
             y0 += up
-            block = [['#'] * (len(part[0]) + lp.CONNECTOR) for _ in g]
-            at = lp.CONNECTOR if wing['side'] == 'E' else 0
+            wide = gap(wing)
+            block = [['#'] * (len(part[0]) + wide) for _ in g]
+            at = wide if wing['side'] == 'E' else 0
             for y, row in enumerate(part):
                 block[top + y][at:at + len(row)] = row
             # The core's edge on this side, and the joined layout's edge that faces it.
@@ -483,11 +499,24 @@ class CoreQuarter(Quarter):
             theirs = [False] * len(g)
             for y, row in enumerate(part):
                 theirs[top + y] = (row[0] if wing['side'] == 'E' else row[-1]) == '='
-            for y in join_rows(ours, theirs)[0]:
+            rows = set(join_rows(ours, theirs)[0])
+            here = (lambda x: wide - 1 - x) if wing['side'] == 'E' else (lambda x: len(part[0]) + x)   # x from the joined layout to the core
+            if wing.get('corners'):
+                o = pieces[0][2]
+                rows |= set(range(o + CROSS[0], o + CROSS[1]))
+                for y, on in enumerate(ours):
+                    for x in range(lp.CONNECTOR, wide):
+                        block[y][here(x)] = '=' if on else '#'
+                for row in CORNERS:
+                    for y in range(o + row - 1, o + row + 2):
+                        for x in range(lp.CONNECTOR + 1, lp.CONNECTOR + 4):
+                            block[y][here(x)] = 'N'
+                    block[o + row][here(lp.CONNECTOR)] = '+'
+            for y in rows:
                 for x in range(lp.CONNECTOR):
-                    block[y][x if wing['side'] == 'E' else len(part[0]) + x] = '='
+                    block[y][here(x)] = '='
             if wing['side'] == 'E':
-                pieces.append((i, W + lp.CONNECTOR, top, part))
+                pieces.append((i, W + wide, top, part))
                 g = [a + b for a, b in zip(g, block)]
             else:
                 pieces = [(n, x + len(block[0]), y, p) for n, x, y, p in pieces] + [(i, 0, top, part)]
@@ -568,8 +597,8 @@ class CoreQuarter(Quarter):
                 used = {w['plan'] for w in wings}
                 order = sorted((key for key, have in kinds.items() if have.count(want) and self.wing_part(key, side)[1]),
                                key=lambda key: (key in used, key != level.get('leaning'), -min(kinds[key].count(want), 4), key))
-                for key in order:
-                    wings.append({'plan': key, 'side': side})
+                for corners, key in [(c, key) for c in ((True, False) if level.get('core') else (False,)) for key in order]:
+                    wings.append({'plan': key, 'side': side, **({'corners': True} if corners else {})})
                     self._grids.pop(k, None)
                     if self.inside(k):
                         self.m.setdefault('wings_added', []).append({'level': k, 'side': side, 'plan': key})
@@ -615,14 +644,52 @@ class CoreQuarter(Quarter):
 
     def wing_streets(self, k, i, between):
         """The hallway squares of the i-th joined layout, or of the ground between it and the core."""
-        from fortress_levelplan import CONNECTOR
         g = self.grid(k)
         x0, y0, part = next((x, y, p) for n, x, y, p in self._pieces[k] if n == i)
         w = len(part[0])
         if between:
-            first = x0 - CONNECTOR if self.m['levels'][k]['wings'][i]['side'] == 'E' else x0 + w
-            return [(x, y) for y in range(len(g)) for x in range(first, first + CONNECTOR) if g[y][x] == '=']
+            wing = self.m['levels'][k]['wings'][i]
+            first = x0 - gap(wing) if wing['side'] == 'E' else x0 + w
+            middles = {c for c, _ in self.corners(k, i)}
+            return [(x, y) for y in range(len(g)) for x in range(first, first + gap(wing)) if g[y][x] in '=N+' and (x, y) not in middles]
         return [(x, y) for y in range(y0, y0 + len(part)) for x in range(x0, x0 + w) if g[y][x] == '=']
+
+    def corners(self, k, i):
+        """The i-th joined layout's stair rooms: [(the stair's square, the door's square)]."""
+        wing = self.m['levels'][k]['wings'][i]
+        if not wing.get('corners'):
+            return []
+        self.grid(k)
+        x0, part = next((x, p) for n, x, y, p in self._pieces[k] if n == i)
+        o = self._pieces[k][0][2]
+        x, d = (x0 - gap(wing) + 2, 2) if wing['side'] == 'E' else (x0 + len(part[0]) + gap(wing) - 3, -2)
+        return [((x, o + row), (x + d, o + row)) for row in CORNERS]
+
+    def corner_stairs(self, anchor, top_z, k, i):
+        """Their stairs: an up stair in each room, and down the same column from the nearest level above that had its rooms
+        before this one, or up to the nearest below. All `aside`, as the great stair's."""
+        from fortress_levelplan import to_map
+        levels, side = self.m['levels'], self.m['levels'][k]['wings'][i]['side']
+        # Every cornered wing on this side, in the order they were joined.
+        order = [(w['level'], next((n for n, x in enumerate(levels[w['level']].get('wings') or []) if x['side'] == side), None))
+                 for w in self.m.get('wings_added') or [] if w['side'] == side and w['level'] < len(levels)]
+        order = [(l, n) for l, n in order if n is not None and levels[l]['wings'][n].get('corners')]
+        before = [l for l, _ in order[:order.index((k, i))]] if (k, i) in order else []
+        at = to_map(self.grid(k), anchor, top_z - k)
+        out = []
+        ways = [(l, k) for l in sorted((b for b in before if b < k), reverse=True)[:1]] + [(k, l) for l in sorted(b for b in before if b > k)[:1]]
+        for middle, _ in self.corners(k, i):
+            spot = at(*middle)
+            seen = {}
+            for up, down in ways:
+                # Never through a floor whose rooms may lie in the way: one on another plan, or joined before the corner stairs.
+                if all(levels[n].get('core') and all(w['side'] != side or w.get('corners') for w in levels[n].get('wings') or [])
+                       for n in range(up, down + 1)):
+                    for n in range(up, down):
+                        seen[top_z - n] = 'UpDownStair'
+            seen.setdefault(top_z - k, 'UpStair')
+            out += [dict(spot, z=z, dig=seen[z], aside=True) for z in sorted(seen, reverse=True)]
+        return out
 
     def great_stair(self, anchor, top_z, k):
         """The great stair's other three columns beside the shaft's, from the first core down to level k. They are `aside`:
@@ -677,6 +744,9 @@ class CoreQuarter(Quarter):
                         if (t['x'], t['y'], t['z']) not in have:
                             have.add((t['x'], t['y'], t['z']))
                             out[name]['tiles'].append(t)
+                if turn == 0 and self.corners(k, i):
+                    out[name]['tiles'] += self.corner_stairs(anchor, top_z, k, i)
+                    out[name].setdefault('furniture', []).extend(dict(at(*door), type='Door') for _, door in self.corners(k, i))
             for _, sid in given['rooms']:
                 if sid < 1000 or sid not in by_id:
                     continue
