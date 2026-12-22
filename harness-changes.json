@@ -6017,6 +6017,17 @@
       "learned": "Idle is not the same as at leisure: who talks, prays, drills or rests is well employed. And no stone is waste while there is a mason with nothing to do.",
       "change": "Once a day the dwarves who truly do nothing are put on the lists for smoothing, engraving and gathering, as many as there is work for, and taken off again when other work lacks hands. A quarter of the fort idle leads the council to begin another hall beside the one being dug, or to make more goods. Stone beyond what the workshops keep loose is cut into blocks whatever the stock, by more masons the more dwarves are idle; flux beyond sixty stones counts too. The pit's bridge now rises at its far end, its dump stays shut until it works, and stone, wood and bars that fall into it are let go and never crushed.",
       "during_run": true
+    },
+    {
+      "version": "0.100.422",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "No zone lies on another",
+      "what_went_wrong": "The owner: \"make sure we never overlap any zones on top of each other, they should always go to a new room when another is needed.\" At Hallcages the squads trained in the great hall and in the first dining hall, where the war dogs were trained as well: three purposes on the same twenty-one tiles, and tables among the drilling soldiers.",
+      "learned": "A room can be one thing at a time. Borrowed ground is for a week, not for years.",
+      "change": "The squads get drill halls of their own in the main fortress, one for every three squads, and the animals a training ground. No barracks is laid over a hall and no training ground over a barracks any more, and no room draws its zone where another lies. Once a day all zones are looked over; what lies on borrowed ground is taken away as soon as its own room stands.",
+      "during_run": true
     }
   ]
 }

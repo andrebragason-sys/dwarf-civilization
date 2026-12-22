@@ -553,7 +553,11 @@ local mine_all=room.mine and room.tiles or nil  -- The gallery as planned, befor
    end
    if not zone and p.designate then
     local first_new=df.global.building_next_id
-    blueprint('zone',z.code..'('..z.w..'x'..z.h..')',z);zone=zone_at(z)
+    -- 0.100.422: never on another zone. (One of its own kind there is an old one of this room, replaced above.)
+    local on for _,b in ipairs(df.global.world.buildings.other.ACTIVITY_ZONE) do
+     if b.z==z.z and b.x1<=z.x+z.w-1 and b.x2>=z.x and b.y1<=z.y+z.h-1 and b.y2>=z.y and df.civzone_type[b:getSubtype()]~=z.type then on=b end end
+    if on then r.zone_taken=df.civzone_type[on:getSubtype()]
+    else blueprint('zone',z.code..'('..z.w..'x'..z.h..')',z);zone=zone_at(z) end
     if zone and keep_owner then pcall(dfhack.buildings.setOwner,zone,keep_owner) end
     -- 0.100.324: a zone code that makes another kind of zone (a noble's tomb drawn with 't', animal training) is
     -- taken away at once and reported, not left to pile up: 80 training zones stood in one tomb by year 282.

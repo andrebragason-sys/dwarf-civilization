@@ -52,6 +52,10 @@ WANTS.update({name: ('D', 1) for name in MESS})
 # Halls the fort promised to a guild or a faith (0.100.412), where no grand city will ever hold them.
 GRANTED = tuple('granted%d' % n for n in range(1, 7))
 WANTS.update({name: ('H', 1) for name in GRANTED})
+# Training rooms of their own (0.100.422): a zone never lies on another.
+DRILL = ('drill1', 'drill2', 'drill3')
+WANTS.update({name: ('H', 1) for name in DRILL})
+WANTS['beasts'] = ('S', 1)
 TEMPLES = ('temple2', 'temple3', 'temple4')
 WANTS.update({name: ('H', 1) for name in TEMPLES})     # 0.100.417: a temple to no god, when the first is given to one faith.
 # Another workshop of any kind, where no planned room holds one (0.100.417): which kind is kept in memory['extra_shops'].
@@ -406,6 +410,12 @@ class Quarter:
         elif name == 'garden':
             zones.append(dict(area, code='m', type='MeetingHall'))
             furniture += [dict(t, type='Statue') for t in inner if (t['x'] - x1) % 2 == 1 and (t['y'] - y1) % 3 == 1][:9]
+        elif name in DRILL:
+            zones.append(dict(area, code='B', type='Barracks'))
+            side = [t for t in inside if t['x'] in (x1, x2) and abs(t['x'] - door['x']) + abs(t['y'] - door['y']) > 1]
+            furniture += [dict(t, type=k) for t, k in zip(side[::2][:6], ('Weaponrack', 'Armorstand') * 3)]
+        elif name == 'beasts':
+            zones.append(dict(area, code='t', type='AnimalTraining'))
         elif name in MESS:
             zones.append(dict(area, code='h', type='DiningHall'))
             furniture += table_seats(inner, (), min(24, len(inner) * 2 // 5))

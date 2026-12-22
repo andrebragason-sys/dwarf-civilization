@@ -73,6 +73,8 @@ LABELS.update({'mess%d' % n: 'a dining hall with a seat for many' for n in (1, 2
 LABELS.update({'offices%d' % n: 'an office for an officer in the main fortress' for n in range(2, 9)})
 LABELS.update({'temple%d' % n: 'a temple open to every god' for n in (2, 3, 4)})
 LABELS.update({'extra%d' % n: 'a room for two more workshops of a kind that is always busy' for n in range(1, 9)})
+LABELS.update({'drill%d' % n: 'a drill hall for the squads' for n in (1, 2, 3)})
+LABELS['beasts'] = 'a training ground for war dogs and other animals'
 LABELS['garden'] = 'a statue garden'
 LABELS['catacomb'] = 'a catacomb of eighteen tombs below the stone quarter'
 LABELS['mine_seal'] = 'a locked hatch over the mine stair, a level above the cavern'
@@ -963,6 +965,11 @@ def wanted(controller, snapshot, memory):
     for name, _ in zip(GRANTED, (skills.get('petitions') or {}).get('promised') or []):
         need[name] = stone and done('deep_hall')
         order.append(name)
+    if memory.get('quarter_mode'):   # 0.100.422: barracks and animal training get rooms of their own, never a hall in use
+        from fortress_zones import rooms_wanted
+        for name, wants in rooms_wanted(skills).items():
+            need[name] = stone and done('deep_hall') and (wants or status_of(name) is not None)
+            order.append(name)
     from fortress_quarter import TEMPLES, next_temple
     name = next_temple(records, (skills.get('petitions') or {}).get('open_temples'))
     if name:   # A temple just finished is counted first: the temples are looked at once a day (fortress_petitions).
@@ -2154,7 +2161,9 @@ def step(controller, snapshot):
     # other rooms, and their new ground was never marked to dig.
     # 0.100.125: the barracks lost with the shallow wing: as a player does, the squads train in a great hall, the barracks
     # zoned over it. Brassvessels' forty soldiers had no barracks at all; the drill hall waits for the grand city.
-    if (records.get('barracks') or {}).get('status') in ('flooded', 'skipped', 'breached'):
+    # 0.100.422 (the owner: "never overlap any zones on top of each other"): where the main fortress is laid on plans the squads
+    # get a drill hall of their own (fortress_zones); no barracks is laid over a hall any more.
+    if (records.get('barracks') or {}).get('status') in ('flooded', 'skipped', 'breached') and not memory.get('quarter_mode'):
         host = next((n for n in ('hall2', 'dining', 'tavern') if (records.get(n) or {}).get('status') == 'done'
                      and (plan.get(n) or {}).get('zones')), None)
         if host:
@@ -2605,7 +2614,8 @@ def step(controller, snapshot):
         controller.loop.event('repair_failed', error=str(exc)[:300])
     memory['wanted'] = want
     memory['gate'] = plan['gate']['furniture'][0]
-    barracks = (plan.get('barracks_hall') or plan['barracks'])['zones'][0]
+    hall = next((n for n in ('drill1', 'drill2', 'drill3') if (records.get(n) or {}).get('status') == 'done' and plan.get(n)), None)
+    barracks = (plan.get(hall) or plan.get('barracks_hall') or plan['barracks'])['zones'][0]
     from fortress_drill import barracks as training_room  # The drill hall once it stands (0.99.0).
     memory['barracks'] = training_room(skills, records, {k: barracks[k] for k in ('x', 'y', 'z')})
     controller.loop.save()

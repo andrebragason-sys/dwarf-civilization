@@ -503,7 +503,7 @@ def drill_squad(c, subject):
 
 def barracks_ready(c):
     records = _skill(c, 'rooms').get('rooms') or {}
-    return any((r or {}).get('status') == 'done' for n, r in records.items() if n.startswith('barracks') or n == 'drill_hall')
+    return any((r or {}).get('status') == 'done' for n, r in records.items() if n.startswith(('barracks', 'drill')))
 
 
 def fine_food(c, subject):
