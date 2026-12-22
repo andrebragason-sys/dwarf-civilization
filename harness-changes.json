@@ -5423,6 +5423,17 @@
       "learned": "A district's rooms can be drawn as grid letters and turned back into rooms without loss: every one of the ten district layouts goes grid and back to the same tiles, rooms (names, zones, furniture, workshops, ways) and homes. A painted room takes its zone from its letter (A barracks, O office, H hall, D dining, B bedroom, S stockpile, W workshop).",
       "change": "layouts/editor.html opens the districts as grid plans with every brush (no main stair; Plain room and Connector added) plus Furniture and Select; after each stroke the grid is turned back into rooms, keeping each room's name, zone, stockpile, workshop and furniture where its outline still stands; new rooms get a zone by letter; 2x2 bedrooms become homes. The Room box (name, zone, stockpile, workshop) works on the grid, and the district checks still apply. The file keeps the districts as rooms, so the harness and the districts already built are unchanged. Checked in a headless browser: all ten districts round-trip unchanged; painting an office makes an office room.",
       "during_run": true
+    },
+    {
+      "version": "0.100.368",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "A trained stand-in for every key job above 60 citizens",
+      "what_went_wrong": "Of 177 adults one could diagnose, one could smelt, the best mechanic was a novice and nobody could appraise. Everybody had every craft labour on, so each job went to whoever stood idle and nobody grew good at it. One death would have closed the hospital.",
+      "learned": "A name on a list is not enough: practice has to go to few hands. A workshop's own list of permitted workers does that the way a player would, and only where a craft has two or more shops, so the others stay open. A manager, bookkeeper or broker learns only in the post, so those stand-ins are the best dwarves for it, not trained ones.",
+      "change": "New service 'succession' (harness/fortress_succession.py, lua/succession.lua): above 60 citizens, once a game week, sixteen key jobs get a stand-in (no officer, no soldier, never the same dwarf twice, kept while they live), the labour is switched on, and one shop of each craft with two or more becomes its school for the master, the stand-in and two more. An empty office goes to its stand-in first. Checked live in report mode.",
+      "during_run": true
     }
   ]
 }

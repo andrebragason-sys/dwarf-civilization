@@ -793,6 +793,8 @@ class AutonomousController:
         service('squadrooms', lambda: squadrooms_step(self, s))  # 0.100.331: a barracks and range for every squad.
         from fortress_officers import step as officers_step
         service('officers', lambda: officers_step(self, s))  # 0.100.336: manager, bookkeeper, doctor keep to their posts.
+        from fortress_succession import step as succession_step
+        service('succession', lambda: succession_step(self, s))  # 0.100.368: a trained stand-in for every key job.
         from fortress_enclose import step as enclose_step
         service('enclose', lambda: enclose_step(self, s))  # 0.100.339: offices, bedrooms, dining rooms walled in.
         from fortress_storage import step as storage_step

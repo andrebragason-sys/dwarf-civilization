@@ -955,6 +955,8 @@ def nobles_step(controller, snapshot):
                             unfit(controller.a.get('skills', {}), controller.loop.directory))
     for code, uid in reconsider_justice(state, memory, snapshot.get('year')).items():
         picks.setdefault(code, uid)
+    from fortress_succession import prefer   # 0.100.368: an empty office goes to the stand-in named for it.
+    picks = prefer(picks, state, controller.a.get('skills', {}), unfit(controller.a.get('skills', {}), controller.loop.directory))
     if not ((controller.a.get('skills') or {}).get('justice') or {}).get('hammerer_ok'):
         picks.pop('HAMMERER', None)  # The hammer waits for its metric (0.100.2).
     if not picks:
