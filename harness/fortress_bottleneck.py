@@ -334,10 +334,18 @@ AMBITIONS = (
     ('array4', 'two more forges and a wood furnace'))
 
 
+def undug(c):
+    """Whether a room asked for is not begun yet. (The backlog of the last pass still counted a room dug since, and the council
+    chose twelve more miners for a fort with nothing to dig, 0.100.409.)"""
+    m = _skill(c, 'rooms')
+    records = m.get('rooms') or {}
+    return any((records.get(n) or {}).get('status') in (None, 'digging') for n in m.get('wanted') or [])
+
+
 def ambitions(c):
     """The halls nobody has asked for that this fort could begin now."""
     m = _skill(c, 'rooms')
-    if not m.get('quarter_mode') or (m.get('dig_backlog') or 0) > 0:
+    if not m.get('quarter_mode') or undug(c):
         return []
     records = m.get('rooms') or {}
     if (records.get('deep_hall') or {}).get('status') != 'done':
@@ -495,8 +503,8 @@ FITS = {
     ('need_unmet', 'more_wares'): lambda c, s, f: s == 'AcquireObject',
     ('build_idle', 'next_room'): lambda c, s, f: bool(ambitions(c)),
     # With nothing planned, neither more diggers nor more crews make work (0.100.404).
-    ('build_idle', 'more_miners'): lambda c, s, f: (_skill(c, 'rooms').get('dig_backlog') or 0) > 0,
-    ('build_idle', 'more_crews'): lambda c, s, f: (_skill(c, 'rooms').get('dig_backlog') or 0) > 0,
+    ('build_idle', 'more_miners'): lambda c, s, f: undug(c),
+    ('build_idle', 'more_crews'): lambda c, s, f: undug(c),
     ('build_idle', 'hurry_mine'): lambda c, s, f: not any((r or {}).get('status') == 'breached' for n, r in
                                                         (_skill(c, 'rooms').get('rooms') or {}).items() if n.startswith('mine')),
     ('shop_full', 'shop_sooner'): lambda c, s, f: bool(_room_next(c, _shop_rooms(s))),

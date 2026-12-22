@@ -174,6 +174,7 @@ class Watchdog:
         from fortress_metal import miners_wanted
         want = miners_wanted(snapshot.get('citizens')) + \
             ((self.c.a.get('skills') or {}).get('resilience') or {}).get('extra_miners', 0)  # The ledger's (0.100.96).
+        want = min(want, max(miners_wanted(snapshot.get('citizens')), (snapshot.get('citizens') or 0) // 3))   # 0.100.409: never more than a third of the fort.
         if state.get('spare_picks', 0) > 0 and state.get('miners', 0) < want:
             from fortress_skills import miners
             crew = miners(self.c.steward, snapshot, want, assign=True)

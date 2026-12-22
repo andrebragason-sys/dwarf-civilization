@@ -5874,6 +5874,17 @@
       "learned": "A remedy is only as good as the work it leads to: choosing a cook changes nothing if the kitchen is never lit. After choosing, look whether the thing is happening.",
       "change": "The kitchen's cook keeps the place unless another is three levels better, and officers do not cook in a larger fort. While good meals are few the chosen cook makes a few lavish meals at a time, however full the larder, as long as there is raw food; cooking loses none. The longing to drill is now one of the needs the council can answer: a volunteers' squad by turns, offered only when there are hands to spare.",
       "during_run": true
+    },
+    {
+      "version": "0.100.409",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "The cook is called from the walls",
+      "what_went_wrong": "The new lavish meals were ordered and lay untouched: ten of fourteen dwarves were smoothing walls, the one cook among them, and nobody else may cook. And with every room dug, the council still chose twelve more miners, because the count of ground to dig was a pass old.",
+      "learned": "When only one dwarf may do a job, that job must come before the work everybody shares.",
+      "change": "Meals for the chosen cook are marked to be done now, as a player marks a task that must not wait; it was seen to work within a minute. More miners or crews are offered for an idle fort only when a room asked for is truly not begun, and never more than a third of the dwarves are miners.",
+      "during_run": true
     }
   ]
 }

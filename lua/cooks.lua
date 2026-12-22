@@ -25,6 +25,7 @@ for _,w in ipairs(df.global.world.buildings.other.WORKSHOP_KITCHEN) do
  out.kitchens=out.kitchens+1
  local v=w.profile.permitted_workers
  local same=#v==#keep for i,id in ipairs(keep) do if not same or v[i-1]~=id then same=false end end
+  if p.act then for _,j in ipairs(w.jobs) do if j.job_type==df.job_type.PrepareMeal and not j.flags.do_now and not dfhack.job.getWorker(j) then j.flags.do_now=true out.now=(out.now or 0)+1 end end end
  if p.act and not same and #keep>0 then v:resize(0) for _,id in ipairs(keep) do v:insert('#',id) end out.set=out.set+1 end
 end
 for _,i in ipairs(df.global.world.items.other.FOOD) do if not i.flags.trader then local n=math.max(1,i:getStackSize()) out.meals=out.meals+n if dfhack.items.getValue(i)/n>20 then out.good=out.good+n end end end

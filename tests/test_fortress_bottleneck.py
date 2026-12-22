@@ -247,8 +247,10 @@ class Bottleneck(unittest.TestCase):
         noted.assert_called_once_with('build_idle', 'next_room', True)
         self.assertNotIn('homes3', [n for n, _ in fb.ambitions(fort.c)])
         self.assertTrue(all(n in fr.ORDER for n, _ in fb.AMBITIONS))
-        fort.c.a['skills']['rooms']['dig_backlog'] = 200
+        self.assertFalse(fb.FITS[('build_idle', 'more_miners')](fort.c, 'fort', {}))       # no more miners where nothing is to be dug
+        fort.c.a['skills']['rooms'].update(wanted=['deep_hall', 'crafts'])
         self.assertEqual(fb.ambitions(fort.c), [])
+        self.assertTrue(fb.FITS[('build_idle', 'more_miners')](fort.c, 'fort', {}))
 
     def test_those_who_long_to_drill(self):
         """0.100.408: eleven of fourteen longed for it, and a volunteers' squad came only with the fortieth dwarf."""

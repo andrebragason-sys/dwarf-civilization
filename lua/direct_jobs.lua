@@ -387,7 +387,7 @@ local function pick_brew(kind)
  return best
 end
 -- A learning cook makes lavish meals of four things (0.100.408): more is learned, and only those grow worth calling good.
-if p.want and p.want.meal_size then RECIPES.meal.meal=p.want.meal_size p.want.meal_size=nil end
+if p.want and p.want.meal_size then RECIPES.meal.meal=p.want.meal_size RECIPES.meal.now=true p.want.meal_size=nil end
 local kitchens_wanted=p.want and p.want.kitchens
 if p.want then p.want.kitchens=nil end
 -- Plants for the cooks (0.100.31): the kitchen's own settings (the Kitchen screen's cook
@@ -833,6 +833,7 @@ for name,count in pairs(p.want or {}) do
    job.mat_type=-1;job.mat_index=-1
    job.pos:assign({x=ws.centerx,y=ws.centery,z=ws.z})
    if r.meal then
+    if r.now then job.flags.do_now=true end   -- the player's "do this now": the one cook was smoothing walls with everybody else
     job.job_type=df.job_type.PrepareMeal
     job.mat_type=r.meal
     for _=1,r.meal do
