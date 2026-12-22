@@ -15,9 +15,25 @@ local function zoned(x,y,z,except)
  for _,b in ipairs(list) do if b.id~=except then return true end end
  return false
 end
+local clay={}
+-- 0.100.370: only soils that can be fired are clay to the game. A name with CLAY in it was enough before, so the pit lay on
+-- silty clay loam and 'Collect clay' was called off 54 times for want of a valid zone; such a pit is taken up and another found.
+for i,m in ipairs(df.global.world.raws.inorganics.all) do
+ if not m.material.flags.IS_STONE then for _,c in ipairs(m.material.reaction_product.id) do if c.value=='FIRED_MAT' then clay[i]=true end end end
+end
+local function claymat(x,y,z,des)
+ local rx,ry=dfhack.maps.getTileBiomeRgn(xyz2pos(x,y,z))
+ local ok,rb=pcall(dfhack.maps.getRegionBiome,rx,ry)
+ if not ok or not rb then return false end
+ local gb=df.world_geo_biome.find(rb.geo_index)
+ local layer=gb and gb.layers[des.geolayer_index]
+ return layer and clay[layer.mat_index] or false
+end
 for _,b in ipairs(df.global.world.buildings.other.ACTIVITY_ZONE) do
  if b.type==df.civzone_type.ClayCollection then
-  if zoned(b.x1,b.y1,b.z,b.id) and p.act then pcall(dfhack.buildings.deconstruct,b);out.moved=true
+  local des=dfhack.maps.getTileFlags(b.x1,b.y1,b.z)
+  local poor=not des or not claymat(b.x1,b.y1,b.z,des)
+  if (poor or zoned(b.x1,b.y1,b.z,b.id)) and p.act then pcall(dfhack.buildings.deconstruct,b);out.moved=true;out.poor=poor or nil;rawset(_G,'claude_clay',nil)
   else out.zone=b.id end
  end
 end
@@ -34,16 +50,6 @@ local top=0
 for _,u in ipairs(dfhack.units.getCitizens(true,true)) do if u.pos.z>top then top=u.pos.z end end
 local st=rawget(_G,'claude_clay') or {z=math.min(Z-1,top+2),bx=0,by=0}
 rawset(_G,'claude_clay',st)
-local clay={}
-for i,m in ipairs(df.global.world.raws.inorganics.all) do if m.id:find('CLAY') and not m.material.flags.IS_STONE then clay[i]=true end end
-local function claymat(x,y,z,des)
- local rx,ry=dfhack.maps.getTileBiomeRgn(xyz2pos(x,y,z))
- local ok,rb=pcall(dfhack.maps.getRegionBiome,rx,ry)
- if not ok or not rb then return false end
- local gb=df.world_geo_biome.find(rb.geo_index)
- local layer=gb and gb.layers[des.geolayer_index]
- return layer and clay[layer.mat_index] or false
-end
 local function good(x,y,z)
  local b=dfhack.maps.getTileBlock(x,y,z)
  if not b then return false end

@@ -30,11 +30,18 @@ local function solid(x,y,z)
  local m=df.tiletype_material[a.material]
  return df.tiletype_shape[a.shape]=='WALL' and m~='CONSTRUCTION' and m~='TREE' and m~='MUSHROOM' and m~='ROOT'
 end
-local function walk(x,y,z) return dfhack.maps.getWalkableGroup(xyz2pos(x,y,z))~=0 and not dfhack.buildings.findAtTile(x,y,z) end
+-- 0.100.370: the way in must join the ground the workshop stands on. Any walkable floor would do before, so the quarry at
+-- 109,34 (z141) was marked beside a sealed-off gallery, cleared by the watchdog and marked again, 22 times.
+local joins
+local function walk(x,y,z)
+ local q=xyz2pos(x,y,z)
+ return dfhack.maps.getWalkableGroup(q)~=0 and not dfhack.buildings.findAtTile(x,y,z) and (not joins or dfhack.maps.canWalkBetween(joins,q))
+end
 local have={} for _,h in ipairs(p.have or {}) do have[h.z]=true end
 -- The nearest N x N block of solid rock (with a ring of rock round it) beside the workshops on level z, with a tile of
 -- walkable floor beyond the ring where the way in goes.
 local function search(z,list,N)
+  joins=xyz2pos(list[1].centerx,list[1].centery,z)
   local cx,cy=0,0 for _,w in ipairs(list) do cx=cx+w.centerx;cy=cy+w.centery end cx,cy=math.floor(cx/#list),math.floor(cy/#list)
   -- A grid of what is solid round the workshops, summed, so any block can be tested at once.
   local R=40 local X0,Y0=cx-R,cy-R local S={}

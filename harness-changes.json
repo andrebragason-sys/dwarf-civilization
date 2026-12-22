@@ -5445,6 +5445,17 @@
       "learned": "The trade screen has a counter-offer state (counter_offer, counter_offer_item) the driver never read; a refused offer most likely waited there. Cut gems are worth 275 for each unit of weight, goblets 14. The fort in fact holds 20 flux boulders and 7 of clay.",
       "change": "lua/trade_needs.lua counts eighteen kinds of goods the fort needs against targets; the trade screen buys each only up to its target, hunger and thirst first; it offers light, dear goods first and never our bins or artifacts; a rich fort offers double. trade.lua carries cut gems (200 kept back). A counter-offer is taken when it asks at most half again. lua/liaison.lua sets the liaison's request priorities for what the fort lacks and passes the pages on. Proved offline against a pretend merchant and read-only in the live fort; the next caravan is the first live test, and every page is logged for it.",
       "during_run": true
+    },
+    {
+      "version": "0.100.370",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "The stall detector: what stands still, and tools for the local model to put it right",
+      "what_went_wrong": "Things stood still unseen: 51 work orders for a day, a quarry marked and cleared 22 times on ground nobody could reach, clay collecting called off 54 times, twenty suspended walls, with 125 dwarves idle. The watchdog looks at the harness's own services, the playbook knows eight kinds of trouble with fixed ways.",
+      "learned": "The game says why a job is called off; that line is the best clue and nothing read it for orders. The clay pit lay on silty clay loam: only soils with a fired product (clay, silty and sandy clay, clay loam, fire clay) give clay. The quarry's way in was walkable ground, but not joined to the workshop.",
+      "change": "New service 'stalls' (harness/fortress_stalls.py, lua/stalls.lua): four times a game day it watches orders, untaken or suspended jobs, unbuilt plans and rules that repeat themselves; the longest standing is diagnosed and given to Ollama with three tools to look and nine to act (unsuspend, cancel, open a shop, make what is missing, rest a rule, and so on), each checked and bounded by the rules. The result is judged after three days, credited or marked failed and not offered again; after four tries it goes to the owner. clayzone.lua takes up a pit on soil that gives no clay and finds another; stonestore.lua's quarry must join the workshop's ground.",
+      "during_run": true
     }
   ]
 }
