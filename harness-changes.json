@@ -5808,6 +5808,17 @@
       "learned": "The game asks its questions at the edge of the screen. A small fort lives by what it is known for at home.",
       "change": "liaison.lua answers the DIPLOMACY button and follows the talk page by page; the liaison was told what the fort lacks. The Trade button is the one that says only Trade, and a visit where the screen did not open is tried again. fortress_bottleneck names no_newcomers when a small fort has not grown for most of a year; the remedies are to send far more goods out and to make more of them.",
       "during_run": true
+    },
+    {
+      "version": "0.100.403",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "What the screen asks, what the dwarves miss, and the leader's office",
+      "what_went_wrong": "For years nobody read the buttons at the edge of the screen. Thirteen of Hallcages' fourteen dwarves longed to pray, and the temple waited for a tavern that waited for a fifteenth dwarf, while the miners had nothing to dig. Two furnished offices stood empty and the leader met the envoy in a bedroom. And the new pastures failed on every try, for a name written wrong that only the game could refuse.",
+      "learned": "A rule about how many dwarves there are must bend to what the dwarves there are want. New hands are tried in the game itself, not only on paper.",
+      "change": "The screen's own buttons are read a few times a day; a kind with an answer is answered at once, one without is written up by name. fortress_bottleneck sees when most dwarves miss something a hall not yet begun would give them, and digs it out of turn. Empty offices go to the head of the fort first. Hurrying a mine that ended in a cavern is no longer offered. Pastures: the pen's assignment is made as the game wants it.",
+      "during_run": true
     }
   ]
 }

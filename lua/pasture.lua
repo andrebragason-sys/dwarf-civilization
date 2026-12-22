@@ -27,7 +27,7 @@ for _,z in ipairs(df.global.world.buildings.other.ACTIVITY_ZONE) do
  if z:getSubtype()==df.civzone_type.Pen then out.pens=out.pens+1 if #z.assigned_units<EACH then pens[#pens+1]=z end end
 end
 local function put(u,z)
- local ref=df.new('general_ref_building_civzone_assignedst') ref.building_id=z.id
+ local ref=df.general_ref_building_civzone_assignedst:new() ref.building_id=z.id
  u.general_refs:insert('#',ref) z.assigned_units:insert('#',u.id) out.assigned=out.assigned+1
 end
 local function grass(x,y,z)

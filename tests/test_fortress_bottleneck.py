@@ -154,6 +154,37 @@ class Bottleneck(unittest.TestCase):
         fort.days(12, 400, every=4, adults=21)
         self.assertIn('bottleneck_eased', [k for k, _ in fort.events])
 
+    def test_a_hall_the_dwarves_miss(self):
+        """0.100.403: thirteen of fourteen dwarves longed to pray, and the temple waited for a tavern that waited for a fifteenth."""
+        skills = {'moods': {'last': {'citizens': 14, 'needs': [['EatGoodMeal', 14], ['PrayOrMeditate', 13], ['MakeMerry', 12]]}},
+                  'rooms': {'rooms': {'deep_hall': {'status': 'done'}}, 'dig_backlog': 0}}
+        fort = Fort(skills)
+        self.assertEqual(list(fort.days(7, 400)), [('hall_missed', 'temple')])
+        fb.hall_sooner(fort.c, 'temple')
+        self.assertEqual(skills['rooms']['asked_rooms'], ['temple'])
+        fort.days(3, 400)
+        skills['rooms']['rooms']['temple'] = {'status': 'digging'}
+        fort.days(2, 400)
+        self.assertEqual(skills['bottleneck']['current']['subject'], 'temple')     # begun is not done
+        skills['rooms']['rooms']['temple'] = {'status': 'done'}
+        got = fort.days(1, 400)
+        self.assertIn('bottleneck_eased', [k for k, _ in fort.events])
+        self.assertEqual(list(got), [('hall_missed', 'tavern')])                   # and then the next
+
+    def test_the_buttons_at_the_edge_of_the_screen(self):
+        """0.100.403: for years no envoy was heard, for the button that said DIPLOMACY was never read."""
+        import fortress_screenalerts as sa
+        fort = Fort({'trade': {'liaison_looked': 99}})
+        shown = {'focus': 'dwarfmode/Default', 'buttons': ['ALERT', 'DIPLOMACY', 'TITLES'], 'alerts': []}
+        with patch('fortress_screenalerts.look', return_value=shown):
+            said = sa.step(fort.c, {}, 0)
+            self.assertIn('TITLES', said)
+            self.assertNotIn('DIPLOMACY', said)
+            self.assertNotIn('liaison_looked', fort.c.a['skills']['trade'])         # the liaison service looks at once
+            self.assertIsNone(sa.step(fort.c, {}, DAY))
+            self.assertIn('DIPLOMACY', sa.step(fort.c, {}, 3 * DAY))                # still there: something is wrong
+            self.assertIsNone(sa.step(fort.c, {}, 4 * DAY))
+
     def test_the_levers_reach_the_forge_and_the_caravan(self):
         import fortress_metal as fm
         import fortress_trade as ft

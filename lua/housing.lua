@@ -111,4 +111,25 @@ for _,u in ipairs(citizens) do
  end
 end
 out.free=#free_small+#free_large
+-- 0.100.403: a furnished office that nobody holds goes to the officer without one, the head of the fort first: he receives the
+-- envoys there. Hallcages' two offices stood empty while its leader met the liaison in a bedroom.
+do
+ local RANK={MONARCH=1,DUKE=2,COUNT=3,BARON=4,MAYOR=5,EXPEDITION_LEADER=6,MANAGER=7,BOOKKEEPER=8,SHERIFF=9,CAPTAIN_OF_THE_GUARD=9,MILITIA_COMMANDER=10,BROKER=11,CHIEF_MEDICAL_DWARF=12}
+ local empty,has={},{}
+ for _,z in ipairs(df.global.world.buildings.other.ACTIVITY_ZONE) do if z:getSubtype()==df.civzone_type.Office then
+  local u=z.assigned_unit_id>=0 and df.unit.find(z.assigned_unit_id)
+  if u and dfhack.units.isAlive(u) then has[u.id]=true
+  elseif z.assigned_unit_id<0 then
+   local chair=false for x=z.x1,z.x2 do for y=z.y1,z.y2 do local b=dfhack.buildings.findAtTile(x,y,z.z) if b and b:getType()==df.building_type.Chair then chair=true end end end
+   if chair then empty[#empty+1]=z end end
+ end end
+ local want={}
+ for _,u in ipairs(citizens) do if not has[u.id] then local best
+  for _,q in ipairs(dfhack.units.getNoblePositions(u) or {}) do local r=RANK[q.position.code] if r and (not best or r<best) then best=r end end
+  if best then want[#want+1]={u=u,r=best} end end end
+ table.sort(want,function(a,b) return a.r<b.r end)
+ out.offices={}
+ for _,w in ipairs(want) do local z=table.remove(empty,1) if not z then break end
+  if p.act and set_owner(z,w.u) then out.offices[#out.offices+1]=name(w.u) end end
+end
 print('HOUSING_RESULT:'..json.encode(out))

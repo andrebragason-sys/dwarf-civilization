@@ -32,7 +32,7 @@ class HerdTests(unittest.TestCase):
             self.assertIn('3 grazing animals led out', herd.pasture(c, snap))
             self.assertIsNone(herd.pasture(c, snap))
             self.assertIn('butcher', herd.pasture(c, snap))
-        self.assertIn('general_ref_building_civzone_assignedst', sent[0])
+        self.assertIn('df.general_ref_building_civzone_assignedst:new()', sent[0])
 
     def test_surplus_marked_once_a_day_and_told(self):
         calls = []

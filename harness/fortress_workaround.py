@@ -258,6 +258,7 @@ PLAYBOOK = {
                        ('unreserve', bottleneck.unreserve, 7 * DAY, 'let the masons use the stone kept back for steel'),
                        ('ask_less', bottleneck.ask_less, 14 * DAY, 'ask for no more work that needs it for a fortnight'),
                        ('buy', bottleneck.buy, 84 * DAY, 'buy it from the next caravan')),
+    'hall_missed': (('hall_sooner', bottleneck.hall_sooner, 60 * DAY, 'dig the hall the dwarves miss next, before its turn'),),
     'no_newcomers': (('export_more', bottleneck.export_more, 200 * DAY, 'send far more goods out with each caravan: migrants follow the wealth a fort is known to send'),
                      ('more_wares', bottleneck.more_wares, 200 * DAY, 'make many more trinkets for the caravans'),
                      ('tell_owner', tell_owner, 28 * DAY, 'tell the owner')),
@@ -501,6 +502,13 @@ def step(controller, snapshot):
     controller.snapshot = snapshot
     now_found = troubles(controller, snapshot)
     messages = []
+    try:
+        import fortress_screenalerts
+        said = fortress_screenalerts.step(controller, snapshot, now)
+        if said:
+            messages.append(said)
+    except Exception as exc:
+        controller.loop.event('screenalerts_failed', error=str(exc)[:200])
     for key, t in list((memory.get('open') or {}).items()):
         if (t['kind'], t['subject']) not in now_found and t['kind'] != 'stall':
             resolve(controller, t['kind'], t['subject'], now)

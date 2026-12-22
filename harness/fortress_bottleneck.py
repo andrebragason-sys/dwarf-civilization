@@ -10,6 +10,7 @@ So the harness looks a few times a game day (bottleneck.lua) and keeps a week of
   * shop_full      every workshop of a kind is at work, its queue is long, and dwarves stand idle beside it;
   * material_short work is called off again and again for want of one thing, and where the things of that kind are;
   * no_newcomers   the fort is small and nobody has come for most of a year;
+  * hall_missed    most dwarves want for something a hall not yet begun would give them, and the miners have time;
   * idle_hands     many dwarves have nothing to do.
 The heaviest one is handed to the ways round, with the figures: the local model chooses the remedy from those possible
 here, it is given time, the pace is measured again, and what worked is remembered for every fort after this one.
@@ -52,6 +53,25 @@ def digging_pace(looks):
     gone = sum(gone[:-1])        # The largest step is left out: most often a room's marks were laid afresh.
     days = sum((b['at'] - a['at']) / DAY for a, b in zip(looks, looks[1:]) if a['marked'] > 0)
     return gone / days if days >= 2 else 0.0
+
+
+# Which hall answers which need of the dwarves (fortress_moodcouncil reads the needs).
+HALL_FOR = {'PrayOrMeditate': 'temple', 'MakeMerry': 'tavern', 'Excitement': 'tavern', 'BeWithFriends': 'tavern', 'Socialize': 'tavern',
+            'LearnSomething': 'library', 'ThinkAbstractly': 'library'}
+
+
+def missed_hall(skills):
+    """(hall, need, how many want it): the hall most dwarves miss that is not begun, or None."""
+    last = (skills.get('moods') or {}).get('last') or {}
+    heads = last.get('citizens') or 0
+    records = (skills.get('rooms') or {}).get('rooms') or {}
+    if (records.get('deep_hall') or {}).get('status') != 'done':
+        return None
+    for need, n in sorted(last.get('needs') or [], key=lambda x: -x[1]):
+        hall = HALL_FOR.get(need)
+        if hall and heads and n >= 0.6 * heads and (records.get(hall) or {}).get('status') is None:
+            return hall, need, n
+    return None
 
 
 def note_people(memory, looks):
@@ -106,6 +126,10 @@ def limits(looks, skills):
         found.append((1.6, 'no_newcomers', 'fort', {
             'dwarves': last['adults'], 'days_since_anyone_came': (last['at'] - grown[1]) // DAY, 'wealth_made': wealth.get('made'),
             'wealth_sent_out': wealth.get('exported'), 'wealth_brought_in': wealth.get('imported'), 'dead': last.get('dead')}))
+    missed = missed_hall(skills)
+    if missed and ((skills.get('rooms') or {}).get('dig_backlog') or 0) < 300:
+        found.append((1.3, 'hall_missed', missed[0], {'need': missed[1], 'dwarves_who_miss_it': missed[2], 'dwarves': last['adults'],
+                                                      'tiles_to_dig': last['marked'], 'dwarves_idle_percent': round(100 * idle)}))
     if last['adults'] >= 10:
         for name, s in last['shops'].items():
             of = [l['shops'].get(name) or {} for l in looks]
@@ -122,7 +146,7 @@ def limits(looks, skills):
     return sorted(found, key=lambda f: -f[0])
 
 
-def measure(kind, looks, subject):
+def measure(kind, looks, subject, skills=None):
     """The figure a remedy is judged by: higher is better."""
     if kind == 'digging_slow':
         return digging_pace(looks)
@@ -130,6 +154,8 @@ def measure(kind, looks, subject):
         return mean(l['mining'] / l['miners'] for l in looks[-12:] if l['miners'] and l['marked'] > 0)
     if kind == 'material_short':
         return 1 / (0.2 + mean((l.get('needs') or {}).get(subject, 0) for l in looks))
+    if kind == 'hall_missed':
+        return 1.0 if (((skills or {}).get('rooms') or {}).get('rooms') or {}).get(subject, {}).get('status') == 'done' else 0.0
     if kind == 'no_newcomers':
         return float(looks[-1]['adults'])
     if kind == 'shop_full':
@@ -157,7 +183,7 @@ def troubles(c, snapshot, now):
         # to their rock, and the average called it a failure).
         acted = (((skills.get('workaround') or {}).get('open') or {}).get('%s:%s' % key) or {}).get('at') or current['since']
         since = [l for l in looks if l['at'] > acted]
-        value = measure(key[0], since, key[1]) if since else 0.0
+        value = measure(key[0], since, key[1], skills) if since else 0.0
         better = len(since) >= 3 and (value >= BETTER * current['was'] if current['was'] > 0 else value > 0)
         if key[0] in ('digging_slow', 'miners_elsewhere') and not any(l['mining'] for l in looks[-4:]):
             better = False                  # Judged only while somebody digs.
@@ -180,7 +206,7 @@ def troubles(c, snapshot, now):
     for (kind, subject), (weight, facts) in sorted(found.items(), key=lambda f: -f[1][0]):
         if now - rest.get('%s:%s' % (kind, subject), -10 ** 9) < REST:
             continue
-        memory['current'] = {'kind': kind, 'subject': subject, 'since': now, 'was': measure(kind, looks, subject), 'facts': facts}
+        memory['current'] = {'kind': kind, 'subject': subject, 'since': now, 'was': measure(kind, looks, subject, skills), 'facts': facts}
         c.loop.event('bottleneck_found', limit=kind, subject=subject, facts=facts, weight=round(weight, 2))
         return {(kind, subject): facts}
     return {}
@@ -238,6 +264,12 @@ VECTOR = {'stone': 'BOULDER', 'iron': 'BAR', 'steel': 'BAR', 'leather': 'SKIN_TA
 
 def _store(f, key):
     return ((f or {}).get('in_store') or {}).get(key) or 0
+
+
+def hall_sooner(c, subject):
+    m = _skill(c, 'rooms')
+    m['asked_rooms'] = sorted(set(m.get('asked_rooms') or []) | {subject})
+    return 'the %s is dug next, before its turn' % subject
 
 
 def export_more(c, subject):
@@ -304,7 +336,7 @@ def dig_ahead(c, subject):
 
 
 # Whether a way can do anything here: the model is offered only what a player could do now.
-KINDS = ('no_newcomers', 'digging_slow', 'miners_elsewhere', 'material_short', 'shop_full', 'idle_hands')
+KINDS = ('hall_missed', 'no_newcomers', 'digging_slow', 'miners_elsewhere', 'material_short', 'shop_full', 'idle_hands')
 FITS = {
     ('digging_slow', 'more_miners'): lambda c, s, f: (f.get('spare_picks') or 0) > 0,
     ('idle_hands', 'more_miners'): lambda c, s, f: (f.get('spare_picks') or 0) > 0,
@@ -320,5 +352,7 @@ FITS = {
     ('material_short', 'unreserve'): lambda c, s, f: s == 'stone' and _store(f, 'reserved') >= 10,
     ('material_short', 'buy'): lambda c, s, f: s in TRADED and TRADED[s] not in (_skill(c, 'trade').get('raised') or {}),
     ('material_short', 'ask_less'): lambda c, s, f: s in VECTOR and _store(f, 'free') < 10,
+    ('build_idle', 'hurry_mine'): lambda c, s, f: not any((r or {}).get('status') == 'breached' for n, r in
+                                                        (_skill(c, 'rooms').get('rooms') or {}).items() if n.startswith('mine')),
     ('shop_full', 'shop_sooner'): lambda c, s, f: bool(_room_next(c, _shop_rooms(s))),
 }
