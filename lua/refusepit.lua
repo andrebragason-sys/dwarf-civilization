@@ -138,7 +138,7 @@ elseif p.pit then
   end
  end
  out.zone=zone and zone.id or nil
- if zone and p.act then zone.spec_sub_flag.active=(built(bridge) and (p.step=='zone' or p.step=='lock' or p.step=='status' or p.step=='crush')) and true or false end
+ if zone and p.act then zone.spec_sub_flag.active=(p.turn~='stone' and built(bridge) and (p.step=='zone' or p.step=='lock' or p.step=='status' or p.step=='crush')) and true or false end
  -- What lies in the cell (it lands on the floor beneath the raised bridge), and who is in there.
  local items,units=0,0
  -- Only the cell's own map block is read (the whole item list took 19 s at Brassvessels).

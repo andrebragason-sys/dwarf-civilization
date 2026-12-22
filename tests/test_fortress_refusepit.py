@@ -60,7 +60,7 @@ class RefusePitTest(unittest.TestCase):
     def test_crush_only_with_nobody_in_the_cell(self):
         c = self.controller({'pit': PIT, 'phase': 'ready', 'form': fp.FORM, 'crushed_year': 281})
         calls = []
-        def run(steward, snapshot, step, pit=None, act=True, raise_=None):
+        def run(steward, snapshot, step, pit=None, act=True, raise_=None, turn=None):
             calls.append((step, raise_))
             if step == 'status':
                 return {'raised': True, 'items': 4, 'units': 1}
@@ -72,7 +72,7 @@ class RefusePitTest(unittest.TestCase):
     def test_crush_after_spring_cleaning_then_raise(self):
         c = self.controller({'pit': PIT, 'phase': 'ready', 'form': fp.FORM, 'crushed_year': 281})
         state = {'raised': True}
-        def run(steward, snapshot, step, pit=None, act=True, raise_=None):
+        def run(steward, snapshot, step, pit=None, act=True, raise_=None, turn=None):
             if step == 'status':
                 return {'raised': state['raised'], 'items': 4, 'units': 0}
             state['raised'] = bool(raise_)

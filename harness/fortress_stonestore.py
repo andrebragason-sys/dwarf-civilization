@@ -37,6 +37,12 @@ def run(steward, snapshot, act, have, keep, last_quarry=None, quarry_stale=False
     return result
 
 
+def turn_of(skills):
+    """Whose turn the dumps are (0.100.426): 'stone', 'refuse', or None where no stone store stands. Never both at once: the
+    dwarves choose a dump themselves, and stone that goes down the refuse pit is lost."""
+    return (skills.get('stonestore') or {}).get('turn')
+
+
 def stone_wanted(skills):
     """No stone in reach and only soil beside the workshops (0.100.388): the main fortress's first hall is the quarry."""
     last = (skills.get('stonestore') or {}).get('last') or {}
@@ -83,11 +89,16 @@ def step(controller, snapshot):
             for i in range(l['w']) for j in range(l['h'])]
     keep += memory.get('keep') or []
     try:
+        memory['turn'] = ('refuse' if memory.get('turn') == 'stone' else 'stone') if any(h['built'] for h in have) else None
+        levers = dict(memory.get('levers') or {}, **({'turn': memory['turn']} if memory['turn'] else {}))
+        pit = skills.get('refusepit') or {}
+        if pit.get('phase') == 'ready' and (pit.get('last') or {}).get('raised'):
+            levers['pit_zone'] = (pit.get('last') or {}).get('zone')
         q = memory.get('quarry')
         stale = bool(q and q.get('at') is not None and game_now(snapshot) - q['at'] > 3 * DAY)  # 0.100.202: three days, then a new one
         result = run(controller.steward, snapshot, True, have, keep, q, stale,
                      # 0.100.384: one flux quarry a month at most; five were dug in a row while the masons used the stone up.
-                     FLUX_BELOW if game_now(snapshot) - (memory.get('flux_at') or -10 ** 9) >= 28 * DAY else 0, **(memory.get('levers') or {}))
+                     FLUX_BELOW if game_now(snapshot) - (memory.get('flux_at') or -10 ** 9) >= 28 * DAY else 0, **levers)
     except Exception as exc:
         controller.loop.event('stonestore_failed', error=str(exc)[:300])
         return None

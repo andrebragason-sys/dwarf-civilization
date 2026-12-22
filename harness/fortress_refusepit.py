@@ -31,11 +31,13 @@ UNUSED = 14 * 1200    # A pit that has swallowed nothing for a fortnight does no
 ORDER = ('dig', 'chute', 'build', 'link', 'raise', 'zone', 'lock', 'ready')
 
 
-def run(steward, snapshot, step, pit=None, act=True, raise_=None):
+def run(steward, snapshot, step, pit=None, act=True, raise_=None, turn=None):
     from fortress_autonomy import lua_string
     payload = {'save': snapshot['save'], 'site': snapshot['site'], 'step': step, 'act': act}
     if pit:
         payload['pit'] = pit
+    if turn:
+        payload['turn'] = turn
     if raise_ is not None:
         payload['raise'] = raise_
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
@@ -84,9 +86,10 @@ def step(controller, snapshot):
                 controller.loop.event('refuse_pit_rebuilt', was=memory.get('phase'))
             memory.update(form=FORM, phase='dig')
         pit, phase = memory['pit'], memory.get('phase', 'dig')
+        turn = (skills.get('stonestore') or {}).get('turn')
         if phase == 'ready':
             return crush(controller, snapshot, memory, act)
-        result = run(controller.steward, snapshot, phase, pit, act)
+        result = run(controller.steward, snapshot, phase, pit, act, turn=turn)
         memory['last'] = {k: result.get(k) for k in ('cell_dug', 'tunnel_dug', 'mouth_open', 'bridge', 'door', 'lever',
                                                      'linked', 'raised', 'zone', 'locked', 'items', 'units')}
         if phase_done(phase, result):
@@ -105,6 +108,7 @@ def step(controller, snapshot):
 def crush(controller, snapshot, memory, act):
     """Lower the bridge on what lies in the cell, then raise it again on the next pass."""
     pit = memory['pit']
+    turn = (controller.a['skills'].get('stonestore') or {}).get('turn')
     status = run(controller.steward, snapshot, 'status', pit, act=False)
     memory['last'] = {k: status.get(k) for k in ('raised', 'items', 'units', 'locked', 'zone', 'useful')}
     if status.get('items'):
@@ -115,11 +119,11 @@ def crush(controller, snapshot, memory, act):
         controller.loop.event('refuse_pit_unused', days=(now - memory['ready_at']) // 1200)
     spring = (skills_year(controller) or 0) > (memory.get('crushed_year') or 0)
     if status.get('raised') is False:
-        run(controller.steward, snapshot, 'crush', pit, act, raise_=True)
+        run(controller.steward, snapshot, 'crush', pit, act, raise_=True, turn=turn)
         return None
     if status.get('raised') and (status.get('items') or 0) > 0 and (spring or (status.get('items') or 0) >= FULL) \
             and not status.get('units') and not status.get('useful'):   # never stone that can still be cut into blocks
-        result = run(controller.steward, snapshot, 'crush', pit, act, raise_=False)
+        result = run(controller.steward, snapshot, 'crush', pit, act, raise_=False, turn=turn)
         if result.get('pull') == 'lower':
             memory['crushed_year'] = skills_year(controller)
             controller.loop.event('refuse_pit_crush', items=status.get('items'))

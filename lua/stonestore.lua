@@ -204,6 +204,25 @@ for _,h in ipairs(p.have or {}) do
 end
 -- Loose boulders (not on a pile, not claimed) are sent to the dumps, a day's share at a time, the nearest to a store
 -- first; only once some store's dump stands.
+-- 0.100.426: the dumps are used by turns, a look each. A dwarf with a marked thing goes to whichever dump the game picks, not the
+-- nearest: with the pit's chute open beside the stores' dumps, a hundred boulders of ore and chalk went down it in one season.
+-- On the stones' turn (`p.turn`=='stone') only the stores' dumps are open and no refuse is marked; on the refuse's turn only the pit or
+-- the garbage dump is, and no stone is.
+local STONE={BOULDER=true}
+out.refuse_waiting,out.stone_waiting=0,0
+if p.turn then
+ for _,z in ipairs(df.global.world.buildings.other.ACTIVITY_ZONE) do
+  if z:getSubtype()==df.civzone_type.Dump then local own=false
+   for _,h in ipairs(p.have or {}) do if z.z==h.z and z.x1>=h.x and z.x1<h.x+h.w and z.y1>=h.y and z.y1<h.y+h.h then own=true end end
+   if p.act and own then z.spec_sub_flag.active=(p.turn=='stone') elseif p.act and p.turn=='stone' then z.spec_sub_flag.active=false elseif p.act and z.id==p.pit_zone then z.spec_sub_flag.active=true end
+  end
+ end
+ for _,i in ipairs(df.global.world.items.other.IN_PLAY) do if i.flags.dump and not i.flags.forbid then
+  local stone=STONE[df.item_type[i:getType()]]
+  if stone then out.stone_waiting=out.stone_waiting+1 else out.refuse_waiting=out.refuse_waiting+1 end
+  if p.act and not i.flags.in_job and ((p.turn=='stone')~=(stone==true)) then i.flags.dump=false end
+ end end
+end
 local dumps,garbage={},{}   -- 0.100.420: a dwarf carries a marked thing to the nearest dump, and what reaches a garbage dump is gone
 for _,z in ipairs(df.global.world.buildings.other.ACTIVITY_ZONE) do
  if z:getSubtype()==df.civzone_type.Dump then local own=false
@@ -253,6 +272,7 @@ do
  while #cand>math.max(0,use-(p.keep_loose or 80)) do cand[#cand]=nil end
 end
 table.sort(cand,function(a,b) return a.d<b.d end)
+if p.turn=='refuse' then cand={} end
 for k=1,math.min(#cand,p.dump_max or 150) do if p.act then cand[k].i.flags.dump=true end out.dumped=out.dumped+1 end
 out.dumps=#dumps
 -- Links taken off (0.100.195). 0.100.182 linked each store's pile to give to the stone workshops on its level, but a

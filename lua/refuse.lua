@@ -49,7 +49,7 @@ local function find_dumps()
  for _,z in ipairs(g.world.buildings.other.ACTIVITY_ZONE) do
   local t=df.civzone_type[z.type]
   if t=='Dump' or t=='GarbageDump' then
-   if in_store(z) then table.insert(store_dumps,z) if p.act and not z.spec_sub_flag.active then z.spec_sub_flag.active=true end
+   if in_store(z) then table.insert(store_dumps,z) if p.act and not p.turn and not z.spec_sub_flag.active then z.spec_sub_flag.active=true end
    else table.insert(dumps,z) end
   end
  end
@@ -112,7 +112,7 @@ local function person(i)
  return not ok or r
 end
 local function body(i) local t=df.item_type[i:getType()] return t=='CORPSE' or t=='CORPSEPIECE' end
-if p.act and #dumps>0 and not p.threat then
+if p.act and #dumps>0 and not p.threat and p.turn~='stone' then   -- 0.100.426: the stones' day (lua/stonestore.lua)
  local BATCH=tonumber(p.batch) or 150
  local waiting=0
  for _,i in ipairs(g.world.items.other.IN_PLAY) do
@@ -139,7 +139,7 @@ end
 --    marked for the dump like the remains, a batch at a time.
 out.dump.clothes=0
 local CLOTHES={SHOES=true,GLOVES=true,PANTS=true,ARMOR=true,HELM=true}
-if p.act and #dumps>0 and not p.threat then
+if p.act and #dumps>0 and not p.threat and p.turn~='stone' then
  local BATCH=tonumber(p.batch) or 150
  for _,i in ipairs(g.world.items.other.IN_PLAY) do
   if out.dump.clothes>=BATCH then break end
@@ -196,7 +196,7 @@ if p.act and p.pit_zone then
 end
 if p.act and #dumps>0 and not p.pit_zone then
  local on=false for _,d in ipairs(dumps) do if d.spec_sub_flag.active then on=true end end
- if not on then dumps[1].spec_sub_flag.active=true out.dump.switched_on=true end   -- 0.100.419: while the pit does not work, a dump does
+ if not on and p.turn~='stone' then dumps[1].spec_sub_flag.active=true out.dump.switched_on=true end   -- 0.100.419: while the pit does not work, a dump does
  local gone={}
  for _,i in ipairs(g.world.items.other.IN_PLAY) do
   local f=i.flags

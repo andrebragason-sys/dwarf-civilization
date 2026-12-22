@@ -6061,6 +6061,17 @@
       "learned": "Knowing of a trouble is not mending it: a remedy that cannot be had in this ground needs another in its place.",
       "change": "Where the mine has no side rooms, storerooms are dug in the main fortress, two at a time: food first, then whatever lies about most. The refuse pit's bridge is raised again after each crushing. An order to set gems that are no longer there is taken off the list.",
       "during_run": true
+    },
+    {
+      "version": "0.100.426",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "Stone and refuse take turns at the dumps",
+      "what_went_wrong": "With the refuse pit open beside the stone stores' own dumps, about a hundred boulders of ore and chalk were carried down it in a season. The harness had reckoned that a dwarf goes to the nearest dump; the dwarves choose for themselves. The pit does not crush usable stone, so nothing was lost.",
+      "learned": "Two dumps open at once are one dump.",
+      "change": "The dumps are used by turns: at one look only the stone stores' dumps are open and only stone is marked, at the next only the refuse pit and only refuse.",
+      "during_run": true
     }
   ]
 }

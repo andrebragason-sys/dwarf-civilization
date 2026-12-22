@@ -36,6 +36,19 @@ class StoneStoreTests(unittest.TestCase):
         self.assertEqual(calls[1][0]['shops'], STORE['shops'])
         self.assertEqual(events, ['stone_stores_planned', 'stone_stores_linked'])
 
+    def test_the_dumps_are_used_by_turns(self):
+        """0.100.426: with the refuse pit open beside the stores' dumps a hundred boulders went down it."""
+        seen = []
+        skills = {'rooms': {'rooms': {'stonestore140': {'status': 'done'}}, 'stonestores': [dict(STORE)]},
+                  'refusepit': {'phase': 'ready', 'last': {'zone': 7, 'raised': True}}}
+        c = SimpleNamespace(a={'skills': skills}, steward=None, loop=SimpleNamespace(event=lambda *a, **k: None, save=lambda: None))
+        with mock.patch.object(fs, 'run', side_effect=lambda *a, **k: seen.append((k.get('turn'), k.get('pit_zone'))) or {}), \
+                mock.patch.object(fs, 'idle', return_value=False):
+            for day in range(3):
+                fs.step(c, {'year': 1, 'tick': 1000 + day * 1300, 'save': 'x', 'site': 1})
+        self.assertEqual(seen, [('stone', 7), ('refuse', 7), ('stone', 7)])
+        self.assertEqual(fs.turn_of(skills), 'stone')
+
     def test_one_flux_quarry_a_month(self):
         c = SimpleNamespace(a={'skills': {'rooms': {'rooms': {}}}}, steward=None, loop=SimpleNamespace(event=lambda *a, **k: None, save=lambda: None))
         asked = []
