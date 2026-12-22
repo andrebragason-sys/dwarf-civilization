@@ -5379,6 +5379,17 @@
       "learned": "Hives can be cut from stone at the craftsdwarf's workshop (the wiki: ceramic, glass, metal, stone or wood). A built hive takes a wild colony only when it is set to install one, and gathering honeycomb ends the colony, so some hives must be left to grow and split. 167 of 178 citizens already have the beekeeping labour, and a honeycomb press order stands.",
       "change": "Stone hives are a stock (direct job at the craftsdwarf, stonecrafter), kept by the floor of twenty. The grand city's storage floor gains an apiary (city_apiary) in its next free room, dug only while a hive waits in store: up to eight hives round its walls, away from the door. rooms.lua sets each built hive to take a colony, and every other one to be gathered for honeycomb and royal jelly.",
       "during_run": true
+    },
+    {
+      "version": "0.100.364",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "The layout editor opens the centre cores and the grand tavern properly",
+      "what_went_wrong": "All 80 layouts opened in the editor, but the five centre cores each showed a false problem ('exactly one main stair X, it has 4') because the editor only knew the one-tile stair of the older plans, and the grand tavern's well room (Q) had no colour or brush. A new core could not be started from a core template.",
+      "learned": "The editor's checks must follow each grid type's own standard: the cores' rules live in fortress_cores.problems (one 2x2 great stair with open floor round it, three offices, bedrooms north and south, hallways to every edge). The editor's list also judged every layout by the type then open, so it must pass each layout's own type.",
+      "change": "layouts/editor.html: 'cores' is a grid type with its own label and checks matching fortress_cores.problems, no northwest-stair marker, and '+ Add' starts a core (a square hall round the 2x2 stair, lanes to all four edges). New brushes: Q (well room or cistern) and V (corner stair room). The list's problem counts use each layout's own type. tests/test_layout_editor.py: every type in layouts.js is listed, every grid type is a grid, every tile used has a brush. Checked in a headless browser: 80 layouts, 0 problems; a bare core shows its missing offices and bedrooms.",
+      "during_run": true
     }
   ]
 }
