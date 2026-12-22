@@ -5357,6 +5357,17 @@
       "learned": "Open the game's menu with its own key (setting the menu open by hand shows an empty menu), click only what the screen shows, and pick the row marked 'Active save': 'Save to this timeline' writes the timeline's active save (region10), not the autosave folder in use. Several worlds share a name (Intelligent Arc three times), so each is tried and left with Escape until the save shows.",
       "change": "New service 'refresh' (harness/fortress_refresh.py, lua/refresh.lua): when the cleanup says reload_wanted (over 20,000 dead flows), at a quiet moment (no alert, no loose invader, no strange mood, no autosave) and at most once in six hours, it saves over the timeline, waits for the title, clicks Continue, the fort's world and its Active save, and waits for the map with site 2192. Two live test reloads: 194 s and 165 s, flows 12,850 to 0, the fort back with no time lost on the second.",
       "during_run": true
+    },
+    {
+      "version": "0.100.362",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "A stuck work-order check now asks for a reload; the cleanup says where the clouds are",
+      "what_went_wrong": "For a day and more none of Brassvessels' 51 work orders ran: the game's work-order check (manager_timer) stood still at 2 and every fix tried (approving orders, freeing the manager, his office, orders recheck) failed. Separately, 12,569 item clouds appeared within ten minutes of the 08:09 load and nobody could tell where.",
+      "learned": "The reload of 2026-12-22 set the work-order check going again by itself (0, 3, 6, 8 within a minute; 11 orders active and 7 jobs from orders straight away). The 52,000-cloud list and the stopped check went together. The item-cloud burst did not come back after the second reload (21 mist clouds twenty minutes later).",
+      "change": "lua/cleanup.lua reports manager_timer and the order count each day, and above 2,000 clouds the three biggest heaps by kind and level with a material (flow_where). fortress_cleanup asks for a reload ('work orders stuck') when the timer shows the same value at five daily passes in a row with orders waiting; the refresh service then saves and reloads at a quiet moment.",
+      "during_run": true
     }
   ]
 }

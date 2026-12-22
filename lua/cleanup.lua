@@ -32,9 +32,13 @@ local linger=crowded_flows and 1 or (p.linger_days or 3)
 out.flow_types={};out.flows_aged=0;out.flows_crowded=crowded_flows
 _G.dc_flow_seen=_G.dc_flow_seen or _G.dc_smoke_seen or {}
 local seen,keep=_G.dc_flow_seen,{}
+-- 0.100.362: where the clouds are, so a burst can be traced (12,569 item clouds appeared within ten minutes of the
+-- 08:09 load on 2026-12-22 and none after the next one): the three biggest heaps by kind and level, with a material.
+local where={}
 for _,f in ipairs(df.global.flows) do
  local tname=df.flow_type[f.type] or tostring(f.type)
  out.flow_types[tname]=(out.flow_types[tname] or 0)+1
+ local wk=tname..'@'..f.pos.z local w=where[wk] if not w then w={type=tname,z=f.pos.z,elevation=f.pos.z-129,n=0,x=f.pos.x,y=f.pos.y,mat_type=f.mat_type,mat_index=f.mat_index} where[wk]=w end w.n=w.n+1
  if f.flags.DEAD then
   out.flows_dead=out.flows_dead+1
   if p.act then wake(f) end
@@ -51,6 +55,13 @@ for _,f in ipairs(df.global.flows) do
  end
 end
 _G.dc_flow_seen=keep
+if #df.global.flows>(p.where_from or 2000) then
+ local list={} for _,w in pairs(where) do table.insert(list,w) end
+ table.sort(list,function(a,b) return a.n>b.n end)
+ out.flow_where={}
+ for i=1,math.min(3,#list) do local w=list[i] local ok,mi=pcall(dfhack.matinfo.decode,w.mat_type,w.mat_index)
+  w.material=ok and mi and mi:toString() or nil w.mat_type=nil w.mat_index=nil table.insert(out.flow_where,w) end
+end
 _G.dc_smoke_seen=nil
 -- Bodies of anything but dwarves, out of coffins.
 local DWARF=df.global.plotinfo.race_id
@@ -97,4 +108,9 @@ if p.act then
 end
 out.active_units=#df.global.world.units.active
 out.flows=#df.global.flows
+-- 0.100.362: the game's work-order check. At Brassvessels it stood still at 2 for a day and more with 0 of 51 orders
+-- active (2026-12-21); after the reload of 2026-12-22 it ran again (0, 3, 6 within half a minute, 11 orders active).
+out.manager_timer=df.global.plotinfo.manager_timer
+local mo=df.global.world.manager_orders
+out.orders=#(mo.all or mo)
 print('CLEANUP_RESULT:'..json.encode(out))

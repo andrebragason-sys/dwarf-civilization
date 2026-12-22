@@ -48,5 +48,29 @@ class Crowding(unittest.TestCase):
         self.assertEqual(len(told), 1)
 
 
+    def test_a_stuck_work_order_check_asks_for_a_reload(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        c = SimpleNamespace(a={'skills': {}}, steward=MagicMock(), loop=MagicMock(), dry_run=False)
+        def told():
+            return [k for k in c.loop.event.call_args_list if k[0][0] == 'reload_wanted']
+        with patch.object(fc, 'idle', return_value=False), patch.object(fc, 'due', return_value=True):
+            for day in range(fc.ORDERS_STUCK_DAYS):
+                with patch.object(fc, 'run', return_value={'flows': 20, 'flows_dead': 20, 'manager_timer': 2, 'orders': 51}):
+                    fc.step(c, {'save': 's', 'site': 1, 'year': 283, 'tick': day})
+            self.assertEqual(told(), [])
+            with patch.object(fc, 'run', return_value={'flows': 20, 'flows_dead': 20, 'manager_timer': 2, 'orders': 51}):
+                fc.step(c, {'save': 's', 'site': 1, 'year': 283, 'tick': 99})
+            self.assertEqual(len(told()), 1)
+            self.assertEqual(told()[0][1]['reason'], 'work orders stuck')
+            # The check runs again after the reload: the ask is withdrawn.
+            with patch.object(fc, 'run', return_value={'flows': 0, 'flows_dead': 0, 'manager_timer': 6, 'orders': 47}):
+                fc.step(c, {'save': 's', 'site': 1, 'year': 283, 'tick': 100})
+            self.assertNotIn('reload_told', c.a['skills']['cleanup'])
+
+    def test_where_the_clouds_are(self):
+        self.assertIn('out.flow_where={}', fc.SOURCE)
+        self.assertIn('out.manager_timer=df.global.plotinfo.manager_timer', fc.SOURCE)
+
 if __name__ == '__main__':
     unittest.main()

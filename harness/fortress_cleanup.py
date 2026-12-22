@@ -29,6 +29,7 @@ FLOW_CAP, LINGER_DAYS, UNIT_CAP = 20000, 3, 600
 # pools does not make the game drop them, and only a reload clears the list. Above DEAD_FLOWS_RELOAD dead flows the
 # cleanup says once that a save and reload is wanted (the owner decides whether the harness may do that itself).
 DEAD_FLOWS_RELOAD = 20000
+ORDERS_STUCK_DAYS = 5   # the timer cycles within seconds; five equal daily readings by chance is all but impossible
 
 
 def run(steward, snapshot, act, months):
@@ -39,6 +40,21 @@ def run(steward, snapshot, act, months):
     if 'CLEANUP_RESULT:' not in output:
         raise RuntimeError('No cleanup receipt')
     return json.JSONDecoder().raw_decode(output.split('CLEANUP_RESULT:', 1)[1].lstrip())[0]
+
+
+def orders_stuck(memory, result):
+    """0.100.362: True once the game's work-order check (plotinfo.manager_timer) has shown the same value at
+    ORDERS_STUCK_DAYS daily passes in a row while there are orders. At Brassvessels it stood at 2 with 0 of 51 orders
+    active until a reload on 2026-12-22 set it going again. Call once per pass: it counts the pass."""
+    timer = result.get('manager_timer')
+    if timer is None or not result.get('orders'):
+        memory.pop('timer_days', None)
+        return False
+    if memory.get('timer') == timer:
+        memory['timer_days'] = memory.get('timer_days', 0) + 1
+    else:
+        memory['timer'], memory['timer_days'] = timer, 0
+    return memory.get('timer_days', 0) >= ORDERS_STUCK_DAYS
 
 
 def step(controller, snapshot):
@@ -57,10 +73,16 @@ def step(controller, snapshot):
     if result.get('dead_units') is not None:
         memory['units_at'] = now
     dead = result.get('flows_dead') or 0
+    stuck = orders_stuck(memory, result)
     if dead > DEAD_FLOWS_RELOAD and not memory.get('reload_told'):
         memory['reload_told'] = True
-        controller.loop.event('reload_wanted', flows=result.get('flows'), flows_dead=dead, active_units=result.get('active_units'))
-    elif dead <= DEAD_FLOWS_RELOAD:
+        controller.loop.event('reload_wanted', flows=result.get('flows'), flows_dead=dead, active_units=result.get('active_units'),
+                              flow_where=result.get('flow_where'))
+    elif stuck and not memory.get('reload_told'):
+        memory['reload_told'] = True
+        controller.loop.event('reload_wanted', reason='work orders stuck', manager_timer=result.get('manager_timer'),
+                              orders=result.get('orders'), days=memory.get('timer_days'))
+    elif dead <= DEAD_FLOWS_RELOAD and not stuck:
         memory.pop('reload_told', None)
     memory['last'] = result
     controller.loop.save()
@@ -78,7 +100,7 @@ def step(controller, snapshot):
         told.append('%d lingering clouds of mist, miasma and dust cleared' % aged)
     if told:
         controller.loop.event('cleanup', **{k: result.get(k) for k in ('bodies_gone', 'dead_units', 'smoke_aged', 'flows_aged', 'flows_dead',
-                                                                        'flows_crowded', 'flow_types', 'specialists',
+                                                                        'flows_crowded', 'flow_types', 'flow_where', 'specialists',
                                                                         'active_units', 'flows')})
         return 'Time: %s.' % '; '.join(told)
     return None
