@@ -52,10 +52,22 @@ WANTS.update({name: ('D', 1) for name in MESS})
 # Halls the fort promised to a guild or a faith (0.100.412), where no grand city will ever hold them.
 GRANTED = tuple('granted%d' % n for n in range(1, 7))
 WANTS.update({name: ('H', 1) for name in GRANTED})
-WANTS['temple2'] = ('H', 1)     # 0.100.417: a temple to no god, when the first is given to one faith.
+TEMPLES = ('temple2', 'temple3', 'temple4')
+WANTS.update({name: ('H', 1) for name in TEMPLES})     # 0.100.417: a temple to no god, when the first is given to one faith.
 # Another workshop of any kind, where no planned room holds one (0.100.417): which kind is kept in memory['extra_shops'].
 EXTRA = tuple('extra%d' % n for n in range(1, 9))
 FURNACES = ('WoodFurnace', 'Smelter', 'Kiln', 'GlassFurnace')
+
+
+def next_temple(records, open_temples):
+    """The temple to dig when none is open to every god: the first of the spare ones not begun, once those before it stand."""
+    if open_temples != 0:
+        return None
+    status = lambda n: (records.get(n) or {}).get('status')
+    for name in ('temple',) + TEMPLES:
+        if status(name) != 'done':
+            return name if name != 'temple' and status(name) not in ('flooded', 'skipped', 'breached') else None
+    return None
 
 
 def with_extra(memory):
@@ -373,7 +385,7 @@ class Quarter:
             zones.append(dict(area, code='h{location=tavern}', type='DiningHall'))
             furniture += table_seats(inner, inner[::3][:6], min(16, len(inner) // 3))
             furniture += [dict(t, type='Box') for t in (inside[0], inside[-1])]
-        elif name in ('temple', 'temple2'):
+        elif name == 'temple' or name in TEMPLES:
             zones.append(dict(area, code='m{location=temple}', type='MeetingHall'))
             furniture.append(dict(inside[-1], type='Box'))
         elif name == 'library':

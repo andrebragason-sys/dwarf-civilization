@@ -374,6 +374,8 @@ class Bottleneck(unittest.TestCase):
         skills = {'moods': {'last': {'citizens': 44, 'needs': [['PrayOrMeditate', 37]]}}, 'petitions': {'open_temples': 0},
                   'rooms': {'rooms': {'deep_hall': {'status': 'done'}, 'temple': {'status': 'done'}}}}
         self.assertEqual(fb.missed_hall(skills), ('temple2', 'PrayOrMeditate', 37))
+        skills['rooms']['rooms']['temple2'] = {'status': 'done'}
+        self.assertEqual(fb.missed_hall(skills)[0], 'temple3')            # that one was given away too
         skills['petitions']['open_temples'] = 1
         self.assertIsNone(fb.missed_hall(skills))
 

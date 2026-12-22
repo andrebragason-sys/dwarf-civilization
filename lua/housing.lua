@@ -20,12 +20,15 @@ local function set_owner(z,u)
  end
  return ok
 end
+local PLAIN=16
 local free_small,free_large={},{}
 local owned_by={}
 for _,z in ipairs(df.global.world.buildings.other.ACTIVITY_ZONE) do
  if z.type==df.civzone_type.Bedroom then
   out.rooms=out.rooms+1
-  local large=(z.x2-z.x1+1)*(z.y2-z.y1+1)>4
+  -- 0.100.419: a ruler's room is one of more than sixteen tiles. The main fortress's plain bedrooms are three by three, and as
+  -- 'large' rooms they were kept for nobles: thirty-four stood empty while eight newcomers slept on the floor.
+  local large=(z.x2-z.x1+1)*(z.y2-z.y1+1)>PLAIN
   local owner=z.assigned_unit_id>=0 and df.unit.find(z.assigned_unit_id) or nil
   if z.assigned_unit_id>=0 and not is_citizen[z.assigned_unit_id] then
    local gone=not owner or dfhack.units.isDead(owner) or not dfhack.units.isActive(owner)
@@ -70,11 +73,11 @@ do
     local u=df.unit.find(id)
     for i=2,#l do
      if p.act and set_owner(l[i],nil) then
-      table.insert(area(l[i])>4 and free_large or free_small,l[i])
+      table.insert(area(l[i])>PLAIN and free_large or free_small,l[i])
       table.insert(out.released,(u and name(u) or tostring(id))..' left a bedroom at '..l[i].x1..','..l[i].y1..','..l[i].z)
      end
     end
-    owned_by[id]={z=l[1],large=area(l[1])>4}
+    owned_by[id]={z=l[1],large=area(l[1])>PLAIN}
    end
   end
  end

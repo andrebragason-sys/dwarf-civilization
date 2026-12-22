@@ -26,6 +26,8 @@ SOURCE = (ROOT / 'lua' / 'refusepit.lua').read_text(encoding='utf-8')
 EVERY = 1200          # One game day between passes.
 SEARCH_REST = 100800  # A season, after a search found no site.
 FULL = 10             # Things in the cell that call for a crush between spring cleanings.
+FORM = 2              # A two-tile bridge and the zone beside the hole.
+UNUSED = 14 * 1200    # A pit that has swallowed nothing for a fortnight does not work.
 ORDER = ('dig', 'chute', 'build', 'link', 'raise', 'zone', 'lock', 'ready')
 
 
@@ -45,7 +47,7 @@ def run(steward, snapshot, step, pit=None, act=True, raise_=None):
 def phase_done(phase, r):
     """Has the game finished this step?"""
     return {
-        'dig': r.get('cell_dug') and r.get('tunnel_dug'),
+        'dig': r.get('cell_dug') and r.get('tunnel_dug') and not r.get('old_bridge'),
         'chute': r.get('mouth_open'),
         'build': r.get('bridge') == 'built' and r.get('door') == 'built' and r.get('lever') == 'built',
         'link': r.get('linked'),
@@ -72,11 +74,15 @@ def step(controller, snapshot):
             if not found:
                 controller.loop.event('refuse_pit_no_site')
                 return None
-            memory.update(pit=found, phase='dig')
+            memory.update(pit=found, phase='dig', form=FORM)
             controller.loop.event('refuse_pit_site', pit=found)
             controller.loop.save()
             return ('Refuse pit: a garbage chute will be dug through the corridor wall at %d,%d (Elevation %d), its crushing '
                     'cell one level below.') % (found['x'], found['y'], shown(found['z0']))
+        if memory.get('form') != FORM:   # 0.100.419: a pit of the first kind never swallowed a thing: it is rebuilt
+            if memory.get('phase') not in (None, 'dig'):
+                controller.loop.event('refuse_pit_rebuilt', was=memory.get('phase'))
+            memory.update(form=FORM, phase='dig')
         pit, phase = memory['pit'], memory.get('phase', 'dig')
         if phase == 'ready':
             return crush(controller, snapshot, memory, act)
@@ -88,6 +94,7 @@ def step(controller, snapshot):
             controller.loop.event('refuse_pit_step', done=phase, next=memory['phase'])
             controller.loop.save()
             if memory['phase'] == 'ready':
+                memory.update(ready_at=now, used=False, unused_told=False)
                 return 'Refuse pit: the garbage chute and its crushing bridge are ready; the dwarves throw refuse in.'
         return None
     except Exception as exc:
@@ -100,6 +107,12 @@ def crush(controller, snapshot, memory, act):
     pit = memory['pit']
     status = run(controller.steward, snapshot, 'status', pit, act=False)
     memory['last'] = {k: status.get(k) for k in ('raised', 'items', 'units', 'locked', 'zone')}
+    if status.get('items'):
+        memory['used'] = True
+    now = memory.get('at') or 0
+    if not memory.get('used') and memory.get('ready_at') is not None and now - memory['ready_at'] >= UNUSED and not memory.get('unused_told'):
+        memory['unused_told'] = True   # What is finished is not yet what works: the other dumps are opened again (fortress_refuse).
+        controller.loop.event('refuse_pit_unused', days=(now - memory['ready_at']) // 1200)
     spring = (skills_year(controller) or 0) > (memory.get('crushed_year') or 0)
     if status.get('raised') is False:
         run(controller.steward, snapshot, 'crush', pit, act, raise_=True)

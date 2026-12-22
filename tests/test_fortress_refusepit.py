@@ -40,8 +40,25 @@ class RefusePitTest(unittest.TestCase):
         self.assertFalse(fp.phase_done('raise', {'raised': False}))
         self.assertEqual(fp.ORDER[-1], 'ready')
 
+    def test_a_pit_nobody_can_use_is_found_out_and_rebuilt(self):
+        """0.100.419: at Hallcages the pit stood 'ready' for two years and never swallowed a thing."""
+        c = self.controller({'pit': PIT, 'phase': 'ready'})
+        with patch('fortress_refusepit.idle', return_value=False), patch('fortress_refusepit.run', return_value={'old_bridge': True, 'cell_dug': False, 'tunnel_dug': True}):
+            fp.step(c, self.snap(1000))
+        memory = c.a['skills']['refusepit']
+        self.assertEqual((memory['phase'], memory['form']), ('dig', 2))
+        memory.update(phase='ready', ready_at=0, at=0)
+        import json
+        now = 282 * 403200 + 1000
+        memory['ready_at'] = now
+        with patch('fortress_refusepit.idle', return_value=False), patch('fortress_refusepit.run', return_value={'raised': True, 'items': 0, 'units': 0}):
+            fp.step(c, self.snap(3000))
+            self.assertFalse(memory.get('unused_told'))
+            fp.step(c, self.snap(30000))
+        self.assertTrue(memory['unused_told'])
+
     def test_crush_only_with_nobody_in_the_cell(self):
-        c = self.controller({'pit': PIT, 'phase': 'ready', 'crushed_year': 281})
+        c = self.controller({'pit': PIT, 'phase': 'ready', 'form': 2, 'crushed_year': 281})
         calls = []
         def run(steward, snapshot, step, pit=None, act=True, raise_=None):
             calls.append((step, raise_))
@@ -53,7 +70,7 @@ class RefusePitTest(unittest.TestCase):
         self.assertEqual(calls, [('status', None)])                           # A dwarf in the cell: no crush.
 
     def test_crush_after_spring_cleaning_then_raise(self):
-        c = self.controller({'pit': PIT, 'phase': 'ready', 'crushed_year': 281})
+        c = self.controller({'pit': PIT, 'phase': 'ready', 'form': 2, 'crushed_year': 281})
         state = {'raised': True}
         def run(steward, snapshot, step, pit=None, act=True, raise_=None):
             if step == 'status':

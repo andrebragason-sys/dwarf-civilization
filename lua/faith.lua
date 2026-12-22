@@ -30,7 +30,9 @@ local general,has_temple={},{}
 for _,b in ipairs(df.global.plotinfo.main.fortress_site.buildings) do
  if df.abstract_building_type[b:getType()]=='TEMPLE' then
   local god=(b.deity_type==df.religious_practice_type.WORSHIP_HFID) and b.deity_data.Deity or -1
-  if god>=0 then has_temple[god]=true else table.insert(general,b) end
+  -- 0.100.419: a temple given to a religion is no longer open to all; counted as open, the last open one was given away beside it.
+  local given=b.deity_type~=-1 and b.deity_data.Deity>=0
+  if god>=0 then has_temple[god]=true elseif not given then table.insert(general,b) end
   table.insert(out.temples,{id=b.id,name=dfhack.df2utf(dfhack.translation.translateName(b.name,true)),god=god>=0 and hfname(god) or nil,
    value=b.contents.location_value})
  end

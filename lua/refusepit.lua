@@ -4,6 +4,10 @@
 -- drops what the dwarves throw in one level down into a sealed cell; a one-tile raising drawbridge on the cell's floor,
 -- kept raised, is lowered by a lever when the refuse lies under it: lowering crushes it out of the world. The cell is
 -- reached only by a short tunnel with a locked door, the lever outside it.
+-- 0.100.419: it had never swallowed a thing. Two faults: a raised bridge of one tile fills its own tile like a wall, so nothing can
+-- fall there; and the game wants the dump zone on the floor beside the hole, where the dwarf stands and throws, not over the hole
+-- (dwarffortresswiki.org/index.php/Dump). The bridge is now two tiles long, its raised wall standing in a second tile behind the
+-- cell (the hinge), and the zone lies on the thrower's tile.
 -- Tiles the dwarves cannot see are dug blind and never looked into: a site needs every tile it digs to be natural wall
 -- (revealed) or hidden, and the floor under the cell to be the same.
 -- `p`: save, site, act, step ('site' | 'dig' | 'chute' | 'build' | 'link' | 'raise' | 'zone' | 'lock' | 'crush' |
@@ -57,6 +61,7 @@ if p.step=='site' then
         for u=-1,1 do for v=-1,1 do
          if (u~=0 or v~=0) and not (u==d[1] and v==d[2]) and not solid(x+u,y+v,z1) then ok=false end
         end end
+        for v=-1,1 do if not solid(x-2*d[1]+v*d[2],y-2*d[2]+v*d[1],z1) then ok=false end end   -- behind the hinge
         if ok then
          local len
          for n=1,10 do
@@ -91,13 +96,19 @@ elseif p.pit then
   end
   return 0
  end
- local cell_dug=shape(x,y,z1)=='FLOOR'
+ local hx,hy=x-P.dx,y-P.dy   -- the hinge
+ local cell_dug=shape(x,y,z1)=='FLOOR' and shape(hx,hy,z1)=='FLOOR'
  local tunnel_dug=true
  for n=1,P.len do local tx,ty=tun(n) if shape(tx,ty,z1)~='FLOOR' then tunnel_dug=false end end
  local mouth_open=shape(x,y,z0)=='EMPTY' or shape(x,y,z0)=='RAMP_TOP'
  out.cell_dug,out.tunnel_dug,out.mouth_open=cell_dug,tunnel_dug,mouth_open
  local bridge=dfhack.buildings.findAtTile(x,y,z1)
  if bridge and bridge:getType()~=df.building_type.Bridge then bridge=nil end
+ if bridge and bridge.x1==bridge.x2 and bridge.y1==bridge.y2 then   -- the old one of a single tile is taken down first
+  out.old_bridge=true
+  if p.act and p.step=='dig' and #bridge.jobs==0 then dfhack.buildings.deconstruct(bridge) end
+  bridge=nil
+ end
  local dx1,dy1=tun(1)
  local door=dfhack.buildings.findAtTile(dx1,dy1,z1)
  if door and door:getType()~=df.building_type.Door then door=nil end
@@ -108,12 +119,17 @@ elseif p.pit then
  out.bridge=bridge and (built(bridge) and 'built' or 'planned') or nil
  out.door=door and (built(door) and 'built' or 'planned') or nil
  out.lever=lever and (built(lever) and 'built' or 'planned') or nil
- out.linked=lever and #lever.linked_mechanisms>0 or false
+ out.linked=false
+ if lever and bridge then for _,m in ipairs(lever.linked_mechanisms) do
+  local r=dfhack.items.getGeneralRef(m,df.general_ref_type.BUILDING_HOLDER) if r and r.building_id==bridge.id then out.linked=true end end end
  out.raised=bridge and built(bridge) and bridge.gate_flags.raised or nil
  out.locked=door and door.door_flags.forbidden or false
  local zone
  for _,b in ipairs(df.global.world.buildings.other.ACTIVITY_ZONE) do
-  if b.type==df.civzone_type.Dump and b.z==z0 and b.x1==x and b.y1==y and b.x2==x and b.y2==y then zone=b end
+  if b.type==df.civzone_type.Dump and b.z==z0 and b.x1==b.x2 and b.y1==b.y2 then
+   if b.x1==P.thrower[1] and b.y1==P.thrower[2] then zone=b
+   elseif b.x1==x and b.y1==y and p.act and (p.step=='dig' or p.step=='zone') then dfhack.buildings.deconstruct(b) out.old_zone=true end
+  end
  end
  out.zone=zone and zone.id or nil
  -- What lies in the cell (it lands on the floor beneath the raised bridge), and who is in there.
@@ -135,7 +151,8 @@ elseif p.pit then
   if ok and nb then pcall(function() require('plugins.buildingplan').addPlannedBuilding(nb) end) return nb end
  end
  if p.step=='dig' and p.act then
-  out.designated=dig(x,y,z1)
+  if door then door.door_flags.forbidden=false end
+  out.designated=dig(x,y,z1)+((shape(hx,hy,z1)=='WALL' and not out.old_bridge) and dig(hx,hy,z1) or 0)
   for n=1,P.len do local tx,ty=tun(n) out.designated=out.designated+dig(tx,ty,z1) end
  elseif p.step=='chute' and p.act and cell_dug and tunnel_dug and not mouth_open then
   -- A wall cannot be channelled ('Inappropriate dig square', 0.100.329): it is dug out first, then the floor channelled.
@@ -145,7 +162,7 @@ elseif p.pit then
   local D=df.building_bridgest.T_direction
   -- it rises away from the tunnel, against the rock
   local dir=P.dx==1 and D.Left or P.dx==-1 and D.Right or P.dy==1 and D.Up or D.Down
-  if not bridge then out.bridge=plan(df.building_type.Bridge,x,y,z1,{width=1,height=1,fields={direction=dir}}) and 'placed' or 'refused' end
+  if not bridge then out.bridge=plan(df.building_type.Bridge,math.min(x,hx),math.min(y,hy),z1,{width=1+math.abs(P.dx),height=1+math.abs(P.dy),fields={direction=dir}}) and 'placed' or 'refused' end
   if not door then out.door=plan(df.building_type.Door,dx1,dy1,z1) and 'placed' or 'refused' end
   if not lever then out.lever=plan(df.building_type.Trap,lx,ly,z1,{subtype=df.trap_type.Lever}) and 'placed' or 'refused' end
  elseif (p.step=='link' or p.step=='raise' or p.step=='crush') and p.act and built(bridge) and built(lever) then
@@ -184,7 +201,7 @@ elseif p.pit then
    end
   end
  elseif p.step=='zone' and p.act and not zone and mouth_open then
-  local ok=pcall(reqscript('quickfort').apply_blueprint,{mode='zone',data='d(1x1)',pos=xyz2pos(x,y,z0)})
+  local ok=pcall(reqscript('quickfort').apply_blueprint,{mode='zone',data='d(1x1)',pos=xyz2pos(P.thrower[1],P.thrower[2],z0)})
   out.zone_made=ok
  elseif p.step=='lock' and p.act and built(door) then
   door.door_flags.forbidden=true

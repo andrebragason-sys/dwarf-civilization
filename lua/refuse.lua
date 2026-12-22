@@ -184,6 +184,8 @@ if p.act and p.pit_zone then
  out.dump.freed=freed
 end
 if p.act and #dumps>0 and not p.pit_zone then
+ local on=false for _,d in ipairs(dumps) do if d.spec_sub_flag.active then on=true end end
+ if not on then dumps[1].spec_sub_flag.active=true out.dump.switched_on=true end   -- 0.100.419: while the pit does not work, a dump does
  local gone={}
  for _,i in ipairs(g.world.items.other.IN_PLAY) do
   local f=i.flags

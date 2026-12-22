@@ -50,7 +50,7 @@ def step(controller, snapshot):
     try:
         clean = due(memory, game_now(snapshot), 7 * 1200, key='cleaned_at')  # Floors wiped once a game week (0.100.20).
         pit = skills.get('refusepit') or {}
-        pit_zone = (pit.get('last') or {}).get('zone') if pit.get('phase') == 'ready' else None
+        pit_zone = (pit.get('last') or {}).get('zone') if pit.get('phase') == 'ready' and not (pit.get('unused_told') and not pit.get('used')) else None
         result = run(controller.steward, snapshot, True, threat, gate, make, clean, pit_zone)
     except Exception as exc:
         controller.loop.event('refuse_failed', error=str(exc))

@@ -5984,6 +5984,17 @@
       "learned": "Polish never goes before use. When everything of a kind waits, look for the one thing all of it waits on.",
       "change": "Smoothing nobody has begun under a building that waits is called off, and the building goes on; the room is smoothed once it is furnished. Ten of the twelve waiting pieces stood within a minute.",
       "during_run": true
+    },
+    {
+      "version": "0.100.419",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "Finished is not the same as working",
+      "what_went_wrong": "Thirty-one dwarves were upset by a body that had lain by the bridge for weeks. The refuse pit had been marked ready for two years and had never swallowed a thing: its raised bridge, one tile long, filled the very hole it guarded, and the dump zone lay over the hole and not beside it, where a dwarf can stand and throw. The other dumps had been switched off for its sake, so 1,293 marked things lay where they fell. Eight newcomers slept on the floor beside thirty-four empty bedrooms, because every room larger than four tiles was kept for nobles. Ten bedrooms begun and no longer asked for stood half marked, and while they did the fort never counted as idle, with 33 of 52 dwarves standing about. And the second open temple was given to one god, because the first, already given to a faith, was counted as open.",
+      "learned": "A thing is not done when it is built but when it is seen to work. Ask of everything finished: has anybody used it?",
+      "change": "The refuse pit is rebuilt with a bridge two tiles long and its dump beside the hole. A pit that swallows nothing in a fortnight is found out, and the other dumps are opened until it works. Plain bedrooms go to whoever needs one. What is begun is always finished. A temple given to a faith no longer counts as open, and another is dug whenever none is.",
+      "during_run": true
     }
   ]
 }

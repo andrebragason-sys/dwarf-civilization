@@ -97,8 +97,9 @@ def missed_hall(skills):
         return None
     for need, n in sorted(last.get('needs') or [], key=lambda x: -x[1]):
         hall = HALL_FOR.get(need)
-        if hall == 'temple' and (records.get('temple') or {}).get('status') == 'done' and (skills.get('petitions') or {}).get('open_temples') == 0:
-            hall = 'temple2'
+        if hall == 'temple' and (records.get('temple') or {}).get('status') == 'done':
+            from fortress_quarter import next_temple
+            hall = next_temple(records, (skills.get('petitions') or {}).get('open_temples')) or hall
         if hall and heads and n >= 0.6 * heads and (records.get(hall) or {}).get('status') is None:
             return hall, need, n
     return None
