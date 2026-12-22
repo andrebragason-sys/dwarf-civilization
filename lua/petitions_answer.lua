@@ -36,6 +36,16 @@ local function click(x,y)
  gps.precise_mouse_x=math.floor((x+0.5)*px/sw) gps.precise_mouse_y=math.floor((y+0.5)*py/sh)
  gui.simulateInput(dfhack.gui.getCurViewscreen(true),'_MOUSE_L')
 end
+-- 0.100.412: the screen is opened by its own button at the left edge, as a player opens it: only then does the game look for the
+-- official who hears petitions. Opened by hand it said "You do not have an official capable of handling these matters" to a
+-- fort whose expedition leader stood ready, and two granted petitions waited unanswered.
+local function open_button()
+ local _,h=dfhack.screen.getWindowSize()
+ for y=3,math.min(h-1,40) do
+  local s=row_text(y,18) local a,b=s:find('PETITIONS?')
+  if a then return math.floor((a+b-2)/2),y end
+ end
+end
 local function still_waiting(id) for _,x in ipairs(df.global.plotinfo.petitions) do if x==id then return true end end return false end
 local function fill(selected)
  pi.agreement_id:resize(0)
@@ -48,13 +58,16 @@ local function next_one()
  local a=queue[i]
  if not a then pi.open=false return end
  if not still_waiting(a.id) then done[tostring(a.id)]={result='gone before'} return next_one() end
+ local bx,by=open_button()
+ if bx then click(bx,by) end
+ out.by_button=pi.open
  fill(a.id)
  pi.open=true
  dfhack.timeout(8,'frames',function()
   local word=a.answer=='accept' and 'Approve' or 'Deny'
   local x,y=button(word)
   if not x or pi.selected_agreement_id~=a.id then
-   done[tostring(a.id)]={result='no button',tick=df.global.cur_year_tick} pi.open=false return
+   done[tostring(a.id)]={result=pi.have_responsible_person and 'no button' or 'no official',tick=df.global.cur_year_tick} pi.open=false return
   end
   click(x,y)
   dfhack.timeout(8,'frames',function()

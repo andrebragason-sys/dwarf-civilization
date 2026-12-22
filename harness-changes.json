@@ -5907,6 +5907,17 @@
       "learned": "Count what can be used, not what looks alike. Do not thank the medicine when it was the guests who were healthy. And a dwarf asked to be three things becomes none of them.",
       "change": "A longing counts as eased only when fewer dwarves have it, not only a smaller share. The chosen cook is not given a pick, a post in a hall or a place in a squad, and nobody with a post is made cook. Raw food is what the kitchen may really cook. When the kitchen lacks it, the council can send gatherers for fruit and roots however full the larder. A trouble given up on is taken up again as soon as there is a new way to try.",
       "during_run": true
+    },
+    {
+      "version": "0.100.412",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "Promises to guilds and faiths are kept, wherever the fort lies",
+      "what_went_wrong": "The council had granted the farmers a guildhall and the Misty Doctrine a temple, and both petitions still waited. The harness opened the petitions screen by hand, and then the game never looked for the official who hears them: it said there was none, though the expedition leader stood ready. After three tries it gave up without a word. And even once approved, the hall would never have come: every guildhall belonged to a grand city, and the cavern straight under Hallcages leaves no place for one.",
+      "learned": "Press the button a player would press; the game does things behind it. And before promising a hall, know where it can stand.",
+      "change": "The petitions screen is opened by its own button, and both petitions were approved within a minute. An answer that does not go through is tried again every ten days. Where no city can be built, each promised hall gets a great room in the main fortress with tables, chairs and statues, and becomes that guild's hall or that faith's temple when it is done.",
+      "during_run": true
     }
   ]
 }

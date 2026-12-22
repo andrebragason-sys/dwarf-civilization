@@ -43,6 +43,9 @@ SHOPS = {
     'array4': [('Workshop', 'MetalsmithsForge'), ('Workshop', 'MetalsmithsForge'), ('Furnace', 'WoodFurnace')],
 }
 PROSPECTS = {'prospect_a': 'N', 'prospect_b': 'S', 'prospect_c': 'E', 'prospect_d': 'W'}
+# Halls the fort promised to a guild or a faith (0.100.412), where no grand city will ever hold them.
+GRANTED = tuple('granted%d' % n for n in range(1, 7))
+WANTS.update({name: ('H', 1) for name in GRANTED})
 NAMES = set(WANTS) | set(SHOPS) | set(PROSPECTS)
 
 
@@ -347,6 +350,16 @@ class Quarter:
         elif name == 'garden':
             zones.append(dict(area, code='m', type='MeetingHall'))
             furniture += [dict(t, type='Statue') for t in inner if (t['x'] - x1) % 2 == 1 and (t['y'] - y1) % 3 == 1][:9]
+        elif name in GRANTED:
+            zones.append(dict(area, code='m', type='MeetingHall'))
+            seats = [t for t in inner if (t['x'] - x1) % 3 == 1 and (t['y'] - y1) % 3 == 1][:4]
+            free = {(t['x'], t['y']) for t in inner}
+            for t in seats:
+                furniture.append(dict(t, type='Table'))
+                if (t['x'] + 1, t['y']) in free:
+                    furniture.append(dict(t, x=t['x'] + 1, type='Chair'))
+            corners = [t for t in inside if t['x'] in (x1, x2) and t['y'] in (y1, y2) and abs(t['x'] - door['x']) + abs(t['y'] - door['y']) > 1]
+            furniture += [dict(t, type='Statue') for t in corners[:2]]
         elif name == 'jail_hall':
             zones.append(dict(area, code='j', type='Dungeon'))
             furniture += [dict(t, type='Chain') for t in inner[::3][:8]]

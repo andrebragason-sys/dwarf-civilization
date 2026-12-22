@@ -68,6 +68,7 @@ LABELS['mine1'] = 'a mine stair from the workshop street and a first gallery bel
 LABELS.update({'array1': 'a row of three carpenter\'s workshops', 'array2': 'a row of three mason\'s workshops',
                'array3': 'a row of three jeweller\'s workshops',
                'array4': 'two more forges and a wood furnace, to arm the squads'})
+LABELS.update({'granted%d' % n: 'a hall promised to a guild or a faith' for n in range(1, 7)})
 LABELS['garden'] = 'a statue garden'
 LABELS['catacomb'] = 'a catacomb of eighteen tombs below the stone quarter'
 LABELS['mine_seal'] = 'a locked hatch over the mine stair, a level above the cavern'
@@ -917,6 +918,11 @@ def wanted(controller, snapshot, memory):
             dep = None if name == 'great_streets' else 'great_streets'
             need[name] = stone and (dep is None or settled(dep)) and (status_of(name) is not None or great_safe)
         order += list(great)
+    # 0.100.412: halls promised to guilds and faiths, in the main fortress where the ground has no place for a city.
+    from fortress_quarter import GRANTED
+    for name, _ in zip(GRANTED, (skills.get('petitions') or {}).get('promised') or []):
+        need[name] = stone and done('deep_hall')
+        order.append(name)
     for name in memory.get('asked_rooms') or []:   # 0.100.407: rows, homes and catacomb are reckoned after the first asking.
         if name in need and stone and done('deep_hall'):
             need[name] = True

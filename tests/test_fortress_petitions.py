@@ -157,5 +157,30 @@ class PetitionTests(unittest.TestCase):
         self.assertIn(''.join('\\%03d' % ord(ch) for ch in 'dedicate'), sent)
 
 
+    def test_a_fort_without_a_city_keeps_its_promises(self):
+        """0.100.412: Hallcages' cavern lies straight under it: no city, no civic floor, and the farmers' hall was promised."""
+        import fortress_quarter as fq
+        q = fq.quarter_of({'quarter': {'levels': [], 'given': {}, 'cores': True}})
+        self.assertTrue(q.give('deep_hall', lambda k: ('A', 't', 'L')) and q.give('granted1', lambda k: ('A', 't', 'L')))
+        rooms = {'quarter_mode': True, 'quarter_top': 44, 'quarter': q.m,
+                 'rooms': {'deep_hall': {'status': 'done'}, 'mine1': {'status': 'breached'}}}
+        s = {'rooms': rooms, 'quarry': {'plan': {'start': {'x': 112, 'y': 119, 'z': 46}, 'quarry_z': 44}}}
+        c = controller(s)
+        c.steward = mock.MagicMock()
+        c.steward._run.return_value = 'GUILDHALLS_RESULT:{"halls": []}'
+        memory = s['petitions'] = {}
+        self.assertEqual(fp.keep_guildhalls(c, {'save': 's', 'site': 1}, memory, ['FARMER']), [])
+        self.assertEqual((memory['promised'], memory['civic_guilds']), (['FARMER'], []))
+        rooms['rooms']['granted1'] = {'status': 'done'}
+        self.assertEqual(fp.keep_guildhalls(c, {'save': 's', 'site': 1}, memory, ['FARMER']), [('FARMER', 'granted1')])
+        x, y, z, w, h = fp.hall_candidates(s)['granted1']
+        self.assertGreaterEqual(w * h, 20)
+        recs = q.records({'x': 112, 'y': 119, 'z': 46}, 44, 45)['granted1']
+        kinds = [f['type'] for f in recs['furniture']]
+        self.assertTrue(kinds.count('Table') >= 2 and 'Chair' in kinds and 'Door' in kinds)
+        places = [(f['x'], f['y']) for f in recs['furniture']]
+        self.assertEqual(len(places), len(set(places)))
+
+
 if __name__ == '__main__':
     unittest.main()

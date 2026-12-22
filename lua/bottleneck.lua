@@ -47,6 +47,8 @@ local no_cook={} do local k=df.global.plotinfo.kitchen for x=0,#k.item_types-1 d
 local function raw_food(i)
  if not RAW[df.item_type[i:getType()]] or i.flags.rotten then return false end
  local m=dfhack.matinfo.decode(i)
+ -- A plant that brews is kept from the pot by the game itself again and again, whatever the page is told (0.100.412).
+ if i:getType()==df.item_type.PLANT and m and m.plant and m.plant.material_defs.type.drink>=0 then return false end
  return m~=nil and m.material.flags.EDIBLE_COOKED==true and not no_cook[i:getType()..':'..i:getMaterial()..':'..i:getMaterialIndex()]
 end
 for name,v in pairs(vec) do

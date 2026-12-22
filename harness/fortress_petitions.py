@@ -72,6 +72,21 @@ def answer(steward, snapshot, answers):
     return json.JSONDecoder().raw_decode(output.split('PETITIONS_ANSWER:', 1)[1].lstrip())[0]
 
 
+def quarter_halls(skills):
+    """The promised halls of the main fortress that are done (0.100.412): {name: (x, y, z, w, h)}."""
+    rooms = skills.get('rooms') or {}
+    from fortress_quarter import GRANTED, quarter_of
+    ready = [n for n in GRANTED if ((rooms.get('rooms') or {}).get(n) or {}).get('status') == 'done']
+    plan = (skills.get('quarry') or {}).get('plan') or {}
+    if not (ready and plan.get('start') and rooms.get('quarter_top')):
+        return {}
+    from fortress_rooms import quarter_stair_top
+    import fortress_rules
+    top = rooms['quarter_top']
+    recs = quarter_of(rooms, 0, plan['start'], fortress_rules.MAP_W).records(plan['start'], top, quarter_stair_top(plan, top))
+    return {n: tuple(recs[n]['zones'][0][k] for k in ('x', 'y', 'z', 'w', 'h')) for n in ready if n in recs}
+
+
 def hall_candidates(skills):
     """The finished halls a guild may be given, in order: the civic centre's two guildhalls, then the guild district's
     halls. {name: (x, y, z, w, h)} of each room's inside."""
@@ -79,9 +94,9 @@ def hall_candidates(skills):
         from fortress_districts import placed
         recs = placed(skills)
     except Exception:
-        return {}
+        recs = {}
     status = ((skills.get('rooms') or {}).get('rooms') or {})
-    out = {}
+    out = quarter_halls(skills)
     names = [n for n in recs if n.startswith('dcivic_guild')] + \
             [n for n in recs if n.startswith('dguilds_') and n.endswith('_hall')]
     for n in names:
@@ -96,6 +111,22 @@ def hall_candidates(skills):
             xs, ys = [t['x'] for t in inside], [t['y'] for t in inside]
             out[n] = (min(xs), min(ys), inside[0]['z'], max(xs) - min(xs) + 1, max(ys) - min(ys) + 1)
     return out
+
+
+def cityless(skills):
+    """No grand city, and a cavern or the map's floor under the mine that leaves none a place: its civic floor will not come."""
+    rooms = skills.get('rooms') or {}
+    if not rooms.get('quarter_mode') or (skills.get('city') or {}).get('site'):
+        return False
+    from fortress_rooms import breached_level
+    return bool(breached_level(rooms.get('rooms') or {}))
+
+
+def promise(controller, memory, key):
+    promised = memory.setdefault('promised', [])
+    if key not in promised:
+        promised.append(key)
+        controller.loop.event('guildhall_waits', guild=key, where='main fortress')
 
 
 def keep_guildhalls(controller, snapshot, memory, owed, located=(), open_temples=()):
@@ -113,6 +144,7 @@ def keep_guildhalls(controller, snapshot, memory, owed, located=(), open_temples
         if not free:
             # 0.100.224: no finished hall free: a guild waits for one of the civic floor's guild wings.
             civic = memory.setdefault('civic_guilds', [])
+            homeless = cityless(skills)
             if prof.startswith('TEMPLE:'):
                 # 0.100.226: a temple to no god is dedicated to it instead (kept once chosen)
                 chosen = memory.setdefault('temples_dedicated', {})
@@ -121,6 +153,11 @@ def keep_guildhalls(controller, snapshot, memory, owed, located=(), open_temples
                 if prof not in chosen and spare:
                     chosen[prof] = spare[0]
                     new.append((prof, 'temple location %d' % spare[0]))
+                elif prof not in chosen and homeless:
+                    promise(controller, memory, prof)
+                continue
+            if homeless:
+                promise(controller, memory, prof)
                 continue
             if prof not in civic:
                 civic.append(prof)
@@ -355,7 +392,8 @@ def step(controller, snapshot):
     if ANSWER_UI:
         waiting = {str(p['id']) for p in result.get('petitions') or []}
         todo = [(sid, rec['answer']) for sid, rec in decided.items()
-                if sid in waiting and not rec.get('ended') and rec.get('ui_tries', 0) < UI_TRIES]
+                if sid in waiting and not rec.get('ended') and (rec.get('ui_tries', 0) < UI_TRIES
+                                                               or (snapshot.get('tick') or 0) // 12000 != rec.get('ui_spell'))]   # 0.100.412: then every ten days
         if todo:
             try:
                 receipt = answer(controller.steward, snapshot, todo)
@@ -364,6 +402,7 @@ def step(controller, snapshot):
             if receipt.get('started'):
                 for sid, _ in todo:
                     decided[sid]['ui_tries'] = decided[sid].get('ui_tries', 0) + 1
+                    decided[sid]['ui_spell'] = (snapshot.get('tick') or 0) // 12000
                     decided[sid]['answered_by_ui'] = True
             controller.loop.event('petitions_answering', count=len(todo), receipt=receipt)
     # 0.100.219: the guildhalls the fort granted are kept: each owed guild is given a finished hall.
