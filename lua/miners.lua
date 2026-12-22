@@ -70,4 +70,20 @@ if p.assign and detail and out.spare_picks==0 and #out.added==0 then
   table.insert(out.swapped,{from=dfhack.units.getReadableName(worst),to=dfhack.units.getReadableName(best),skill=skill(best),was=skill(worst)})
  end
 end
+-- 0.100.393: a fort whose diggers were drawn away (fortress_bottleneck) keeps smoothing and gathering for those without a pick:
+-- those two details go from everybody to a list of everybody else, looked at again each day as people come and go.
+if p.assign and p.only_dig then
+ local digs={} for _,u in ipairs(citizens) do if u.status.labors.MINE then digs[u.id]=true end end
+ for _,d in ipairs(df.global.plotinfo.labor_info.work_details) do
+  local mode=df.work_detail_mode and df.work_detail_mode[d.flags.mode]
+  if not d.allowed_labors.MINE and (d.allowed_labors.ENGRAVER or d.allowed_labors.HERBALIST)
+     and (mode=='EverybodyDoesThis' or (mode=='OnlySelectedDoesThis' and #d.assigned_units>#citizens/2)) then
+   d.assigned_units:resize(0)
+   for _,u in ipairs(citizens) do if not digs[u.id] and dfhack.units.isAdult(u) then d.assigned_units:insert('#',u.id) end end
+   d.flags.mode=df.work_detail_mode.OnlySelectedDoesThis
+   for _,u in ipairs(citizens) do if digs[u.id] then for k,on in pairs(d.allowed_labors) do if on then u.status.labors[k]=false end end end end
+   out.only_dig=(out.only_dig or 0)+1
+  end
+ end
+end
 print('MINERS_RESULT:'..json.encode(out))

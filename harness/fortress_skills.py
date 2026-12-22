@@ -179,10 +179,10 @@ MINERS_SOURCE = (ROOT / 'lua' / 'miners.lua').read_text(encoding='utf-8')
 DIGGING = ('needs_designation', 'exploring_down', 'exploring_sideways', 'aquifer_found', 'digging_access', 'digging_pit')
 
 
-def miners(steward, snapshot, want, assign):
+def miners(steward, snapshot, want, assign, only_dig=False):
     import json
     from fortress_autonomy import lua_string
-    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'want': want, 'assign': assign}
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'want': want, 'assign': assign, 'only_dig': only_dig}
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + MINERS_SOURCE)
     if 'MINERS_RESULT:' not in output:
         raise RuntimeError('No miners receipt')

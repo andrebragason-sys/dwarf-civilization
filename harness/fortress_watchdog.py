@@ -184,7 +184,8 @@ class Watchdog:
         elif state.get('miners') and state.get('spare_picks') == 0 and now - self.memory.setdefault('picks_seen', now) >= DAY:   # Once a day: is every pick in the best hands?
             self.memory['picks_seen'] = now
             from fortress_skills import miners
-            for s in miners(self.c.steward, snapshot, 0, assign=True).get('swapped') or []:
+            only = bool(((self.c.a.get('skills') or {}).get('metal') or {}).get('miners_only_dig'))   # fortress_bottleneck's lever
+            for s in miners(self.c.steward, snapshot, 0, True, only_dig=only).get('swapped') or []:
                 self.c.loop.event('pick_handed_over', **{'from': s['from'], 'to': s['to'], 'skill': s['skill'], 'was': s['was']})
                 messages.append('Miners: %s gave the pick to %s, the better digger.' % (s['from'].split(',')[0], s['to'].split(',')[0]))
         if state.get('placed'):  # Planned furniture given a loose item of its kind (0.100.2).

@@ -106,7 +106,8 @@ def wants(controller, state):
     if metal.get('picks') is not None:
         # Or for every dwarf who holds the mining labour (0.95.1: seventeen did and
         # twelve picks existed, so five 'miners' could not dig), twenty at most.
-        crew = max(miners_wanted(state.get('citizens')), min(20, metal.get('miners') or 0))
+        crew = max(miners_wanted(state.get('citizens')), min(20, metal.get('miners') or 0),
+                   (metal.get('miners') or 0) + (skills.get('metal') or {}).get('picks_extra', 0) if (skills.get('metal') or {}).get('picks_extra') else 0)
         picks = crew - metal['picks'] - queued.get('iron_pick', 0)
         if picks > 0:
             missing.insert(0, ('iron_pick', 1, picks))

@@ -25,17 +25,20 @@ KEEP_GEMS = 200
 LIAISON_EVERY = 20       # real seconds: the clock stands still while the meeting is open
 
 
+RAISED = {}   # What the fort lacks most and has put first on the list (fortress_bottleneck, 0.100.393).
+
+
 def targets(citizens):
     """{kind: {want, score}}: how many the fort should hold, and how much it wants them (best first)."""
     heads = max(citizens or 0, 20)
-    return {
+    return dict({
         'steel': {'want': 40, 'score': 98}, 'flux': {'want': 80, 'score': 96}, 'yarn': {'want': 20, 'score': 94},
         'wool_animal': {'want': 6, 'score': 92}, 'sand': {'want': 25, 'score': 90}, 'gypsum': {'want': 15, 'score': 88},
         'clay': {'want': 25, 'score': 86}, 'iron': {'want': 60, 'score': 84}, 'steel_arms': {'want': 40, 'score': 82},
         'mechanism': {'want': 10, 'score': 78}, 'drink': {'want': 10 * heads, 'score': 76, 'urgent': 3 * heads},
         'food': {'want': 8 * heads, 'score': 74, 'urgent': 3 * heads},
         'anvil': {'want': 3, 'score': 70}, 'pick': {'want': 6, 'score': 68}, 'leather': {'want': 40, 'score': 50},
-        'metal': {'want': 40, 'score': 48}, 'seeds': {'want': 100, 'score': 46}, 'stone': {'want': 40, 'score': 44}}
+        'metal': {'want': 40, 'score': 48}, 'seeds': {'want': 100, 'score': 46}, 'stone': {'want': 40, 'score': 44}}, **RAISED)
 
 
 def margin(stance, available, asked):

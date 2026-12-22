@@ -706,6 +706,9 @@ def wanted(controller, snapshot, memory):
         'brewery': stone and done('cross') and citizens >= 40,
         'larder': False,  # Only as the stand-in for a lost pantry (0.100.111).
     }
+    for name in memory.get('asked_rooms') or []:   # Asked for out of turn (fortress_bottleneck, 0.100.393).
+        if name in need and stone and done('deep_hall'):
+            need[name] = True
     # The wing lost to water (0.100.109): its dining hall, kitchen and offices are taken up by the main fortress at once.
     # 0.100.111: as a player does, a room lost to water, magma or a cavern has its job done elsewhere at once: each room
     # of the shallow wing has a stand-in in the main fortress, asked for (without its usual population gate) as soon as
@@ -2290,7 +2293,7 @@ def step(controller, snapshot):
     # 0.100.391: the miners never stand waiting for the next look. Hallcages' three dug seventy tiles in a day and stood idle
     # for four, for one room of eighty was marked at a time: while less than two days' work is marked the next room is too.
     diggers = ((controller.a.get('watchdog') or {}).get('dig') or {}).get('miners') or 1
-    enough, marked = DIG_AHEAD * min(diggers, 8), 0
+    enough, marked = memory.get('dig_ahead', DIG_AHEAD) * min(diggers, 8), 0
 
     def tiles_left(n):
         left = (records.get(n) or {}).get('left')
@@ -2327,6 +2330,7 @@ def step(controller, snapshot):
             active.append(name)
             digging += 1
             marked += tiles_left(name)
+    memory['dig_backlog'] = sum(tiles_left(n) for n in want if (records.get(n) or {}).get('status') in (None, 'digging'))
     if digging == 0 and held_back == 0:
         # Nothing new to dig: say once a month what the fort waits for (0.100.116).
         month = (now_tick or 0) // RECHECK
@@ -2362,6 +2366,8 @@ def step(controller, snapshot):
     cur = (skills.get('polish') or {}).get('current') or {}
     if cur.get('phase') in ('dig', 'build'):
         specs = [dict(sp, polishing=True) if sp.get('name') == cur.get('room') else sp for sp in specs]
+    if memory.get('smooth_later') and memory.get('dig_backlog', 0) > enough:   # fortress_bottleneck's lever (0.100.393)
+        specs = [dict(sp, finish=False) if sp.get('finish') else sp for sp in specs]
     state = rooms(controller.steward, snapshot, specs, designate=True)
     timing = state.get('timing') or {}
     memory['timing'] = dict(timing, rooms=len(specs))  # 0.100.289

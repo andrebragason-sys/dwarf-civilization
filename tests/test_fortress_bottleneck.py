@@ -1,0 +1,115 @@
+import sys as _sys, pathlib as _pl; _sys.path.insert(0, str(_pl.Path(__file__).resolve().parent.parent / 'harness'))
+"""0.100.393: the harness finds for itself what holds the fort back, and learns what helped."""
+import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
+
+import fortress_bottleneck as fb
+import fortress_workaround as fw
+
+DAY = 1200
+
+
+def seen(**more):
+    return dict({'adults': 14, 'idle': 3, 'miners': 3, 'mining': 3, 'picks': 3, 'spare_picks': 0, 'marked': 900, 'shops': {}}, **more)
+
+
+class Fort:
+    """A fort that digs `pace` tiles a day."""
+    def __init__(self, skills=None):
+        self.events, self.now, self.marked = [], 0, 3000
+        self.c = SimpleNamespace(a={'skills': skills or {}}, steward=None, dry_run=True,
+                                 loop=SimpleNamespace(event=lambda k, **d: self.events.append((k, d)), save=lambda: None))
+
+    def days(self, n, pace, **more):
+        got = {}
+        for _ in range(n * 4):
+            self.now += DAY // 4
+            self.marked -= pace / 4
+            with patch('fortress_bottleneck.look', return_value=seen(marked=self.marked, **more)):
+                got = fb.troubles(self.c, {}, self.now)
+        return got
+
+
+class Bottleneck(unittest.TestCase):
+    def test_too_few_picks_is_found_without_anyone_telling_it(self):
+        fort = Fort()
+        self.assertEqual(fort.days(3, 40), {})                     # not before a week has been seen
+        got = fort.days(4, 40)
+        self.assertEqual(list(got), [('digging_slow', 'fort')])
+        facts = got[('digging_slow', 'fort')]
+        self.assertEqual(facts['picks'], 3)
+        self.assertAlmostEqual(facts['tiles_a_day'], 40, delta=3)
+        self.assertGreater(facts['days_of_digging_ahead'], 28)
+
+    def test_only_what_is_possible_is_offered(self):
+        fort = Fort()
+        offers = lambda facts: [w[0] for w in fw.PLAYBOOK['digging_slow'] if fb.FITS[('digging_slow', w[0])](fort.c, 'fort', facts)]
+        self.assertEqual(offers({'spare_picks': 0}), ['metal_first', 'buy_picks'])
+        self.assertEqual(offers({'spare_picks': 0, 'forges': 1, 'smelters': 1, 'iron_ore': 9}), ['forge_picks', 'buy_picks'])
+        self.assertEqual(offers({'spare_picks': 2})[0], 'more_miners')
+        fb.buy_picks(fort.c, 'fort')
+        self.assertNotIn('buy_picks', offers({}))
+
+    def test_a_remedy_is_judged_by_the_pace_and_rests(self):
+        fort = Fort()
+        fort.days(8, 40)
+        self.assertEqual(fort.c.a['skills']['bottleneck']['current']['kind'], 'digging_slow')
+        fort.marked = 9000
+        fort.days(8, 80)
+        self.assertIn('bottleneck_eased', [k for k, _ in fort.events])
+        self.assertEqual(fort.days(3, 80), {})                     # rests a month, whatever the backlog
+
+    def test_a_quiet_week_credits_nobody(self):
+        fort = Fort({'workaround': {'open': {'digging_slow:fort': {'way': 'forge_picks'}}}})
+        fort.days(8, 40)
+        fort.marked = 0
+        fort.days(16, 0, mining=0)
+        kinds = [k for k, _ in fort.events]
+        self.assertIn('bottleneck_gone', kinds)
+        self.assertNotIn('bottleneck_eased', kinds)
+        self.assertEqual(fort.c.a['skills']['workaround']['open'], {})
+
+    def test_a_crowded_workshop_and_idle_hands(self):
+        fort = Fort()
+        got = fort.days(7, 400, idle=4, shops={'Masons': {'built': 1, 'busy': 1, 'queued': 9}})
+        self.assertEqual(list(got), [('shop_full', 'Masons')])
+        self.assertIn('works', fb.shop_sooner(fort.c, 'Masons'))
+        self.assertEqual(fort.c.a['skills']['rooms']['asked_rooms'], ['works'])
+        fort = Fort()
+        self.assertEqual(list(fort.days(7, 400, idle=9)), [('idle_hands', 'fort')])
+
+    def test_miners_drawn_to_other_work(self):
+        """Hallcages, 285: 257 tiles marked, and all three miners smoothed floors."""
+        fort = Fort()
+        got = fort.days(7, 5, mining=0, miners_at={'SmoothFloor': 2, 'CustomReaction': 1})
+        (kind, subject), facts = next(iter(got.items()))
+        self.assertEqual((kind, facts['what_they_do_instead'][0]), ('miners_elsewhere', 'SmoothFloor'))
+        self.assertTrue(fb.FITS[(kind, 'smooth_later')](fort.c, subject, facts))
+        fb.smooth_later(fort.c, subject)
+        self.assertFalse(fb.FITS[(kind, 'smooth_later')](fort.c, subject, facts))
+        self.assertTrue(fort.c.a['skills']['rooms']['smooth_later'])
+
+    def test_the_levers_reach_the_forge_and_the_caravan(self):
+        import fortress_metal as fm
+        import fortress_trade as ft
+        fort = Fort({'rooms': {'rooms': {'deep_hall': {'status': 'done'}}},
+                     'supply': {'metal': {'picks': 3, 'miners': 3, 'iron_bars': 5, 'fuel': 20, 'ores': {}, 'kit': {}}}})
+        before = (fm.wants(fort.c, {'citizens': 14, 'logs': 200}) or {}).get('iron_pick', 0)
+        fb.forge_picks(fort.c, 'fort')
+        self.assertEqual(((fm.wants(fort.c, {'citizens': 14, 'logs': 200}) or {}).get('iron_pick', 0), before), (3, 0))
+        fb.buy_picks(fort.c, 'fort')
+        fort.days(1, 10)
+        self.assertEqual(ft.targets(14)['pick'], {'want': 12, 'score': 99})
+        ft.RAISED = {}
+
+    def test_the_ways_round_take_it_up(self):
+        fort = Fort()
+        got = fort.days(8, 40)
+        for (kind, subject), facts in got.items():
+            said = fw.encounter(fort.c, kind, subject, facts, fort.now)
+        self.assertIn('digging slow', said)
+
+
+if __name__ == '__main__':
+    unittest.main()

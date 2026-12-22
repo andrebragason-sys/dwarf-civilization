@@ -97,7 +97,7 @@ def run(steward, snapshot, phase, **extra):
     payload = dict(extra, save=snapshot['save'], site=snapshot['site'], act=True, phase=phase)
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
     if 'POLISH_RESULT:' not in output:
-        raise RuntimeError('No polish receipt')
+        raise RuntimeError('No polish receipt: ' + output.strip()[:300])
     got = json.JSONDecoder().raw_decode(output.split('POLISH_RESULT:', 1)[1].lstrip())[0]
     if got.get('ring') == {}:
         got['ring'] = []

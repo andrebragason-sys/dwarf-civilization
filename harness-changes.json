@@ -5698,6 +5698,17 @@
       "learned": "Stairs line up only where every floor has the same ground kept free for them.",
       "change": "fortress_quarter: between a core and a layout joined to it lies a strip with two 3x3 stair rooms, each with its door on the cross street. They stand in the same two places on every level, and a stair is cut down through them as each level's layout is joined. Floors joined before this keep their shape, and no stair is cut through them.",
       "during_run": true
+    },
+    {
+      "version": "0.100.393",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "The harness finds for itself what holds the fort back",
+      "what_went_wrong": "Hallcages dug for a year with three picks, and it was the programmer who noticed and set out to fetch more. The owner: this is you playing the game, not teaching the harness to be smart about playing it.",
+      "learned": "A fort that is only slow raises no alarm. A good player keeps asking what the fort is waiting for.",
+      "change": "fortress_bottleneck: a few looks a day, a week of them kept: how fast the miners dig against what lies ahead, how full each kind of workshop is, how many dwarves stand idle. The heaviest limit goes to the ways round with its figures; the local model chooses among the remedies possible there and then (spare picks, forging picks, the way to the forges first, picks from the caravan, another workshop, more work marked), the pace is measured again, and what helped is remembered for later forts.",
+      "during_run": true
     }
   ]
 }

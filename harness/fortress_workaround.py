@@ -21,6 +21,7 @@ Troubles and their ways (each way is a lever the harness already has):
   kit_short        soldiers without armour while the forges lack fuel: burn more charcoal, two more wood furnaces, more charcoal again, tell the owner
   beds_short       beds have not grown for three days while dwarves outnumber them: an overflow dormitory on a dug
                    mine level (twice), hurry the mine, tell the owner
+  digging_slow, shop_full, idle_hands   what holds the fort back though nothing is stuck (fortress_bottleneck)
   stall            any stall the watchdog sees again: more miners, tell the owner
 """
 import json
@@ -28,6 +29,8 @@ import time
 
 from fortress_ai import ROOT
 from fortress_rules import due, game_now, idle
+
+import fortress_bottleneck as bottleneck
 
 LEARNED = ROOT / 'autonomy-runtime' / 'workarounds-learned.json'
 _REAL = LEARNED
@@ -244,6 +247,17 @@ PLAYBOOK = {
                    ('overflow_dorm2', overflow_dorm, 3 * DAY, 'another overflow dormitory'),
                    ('hurry_mine', hurry_mine, 7 * DAY, 'hurry the mine: the grand city brings homes'),
                    ('tell_owner', tell_owner, 28 * DAY, 'tell the owner')),
+    # What is merely slow (fortress_bottleneck, 0.100.393): the harness finds these itself from a week of looks.
+    'digging_slow': (('more_miners', more_miners, 7 * DAY, 'give the spare picks to two more miners'),
+                     ('forge_picks', bottleneck.forge_picks, 28 * DAY, 'forge three picks before any armour and train new miners'),
+                     ('metal_first', bottleneck.metal_first, 42 * DAY, 'dig the way to smelters and forges first, so picks can be forged'),
+                     ('buy_picks', bottleneck.buy_picks, 84 * DAY, 'put picks first on the list for the next caravan')),
+    'miners_elsewhere': (('miners_only_dig', bottleneck.miners_only_dig, 5 * DAY, 'leave smoothing and plant gathering to dwarves without a pick'),
+                         ('smooth_later', bottleneck.smooth_later, 5 * DAY, 'smooth the halls later, when little is left to dig')),
+    'shop_full': (('shop_sooner', bottleneck.shop_sooner, 28 * DAY, 'dig the room with another workshop of this kind next'),),
+    'idle_hands': (('dig_ahead', bottleneck.dig_ahead, 7 * DAY, 'mark rooms further ahead, so there is more to build and haul'),
+                   ('more_miners', more_miners, 7 * DAY, 'give the spare picks to two more miners'),
+                   ('more_crews', more_crews, 7 * DAY, 'one more room dug at once')),
     'stall': (('more_miners', more_miners, 2 * DAY, 'two more miners'),
               ('tell_owner', tell_owner, 7 * DAY, 'tell the owner')),
 }
@@ -350,7 +364,7 @@ def encounter(c, kind, subject, facts=None, now=None):
             return None
         note(kind, t['way'], False)
         c.loop.event('workaround_failed', trouble=kind, subject=subject, way=t['way'])
-    ways = ranked(kind, t['tried'])
+    ways = [w for w in ranked(kind, t['tried']) if bottleneck.FITS.get((kind, w[0]), lambda *a: True)(c, subject, facts or {})]
     if not ways:
         t['exhausted_at'] = now
         t['way'] = None
@@ -461,6 +475,10 @@ def troubles(c, snapshot):
     drink = ((skills.get('resilience') or {}).get('last') or {}).get('drink')
     if drink is not None and drink < 3 * heads:
         found[('drink_short', 'fort')] = {'drink': drink, 'dwarves': heads}
+    try:
+        found.update(bottleneck.troubles(c, snapshot, now))
+    except Exception as exc:
+        c.loop.event('bottleneck_failed', error=str(exc)[:200])
     return found
 
 

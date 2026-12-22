@@ -1,0 +1,223 @@
+"""What holds the fort back (0.100.393; the owner, 2026-12-22 16:32: "This sounds more like you playing the game than
+teaching the harness to be smart about playing the game").
+
+The ways round (fortress_workaround) know what is stuck. Nothing asked what is merely slow: Hallcages dug with three picks
+for a year, and it was the programmer who saw it. A good player keeps asking one question: what is the fort waiting for?
+
+So the harness looks a few times a game day (bottleneck.lua) and keeps a week of looks. From them it reads
+  * digging_slow   weeks of digging lie ahead at the pace the miners keep, though they dig all day: too few picks or hands;
+  * miners_elsewhere  much is marked, and those who hold the picks do other work;
+  * shop_full      every workshop of a kind is at work, its queue is long, and dwarves stand idle beside it;
+  * idle_hands     many dwarves have nothing to do.
+The heaviest one is handed to the ways round, with the figures: the local model chooses the remedy from those possible
+here, it is given time, the pace is measured again, and what worked is remembered for every fort after this one.
+"""
+import json
+
+from fortress_ai import ROOT
+
+SOURCE = (ROOT / 'lua' / 'bottleneck.lua').read_text(encoding='utf-8')
+DAY = 1200
+WEEK = 7 * DAY
+LONG_WAIT = 28       # Days of digging ahead that are too many.
+BETTER = 1.3         # A pace this many times the old one: the remedy worked.
+FASTEST = 120        # Tiles one good miner digs in a day at the very most.
+REST = 28 * DAY      # A limit that was eased is looked at again after this long.
+
+
+def look(steward, snapshot):
+    from fortress_autonomy import lua_string
+    payload = {'save': snapshot['save'], 'site': snapshot['site']}
+    out = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
+    got = json.JSONDecoder().raw_decode(out.split('BOTTLENECK_RESULT:', 1)[1].lstrip())[0]
+    if got.get('shops') == []:
+        got['shops'] = {}
+    return got
+
+
+def mean(values):
+    values = list(values)
+    return sum(values) / len(values) if values else 0.0
+
+
+def digging_pace(looks):
+    """Tiles dug a day: the marks that went between one look and the next (new marks hide some: a careful figure)."""
+    # Marks taken back are no digging: only while somebody digs, and no more than miners can dig in the time.
+    gone = sorted(min(max(0, a['marked'] - b['marked']), FASTEST * max(a['miners'], 1) * (b['at'] - a['at']) / DAY)
+               for a, b in zip(looks, looks[1:]) if a['mining'] or b['mining'])
+    gone = sum(gone[:-1])        # The largest step is left out: most often a room's marks were laid afresh.
+    days = sum((b['at'] - a['at']) / DAY for a, b in zip(looks, looks[1:]) if a['marked'] > 0)
+    return gone / days if days >= 2 else 0.0
+
+
+def limits(looks, skills):
+    """[(weight, kind, subject, facts)], heaviest first. Nothing before a week has been seen."""
+    if len(looks) < 6 or looks[-1]['at'] - looks[0]['at'] < 5 * DAY:
+        return []
+    last, found = looks[-1], []
+    pace = digging_pace(looks)
+    ahead = max(last['marked'], (skills.get('rooms') or {}).get('dig_backlog') or 0)
+    at_it = mean(l['mining'] / l['miners'] for l in looks if l['miners'] and l['marked'] > 0)
+    idle = mean(l['idle'] / l['adults'] for l in looks if l['adults'])
+    metal = (skills.get('supply') or {}).get('metal') or {}
+    if pace > 0 and ahead / pace > LONG_WAIT and at_it >= 0.4:
+        found.append((ahead / pace / LONG_WAIT, 'digging_slow', 'fort', {
+            'days_of_digging_ahead': round(ahead / pace), 'tiles_a_day': round(pace), 'miners': last['miners'],
+            'picks': last['picks'], 'spare_picks': last['spare_picks'], 'dwarves_idle_percent': round(100 * idle),
+            'iron_bars': metal.get('iron_bars') or 0, 'iron_ore': sum((metal.get('ores') or {}).get(o, 0) for o in
+                                                                    ('HEMATITE', 'LIMONITE', 'MAGNETITE')),
+            'smelters': (last['shops'].get('Smelter') or {}).get('built', 0),
+            'forges': (last['shops'].get('MetalsmithsForge') or {}).get('built', 0)}))
+    if last['marked'] >= 60 and at_it < 0.4 and last['miners']:
+        doing = {}
+        for l in looks:
+            for job, n in (l.get('miners_at') or {}).items():
+                doing[job] = doing.get(job, 0) + n
+        found.append(((1 - at_it) * 2, 'miners_elsewhere', 'fort', {
+            'tiles_marked': last['marked'], 'miners': last['miners'], 'miners_digging_percent': round(100 * at_it),
+            'what_they_do_instead': [j for j, _ in sorted(doing.items(), key=lambda d: -d[1])[:4]]}))
+    if last['adults'] >= 10:
+        for name, s in last['shops'].items():
+            of = [l['shops'].get(name) or {} for l in looks]
+            busy = mean((x.get('busy') or 0) / x['built'] for x in of if x.get('built'))
+            queue = mean((x.get('queued') or 0) / x['built'] for x in of if x.get('built'))
+            if s.get('built') and not s.get('building') and busy >= 0.75 and queue >= 5 and idle >= 0.15:
+                found.append((busy * queue / 5, 'shop_full', name, {
+                    'workshops': s['built'], 'busy_percent': round(100 * busy), 'jobs_waiting_each': round(queue, 1),
+                    'dwarves_idle_percent': round(100 * idle)}))
+        if idle >= 0.4:
+            found.append((idle / 0.4, 'idle_hands', 'fort', {
+                'dwarves_idle_percent': round(100 * idle), 'dwarves': last['adults'], 'tiles_marked': last['marked'],
+                'miners': last['miners'], 'spare_picks': last['spare_picks']}))
+    return sorted(found, key=lambda f: -f[0])
+
+
+def measure(kind, looks, subject):
+    """The figure a remedy is judged by: higher is better."""
+    if kind == 'digging_slow':
+        return digging_pace(looks)
+    if kind == 'miners_elsewhere':
+        return mean(l['mining'] / l['miners'] for l in looks[-12:] if l['miners'] and l['marked'] > 0)
+    if kind == 'shop_full':
+        return float((looks[-1]['shops'].get(subject) or {}).get('built', 0))
+    return 1.0 - mean(l['idle'] / l['adults'] for l in looks if l['adults'])
+
+
+def troubles(c, snapshot, now):
+    """{(kind, subject): facts} for the one limit that weighs most now, until its remedy shows in the figures."""
+    skills = c.a.setdefault('skills', {})
+    memory = skills.setdefault('bottleneck', {})
+    import fortress_trade
+    fortress_trade.RAISED = dict((skills.get('trade') or {}).get('raised') or {})
+    looks = memory.setdefault('looks', [])
+    looks.append(dict(look(c.steward, snapshot), at=now))
+    looks[:] = [l for l in looks if 0 <= now - l['at'] <= WEEK][-40:]
+    rest = memory.setdefault('eased', {})
+    current = memory.get('current')
+    found = {(k, s): (w, f) for w, k, s, f in limits(looks, skills)}
+    if current:
+        key = (current['kind'], current['subject'])
+        value = measure(*key[:1], looks, key[1])
+        better = value >= BETTER * current['was'] if current['was'] > 0 else value > 0
+        if key[0] in ('digging_slow', 'miners_elsewhere') and not any(l['mining'] for l in looks[-4:]):
+            better = False                  # Judged only while somebody digs.
+        if not better and key not in found:
+            # Out of sight for a while (nothing marked, a holiday): no remedy is credited with that.
+            current.setdefault('unseen', now)
+            if now - current['unseen'] < WEEK:
+                return {key: current['facts']}
+            ((skills.get('workaround') or {}).get('open') or {}).pop('%s:%s' % key, None)
+            c.loop.event('bottleneck_gone', limit=key[0], subject=key[1])
+            memory['current'] = None
+        elif better:
+            c.loop.event('bottleneck_eased', limit=key[0], subject=key[1], was=round(current['was'], 2), now=round(value, 2),
+                         days=(now - current['since']) // DAY)
+            rest['%s:%s' % key] = now
+            memory['current'] = None
+        else:
+            current.pop('unseen', None)
+            return {key: found[key][1]}
+    for (kind, subject), (weight, facts) in sorted(found.items(), key=lambda f: -f[1][0]):
+        if now - rest.get('%s:%s' % (kind, subject), -10 ** 9) < REST:
+            continue
+        memory['current'] = {'kind': kind, 'subject': subject, 'since': now, 'was': measure(kind, looks, subject), 'facts': facts}
+        c.loop.event('bottleneck_found', limit=kind, subject=subject, facts=facts, weight=round(weight, 2))
+        return {(kind, subject): facts}
+    return {}
+
+
+# --- the remedies (levers for fortress_workaround's playbook) ---------------------------------------------------------------
+def _skill(c, name):
+    return c.a.setdefault('skills', {}).setdefault(name, {})
+
+
+def _room_next(c, names):
+    """The first of these rooms that is not begun yet."""
+    records = _skill(c, 'rooms').get('rooms') or {}
+    return next((n for n in names if (records.get(n) or {}).get('status') not in ('digging', 'furnishing', 'done', 'flooded', 'breached')), None)
+
+
+def forge_picks(c, subject):
+    m = _skill(c, 'metal')
+    m['picks_extra'] = min(12, m.get('picks_extra', 0) + 3)
+    return '%d more picks than usual are forged, before any armour, for as many new miners' % m['picks_extra']
+
+
+def buy_picks(c, subject):
+    _skill(c, 'trade').setdefault('raised', {})['pick'] = {'want': 12, 'score': 99}
+    return 'picks stand first on the list for the next caravan'
+
+
+def metal_first(c, subject):
+    name = _room_next(c, ('hall3', 'foundry', 'smithy'))
+    if not name:
+        raise RuntimeError('the smelters and forges are begun already')
+    m = _skill(c, 'rooms')
+    m['urgent_rooms'] = sorted(set(m.get('urgent_rooms') or []) | {'hall3', 'foundry', 'smithy'})
+    return 'the way to the smelters and forges is dug before all else (%s next)' % name
+
+
+def _shop_rooms(kind):
+    from fortress_quarter import SHOPS
+    return [n for n, shops in SHOPS.items() if any(kind in (s[0], s[1]) for s in shops)]
+
+
+def shop_sooner(c, subject):
+    name = _room_next(c, _shop_rooms(subject))
+    if not name:
+        raise RuntimeError('no planned room holds another %s' % subject)
+    m = _skill(c, 'rooms')
+    m['urgent_rooms'] = sorted(set(m.get('urgent_rooms') or []) | {name})
+    m['asked_rooms'] = sorted(set(m.get('asked_rooms') or []) | {name})
+    return 'the room with another %s (%s) is dug next' % (subject, name)
+
+
+def smooth_later(c, subject):
+    _skill(c, 'rooms')['smooth_later'] = True
+    return 'halls are smoothed only when little is left to dig'
+
+
+def miners_only_dig(c, subject):
+    _skill(c, 'metal')['miners_only_dig'] = True
+    return 'smoothing and plant gathering are left to those without a pick'
+
+
+def dig_ahead(c, subject):
+    m = _skill(c, 'rooms')
+    m['dig_ahead'] = min(240, m.get('dig_ahead', 60) + 60)
+    return 'rooms are marked further ahead: %d tiles for each miner' % m['dig_ahead']
+
+
+# Whether a way can do anything here: the model is offered only what a player could do now.
+FITS = {
+    ('digging_slow', 'more_miners'): lambda c, s, f: (f.get('spare_picks') or 0) > 0,
+    ('idle_hands', 'more_miners'): lambda c, s, f: (f.get('spare_picks') or 0) > 0,
+    ('digging_slow', 'forge_picks'): lambda c, s, f: (f.get('forges') or 0) > 0 and ((f.get('iron_bars') or 0) > 0 or
+                                                                                    (f.get('smelters') and f.get('iron_ore'))),
+    ('digging_slow', 'metal_first'): lambda c, s, f: not (f.get('forges') and f.get('smelters')) and bool(
+        _room_next(c, ('hall3', 'foundry', 'smithy'))),
+    ('digging_slow', 'buy_picks'): lambda c, s, f: 'pick' not in (_skill(c, 'trade').get('raised') or {}),
+    ('miners_elsewhere', 'smooth_later'): lambda c, s, f: any(j.startswith(('Smooth', 'Detail')) for j in f.get('what_they_do_instead') or [])
+        and not _skill(c, 'rooms').get('smooth_later'),
+    ('shop_full', 'shop_sooner'): lambda c, s, f: bool(_room_next(c, _shop_rooms(s))),
+}
