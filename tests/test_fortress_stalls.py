@@ -103,6 +103,21 @@ class Stalls(unittest.TestCase):
         with self.assertRaises(ValueError):
             fs.act(c, SNAP, 'job', 1, 'x', door, {'tool': 'make', 'item': 'stone_block'})
 
+    def test_what_a_dwarf_is_working_at_is_no_stall_and_a_suspended_job_needs_no_question(self):
+        f = Fort([{'tool': 'wait', 'reason': 'x'}])
+        real = f.call
+        job = {'id': 9, 'name': 'x', 'has_worker': True}
+        f.call = lambda s, n, mode, **k: {'name': 'x', 'jobs': [job]} if mode == 'why' else real(s, n, mode, **k)
+        f.day(0)
+        self.assertIsNone(f.day(5))
+        self.assertFalse(f.asked)
+        self.assertIsNone(f.day(6))                       # counted afresh from the day it was seen moving
+        job.update(has_worker=False, suspended=True)
+        with patch.dict(fs.FITS, {'order': fs.FITS['order'] + ('unsuspend',)}):
+            f.day(11)
+        self.assertEqual(f.did, [('unsuspend', 9)])
+        self.assertFalse(f.asked)
+
     def test_an_order_that_moves_is_left_alone(self):
         f = Fort([])
         for d in range(0, 12, 3):

@@ -90,7 +90,7 @@ end
 -- beside the stone workshops is dug out (blind, like every room) with its way in; one at a time (p.quarry_busy).
 out.reachable_stone=0
 do
- local hj=df.job_item:new() hj.item_type=df.item_type.BOULDER hj.flags3.hard=true
+ local hj=df.job_item:new() hj.item_type=df.item_type.BOULDER hj.flags3.hard=true hj.flags2.non_economic=true
  local from
  for _,list in pairs(shops) do from=from or list[1] end
  for _,it in ipairs(df.global.world.items.other.BOULDER) do
@@ -125,6 +125,9 @@ if p.flux_below then
   if f:getSubtype()==df.furnace_type.Smelter and f:getBuildStage()==f:getMaxBuildStage() then
    from=from or f smelters[f.z]=smelters[f.z] or {} table.insert(smelters[f.z],f) end end
  if from then
+  -- 0.100.384: flux stone is the smelters': the masons may not use it (the stone menu's own mark). They had made some eighty
+  -- doors and fifty slabs of the limestone and chalk, and quarry after quarry was dug for steel in vain.
+  if p.act then for ix,_ in ipairs(df.global.plotinfo.economic_stone) do if df.global.plotinfo.economic_stone[ix]==0 and flux(ix) then df.global.plotinfo.economic_stone[ix]=1 out.flux_kept=(out.flux_kept or 0)+1 end end end
   out.flux=0
   for _,i in ipairs(df.global.world.items.other.BOULDER) do local f=i.flags
    if i.mat_type==0 and flux(i.mat_index) and not (f.forbid or f.in_job or f.dump or f.trader or f.construction or f.in_building) then

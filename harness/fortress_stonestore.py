@@ -22,10 +22,10 @@ QUARRY_BELOW = 40  # 0.100.199: a 7x7 quarry is dug beside the stone workshops w
 FLUX_BELOW = 20    # 0.100.378: the next quarry goes into limestone, chalk or the like while the smelters have fewer flux stones.
 
 
-def run(steward, snapshot, act, have, keep, last_quarry=None, quarry_stale=False):
+def run(steward, snapshot, act, have, keep, last_quarry=None, quarry_stale=False, flux_below=FLUX_BELOW):
     from fortress_autonomy import lua_string
     payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act, 'have': have, 'keep': keep,
-               'quarry_below': QUARRY_BELOW, 'flux_below': FLUX_BELOW, 'last_quarry': last_quarry, 'quarry_stale': quarry_stale,
+               'quarry_below': QUARRY_BELOW, 'flux_below': flux_below, 'last_quarry': last_quarry, 'quarry_stale': quarry_stale,
                'dump_rows': DUMP_ROWS, 'dump_max': DUMP_A_DAY}
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
     if 'STONESTORE_RESULT:' not in output:
@@ -79,7 +79,9 @@ def step(controller, snapshot):
     try:
         q = memory.get('quarry')
         stale = bool(q and q.get('at') is not None and game_now(snapshot) - q['at'] > 3 * DAY)  # 0.100.202: three days, then a new one
-        result = run(controller.steward, snapshot, True, have, keep, q, stale)
+        result = run(controller.steward, snapshot, True, have, keep, q, stale,
+                     # 0.100.384: one flux quarry a month at most; five were dug in a row while the masons used the stone up.
+                     FLUX_BELOW if game_now(snapshot) - (memory.get('flux_at') or -10 ** 9) >= 28 * DAY else 0)
     except Exception as exc:
         controller.loop.event('stonestore_failed', error=str(exc)[:300])
         return None
@@ -90,6 +92,8 @@ def step(controller, snapshot):
     if result.get('dumped'):
         controller.loop.event('boulders_to_dump', count=result['dumped'], loose=result.get('loose'))
     memory['last']['reachable_stone'] = result.get('reachable_stone')
+    if (result.get('quarry') or {}).get('flux'):
+        memory['flux_at'] = game_now(snapshot)
     if result.get('quarry'):
         memory['quarry'] = dict({k: result['quarry'][k] for k in ('x', 'y', 'z', 'w', 'h')}, at=game_now(snapshot))
         controller.loop.event('stone_quarry_dug', quarry=result['quarry'], reachable=result.get('reachable_stone'), flux=result.get('flux'))

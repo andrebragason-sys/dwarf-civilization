@@ -95,7 +95,8 @@ end
 local milkable=0
 for _,u in ipairs(df.global.world.units.active) do
  if dfhack.units.isAlive(u) and dfhack.units.isTame(u) and u.civ_id==df.global.plotinfo.civ_id and dfhack.units.isFemale(u)
-   and not dfhack.units.isBaby(u) and not dfhack.units.isChild(u) then
+   and not dfhack.units.isBaby(u) and not dfhack.units.isChild(u)
+   and not dfhack.units.getMiscTrait(u,df.misc_trait_type.MilkCounter) then   -- 0.100.384: milked lately, she gives none yet ("No creature")
   local cr=df.creature_raw.find(u.race) local cs=cr and cr.caste[u.caste]
   if cs and cs.extracts and (cs.extracts.milkable_mat or -1)>=0 then milkable=milkable+1 end
  end

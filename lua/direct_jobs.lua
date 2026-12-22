@@ -856,7 +856,7 @@ for name,count in pairs(p.want or {}) do
     local ji=df.job_item:new()
     ji.item_type=df.item_type[r.item];ji.item_subtype=-1;ji.mat_type=-1;ji.mat_index=-1;ji.quantity=1
     ji.vector_id=df.job_item_vector_id[r.item]
-    if r.hard then ji.flags3.hard=true end
+    if r.hard then ji.flags3.hard=true ji.flags2.non_economic=true end   -- 0.100.384: flux and ore are the smelters'
     if r.flex and cloth_kind()=='cloth' then  -- 0.100.197: plant cloth while there is more of it than silk
      job.material_category.silk=false;job.material_category.cloth=true
     elseif r.category=='silk' then ji.flags2.silk=true end  -- 0.100.195: silk cloth for the clothier's silk jobs

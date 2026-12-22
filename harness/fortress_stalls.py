@@ -205,9 +205,9 @@ def rule_choice(kind, facts, acts):
 def ask(c, talk, acts, looks_left, goods=MAKE):
     names = acts + ([t for t in TOOLS if t.startswith('look_')] if looks_left else [])
     schema = {'type': 'object', 'additionalProperties': False, 'required': ['tool', 'kind', 'word', 'item', 'count', 'days', 'reason'],   # all: what was left out was asked for blank
-              'properties': {'tool': {'type': 'string', 'enum': names}, 'reason': {'type': 'string'},
-                             'kind': {'type': 'string', 'enum': list(GOODS)}, 'word': {'type': 'string'}, 'item': {'type': 'string', 'enum': list(goods) or list(MAKE)},
-                             'count': {'type': 'integer'}, 'days': {'type': 'integer'}, 'note': {'type': 'string'}}}
+              'properties': {'tool': {'type': 'string', 'enum': names}, 'reason': {'type': 'string', 'maxLength': 160},
+                             'kind': {'type': 'string', 'enum': list(GOODS)}, 'word': {'type': 'string', 'maxLength': 40}, 'item': {'type': 'string', 'enum': list(goods) or list(MAKE)},
+                             'count': {'type': 'integer'}, 'days': {'type': 'integer'}, 'note': {'type': 'string', 'maxLength': 160}}}
     response = c.steward.client(timeout=ASK_SECONDS).chat(
         model=c.steward.model, think=False, format=schema, options={'temperature': 0, 'num_predict': 160, 'num_ctx': 4096},
         messages=talk + [{'role': 'user', 'content': 'Tools now: ' + json.dumps({n: TOOLS[n] if n != 'make' else TOOLS[n].replace(' '.join(MAKE), ' '.join(goods)) for n in names})}])
@@ -289,6 +289,11 @@ def handle(c, snapshot, memory, key, found):
         if facts.get('gone'):
             cases.pop(key, None)
             return None
+    working = [j for j in ([facts] if kind == 'job' else listed(facts.get('jobs'))) if j.get('has_worker')]
+    if working:                          # a dwarf is at it this moment: it moves, however slowly (0.100.384)
+        memory['seen'][key]['since'] = now
+        cases.pop(key, None)
+        return None
     acts = allowed(kind, ident, facts, [t['tool'] for t in case['tried']])
     days = (now - (memory['seen'].get(key) or {}).get('since', now)) // DAY
     talk = [{'role': 'system', 'content': PROMPT},
@@ -296,7 +301,10 @@ def handle(c, snapshot, memory, key, found):
                                                     'already_tried_and_failed': case['tried']})[:6000]}]
     asks = memory['asks'] = [t for t in memory.get('asks') or [] if time.time() - t < 3600]
     looked, got, who = [], None, 'ollama'
-    if len(asks) < ASKS_PER_HOUR and not getattr(c, 'dry_run', False):
+    # 0.100.384: a suspended job is simply let go on; the model chose that every time, after 15 to 60 seconds of the game's own
+    # processor (101 questions in three hours, a sixth of the time).
+    plain = 'unsuspend' in acts
+    if not plain and len(asks) < ASKS_PER_HOUR and not getattr(c, 'dry_run', False):
         try:
             began = time.time()
             for turn in range(MAX_LOOKS + 1):

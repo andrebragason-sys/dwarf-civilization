@@ -5599,6 +5599,17 @@
       "learned": "The minute's silence at 13:38 was not its doing: its counts take a hundredth of a second. It came as a walled-in quarry was opened to the fort. While Ollama thinks, two thirds of the work falls on the processor and the game slows.",
       "change": "stalls.lua: every count stops after 0.4 seconds and says it was only partly counted; goods of one kind and material are weighed once.",
       "during_run": true
+    },
+    {
+      "version": "0.100.384",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "Limestone kept for steel, and fewer questions for Ollama",
+      "what_went_wrong": "The masons made some eighty doors and fifty slabs of the limestone and chalk that steel needs, so five flux quarries were dug one after another. Shearing was ordered for a lamb and a young llama, milking for a reindeer just milked. The stall detector asked Ollama 101 questions in three hours, a sixth of the time, many about jobs a dwarf was working at or that only needed letting go on.",
+      "learned": "The stone menu marks which stone is kept for its own uses; the marks on limestone and chalk had been lifted.",
+      "change": "stonestore.lua: flux stone is marked as the smelters' while there is a smelter, and one flux quarry a month at most. direct_jobs.lua: masons' work takes no such stone. chains.lua and wool.lua ask only for animals that can be milked or shorn now. fortress_stalls.py: what a dwarf is working at is no stall, a suspended job is let go on without a question, and answers are kept short enough to finish.",
+      "during_run": true
     }
   ]
 }

@@ -26,7 +26,7 @@ class StoneStoreTests(unittest.TestCase):
         c = SimpleNamespace(a={'skills': {'rooms': {'rooms': {}}}}, steward=None,
                             loop=SimpleNamespace(event=lambda k, **d: events.append(k), save=lambda: None))
         calls = []
-        def run(st, snap, act, have, keep, last_quarry=None, quarry_stale=False):
+        def run(st, snap, act, have, keep, last_quarry=None, quarry_stale=False, flux_below=20):
             calls.append(have)
             return {'found': [STORE] if not have else [], 'levels': [140], 'linked': 1 if have else 0}
         with mock.patch.object(fs, 'run', side_effect=run), mock.patch.object(fs, 'idle', return_value=False):
@@ -36,11 +36,23 @@ class StoneStoreTests(unittest.TestCase):
         self.assertEqual(calls[1][0]['shops'], STORE['shops'])
         self.assertEqual(events, ['stone_stores_planned', 'stone_stores_linked'])
 
+    def test_one_flux_quarry_a_month(self):
+        c = SimpleNamespace(a={'skills': {'rooms': {'rooms': {}}}}, steward=None, loop=SimpleNamespace(event=lambda *a, **k: None, save=lambda: None))
+        asked = []
+        def run(st, snap, act, have, keep, last_quarry=None, quarry_stale=False, flux_below=20):
+            asked.append(flux_below)
+            return {'levels': [], 'quarry': {'x': 1, 'y': 1, 'z': 144, 'w': 7, 'h': 7, 'flux': True} if flux_below else None}
+        with mock.patch.object(fs, 'run', side_effect=run), mock.patch.object(fs, 'idle', return_value=False):
+            for day in (1, 3, 20, 30):
+                fs.step(c, {'year': 1, 'tick': day * 1200, 'save': 'x', 'site': 1})
+        self.assertEqual(asked, [20, 0, 0, 20])
+        self.assertIn('economic_stone[ix]=1', fs.SOURCE)
+
     def test_lost_store_is_looked_for_again(self):
         c = SimpleNamespace(a={'skills': {'rooms': {'stonestores': [STORE], 'rooms': {'stonestore140': {'status': 'flooded'}}}}},
                             steward=None, loop=SimpleNamespace(event=lambda *a, **k: None, save=lambda: None))
         seen = {}
-        def run(st, snap, act, have, keep, last_quarry=None, quarry_stale=False):
+        def run(st, snap, act, have, keep, last_quarry=None, quarry_stale=False, flux_below=20):
             seen['have'], seen['keep'] = have, keep
             return {'found': [], 'levels': [140], 'linked': 0}
         with mock.patch.object(fs, 'run', side_effect=run), mock.patch.object(fs, 'idle', return_value=False):

@@ -24,7 +24,11 @@ for _,u in ipairs(df.global.world.units.active) do
  if dfhack.units.isAlive(u) and dfhack.units.isTame(u) and u.civ_id==df.global.plotinfo.civ_id then
   local cr=df.creature_raw.find(u.race)
   local cs=cr and cr.caste[u.caste]
-  if cs and #cs.shearable_tissue_layer>0 then out.shearable=out.shearable+1 end
+  -- 0.100.384: only a grown animal whose fleece has grown back is asked for (a lamb and a young llama had an order standing
+  -- for weeks that no farmer could begin).
+  if cs and dfhack.units.isAdult(u) then local ready=false
+   for _,s in ipairs(cs.shearable_tissue_layer) do for _,b in ipairs(s.bp_modifiers_idx) do if u.appearance.bp_modifiers[b]>=s.length then ready=true end end end
+   if ready then out.shearable=out.shearable+1 end end
  end
 end
 local function usable(i)
