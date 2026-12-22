@@ -5500,6 +5500,17 @@
       "learned": "Brassvessels' river runs at Elevation 21, far above the halls, so every well fed from it needs its pressure broken: one step the water can only pass from corner to corner.",
       "change": "fortress_works3d.py and the editor: water runs slantwise, and a tap on a higher floor pushes it back up unless a corner step breaks the pressure; the check names the well that would overflow. New starter 'a well fed by a river high above, with a pressure break' (six floors); the 3D view fits any number of floors. stalls: every question says what it asks about, the facts show what a job holds and whether it can be fetched, and only repeats since a rule was last dealt with count.",
       "during_run": true
+    },
+    {
+      "version": "0.100.375",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "Hatches nobody could build, and Ollama's odd orders for stone blocks",
+      "what_went_wrong": "Two hatches over the city stair stood unbuilt for 26 days, were called off and planned again. The shaft is walled all round, so no builder can stand beside them. The upper one was the cavern's seal in the wrong place: the city's wide halls had passed for a cavern, and once locked it would have shut the grand city out. The stall detector judged what can be reached from the first citizen on the list, wherever he stood, and offered 'make' for every trouble, so Ollama ordered stone blocks for want of cut gems, twice.",
+      "learned": "A hatch wants a floor straight beside the stair for its builder. The true seal over the first cavern already stands at Elevation -5.",
+      "change": "rooms.lua: a hatch is only planned where a floor lies beside the stair, and such a plan is taken away. fortress_rooms.py: the seal belongs straight over the cavern the fort has found; there it is left unlocked for the defence pass to lock. stalls.lua: reach is judged from where most dwarves stand. fortress_stalls.py: only goods that a job lacks can be ordered.",
+      "during_run": true
     }
   ]
 }

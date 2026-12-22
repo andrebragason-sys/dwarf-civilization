@@ -907,6 +907,21 @@ def wanted(controller, snapshot, memory):
     return [name for name in order if need[name]]
 
 
+def known_cavern_seal(controller, bypass, hatch_z):
+    """The level straight over the cavern the fort has found, when the mine's own reckoning would put the seal higher up on the
+    same stair (0.100.375). Brassvessels' wide city halls passed for a cavern at z131, so the seal was planned at z135: built
+    and locked it would have shut the grand city out with the beasts. The hatch at z124 already stood. It is left unlocked;
+    the defence pass locks it when a great beast comes (0.100.198)."""
+    if not bypass:
+        return None
+    from fortress_works3d import cavern_top
+    try:
+        top = cavern_top(controller.loop.directory, hatch_z)
+    except Exception:
+        return None
+    return top + 1 if top is not None and top + 1 < hatch_z else None
+
+
 def breached_level(records):
     """The first mine level that met a cavern (or magma, or hot rock), or None."""
     for level, name in enumerate(MINES, 1):
@@ -1893,7 +1908,10 @@ def step(controller, snapshot):
             # off with the cavern. Over a dry level it goes there, just above the cavern.
             if (records.get(MINES[met - 2]) or {}).get('aquifer_level'):
                 hatch_z = seal_at['z'] - bp['level']
-        plan['mine_seal'] = {'name': 'mine_seal', 'tiles': [], 'lock': True,
+        below_city = known_cavern_seal(controller, bp, hatch_z)
+        if below_city:
+            seal_at, hatch_z = dict(seal_at, x=bp['x'], y=bp['y']), below_city
+        plan['mine_seal'] = {'name': 'mine_seal', 'tiles': [], 'lock': not below_city,
                              'furniture': [dict(seal_at, z=hatch_z, type='Hatch')]}
         plan['mine_seal']['furniture'][0].pop('dig', None)
         # The seal is the one way into the cavern: opened while monster slayers live here (0.74.0).

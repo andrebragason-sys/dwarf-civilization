@@ -50,6 +50,11 @@ LOOPS = {  # event -> (the rule behind it, what makes two of them the same)
     'furniture_replanned': ('enclose', lambda e: str(e.get('room')))}
 MAKE = ('table', 'bed', 'chair', 'door', 'bucket', 'barrel', 'bin', 'stone_block', 'wood_block', 'mechanism', 'bag', 'rope',
         'plant_thread', 'charcoal', 'cage', 'stone_door', 'stone_hatch', 'hive')
+# What of that answers a lack of each kind of goods. Without this the model ordered stone blocks for want of cut gems, twice.
+MAKES_UP = {'TABLE': ('table',), 'BED': ('bed',), 'CHAIR': ('chair',), 'DOOR': ('door', 'stone_door'), 'HATCH_COVER': ('stone_hatch',),
+            'BUCKET': ('bucket',), 'BARREL': ('barrel',), 'BIN': ('bin',), 'BLOCKS': ('stone_block', 'wood_block'),
+            'TRAPPARTS': ('mechanism',), 'BOX': ('bag',), 'BAG': ('bag',), 'CHAIN': ('rope',), 'THREAD': ('plant_thread',),
+            'BAR': ('charcoal',), 'CAGE': ('cage',), 'TOOL': ('hive',)}
 TOOLS = {
     'look_stock': 'look: how many of a kind of goods the fort has and can reach. args: kind (WOOD BOULDER BAR THREAD CLOTH '
                   'SKIN_TANNED BOX POWDER_MISC SEEDS PLANT BARREL BIN TOOL TRAPPARTS), word (part of its name, or "")',
@@ -149,6 +154,22 @@ def standing(memory, found, now):
 
 
 # --- the model's tools --------------------------------------------------------------------------------------------------
+def makeable(kind, facts):
+    """The goods worth making for this trouble: only what a job needs and no worker can reach (0.100.375)."""
+    if kind == 'loop':
+        return list(MAKE)
+    out = []
+    for job in [facts] if kind == 'job' else listed(facts.get('jobs')):
+        for need in listed(job.get('needs')):
+            have, want = need.get('fitting_and_reachable'), need.get('quantity') or 1
+            if have is None or have >= (want if want <= 10 else 1):      # cloth and bars count in other measures
+                continue
+            if need.get('kind') == 'BAR' and not any(w in (need.get('material') or '').lower() for w in ('coal', 'coke')):
+                continue
+            out += [i for i in MAKES_UP.get(need.get('kind'), ()) if i not in out]
+    return out
+
+
 def allowed(kind, ident, facts, tried):
     """Which acts make sense for this trouble, each at most once."""
     acts = [a for a in FITS[kind] if a not in tried or a == 'make']
@@ -157,6 +178,8 @@ def allowed(kind, ident, facts, tried):
         acts = [a for a in acts if a != 'unsuspend']
     if not jobs:
         acts = [a for a in acts if a != 'cancel_job']
+    if not makeable(kind, facts):
+        acts = [a for a in acts if a != 'make']
     if not any(((s or {}).get('only_these_workers') or 0) > 0 for s in [facts.get('shop')] + [j.get('shop') for j in jobs]):
         acts = [a for a in acts if a != 'open_shop']
     if kind == 'loop' and (LOOPS.get(ident.split(':')[0]) or (None,))[0] not in MAY_REST:
@@ -179,15 +202,15 @@ def rule_choice(kind, facts, acts):
     return acts[0]
 
 
-def ask(c, talk, acts, looks_left):
+def ask(c, talk, acts, looks_left, goods=MAKE):
     names = acts + ([t for t in TOOLS if t.startswith('look_')] if looks_left else [])
     schema = {'type': 'object', 'additionalProperties': False, 'required': ['tool', 'kind', 'word', 'item', 'count', 'days', 'reason'],   # all: what was left out was asked for blank
               'properties': {'tool': {'type': 'string', 'enum': names}, 'reason': {'type': 'string'},
-                             'kind': {'type': 'string', 'enum': list(GOODS)}, 'word': {'type': 'string'}, 'item': {'type': 'string', 'enum': list(MAKE)},
+                             'kind': {'type': 'string', 'enum': list(GOODS)}, 'word': {'type': 'string'}, 'item': {'type': 'string', 'enum': list(goods) or list(MAKE)},
                              'count': {'type': 'integer'}, 'days': {'type': 'integer'}, 'note': {'type': 'string'}}}
     response = c.steward.client(timeout=ASK_SECONDS).chat(
         model=c.steward.model, think=False, format=schema, options={'temperature': 0, 'num_predict': 160, 'num_ctx': 4096},
-        messages=talk + [{'role': 'user', 'content': 'Tools now: ' + json.dumps({n: TOOLS[n] for n in names})}])
+        messages=talk + [{'role': 'user', 'content': 'Tools now: ' + json.dumps({n: TOOLS[n] if n != 'make' else TOOLS[n].replace(' '.join(MAKE), ' '.join(goods)) for n in names})}])
     got = json.loads(response.message.content)
     if got.get('tool') not in names:
         raise ValueError('no such tool: %s' % got.get('tool'))
@@ -229,7 +252,7 @@ def act(c, snapshot, kind, ident, name, facts, got):
         return 'the workshop is open to everybody again'
     if tool == 'make':
         from fortress_skills import direct_jobs
-        item = got.get('item') if got.get('item') in MAKE else None
+        item = got.get('item') if got.get('item') in makeable(kind, facts) else None
         if not item:
             raise ValueError('nothing named to make')
         count = bounded(got.get('count'), 1, 10, 2)
@@ -278,7 +301,8 @@ def handle(c, snapshot, memory, key, found):
             began = time.time()
             for turn in range(MAX_LOOKS + 1):
                 asks.append(time.time())
-                got = ask(c, talk, acts, turn < MAX_LOOKS and time.time() - began < TALK_SECONDS - 2 * ASK_SECONDS)
+                got = ask(c, talk, acts, turn < MAX_LOOKS and time.time() - began < TALK_SECONDS - 2 * ASK_SECONDS,
+                          makeable(kind, facts))
                 if not got['tool'].startswith('look_'):
                     break
                 what = got['tool'][5:]

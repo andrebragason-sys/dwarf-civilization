@@ -57,8 +57,13 @@ local function cancels(word,most)
  local cut={} for i=1,math.min(most or 6,#list) do cut[i]=list[i] end return cut
 end
 local function free(i) local f=i.flags return not (f.forbid or f.dump or f.garbage_collect or f.trader or f.owned or f.construction or f.in_building or f.in_job or f.hostile or f.rotten) end
-local home local function start()   -- a place the fort's dwarves walk from
- if not home then for _,u in ipairs(dfhack.units.getCitizens(true)) do local g=dfhack.maps.getWalkableGroup(u.pos) if g~=0 then home=xyz2pos(u.pos.x,u.pos.y,u.pos.z) break end end end return home end
+-- A place the fort's dwarves walk from: where most of them stand. The first citizen may be shut in or up a tree, and then
+-- nothing at all looked reachable to the model (0.100.375).
+local home local function start()
+ if not home then local many,at,best={},{},0
+  for _,u in ipairs(dfhack.units.getCitizens(true)) do local g=dfhack.maps.getWalkableGroup(u.pos)
+   if g~=0 then many[g]=(many[g] or 0)+1 at[g]=at[g] or xyz2pos(u.pos.x,u.pos.y,u.pos.z) if many[g]>best then best=many[g] home=at[g] end end end end
+ return home end
 local function reach(i) local x,y,z=dfhack.items.getPosition(i) return x and start() and dfhack.maps.canWalkBetween(start(),xyz2pos(x,y,z)) end
 local function stock(kind,word)
  -- 0.100.372: a kind the game does not know throws; that lost the model's whole answer three times.

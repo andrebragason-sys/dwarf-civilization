@@ -93,6 +93,16 @@ class Stalls(unittest.TestCase):
         self.assertEqual(fs.rule_choice('order', {'called_off': [{'times': 1}, {'times': 1}]}, acts), 'wait')
         self.assertEqual(fs.rule_choice('order', {'called_off': [{'times': 59}]}, acts), 'cancel_order')
 
+    def test_only_what_is_missing_can_be_made(self):
+        gems = {'jobs': [{'needs': [{'kind': 'SMALLGEM', 'quantity': 1, 'fitting_and_reachable': 0}, {'kind': 'BLOCKS', 'quantity': 1, 'fitting_and_reachable': 50}]}]}
+        self.assertNotIn('make', fs.allowed('order', 1, gems, []))
+        door = {'needs': [{'kind': 'DOOR', 'quantity': 1, 'fitting_and_reachable': 0}, {'kind': 'BAR', 'material': 'iron', 'quantity': 150, 'fitting_and_reachable': 0}]}
+        self.assertIn('make', fs.allowed('job', 1, door, []))
+        self.assertEqual(fs.makeable('job', door), ['door', 'stone_door'])
+        c = SimpleNamespace(a={}, loop=MagicMock(), steward=MagicMock())
+        with self.assertRaises(ValueError):
+            fs.act(c, SNAP, 'job', 1, 'x', door, {'tool': 'make', 'item': 'stone_block'})
+
     def test_an_order_that_moves_is_left_alone(self):
         f = Fort([])
         for d in range(0, 12, 3):

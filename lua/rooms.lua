@@ -606,7 +606,17 @@ local mine_all=room.mine and room.tiles or nil  -- The gallery as planned, befor
   for _,f in ipairs(room.furniture or {}) do
    local b=dfhack.buildings.findAtTile(xyz(f))
    local built,taken=false,false
-   if unlaid[f.x..','..f.y..','..f.z] then  -- Its floor is not laid yet: wait.
+   -- 0.100.375: a hatch wants a builder on a floor straight beside it. In a shaft walled all round nobody ever took the job
+   -- (Brassvessels' two over the city stair waited 26 days, were called off and planned again); such a place gets none.
+   local nowhere=false
+   if f.type=='Hatch' and not (b and b:getBuildStage()==b:getMaxBuildStage()) and not flags(f).hidden and (shape(f) or ''):find('^STAIR') then
+    nowhere=true
+    for _,d in ipairs({{1,0},{-1,0},{0,1},{0,-1}}) do local q={x=f.x+d[1],y=f.y+d[2],z=f.z}
+     local a=attrs(q) if a and not flags(q).hidden and df.tiletype_shape.attrs[a.shape].walkable then nowhere=false end end
+    if nowhere and b and b:getType()==df.building_type.Hatch and p.designate then dfhack.buildings.deconstruct(b) end
+   end
+   if nowhere then taken=true;r.nowhere=true
+   elseif unlaid[f.x..','..f.y..','..f.z] then  -- Its floor is not laid yet: wait.
    elseif b and df.building_type[b:getType()]==f.type and (not f.subtype or f.type~='Furnace' or df.furnace_type[b:getSubtype()]==f.subtype) then
     r.placed=r.placed+1
     built=b:getBuildStage()==b:getMaxBuildStage()
