@@ -61,6 +61,28 @@ class SteelTest(unittest.TestCase):
         self.assertNotIn('steel_battle_axe', got)                                       # the four bars are spoken for
         self.assertEqual(fm.steel_missing({}, 30), [])                                  # not counted yet: nothing is asked for
 
+    def test_volunteers_drill_with_iron(self):
+        """0.100.456: they took each new steel axe as it was forged, and six soldiers stood without one."""
+        import fortress_metal as fm
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        metal = {'ores': {}, 'fuel': 30, 'iron_bars': 116, 'bars': {'IRON': 116}, 'flux': 0, 'picks': 99, 'miners': 5, 'rough_gems': 0, 'kit_steel': {}}
+        def wants(short):
+            c = SimpleNamespace(a={'skills': {'rooms': {'rooms': {'deep_hall': {'status': 'done'}}}, 'supply': {'metal': metal, 'jobs': {}},
+                                              'defence': {'last': {'volunteers': {'iron_short': short}}}}})
+            with patch.object(fm, 'kit_missing', return_value=[]), patch.object(fm, 'members', return_value=30):
+                return fm.wants(c, {'citizens': 100, 'logs': 500})
+        self.assertEqual(wants(15).get('iron_battle_axe'), 3)
+        self.assertNotIn('iron_battle_axe', wants(0))
+        lua = (ROOT / 'lua' / 'defence.lua').read_text(encoding='utf-8')
+        self.assertIn('n>=(men+(ordered and 0 or 2))*each', lua)
+
+    def test_silk_is_kept_for_strange_moods(self):
+        import fortress_trade as ft
+        self.assertEqual(ft.targets(100)['silk']['want'], 10)
+        self.assertIn("return 'silk'", (ROOT / 'lua' / 'trade_needs.lua').read_text(encoding='utf-8'))
+        self.assertIn('silk={', (ROOT / 'lua' / 'liaison.lua').read_text(encoding='utf-8'))
+
     def test_the_next_quarry_goes_into_flux_rock(self):
         lua = (ROOT / 'lua' / 'stonestore.lua').read_text(encoding='utf-8')
         self.assertLess(lua.index('out.flux<p.flux_below'), lua.index('if p.quarry_below and not out.quarry'))

@@ -51,7 +51,7 @@ PROSPECTS = {'prospect_a': 'N', 'prospect_b': 'S', 'prospect_c': 'E', 'prospect_
 MORE_OFFICES = tuple('offices%d' % n for n in range(2, 9))
 WANTS.update({name: ('O', 1) for name in MORE_OFFICES})
 # Dining halls with a seat for many (0.100.415).
-MESS = ('mess1', 'mess2', 'mess3')
+MESS = tuple('mess%d' % n for n in range(1, 9))     # 0.100.456: three names were spent with three dining halls free on the plans
 WANTS.update({name: ('D', 1) for name in MESS})
 # Halls the fort promised to a guild or a faith (0.100.412), where no grand city will ever hold them.
 GRANTED = tuple('granted%d' % n for n in range(1, 7))
@@ -766,7 +766,7 @@ class CoreQuarter(Quarter):
         for _ in range(2 * LEVELS + 2):
             got = self.exact(want, shops)
             if got is None and self.add_wing(want) is None and self.plan_level(choose_plan, want) is None:
-                if name in STORES[24:]:     # 0.100.442: that many storerooms may not eat the halls and workshops
+                if name in STORES[24:] + MESS[3:]:     # 0.100.442: that many storerooms may not eat the halls and workshops
                     return False
                 got = self._find(want, None if shops else WANTS[name][1], shops)     # any great room will do
                 if got is None:

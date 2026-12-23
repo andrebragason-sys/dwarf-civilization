@@ -355,6 +355,13 @@ class Bottleneck(unittest.TestCase):
             self.assertGreaterEqual(len(chairs), least, name)
             self.assertTrue(all(any((x + a, y + b) in tables for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))) for x, y in chairs))
 
+    def test_dining_halls_go_on_while_the_floors_have_any(self):
+        """0.100.456."""
+        fort = Fort({'rooms': {'rooms': {n: {'status': 'done'} for n in ('mess1', 'mess2', 'mess3')}}})
+        self.assertEqual(fb._next_mess(fort.c), 'mess4')
+        fort.c.a['skills']['rooms']['unplaced'] = ['mess4']
+        self.assertIsNone(fb._next_mess(fort.c))
+
     def test_a_glut_is_no_shortage(self):
         import fortress_skills as fs
         fort = Fort({'stocks': {'free': {'bed': 346, 'table': 20}}, 'rooms': {'rooms': {'homes3': {'status': 'furnishing', 'missing': {'Bed': 13}}}}})

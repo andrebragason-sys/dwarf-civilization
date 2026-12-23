@@ -299,7 +299,8 @@ def follow(c, skills, memory, looks, found, current, now):
         # (0.100.411: twenty-one arrived, and three remedies were praised for it on the same day).
         better = len(since) >= 3 and value >= current['was'] + 0.3 and longing(skills, key[1]) <= 0.75 * (current.get('many') or 10 ** 9)
     if key[0] == 'complaint':     # 0.100.417: halved, and not before the hall that was asked for stands
-        asked = [n for n in ('mess1', 'mess2', 'mess3') if n in ((skills.get('rooms') or {}).get('asked_rooms') or [])]
+        from fortress_quarter import MESS
+        asked = [n for n in MESS if n in ((skills.get('rooms') or {}).get('asked_rooms') or [])]
         records = (skills.get('rooms') or {}).get('rooms') or {}
         waits = COMPLAINTS.get(key[1]) == 'more_seats' and any((records.get(n) or {}).get('status') in (None, 'digging', 'furnishing') for n in asked)
         better = len(since) >= 3 and not waits and complaining(skills, key[1]) <= 0.5 * (current.get('many') or 10 ** 9)
@@ -481,9 +482,11 @@ def one_cook(c, subject):
 
 
 def _next_mess(c):
+    from fortress_quarter import MESS
     records = _skill(c, 'rooms').get('rooms') or {}
     asked = _skill(c, 'rooms').get('asked_rooms') or []
-    return next((n for n in ('mess1', 'mess2', 'mess3') if (records.get(n) or {}).get('status') is None and n not in asked), None)
+    unplaced = _skill(c, 'rooms').get('unplaced') or []
+    return next((n for n in MESS if (records.get(n) or {}).get('status') is None and n not in asked), None) if not any(n in unplaced for n in MESS) else None
 
 
 def more_seats(c, subject):

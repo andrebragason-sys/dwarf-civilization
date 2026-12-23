@@ -36,7 +36,7 @@ ORDER = ['gate'] + list(OFFICES) + ['dorm2', 'pantry', 'kitchen0'] + list(FARMS)
          'kitchens', 'leather', 'cloth', 'farmwork', 'prospect_c', 'cross', 'ashery', 'bowyer', 'kilns', 'crafts',
          'prospect_d', 'brewery',
          # Private bedrooms for the dwarves who keep coming: terraces off the side streets.
-         'mess1', 'mess2', 'mess3', 'garden', 'jail_hall', 'homes3', 'homes4', 'homes5', 'homes6', 'homes7', 'homes8'] + \
+         'mess1', 'mess2', 'mess3', 'mess4', 'mess5', 'mess6', 'mess7', 'mess8', 'garden', 'jail_hall', 'homes3', 'homes4', 'homes5', 'homes6', 'homes7', 'homes8'] + \
         ['catacomb'] + list(ARRAY) + [name % n for n in LEVELS for name in ('lower%d', 'lower%da', 'lower%db')] + list(MINES)
 TERRACES = {'homes3': (20, 1), 'homes4': (20, -1), 'homes5': (26, 1), 'homes6': (26, -1),
             'homes7': (32, 1), 'homes8': (32, -1)}
@@ -69,7 +69,7 @@ LABELS.update({'array1': 'a row of three carpenter\'s workshops', 'array2': 'a r
                'array3': 'a row of three jeweller\'s workshops',
                'array4': 'two more forges and a wood furnace, to arm the squads'})
 LABELS.update({'granted%d' % n: 'a hall promised to a guild or a faith' for n in range(1, 7)})
-LABELS.update({'mess%d' % n: 'a dining hall with a seat for many' for n in (1, 2, 3)})
+LABELS.update({'mess%d' % n: 'a dining hall with a seat for many' for n in range(1, 9)})
 LABELS.update({'offices%d' % n: 'an office for an officer in the main fortress' for n in range(2, 9)})
 LABELS.update({'temple%d' % n: 'a temple open to every god' for n in (2, 3, 4)})
 LABELS.update({'extra%d' % n: 'a room for two more workshops of a kind that is always busy' for n in range(1, 9)})
@@ -740,6 +740,7 @@ def wanted(controller, snapshot, memory):
         'mess1': stone and done('cross') and citizens >= 35,
         'mess2': stone and done('mess1') and citizens >= 90,
         'mess3': stone and done('mess2') and citizens >= 150,
+        **{'mess%d' % n: stone and done('mess%d' % (n - 1)) and citizens >= 50 * n for n in range(4, 9)},
         # 0.100.417: a temple open to all, when the one there is was given to a faith that asked.
         'garden': False,  # Only when the council asks for it (fortress_bottleneck.next_room).
         'larder': False,  # Only as the stand-in for a lost pantry (0.100.111).

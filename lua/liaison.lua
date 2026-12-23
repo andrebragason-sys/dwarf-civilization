@@ -29,7 +29,7 @@ if not d.open then
  print('LIAISON_RESULT:'..json.encode(out)) return
 end
 local ASK={steel={'MetalBars'},iron={'MetalBars'},metal={'MetalBars'},flux={'Stone'},gypsum={'Stone','Powders'},stone={'Stone'},clay={'Clay'},
- sand={'Sand'},yarn={'ClothYarn','ThreadYarn'},wool_animal={'Pets'},steel_arms={'Bodywear','Weapons'},drink={'Drinks'},food={'Meat','Plants'},
+ sand={'Sand'},yarn={'ClothYarn','ThreadYarn'},silk={'ClothSilk','ThreadSilk'},wool_animal={'Pets'},steel_arms={'Bodywear','Weapons'},drink={'Drinks'},food={'Meat','Plants'},
  anvil={'Anvils'},pick={'DiggingImplements'},leather={'Leather'},seeds={'Seeds'},mechanism={'TrapComponents'}}
 out.taking_requests=d.taking_requests
 if d.taking_requests and d.dipev and d.dipev.sell_requests then

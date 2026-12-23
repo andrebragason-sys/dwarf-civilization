@@ -36,6 +36,7 @@ function TN.kind(item)
  end
  if t=='CAGE' and shearable(item) then return 'wool_animal' end
  if (t=='CLOTH' or t=='THREAD') and yarn then return 'yarn' end
+ if (t=='CLOTH' or t=='THREAD') and f and f.SILK then return 'silk' end   -- 0.100.456
  if t=='ANVIL' then return 'anvil' end
  if t=='TRAPPARTS' then return 'mechanism' end
  if t=='SKIN_TANNED' then return 'leather' end

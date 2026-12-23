@@ -471,7 +471,12 @@ for _,squad in ipairs(squads) do if p.act and p.iron then
      if not u or (hs and not vol(hs) and not guard(hs)) then n=n+1 end
     end
    end
-   local enough=steel>=0 and men>0 and n>=men*((w[1]=='gloves' or w[1]=='shoes') and 2 or 1)
+   -- 0.100.456: ordered with two to spare, and kept until there are fewer than the men: the last forged piece went to a volunteer
+   -- and the whole order was turned round every few days.
+   local each=(w[1]=='gloves' or w[1]=='shoes') and 2 or 1
+   local ordered=false
+   for _,sq in ipairs(squads) do for _,pos in ipairs(sq.positions) do for _,spec in ipairs(pos.equipment.uniform[w[1]]) do if spec.item_subtype==w[3] and spec.mattype==0 and spec.matindex==steel then ordered=true end end end end
+   local enough=steel>=0 and men>0 and n>=(men+(ordered and 0 or 2))*each
    for _,pos in ipairs(squad.positions) do
     if pos.occupant>=0 and (pos.equipment.nickname=='Overseer: full iron' or pos.equipment.nickname=='Overseer: archer') then
      for _,spec in ipairs(pos.equipment.uniform[w[1]]) do
@@ -669,26 +674,70 @@ if p.act and #vsquads>0 and #squads>0 and p.iron then
   {'body','ARMOR',sub(d.armor,'ITEM_ARMOR_MAIL_SHIRT'),1},{'body','ARMOR',sub(d.armor,'ITEM_ARMOR_BREASTPLATE'),1},
   {'pants','PANTS',sub(d.pants,'ITEM_PANTS_GREAVES'),1},{'gloves','GLOVES',sub(d.gloves,'ITEM_GLOVES_GAUNTLETS'),2},
   {'shoes','SHOES',sub(d.shoes,'ITEM_SHOES_BOOTS'),2}}
+ local found=dfhack.matinfo.find('INORGANIC:IRON') local IRONIX=found and found.index or -2
+ -- 0.100.456: volunteers drill with iron, the soldiers fight with steel: with "any weapon" they took each new steel axe as it was forged.
+ do
+  local iron,n=0,0
+  for _,it in ipairs(df.global.world.items.other.WEAPON) do
+   if it.mat_type==0 and it.mat_index==IRONIX and it.subtype.id~='ITEM_WEAPON_PICK' and not (it.flags.forbid or it.flags.trader or it.flags.removed or it.flags.garbage_collect) then
+    local u=dfhack.items.getHolderUnit(it) local hs=u and u.military.squad_id>=0 and df.squad.find(u.military.squad_id)
+    if not u or (hs and vol(hs)) then iron=iron+1 end
+   end
+  end
+  -- As many as there are iron weapons for, whoever holds something better first; the forge makes the rest (iron_short).
+  local open,done={},0
+  for _,sq in ipairs(vsquads) do for _,pos in ipairs(sq.positions) do
+   local spec=pos.occupant>=0 and #pos.equipment.uniform.weapon>0 and pos.equipment.uniform.weapon[0]
+   if spec then
+    n=n+1
+    if spec.mattype==0 and spec.matindex==IRONIX then done=done+1
+    elseif spec.mattype==-1 then
+     local u=occupant(pos) local fine=0
+     for _,inv in ipairs(u and u.inventory or {}) do if inv.item:getType()==df.item_type.WEAPON and inv.item.mat_type==0 and inv.item.mat_index~=IRONIX then fine=1 end end
+     table.insert(open,{spec=spec,fine=fine,id=pos.occupant})
+    end
+   end
+  end end
+  out.volunteers.iron_short=math.max(0,n-iron)
+  table.sort(open,function(a,b) if a.fine~=b.fine then return a.fine>b.fine end return a.id<b.id end)
+  if iron>done and IRONIX>=0 then
+   local changed=false
+   for i=1,math.min(#open,iron-done) do local spec=open[i].spec
+    spec.mattype=0;spec.matindex=IRONIX;changed=true;out.volunteers.iron_weapons=(out.volunteers.iron_weapons or 0)+1
+   end
+   if changed then
+    pcall(function() for kk in pairs(df.global.plotinfo.equipment.update) do df.global.plotinfo.equipment.update[kk]=true end end)
+    for _,sq in ipairs(vsquads) do for _,u in ipairs(citizens) do if u.military.squad_id==sq.id then pcall(function() u.uniform.pickup_flags.update=true end) end end end
+   end
+  end
+ end
  for _,w in ipairs(SPARE) do
   local free=0
   for _,it in ipairs(df.global.world.items.other[w[2]]) do
-   if it:getSubtype()==w[3] and it.mat_type==0 and not dfhack.items.getHolderUnit(it) and not (it.flags.forbid or it.flags.trader or it.flags.removed or it.flags.garbage_collect) then free=free+1 end
+   if it:getSubtype()==w[3] and it.mat_type==0 and it.mat_index==IRONIX and not dfhack.items.getHolderUnit(it) and not (it.flags.forbid or it.flags.trader or it.flags.removed or it.flags.garbage_collect) then free=free+1 end
   end
   local lacking={}
   for _,sq in ipairs(vsquads) do for _,pos in ipairs(sq.positions) do
    if pos.occupant>=0 then
     local has=false for _,spec in ipairs(pos.equipment.uniform[w[1]]) do if spec.item_subtype==w[3] then has=true end end
-    if not has then table.insert(lacking,pos) end
+    if not has then table.insert(lacking,pos)
+    else   -- told, but not picked up yet: one of the free pieces is spoken for
+     local u=occupant(pos) local holds=false
+     for _,inv in ipairs(u and u.inventory or {}) do if inv.item:getType()==df.item_type[w[2]] and inv.item:getSubtype()==w[3] then holds=true end end
+     if not holds then free=free-w[4] end
+    end
    end
   end end
-  if #lacking>0 and w[3]>=0 and free>=#lacking*w[4]+10 then
-   for _,pos in ipairs(lacking) do
+  -- 0.100.456: as many as there are pieces for, ten kept back for the soldiers; not all forty or none.
+  local can=math.min(#lacking,math.floor((free-10)/w[4]))
+  if can>0 and w[3]>=0 then
+   for i=1,can do local pos=lacking[i]
     local spec=df.squad_uniform_spec:new()
-    spec.item=-1;spec.item_type=df.item_type[w[2]];spec.item_subtype=w[3];spec.material_class=df.entity_material_category.Armor
-    spec.mattype=-1;spec.matindex=-1;spec.color=-1;spec.indiv_choice.whole=0
+    spec.item=-1;spec.item_type=df.item_type[w[2]];spec.item_subtype=w[3];spec.material_class=-1
+    spec.mattype=0;spec.matindex=IRONIX;spec.color=-1;spec.indiv_choice.whole=0
     pos.equipment.uniform[w[1]]:insert('#',spec)
    end
-   out.volunteers.clad=out.volunteers.clad or {};table.insert(out.volunteers.clad,w[2])
+   out.volunteers.clad=out.volunteers.clad or {};table.insert(out.volunteers.clad,w[2]..' '..can)
    pcall(function() for kk in pairs(df.global.plotinfo.equipment.update) do df.global.plotinfo.equipment.update[kk]=true end end)
    for _,sq in ipairs(vsquads) do for _,u in ipairs(citizens) do if u.military.squad_id==sq.id then pcall(function() u.uniform.pickup_flags.update=true end) end end end
   end

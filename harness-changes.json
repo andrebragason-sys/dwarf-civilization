@@ -6391,6 +6391,17 @@
       "learned": "When two wishes cannot both be had, the need behind them decides.",
       "change": "If the council wants no veins followed, only the iron and coal the fort is short of are dug from the old walls. Everything else is left.",
       "during_run": true
+    },
+    {
+      "version": "0.100.456",
+      "date": "2026-12-23",
+      "time": "08:21",
+      "fort": "Hallcages",
+      "title": "Iron for drill, steel for war, silk for moods",
+      "what_went_wrong": "Volunteers took each new steel axe as it was forged, so the soldiers were ordered into steel and out of it again, and six stood without a weapon. Goden Desisuzol had lost her mind for want of one silk cloth, and the fort still had none. Fourteen dwarves found the tables crowded, while three dining halls stood on the plans with no name left to ask for them.",
+      "learned": "What two groups both want must be told apart, not left to who comes first.",
+      "change": "Volunteers drill with iron weapons and take the iron armour that is left over, as many of them as there are pieces for; an iron axe is forged for each who has none. Steel is ordered for the soldiers only with two pieces to spare, and stays ordered. Ten pieces of silk are kept for strange moods and asked of the caravans. There are names for eight dining halls.",
+      "during_run": true
     }
   ]
 }
