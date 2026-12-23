@@ -197,6 +197,8 @@ def step(controller, snapshot):
     archers = {kb.get('archers')} | set(kb.get('archers_extra') or [])
     free = [sq for sq in free if sq.get('id') not in archers]
     types, open_ = offered(memory, world)
+    from fortress_world_ui import KINDS
+    types = [t for t in types if t in KINDS]      # 0.100.470: never a mission the harness cannot send yet (exploring)
     civs = world.get('civs') or []
     holdings = world.get('holdings') or []
     payload = facts(skills, snapshot, world, types, open_, free)

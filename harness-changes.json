@@ -6545,6 +6545,17 @@
       "learned": "A promise is kept when the one it was made to says so.",
       "change": "A promised hall that is too plain gets a fine statue, or a pedestal with one of the fort's own legendary works on it; when all are worthy, the treasures left go on show in the statue gardens. Twelve halls may be promised. A guild whose hall stands is answered without a council.",
       "during_run": true
+    },
+    {
+      "version": "0.100.470",
+      "date": "2026-12-23",
+      "time": "11:37",
+      "fort": "Hallcages",
+      "title": "No order that cannot be carried out",
+      "what_went_wrong": "The council of the world kept choosing to send a squad exploring, which the harness cannot do yet, and a demand for tribute failed because another screen opened than the one it knew.",
+      "learned": "Offer a council only what can be done, and write down what went wrong while it can still be seen.",
+      "change": "Exploring is no longer offered. When the mission screen is not the one expected, what it shows is kept to learn from.",
+      "during_run": true
     }
   ]
 }

@@ -95,6 +95,8 @@ def carry_out(steward, snapshot, order, sleep=time.sleep, dry=False):
     sleep(PAUSE)
     seen = call(steward, snapshot, 'read', squads=squads)
     if not seen.get('focus', '').startswith('world/MISSION_DETAILS'):
+        # 0.100.470: what the screen showed instead is kept, to learn from.
+        order['screen'] = [seen.get('focus')] + [(line.get('text') or '').strip() for line in seen.get('lines') or [] if (line.get('text') or '').strip()][:60]
         return undo('the mission screen did not open (%s)' % seen.get('focus'))
     kind = find(seen.get('lines'), KINDS[order['mission']], min_x=120)
     if not kind:
@@ -156,9 +158,13 @@ def step(controller, snapshot):
         return None
     if status == 'failed' and order['tries'] < TRIES and 'not done through the screen' not in note:
         order['last_error'] = note
+        if order.get('screen'):
+            memory['strange_screen'] = order.pop('screen')
         controller.loop.event('world_mission_retry', order=order, why=note)
         controller.loop.save()
         return None
+    if order.get('screen'):
+        memory['strange_screen'] = order.pop('screen')
     order['status'] = status
     order['note'] = note
     order['at'] = game_now(snapshot)
