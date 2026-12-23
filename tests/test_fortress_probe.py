@@ -80,6 +80,37 @@ class Probe(unittest.TestCase):
         dog.services(90 * 1200)
         self.assertEqual(len(said), 1)
 
+    def test_a_well_over_a_lake_does_not_end_the_search(self):
+        """0.100.427 (the owner, 2026-12-23 00:02: "it should do both")."""
+        lake = {'kind': 'lake', 'start': {'x': 95, 'y': 130, 'z': 39}, 'well': {'x': 76, 'y': 130, 'z': 39}, 'hatch': {'x': 75, 'y': 130, 'z': 39}}
+        c, skills, events, answers = fort(status='digging_access', approach='lake', plan=lake)
+        self.assertTrue(fp.wanted(skills))
+        answers += [{'shaft': {'x': 48, 'y': 12, 'top': 47}}, {'deepest': 45, 'aquifer': {'x': 49, 'y': 12, 'z': 45}}]
+        fp.step(c, at(0))
+        said = fp.step(c, at(1))
+        self.assertIs(skills['well']['plan'], lake)        # the well begun is finished
+        self.assertIn('met wet rock', said)
+        self.assertEqual(skills['probe']['status'], 'found')
+
+    def test_rooms_the_wells_corridor_runs_through_are_given_to_nobody(self):
+        import fortress_quarter as fq
+        c, skills, events, answers = fort()
+        memory = skills['rooms']
+        memory.update(quarter_top=44, quarter={'levels': [], 'given': {}, 'cores': True})
+        q = fq.quarter_of(memory)
+        self.assertTrue(q.give('deep_hall', lambda k: ('A', 't', 'L')))
+        slot = q.slots(0)[0]
+        from fortress_levelplan import to_map
+        import fortress_rules
+        skills['quarry']['plan']['start'] = {'x': 112, 'y': 119, 'z': 46}
+        t = to_map(q.grid(0), {'x': 112, 'y': 119, 'z': 46}, 44)(*slot['tiles'][0])
+        c.steward._run = lambda k, code: 'LAKE_RESULT:' + json.dumps({'lake': {'stages': [[dict(t, dig='Default')]]}})
+        size, fortress_rules.MAP_W = fortress_rules.MAP_W, 240
+        self.addCleanup(setattr, fortress_rules, 'MAP_W', size)
+        fp.lake(c, SNAP)
+        self.assertIn([0, slot['id']], memory['quarter']['spoiled'])
+        self.assertIn(slot['id'], fq.quarter_of(memory).taken(0))
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -6072,6 +6072,17 @@
       "learned": "Two dumps open at once are one dump.",
       "change": "The dumps are used by turns: at one look only the stone stores' dumps are open and only stone is marked, at the next only the refuse pit and only refuse.",
       "during_run": true
+    },
+    {
+      "version": "0.100.427",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "A well down to the cavern lake",
+      "what_went_wrong": "The fort has no well. Its miners have seen a deep lake in the cavern below, but the harness only knew wells over an aquifer, a cistern or water right under a floor. When it did find water under a floor, it named the place and never kept the plan.",
+      "learned": "The owner: do both. A lake seen in a cavern is water a well can reach, and it does not end the search for the aquifer.",
+      "change": "A well room is planned beside a hallway of the fort, clear of every room, over deep cavern water the dwarves have seen. The shaft is opened a level at a time from a stair beside it, and a hatch over that stair is locked before the well is built, so nothing climbs out of the cavern. The trial shafts for the aquifer go on meanwhile.",
+      "during_run": true
     }
   ]
 }

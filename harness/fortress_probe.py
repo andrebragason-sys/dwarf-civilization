@@ -14,6 +14,7 @@ from fortress_ai import ROOT
 from fortress_rules import due, game_now, idle
 
 SOURCE = (ROOT / 'lua' / 'probe.lua').read_text(encoding='utf-8')
+SOURCE_LAKE = (ROOT / 'lua' / 'lake.lua').read_text(encoding='utf-8')
 EVERY = 300                # A quarter of a day: one level is dug in about that.
 STUCK = 12 * 1200          # A shaft that has not gone down for twelve days is left.
 MOST = 10                  # Places looked at before the fort gives up on this ground.
@@ -49,10 +50,43 @@ def wanted(skills):
     """The mine has looked and found nothing, no well works, and the well has no plan in hand."""
     well = skills.get('well') or {}
     quarry = skills.get('quarry') or {}
-    if well.get('status') not in ('waiting_mine', 'searching', 'no_site') or well.get('plan'):
-        return False
+    if well.get('approach') != 'lake' and (well.get('status') not in ('waiting_mine', 'searching', 'no_site') or well.get('plan')):
+        return False                     # A well over a cavern lake does not end the search (the owner: "it should do both").
     from fortress_wellhouse import active
     return quarry.get('status') in ('quarried', 'done') and not mine_goes_on(skills) and not active(skills) and looking(skills)
+
+
+def lake(controller, snapshot):
+    """lua/lake.lua: a well's place over a cavern lake the dwarves have seen, beside a hallway and clear of every room."""
+    from fortress_autonomy import lua_string
+    skills = controller.a.get('skills', {})
+    rooms, plan = skills.get('rooms') or {}, (skills.get('quarry') or {}).get('plan') or {}
+    taken, free = {}, {}
+    if rooms.get('quarter_top') and plan.get('start') and (rooms.get('quarter') or {}).get('levels'):
+        from copy import deepcopy
+        import fortress_rules
+        from fortress_levelplan import to_map
+        from fortress_quarter import quarter_of
+        q = quarter_of(deepcopy(rooms), 0, plan['start'], fortress_rules.MAP_W)
+        for k in range(len(q.m['levels'])):
+            at = to_map(q.grid(k), plan['start'], rooms['quarter_top'] - k)
+            given = q.taken(k)
+            for slot in q.slots(k):
+                for x, y in list(slot['tiles']) + [slot['door']]:
+                    t = at(x, y)
+                    if slot['id'] in given:
+                        taken['%d,%d,%d' % (t['x'], t['y'], t['z'])] = True
+                    else:
+                        free[t['x'], t['y'], t['z']] = [k, slot['id']]
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'rooms': taken, 'top': rooms.get('quarter_top') or plan.get('quarry_z') or 0}
+    out = controller.steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE_LAKE)
+    got = json.JSONDecoder().raw_decode(out.split('LAKE_RESULT:', 1)[1].lstrip())[0]
+    if got.get('lake'):          # Rooms nobody has asked for yet that the well's corridor runs through are not given to anyone.
+        cut = {tuple(free[x, y, t['z']]) for stage in got['lake']['stages'] for t in stage
+               for x in range(t['x'] - 1, t['x'] + 2) for y in range(t['y'] - 1, t['y'] + 2) if (x, y, t['z']) in free}
+        spoiled = rooms.setdefault('quarter', {}).setdefault('spoiled', [])
+        spoiled += [list(c) for c in sorted(cut) if list(c) not in spoiled]
+    return got
 
 
 def step(controller, snapshot):
@@ -84,16 +118,17 @@ def step(controller, snapshot):
         memory.update(status='found', aquifer=a, shaft=None)
         memory['tried'].append({'x': shaft['x'], 'y': shaft['y'], 'result': 'aquifer', 'z': a['z']})
         foot = got.get('deepest') or a['z']
-        # The shaft is the well's own tunnel now: lua/well.lua sees the wet wall beside its stair and opens the well over it.
-        skills['well'].update(status='chosen', approach='tunnel', started_at=now, reason='a trial shaft met the aquifer',
-                              plan={'kind': 'tunnel', 'start': {'x': shaft['x'], 'y': shaft['y'], 'z': shaft['top']},
-                                    'explore': {'phase': 'down', 'bottom': foot, 'levels': shaft['top'] - foot, 'pending': [], 'tried_dirs': 0,
-                                                'watch': [{'x': shaft['x'], 'y': shaft['y'], 'z': z, 'dig': 'UpDownStair' if z < shaft['top'] else 'DownStair'}
-                                                          for z in range(shaft['top'], foot - 1, -1)]}})
+        if skills['well'].get('approach') != 'lake':
+            # The shaft is the well's own tunnel now: lua/well.lua sees the wet wall beside its stair and opens the well over it.
+            skills['well'].update(status='chosen', approach='tunnel', started_at=now, reason='a trial shaft met the aquifer',
+                                  plan={'kind': 'tunnel', 'start': {'x': shaft['x'], 'y': shaft['y'], 'z': shaft['top']},
+                                        'explore': {'phase': 'down', 'bottom': foot, 'levels': shaft['top'] - foot, 'pending': [], 'tried_dirs': 0,
+                                                    'watch': [{'x': shaft['x'], 'y': shaft['y'], 'z': z, 'dig': 'UpDownStair' if z < shaft['top'] else 'DownStair'}
+                                                              for z in range(shaft['top'], foot - 1, -1)]}})
         skills['well'].pop('no_aquifer', None)
         controller.loop.event('aquifer_found', at=a, elevation=shown(a['z']), shafts=len(memory['tried']))
-        message = 'Well: trial shaft %d met wet rock at Elevation %s. The aquifer is found; the first well goes over it.' % (
-            len(memory['tried']), shown(a['z']))
+        message = 'Well: trial shaft %d met wet rock at Elevation %s. The aquifer is found%s.' % (
+            len(memory['tried']), shown(a['z']), '' if skills['well'].get('approach') == 'lake' else '; the first well goes over it')
     elif got.get('ended'):
         end = got['ended']
     elif shaft and got.get('deepest') != shaft.get('deepest'):

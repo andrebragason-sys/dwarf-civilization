@@ -114,7 +114,7 @@ def step(controller, snapshot):
     memory['emergency'] = bool(want) or thirsty
     messages += drink_guard(controller, skills, memory, state, thirsty)
     well = skills.get('well') or {}
-    if thirsty and well.get('status') not in ('working', 'planned', 'ready_to_build') and well.get('approach') != 'over_water' \
+    if thirsty and well.get('status') not in ('working', 'planned', 'ready_to_build') and well.get('approach') not in ('over_water', 'lake') \
             and memory.get('thirst_survey') != now // DAY:
         memory['thirst_survey'] = now // DAY   # Once a day: survey again, so water that stands below a floor is used.
         well.pop('plan', None)
@@ -216,7 +216,7 @@ def flood_watch(controller, skills, memory, state):
         messages.append('Flood: water stands in %s. Nothing more is dug there; a well is put over the standing water so the '
                         'dwarves can drink from it, since they will not drink from water that deep.' % ', '.join(new))
         well = skills.get('well') or {}
-        if well.get('status') != 'working' and well.get('approach') != 'over_water':
+        if well.get('status') != 'working' and well.get('approach') not in ('over_water', 'lake'):
             well.pop('plan', None)          # Survey again: the flood is a cistern now.
             well.pop('checked_at', None)
             well['status'] = 'unplanned'

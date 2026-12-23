@@ -222,7 +222,8 @@ class Quarter:
         return k
 
     def taken(self, k):
-        return {sid for name, given in self.m['given'].items() for lvl, sid in given.get('rooms', []) if lvl == k}
+        return {sid for name, given in self.m['given'].items() for lvl, sid in given.get('rooms', []) if lvl == k} | \
+            {sid for lvl, sid in self.m.get('spoiled') or [] if lvl == k}   # 0.100.427: cut by the well's corridor
 
     def plan_level(self, choose_plan):
         """Plan the next level (rule 6: choose_plan() asks the leader of the day). None when full."""

@@ -91,14 +91,14 @@ local function wells()
 end
 -- Water reachable down an open column from q (only open, therefore seen, tiles).
 local function column(q)
- for dz=1,6 do
+ for dz=1,40 do   -- 0.100.427: as far as a shaft over a cavern lake goes; a bucket's rope has no length
   local b=at(q,0,0,-dz);local f=flags(b)
   if not f then return {depth=dz,state='edge'} end
   if f.flow_size>0 then return {depth=dz,state='water',flow=f.flow_size} end
   local s=shape(b)
   if s~='EMPTY' and s~='RAMP_TOP' then return {depth=dz,state='dry'} end
  end
- return {depth=6,state='deep'}
+ return {depth=40,state='deep'}
 end
 
 if p.mode=='survey' then
@@ -360,6 +360,27 @@ for i,list in ipairs(plan.stages) do
 end
 local col=column(w)
 state.column=col
+-- 0.100.427: over a cavern lake the miners' stair gets a hatch before the last channel opens the cavern, and it is locked as soon
+-- as the shaft is through and nobody is on the stair. No well is built before that.
+if plan.hatch and (not stage or stage==#plan.stages) then
+ local h=plan.hatch
+ local b=dfhack.buildings.findAtTile(h.x,h.y,h.z)
+ local up=b and b:getType()==df.building_type.Hatch and b:getBuildStage()==b:getMaxBuildStage()
+ if not up then
+  if not b and p.designate then
+   local nb,err=dfhack.buildings.constructBuilding{type=df.building_type.Hatch,pos=xyz(h)}
+   if nb then require('plugins.buildingplan').addPlannedBuilding(nb) else state.reason=tostring(err) end
+  end
+  state.status='sealing' emit(state) return
+ end
+ if not stage then
+  local below=0
+  for _,u in ipairs(df.global.world.units.active) do if dfhack.units.isAlive(u) and u.pos.x==h.x and u.pos.y==h.y and u.pos.z<=h.z and u.pos.z>h.z-40 then below=below+1 end end
+  if not b.door_flags.forbidden and p.designate and below==0 then b.door_flags.forbidden=true end
+  state.locked=b.door_flags.forbidden
+  if not state.locked then state.status='sealing' emit(state) return end
+ end
+end
 if stage then
  state.stage=stage;state.remaining=#remaining
  local designated,blocked=0,0
@@ -369,7 +390,7 @@ if stage then
   elseif p.designate then
    -- Only water the dwarves have uncovered stops the digging. The tunnel's final
    -- channel is meant to open the aquifer, so only it may sit beside water.
-   local breach=(plan.kind=='tunnel' and t.dig=='Channel')
+   local breach=((plan.kind=='tunnel' or plan.kind=='lake') and t.dig=='Channel')
    if f.flow_size>0 or (not breach and (wet(t) or seen_wet_neighbour(t))) then blocked=blocked+1
    else designate(t);designated=designated+1 end
   end

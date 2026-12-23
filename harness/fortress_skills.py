@@ -135,12 +135,13 @@ def harvest_step(controller, snapshot):
 
 
 WELL_SOURCE = (ROOT / 'lua' / 'well.lua').read_text(encoding='utf-8')
-APPROACHES = ('over_water', 'tunnel', 'cistern')  # over_water: 0.100.99.
+APPROACHES = ('over_water', 'tunnel', 'cistern', 'lake')  # over_water: 0.100.99.
 APPROACH_DEADLINE = 2 * SEASON  # Two seasons to make water flow, then try the other way.
 WELL_MESSAGES = {
     'needs_designation': None,
     'waiting_mine': 'Well: the mine\'s stair will look for the aquifer on its way down; the well house follows it.',
     'searching': 'Well: the mine can go no deeper and met no aquifer; trial shafts away from the fort will look for one.',
+    'sealing': 'Well ({kind}): the shaft reaches the cavern; a hatch is locked over the miners\' stair before the well is built.',
     'exploring_down': 'Well (tunnel): digging a stair shaft down, a level at a time, looking for an aquifer.',
     'exploring_sideways': 'Well (tunnel): no aquifer below the shaft; tunnelling sideways with probe stairs.',
     'aquifer_found': 'Well (tunnel): the miners uncovered an aquifer; digging the well shaft over it.',
@@ -177,7 +178,7 @@ CHOICE_SCHEMA = {'type': 'object', 'additionalProperties': False, 'required': ['
 
 
 MINERS_SOURCE = (ROOT / 'lua' / 'miners.lua').read_text(encoding='utf-8')
-DIGGING = ('needs_designation', 'exploring_down', 'exploring_sideways', 'aquifer_found', 'digging_access', 'digging_pit')
+DIGGING = ('needs_designation', 'exploring_down', 'exploring_sideways', 'aquifer_found', 'digging_access', 'digging_pit', 'sealing')
 
 
 def miners(steward, snapshot, want, assign, only_dig=False):
@@ -368,6 +369,15 @@ def well_step(controller, snapshot):
             elif searching and survey.get('tunnel'):
                 survey['tunnel'] = None
                 survey['tunnel_reason'] = 'trial shafts away from the fort look for the aquifer'
+            if not watching and quarry.get('status') in ('quarried', 'done') and not survey.get('over_water'):
+                # 0.100.427 (the owner, 2026-12-23 00:02: "it should do both"): a well over a cavern lake the dwarves have seen,
+                # while the trial shafts go on looking for the aquifer.
+                from fortress_probe import lake
+                try:
+                    found = lake(controller, snapshot)
+                    survey['lake'], survey['lake_reason'] = found.get('lake'), found.get('why')
+                except Exception as exc:
+                    controller.loop.event('lake_look_failed', error=str(exc)[:200])
             options = [a for a in APPROACHES if survey.get(a) and a not in tried[-1:]]
             if not options:
                 options = [a for a in APPROACHES if survey.get(a)]
@@ -378,15 +388,20 @@ def well_step(controller, snapshot):
             elif 'over_water' in options:
                 # 0.100.99: water already stands below a floor; a well over it works the day it is built.
                 approach, reason = 'over_water', 'fresh water already stands just below a floor here; a well over it draws at once'
+            elif 'lake' in options:
+                approach, reason = 'lake', 'the miners have seen a deep lake in the cavern below the halls'
             else:
                 facts = approach_facts(survey, snapshot, memory, controller)
                 approach, reason = choose_approach(controller, options, facts)
                 if not survey.get(approach):  # Never keep a plan that does not exist.
                     approach = options[0]
+            if options:   # 0.100.427: water under a floor was found and named, and its plan was never kept
                 memory.update(plan=survey[approach], approach=approach, reason=reason, started_at=now,
                               status='chosen')
-                controller.loop.event('well_approach_chosen', approach=approach, reason=reason, options=options)
-                message = ((message + ' ') if message else '') + 'Well: chose a %s (%s).' % (approach, reason)
+                controller.loop.event('well_approach_chosen', approach=approach, reason=reason, options=options,
+                                      well=survey[approach].get('well'))
+                message = ((message + ' ') if message else '') + 'Well: chose a %s (%s).' % (
+                    {'lake': 'shaft down to the cavern lake', 'over_water': 'well over standing water'}.get(approach, approach), reason)
     short = (snapshot.get('supplies') or {}).get('DRINK', 0) < 5 * max(1, snapshot.get('citizens', 0))
     if memory.get('plan') and memory.get('approach') != 'over_water' and short:
         # 0.100.104 (owner: "an adaptive harness ... that emulates what a player would do"): a player who sees standing
