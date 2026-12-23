@@ -42,6 +42,10 @@ SHOPS = {
     'array3': [('Workshop', 'Jewelers')] * 3,
     'array4': [('Workshop', 'MetalsmithsForge'), ('Workshop', 'MetalsmithsForge'), ('Furnace', 'WoodFurnace')],
 }
+# More bedrooms (0.100.441): the names above end at 142 rooms, while the floors of Hallcages had 376 bedrooms on their plans that
+# nobody could ask for.
+MORE_HOMES = tuple('homes%d' % n for n in range(9, 40))
+WANTS.update({name: ('B', 13) for name in MORE_HOMES})
 PROSPECTS = {'prospect_a': 'N', 'prospect_b': 'S', 'prospect_c': 'E', 'prospect_d': 'W'}
 # An office each for the officers after the first two (0.100.416).
 MORE_OFFICES = tuple('offices%d' % n for n in range(2, 9))

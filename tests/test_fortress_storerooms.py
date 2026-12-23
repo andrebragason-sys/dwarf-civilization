@@ -62,6 +62,22 @@ class Storerooms(unittest.TestCase):
         rooms.wanted(c, {'citizens': 53}, s['rooms'])
         self.assertEqual(len(told), 1)
 
+    def test_bedrooms_go_on_as_long_as_the_floors_have_any(self):
+        """0.100.441: the names ended at 142 bedrooms."""
+        s = skills()
+        homes = {n: {'status': 'done', 'slots': 4 * k, 'missing': {}} for n, k in
+                 [('homes1', 8), ('homes2', 8)] + [('homes%d' % i, 13) for i in range(3, 9)] +
+                 [(a, b) for a, b in (('lower1a', 9), ('lower1b', 10), ('lower2a', 9), ('lower2b', 10), ('lower3a', 9), ('lower3b', 10))]}
+        s['rooms']['rooms'].update(homes, **{n: {'status': 'done'} for n in ('cross', 'hall2', 'hall3', 'lower1', 'lower2', 'lower3')})
+        c = SimpleNamespace(a={'skills': s}, loop=SimpleNamespace(event=lambda k, **d: None))
+        got = rooms.bedrooms_coming(s)
+        want = rooms.wanted(c, {'citizens': got}, s['rooms'])
+        self.assertIn('homes9', want)
+        self.assertNotIn('homes10', want)
+        self.assertNotIn('homes9', rooms.wanted(c, {'citizens': got - 40}, s['rooms']))
+        s['rooms']['rooms']['homes9'] = {'status': 'done', 'slots': 52, 'missing': {}}
+        self.assertIn('homes10', rooms.wanted(c, {'citizens': got + 10}, s['rooms']))
+
 
 if __name__ == '__main__':
     unittest.main()

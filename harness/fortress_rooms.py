@@ -643,6 +643,10 @@ def bedrooms_coming(skills):
     return sum(planned for planned, _ in _bedrooms(skills))
 
 
+def order_of_homes(names):
+    return [n for n in names if n.startswith('homes') or (n.startswith('lower') and n[-1:] in 'ab')]
+
+
 def beds_built(skills):
     records = (skills.get('rooms') or {}).get('rooms') or {}
     dorms = sum((records.get(n) or {}).get('built', 0) for n in ('dorm2', 'dorm3') if 'dorm' not in ((skills.get('rooms') or {}).get('given_up') or [])) + \
@@ -775,6 +779,16 @@ def wanted(controller, snapshot, memory):
         need[first] = stone and done(hall) and (started(first) or short)
         need[second] = stone and done(hall) and settled(first) and (started(second) or short)
         before = second
+    if memory.get('quarter_mode'):      # 0.100.441: and then thirteen at a time, wherever the main fortress has bedrooms left on its floors
+        from fortress_quarter import MORE_HOMES
+        begun = [n for n in order_of_homes(need) if need[n] and not settled(n)]
+        for name in MORE_HOMES:
+            if status_of(name) is None and (begun or not (stone and done('homes3')) or room_for >= citizens + ahead or
+                                            name in (memory.get('unplaced') or [])):
+                break
+            need[name] = True
+            if not settled(name):
+                break
     # The dead need more than the first eight tombs once the fort is large.
     need['catacomb'] = stone and done('lower1') and done('tombs') and citizens >= 40
     if lost('tombs') and stand_in_ready:   # 0.100.132: the stand-in for lost tombs is not undone by the line above.
@@ -843,7 +857,7 @@ def wanted(controller, snapshot, memory):
             need[name] = stone and done('cross') and settled(before) and (status_of(name) is not None or officers >= k)
             before = name
     need['kitchen0'] = core.get('status') == 'ready' and (started('dining') or citizens >= 10)  # After beds and food.
-    order = list(ORDER)
+    order = list(ORDER) + [n for n in need if n.startswith('homes') and n not in ORDER]
     if breached_level(records):
         need['mine_seal'] = True
         order.append('mine_seal')

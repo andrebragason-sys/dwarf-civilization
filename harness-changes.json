@@ -6226,6 +6226,17 @@
       "learned": "A longing shared by most is met by turns.",
       "change": "When most of the fort longs to craft, the workshop is kept for those who long most, twelve at a time, those without work first, and wood that lies about is laid out for them. It stands open to all when most have had their turn, or while anybody is in a strange mood.",
       "during_run": true
+    },
+    {
+      "version": "0.100.441",
+      "date": "2026-12-23",
+      "time": "04:21",
+      "fort": "Hallcages",
+      "title": "Bedrooms as long as the floors have any",
+      "what_went_wrong": "Seventeen newcomers brought Hallcages to a hundred dwarves. The names for groups of bedrooms ended at 142 rooms, so from about 120 dwarves on nobody would have been given one, while the floors already planned held 376 bedrooms that no name asked for.",
+      "learned": "A list made for a small fort becomes a wall for a large one.",
+      "change": "After the last named group, bedrooms are dug thirteen at a time for as long as the main fortress has any left on its floors, always twenty ahead of the dwarves.",
+      "during_run": true
     }
   ]
 }
