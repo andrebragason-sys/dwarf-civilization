@@ -987,6 +987,9 @@ def wanted(controller, snapshot, memory):
             order.insert(order.index('deep_hall') + 1, name)
         else:
             order.append(name)
+    for name, v in sorted((memory.get('quarter_nobles') or {}).items(), key=lambda kv: int(kv[0][5:])):
+        need[name] = stone and done('deep_hall') and (v.get('unit') is not None or status_of(name) is not None)
+        order.append(name)
     for name in sorted(memory.get('extra_shops') or {}):   # 0.100.417: asked for by a workshop kind that is always full
         need[name] = stone and done('deep_hall')
         order.append(name)
@@ -1477,6 +1480,38 @@ def assign_suites(memory, snapshot):
     return suites
 
 
+def assign_quarter_nobles(skills, snapshot):
+    """0.100.436: a dining room of one's own for every post that asks for one, and a tomb. The rulers' manors stand in the grand
+    city; under Hallcages lies a cavern, no city will come, and its first baron, mayor, captain and sheriff had suites given to
+    them in rooms nobody could ever dig. Their offices and bedrooms they have in the main fortress already."""
+    from fortress_petitions import cityless
+    from fortress_quarter import NOBLE
+    memory = skills.get('rooms') or {}
+    if 'officers' not in snapshot or not cityless(skills):
+        return memory.get('quarter_nobles') or {}
+    need = {}
+    for o in snapshot.get('officers') or []:
+        for kind in ('dining', 'tomb'):
+            if o.get('id') is not None and (o.get(kind) or 0) > 0:
+                cur = need.setdefault((o['id'], kind), {'unit': o['id'], 'kind': kind, 'code': o.get('code'), 'asks': 0})
+                cur['asks'] = max(cur['asks'], o[kind])
+                for k in ('boxes', 'cabinets', 'racks', 'stands'):
+                    cur[k] = max(cur.get(k) or 0, o.get(k) or 0)
+    held = memory.setdefault('quarter_nobles', {})
+    for v in held.values():
+        key = (v.get('unit'), v.get('kind'))
+        if key in need:
+            v.update(need.pop(key))
+        elif v.get('kind') != 'tomb':      # the post was lost: the room waits for the next who holds one
+            v['unit'] = None
+    for v in sorted(need.values(), key=lambda v: (-v['asks'], v['kind'], v['unit'])):
+        empty = next((n for n, h in held.items() if h.get('unit') is None and h.get('kind') == v['kind']), None)
+        name = empty or next((n for n in NOBLE if n not in held), None)
+        if name:
+            held[name] = v
+    return held
+
+
 SUITES = tuple('city_rulers%d:%d' % (i, n) for i in range(1, 5) for n in (0, 1))   # the rulers' eight fine rooms
 
 
@@ -1935,6 +1970,7 @@ def step(controller, snapshot):
         return None
     if wing_version(memory) == 2:  # 0.100.90: the shallow wing by the owner's rules.
         plan = layout_v2(core['plan'])
+        assign_quarter_nobles(skills, snapshot)
         assign_suites(memory, snapshot)   # 0.100.230: the rulers' rooms as the nobles' suites
         plan.update(office_layout_v2(core['plan'], assign_offices(memory, snapshot)))
     else:

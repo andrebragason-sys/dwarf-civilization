@@ -63,6 +63,10 @@ EXTRA = tuple('extra%d' % n for n in range(1, 9))
 # Storerooms (0.100.425), where no mine gallery has a side room to give: which goods each takes is kept in memory['store_rooms'].
 STORES = tuple('store%d' % n for n in range(1, 25))
 WANTS.update({name: ('S', 1) for name in STORES})
+# A noble's own dining room and tomb (0.100.436), where no grand city will ever hold a manor: whose, and which, is kept in
+# memory['quarter_nobles'].
+NOBLE = tuple('noble%d' % n for n in range(1, 17))
+WANTS.update({name: ('S', 1) for name in NOBLE})
 FURNACES = ('WoodFurnace', 'Smelter', 'Kiln', 'GlassFurnace')
 
 
@@ -138,6 +142,7 @@ class Quarter:
         self.shift = shift  # 1 when the old quarter holds the stone level: the streets' levels move up one.
         with_extra(memory)
         self.stores = memory.get('store_rooms')
+        self.nobles = memory.get('quarter_nobles') or {}
         self.m = memory.setdefault('quarter', {'levels': [], 'given': {}})
         self.m.setdefault('levels', [])
         self.m.setdefault('given', {})
@@ -416,6 +421,22 @@ class Quarter:
             from fortress_storage import KINDS
             kind = (self.stores or {}).get(name) or 'furniture'
             return {'name': name, 'tiles': tiles, 'stockpiles': [dict(area, code=KINDS[kind])], 'furniture': furniture, 'finish': True}
+        elif name in NOBLE:
+            whose = self.nobles.get(name) or {}
+            mid = min(inside, key=lambda t: (abs(t['x'] * 2 - x1 - x2) + abs(t['y'] * 2 - y1 - y2), t['x'], t['y']))
+            near = next(t for t in inside if abs(t['x'] - mid['x']) + abs(t['y'] - mid['y']) == 1)
+            walls = [t for t in inside if (t['x'] in (x1, x2) or t['y'] in (y1, y2)) and abs(t['x'] - door['x']) + abs(t['y'] - door['y']) > 1]
+            own = {'owner': whose['unit']} if whose.get('unit') is not None else {}
+            if whose.get('kind') == 'tomb':
+                zones.append(dict(area, code='T', type='Tomb', **own))
+                pieces = ['Statue'] * 4
+                furniture.append(dict(mid, type='Coffin'))
+            else:
+                zones.append(dict(area, code='h', type='DiningHall', **own))
+                pieces = ['Box'] * (whose.get('boxes') or 0) + ['Cabinet'] * (whose.get('cabinets') or 0) + ['Weaponrack'] * (whose.get('racks') or 0) + \
+                    ['Armorstand'] * (whose.get('stands') or 0) + ['Statue'] * 2
+                furniture += [dict(mid, type='Table'), dict(near, type='Chair')]
+            furniture += [dict(t, type=k) for t, k in zip(walls[::2] + walls[1::2], pieces)]
         elif name == 'garden':
             zones.append(dict(area, code='m', type='MeetingHall'))
             furniture += [dict(t, type='Statue') for t in inner if (t['x'] - x1) % 2 == 1 and (t['y'] - y1) % 3 == 1][:9]

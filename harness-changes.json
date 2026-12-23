@@ -6171,6 +6171,17 @@
       "learned": "The same dwarf may stand in two books under two forms of one name.",
       "change": "A report is matched with or without the nickname, and what is confessed is known the same day. A standing clock is no longer answered with more miners.",
       "during_run": true
+    },
+    {
+      "version": "0.100.436",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "A table and a tomb for the baron",
+      "what_went_wrong": "The baron, the mayor, the captain and the sheriff had suites given to them in a grand city that can never be dug here, for a cavern lies under the fort. None of them had a dining room, and the baron no tomb.",
+      "learned": "A promise kept for a place that will not come is no promise.",
+      "change": "Where no city can come, each post that asks for them gets a dining room of its own with the chests, cabinet, rack and stand it wants, and a tomb with statues, in the main fortress. A room whose holder lost the post goes to the next.",
+      "during_run": true
     }
   ]
 }
