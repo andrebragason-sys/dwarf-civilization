@@ -25,7 +25,7 @@ class Display(unittest.TestCase):
             self.assertIn(part, fd.SOURCE)
 
     def test_the_seventh_promise_has_a_hall(self):
-        self.assertEqual(len(fq.GRANTED), 12)
+        self.assertGreaterEqual(len(fq.GRANTED), 40)     # as many as are needed (the owner, 2026-12-23 11:42)
         self.assertTrue(all(n in fq.WANTS for n in fq.GRANTED))
 
     def test_a_guild_whose_hall_stands_needs_no_council(self):

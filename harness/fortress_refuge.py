@@ -58,7 +58,8 @@ def step(controller, snapshot):
     gate = (skills.get('rooms') or {}).get('gate')
     try:
         well = (((skills.get('well') or {}).get('plan') or {}).get('hatch'))
-        result = run(controller.steward, snapshot, True, tiles(skills), gate, [(skills.get('rooms') or {}).get('mine_seal_at'), well])
+        result = run(controller.steward, snapshot, True, tiles(skills), gate, [(skills.get('rooms') or {}).get('mine_seal_at'), well,
+                      __import__('fortress_quarryway').hatch_of(skills.get('quarryway') or {})] + [c for c in (skills.get('quarryway') or {}).get('closed') or [] if 'x' in c])
         if result.get('removed'):
             controller.loop.event('hatches_removed', hatches=result['removed'])
     except Exception as exc:

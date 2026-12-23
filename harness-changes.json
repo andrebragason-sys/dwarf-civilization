@@ -6556,6 +6556,17 @@
       "learned": "Offer a council only what can be done, and write down what went wrong while it can still be seen.",
       "change": "Exploring is no longer offered. When the mission screen is not the one expected, what it shows is kept to learn from.",
       "during_run": true
+    },
+    {
+      "version": "0.100.471",
+      "date": "2026-12-23",
+      "time": "11:45",
+      "fort": "Hallcages",
+      "title": "Quarries round and under the cavern, and as many halls as are needed",
+      "what_went_wrong": "No quarry could be dug at Hallcages: the owner's rule puts them five levels under the fort, and there the cavern lies. The harness sought them only beside the main stair and gave up. Promised halls had a limit of twelve, dining halls of eight.",
+      "learned": "A rule for where to dig needs a way to get there.",
+      "change": "In any fort whose mine is stopped by a cavern, the lowest floor is surveyed for a place well clear of it. A tunnel and a stair go down there, a level at a time, each level looked over and wet rock walled, with a hatch on top before the second level is dug. If anything ever opens into the cavern the hatch is locked and the next place is begun. The quarries open off that stair, round the cavern and under it, one a week while fewer than forty stones are in reach. Halls are dug for every guild and faith promised one, and dining halls as they are needed.",
+      "during_run": true
     }
   ]
 }

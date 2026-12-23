@@ -77,6 +77,11 @@ end
 local function deep_quarry(fits)
  local home for _,l in pairs(shops) do home=home or xyz2pos(l[1].centerx,l[1].centery,l[1].z) end
  if not (home and p.quarry_top and p.quarry_mid) then return nil end
+ local walked=false
+ for z=p.quarry_top,math.max(1,p.quarry_top-10),-1 do for bx=p.quarry_mid.x-32,p.quarry_mid.x+32,16 do for by=p.quarry_mid.y-32,p.quarry_mid.y+32,16 do
+  local b=not walked and dfhack.maps.getTileBlock(bx,by,z) if b then for i=0,15 do for j=0,15 do if not walked and b.walkable[i][j]>0 and not b.designation[i][j].hidden and not b.designation[i][j].feature_global
+   and dfhack.maps.canWalkBetween(home,xyz2pos(b.map_pos.x+i,b.map_pos.y+j,z)) then walked=true end end end end end end end
+ if not walked then out.no_way=true return nil end
  for z=p.quarry_top,math.max(1,p.quarry_top-10),-1 do
   local q=search(z,{{centerx=p.quarry_mid.x,centery=p.quarry_mid.y,z=z}},7,home)
   -- Never off the cavern's own floor: whatever lives there would walk in.

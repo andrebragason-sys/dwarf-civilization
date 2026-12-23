@@ -51,10 +51,10 @@ PROSPECTS = {'prospect_a': 'N', 'prospect_b': 'S', 'prospect_c': 'E', 'prospect_
 MORE_OFFICES = tuple('offices%d' % n for n in range(2, 9))
 WANTS.update({name: ('O', 1) for name in MORE_OFFICES})
 # Dining halls with a seat for many (0.100.415).
-MESS = tuple('mess%d' % n for n in range(1, 9))     # 0.100.456: three names were spent with three dining halls free on the plans
+MESS = tuple('mess%d' % n for n in range(1, 25))     # 0.100.456: three names were spent with three dining halls free on the plans
 WANTS.update({name: ('D', 1) for name in MESS})
 # Halls the fort promised to a guild or a faith (0.100.412), where no grand city will ever hold them.
-GRANTED = tuple('granted%d' % n for n in range(1, 13))    # 0.100.469: the miners were the seventh to be promised one
+GRANTED = tuple('granted%d' % n for n in range(1, 61))    # 0.100.471 (the owner, 11:42: "make as many halls as is needed"): as many as are promised
 WANTS.update({name: ('H', 1) for name in GRANTED})
 # Training rooms of their own (0.100.422): a zone never lies on another.
 DRILL = ('drill1', 'drill2', 'drill3')

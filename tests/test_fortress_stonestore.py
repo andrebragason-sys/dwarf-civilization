@@ -131,12 +131,12 @@ class QuarryTests(unittest.TestCase):
         skills = {'rooms': {'quarter_top': 44}, 'quarry': {'plan': {'start': {'x': 112, 'y': 119, 'z': 46}}}}
         self.assertEqual(fs.quarry_place(skills), (34, {'x': 112, 'y': 119}))     # the lowest floor is z39
         self.assertEqual(fs.quarry_place({}), (None, None))
-        self.assertEqual(fs.QUARRY_BELOW, 15)
+        self.assertEqual(fs.QUARRY_BELOW, 40)
 
     def test_quarries_are_not_dug_without_end(self):
         """0.100.461 (the owner, 2026-12-23): 83 rooms of 7x7 for blocks nobody needed."""
         self.assertIn('out.digging<20 and not p.quarry_rests', fs.SOURCE)
-        self.assertEqual(fs.QUARRY_REST, 28 * 1200)
+        self.assertEqual(fs.QUARRY_REST, 7 * 1200)
         import fortress_masonry as fm
         self.assertIn('local want=(out.done or over<=0) and 0 or', fm.SOURCE)
         self.assertLess(fm.SOURCE.index('out.surplus=over'), fm.SOURCE.index('local want=(out.done'))

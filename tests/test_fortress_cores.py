@@ -48,7 +48,7 @@ class Cores(unittest.TestCase):
         import fortress_bottleneck as fb
         import fortress_quarter as fq
         import fortress_rooms as fr
-        for name in fq.GARDENS + ('mess8',):
+        for name in fq.GARDENS + ('mess7',):
             self.assertIn(name, dict(fb.AMBITIONS))
             self.assertIn(name, fr.ORDER if hasattr(fr, 'ORDER') else fr.LABELS)
         q = fq.quarter_of({'quarter': {'levels': [], 'given': {}, 'cores': True}}, 0, {'x': 112, 'y': 119, 'z': 46}, 240)

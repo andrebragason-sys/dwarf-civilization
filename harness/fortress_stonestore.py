@@ -18,9 +18,9 @@ SOURCE = (ROOT / 'lua' / 'stonestore.lua').read_text(encoding='utf-8')
 DAY = 1200
 DUMP_ROWS = 3
 DUMP_A_DAY = 150   # Loose boulders sent to the stores' dumps each day.
-QUARRY_BELOW = 15  # 0.100.199: a 7x7 quarry is dug beside the stone workshops while fewer hard boulders than this are in reach.
-#   # 0.100.461: was 40, and nothing held it back: 83 quarries in two years at Hallcages. One in four weeks now, and none while there is other digging.
-QUARRY_REST = 28 * 1200
+QUARRY_BELOW = 40  # 0.100.199: a 7x7 quarry is dug beside the stone workshops while fewer hard boulders than this are in reach.
+#   # 0.100.461: nothing held it back: 83 quarries in two years at Hallcages, off its own halls. 0.100.471: deep under the fort now, one a week.
+QUARRY_REST = 7 * 1200
 QUARRY_UNDER = 5    # 0.100.463: levels between the fort's lowest planned floor and the first quarry.
 FLUX_BELOW = 60   # 0.100.451: was 20; a steel kit for thirty takes some 170 flux stones, and a quarry comes once a month at most.
 #   # 0.100.378: the next quarry goes into limestone, chalk or the like while the smelters have fewer flux stones.
@@ -49,7 +49,8 @@ def quarry_place(skills):
     start = ((skills.get('quarry') or {}).get('plan') or {}).get('start')
     if top is None or not start:
         return None, None
-    return top - LEVELS + 1 - QUARRY_UNDER, {'x': start['x'], 'y': start['y']}
+    from fortress_quarryway import column
+    return top - LEVELS + 1 - QUARRY_UNDER, column(skills) or {'x': start['x'], 'y': start['y']}
 
 
 def turn_of(skills):
@@ -128,6 +129,7 @@ def step(controller, snapshot):
         controller.loop.event('boulders_to_dump', count=result['dumped'], loose=result.get('loose'))
     memory['last']['reachable_stone'] = result.get('reachable_stone')
     memory['last']['soil'] = bool(result.get('soil'))
+    memory['last']['no_way'] = bool(result.get('no_way'))     # nothing walked lies as deep as a quarry may (fortress_quarryway)
     if result.get('soil_left'):
         controller.loop.event('quarry_left_too_high' if result.get('too_high') else 'soil_quarry_left', tiles=result['soil_left'])
     if result.get('quarry_waits') and game_now(snapshot) - (memory.get('waits_told') or -10 ** 9) >= 7 * DAY:

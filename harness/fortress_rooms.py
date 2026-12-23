@@ -36,7 +36,7 @@ ORDER = ['gate'] + list(OFFICES) + ['dorm2', 'pantry', 'kitchen0'] + list(FARMS)
          'kitchens', 'leather', 'cloth', 'farmwork', 'prospect_c', 'cross', 'ashery', 'bowyer', 'kilns', 'crafts',
          'prospect_d', 'brewery',
          # Private bedrooms for the dwarves who keep coming: terraces off the side streets.
-         'mess1', 'mess2', 'mess3', 'mess4', 'mess5', 'mess6', 'mess7', 'mess8', 'garden', 'garden2', 'garden3', 'garden4', 'garden5', 'garden6', 'jail_hall', 'homes3', 'homes4', 'homes5', 'homes6', 'homes7', 'homes8'] + \
+         'mess1', 'mess2', 'mess3', 'mess4', 'mess5', 'mess6', 'mess7', *('mess%d' % n for n in range(8, 25)), 'garden', 'garden2', 'garden3', 'garden4', 'garden5', 'garden6', 'jail_hall', 'homes3', 'homes4', 'homes5', 'homes6', 'homes7', 'homes8'] + \
         ['catacomb'] + list(ARRAY) + [name % n for n in LEVELS for name in ('lower%d', 'lower%da', 'lower%db')] + list(MINES)
 TERRACES = {'homes3': (20, 1), 'homes4': (20, -1), 'homes5': (26, 1), 'homes6': (26, -1),
             'homes7': (32, 1), 'homes8': (32, -1)}
@@ -68,8 +68,8 @@ LABELS['mine1'] = 'a mine stair from the workshop street and a first gallery bel
 LABELS.update({'array1': 'a row of three carpenter\'s workshops', 'array2': 'a row of three mason\'s workshops',
                'array3': 'a row of three jeweller\'s workshops',
                'array4': 'two more forges and a wood furnace, to arm the squads'})
-LABELS.update({'granted%d' % n: 'a hall promised to a guild or a faith' for n in range(1, 13)})
-LABELS.update({'mess%d' % n: 'a dining hall with a seat for many' for n in range(1, 9)})
+LABELS.update({'granted%d' % n: 'a hall promised to a guild or a faith' for n in range(1, 61)})
+LABELS.update({'mess%d' % n: 'a dining hall with a seat for many' for n in range(1, 25)})
 LABELS.update({'offices%d' % n: 'an office for an officer in the main fortress' for n in range(2, 9)})
 LABELS.update({'temple%d' % n: 'a temple open to every god' for n in (2, 3, 4)})
 LABELS.update({'extra%d' % n: 'a room for two more workshops of a kind that is always busy' for n in range(1, 9)})
@@ -741,7 +741,7 @@ def wanted(controller, snapshot, memory):
         'mess1': stone and done('cross') and citizens >= 35,
         'mess2': stone and done('mess1') and citizens >= 90,
         'mess3': stone and done('mess2') and citizens >= 150,
-        **{'mess%d' % n: stone and done('mess%d' % (n - 1)) and citizens >= 50 * n for n in range(4, 9)},
+        **{'mess%d' % n: stone and done('mess%d' % (n - 1)) and citizens >= 50 * n for n in range(4, 25)},
         # 0.100.417: a temple open to all, when the one there is was given to a faith that asked.
         **{'garden%d' % n: False for n in range(2, 7)},
         'garden': False,  # Only when the council asks for it (fortress_bottleneck.next_room).
@@ -2409,6 +2409,12 @@ def step(controller, snapshot):
         plan[sname] = spec
         if sname not in want:
             want.append(sname)
+    # 0.100.471: the way down to the deep quarries (fortress_quarryway), a level at a time.
+    from fortress_quarryway import is_way, rooms_of as way_rooms, wanted as way_wanted
+    way = skills.get('quarryway') or {}
+    for sname, spec in way_rooms(way).items():
+        plan[sname] = spec
+    want = [n for n in want if not is_way(n)] + way_wanted(way, records)
     # 0.100.461: spent quarries turned into storerooms (fortress_storage).
     from fortress_storage import quarry_rooms
     for sname, spec in quarry_rooms(memory.get('quarry_stores')).items():
@@ -2421,7 +2427,7 @@ def step(controller, snapshot):
     laid = districts(skills)
     # A mine's gallery or a passage may run into a district's street (Brassvessels' mine10 cross does): it is not a room.
     taken = {(t['x'], t['y'], t['z']) for n, r in plan.items() for t in (r or {}).get('tiles') or []
-             if not n.startswith(('mine', 'drift', 'widen', 'deep', 'cross', 'prospect'))}
+             if not n.startswith(('mine', 'drift', 'widen', 'deep', 'cross', 'prospect', 'quarryway'))}
     if laid and not any((t['x'], t['y'], t['z']) in taken for r in laid.values() for t in r['tiles']):
         for dname, spec in laid.items():
             plan[dname] = spec

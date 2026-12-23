@@ -781,6 +781,8 @@ class AutonomousController:
         service('gatehouse', lambda: gatehouse_step(self, s))  # 0.100.180: the courtyard wall and its gates.
         from fortress_worksdig import step as worksdig_step
         service('worksdig', lambda: worksdig_step(self, s))  # 0.100.382: a work of several floors, only with the owner's yes.
+        from fortress_quarryway import step as quarryway_step
+        service('quarryway', lambda: quarryway_step(self, s))  # The way down to the deep quarries, clear of the cavern (0.100.471).
         from fortress_stonestore import step as stonestore_step
         service('stonestore', lambda: stonestore_step(self, s))  # 0.100.182: stone stores beside the stone workshops.
         from fortress_architect import step as architect_step

@@ -26,7 +26,7 @@ from fortress_rules import game_now
 SOURCE = (ROOT / 'lua' / 'polish.lua').read_text(encoding='utf-8')
 PACE = 600
 ENGRAVE_DAYS = 10
-SKIP = ('mine', 'drift', 'widen', 'deep', 'farm', 'gate', 'prospect', 'cross', 'core', 'quarry')
+SKIP = ('quarryway', 'mine', 'drift', 'widen', 'deep', 'farm', 'gate', 'prospect', 'cross', 'core', 'quarry')
 RANKS = ((100, ('rulers', 'office', 'noble', 'manager', 'mayor', 'baron', 'count', 'duke')),
          (90, ('temple', 'tavern', 'library', 'hall2', 'hall3', 'great_hall', 'dining', 'hall')),
          (85, ('hospital',)),
@@ -61,7 +61,7 @@ def inside(room):
     return out
 
 
-PASSAGES = ('mine', 'drift', 'widen', 'deep', 'cross', 'prospect')
+PASSAGES = ('quarryway', 'mine', 'drift', 'widen', 'deep', 'cross', 'prospect')
 
 
 def own_inside(plan, name):

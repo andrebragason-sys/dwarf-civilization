@@ -412,7 +412,6 @@ AMBITIONS = (
     ('array3', 'three jeweller\'s workshops in a row'),
     ('array4', 'two more forges and a wood furnace'),
     ('mess7', 'a seventh dining hall, so nobody eats standing'),
-    ('mess8', 'an eighth dining hall'),
     *(('garden%d' % n, 'another garden of statues, for the masons to carve and everybody to admire') for n in range(2, 7)))
 
 
