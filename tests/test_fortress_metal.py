@@ -89,6 +89,16 @@ class MetalTests(unittest.TestCase):
         squad = c.a['skills']['defence'].get('squad', {}).get('members', 0)
         self.assertEqual(kit_complete(controller({'kit': {'iron_battle_axe': max(squad, 1)}})), squad > 0)
 
+    def test_coal_is_made_into_coke(self):
+        """0.100.446."""
+        lua = (_pl.Path(__file__).resolve().parent.parent / 'lua' / 'masonry.lua').read_text(encoding='utf-8')
+        self.assertIn("ino.id=='COAL_BITUMINOUS' or ino.id=='LIGNITE' then return false", lua)
+        c = controller({'coal_bituminous': 2, 'coal_lignite': 9, 'fuel': 4, 'iron_bars': 0, 'ores': {}, 'kit': {}})
+        want = wants(c, {'citizens': 20, 'logs': 0})
+        self.assertEqual((want.get('coke_bituminous'), want.get('coke_lignite')), (2, 2))       # never more than there is fuel to start with
+        c = controller({'coal_bituminous': 2, 'fuel': 500, 'iron_bars': 0, 'ores': {}, 'kit': {}})
+        self.assertNotIn('coke_bituminous', wants(c, {'citizens': 20, 'logs': 0}))
+
     def test_nothing_before_the_stone_quarter(self):
         self.assertEqual(wants(SimpleNamespace(a={'skills': {}}), {'logs': 200}), {})
 

@@ -76,6 +76,9 @@ def miners_wanted(citizens):
     return max(3, (citizens or 0) // 12)
 
 
+COKE_ENOUGH = 200    # Bars of fuel in store beyond which coal is left as it is.
+
+
 def wants(controller, state):
     """Jobs for the furnaces, forge and jeweller, from what direct_jobs last reported."""
     skills = controller.a.get('skills', {})
@@ -120,6 +123,13 @@ def wants(controller, state):
         want['charcoal'] = (10 if (state.get('logs') or 0) > 50 else 5) + boost  # Spread over the wood furnaces.
     # Every smelting and forging burns one charcoal: never queue more than there is fuel for.
     budget = fuel
+    # 0.100.446: coal first of all: a bar of fuel burnt gives nine back, or five from lignite.
+    if fuel < COKE_ENOUGH:
+        for name in ('coke_bituminous', 'coke_lignite'):
+            n = min(3 - queued.get(name, 0), metal.get(name.replace('coke', 'coal')) or 0, budget)
+            if n > 0:
+                want[name] = n
+                budget -= n
     # 0.100.122: forge first with the bars on hand, smelt with the fuel left. Brassvessels held 105 iron bars and 40
     # soldiers without armour while every charcoal went to smelting more ore.
     spend = bars

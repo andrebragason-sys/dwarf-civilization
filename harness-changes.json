@@ -6281,6 +6281,17 @@
       "learned": "Ground that is already in use is not free ground, whatever it is made of.",
       "change": "Ploughed fields and built-over ground no longer count as sand. A sand place on such ground is taken away, another is looked for, and nobody is sent while there is none.",
       "during_run": true
+    },
+    {
+      "version": "0.100.446",
+      "date": "2026-12-23",
+      "time": "05:48",
+      "fort": "Hallcages",
+      "title": "Coal goes to the smelter, not to the mason",
+      "what_went_wrong": "The masons of Hallcages cut some 160 boulders of coal and lignite into 653 building blocks. As fuel they would have given about 1,300 bars; the fort had 28, and 113 boulders of iron ore lay waiting. The rule that was to keep coal from the masons looked for a mark that coal does not carry, and nobody had ever made coke.",
+      "learned": "A guard that has never stopped anything may be looking for the wrong thing.",
+      "change": "Coal and lignite are known by name and never cut into blocks. While fewer than 200 bars of fuel are in store, the smelter makes coke from them before anything else.",
+      "during_run": true
     }
   ]
 }

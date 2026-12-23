@@ -29,6 +29,9 @@ local function usable_stone(idx)
  local ino=mi.inorganic
  if not ino.material.flags.IS_STONE then return false end
  if #ino.metal_ore.mat_index>0 then return false end          -- Ore goes to the smelter.
+ -- 0.100.446: so does coal. It has no reaction class to know it by (only CAN_GLAZE), so the look below never found any, and
+ -- Hallcages cut some 160 boulders of coal, 1,300 bars of fuel, into blocks while 113 boulders of iron ore waited for fuel.
+ if ino.id=='COAL_BITUMINOUS' or ino.id=='LIGNITE' then return false end
  -- Flux and coal are kept for the smelters (the fort's economic-stone list marks every
  -- kind, so it cannot tell).
  local keep=false
