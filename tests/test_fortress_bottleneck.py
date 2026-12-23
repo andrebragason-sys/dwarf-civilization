@@ -1,6 +1,7 @@
 import sys as _sys, pathlib as _pl; _sys.path.insert(0, str(_pl.Path(__file__).resolve().parent.parent / 'harness'))
 """0.100.393: the harness finds for itself what holds the fort back, and learns what helped."""
 import unittest
+from unittest.mock import MagicMock
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -438,6 +439,25 @@ class Bottleneck(unittest.TestCase):
         for (kind, subject), facts in got.items():
             said = fw.encounter(fort.c, kind, subject, facts, fort.now)
         self.assertIn('digging slow', said)
+
+    def test_those_who_long_to_craft_take_turns(self):
+        """0.100.440: 54 of 74 longed to make something, and one workshop was kept busy by two or three."""
+        import json as _json
+        events = []
+        moods = {'last': {'citizens': 80, 'needs': [['CraftObject', 54]]}}
+        c = SimpleNamespace(a={'skills': {'moods': moods}}, steward=MagicMock(), dry_run=False,
+                            loop=SimpleNamespace(event=lambda k, **d: events.append(k)))
+        self.assertIn('twelve at a time', fb.craft_turns(c, 'CraftObject'))
+        self.assertEqual(fb.craft_wants(c.a['skills'], 300, 300), {})                 # nobody chosen yet
+        c.steward._run.return_value = 'CRAFTERS_RESULT:' + _json.dumps({'chosen': 12, 'longing': 54, 'shops': 1})
+        fb.set_crafters(c, {'save': 's', 'site': 1})
+        self.assertEqual(fb.craft_wants(c.a['skills'], 300, 300), {'crafts': 5})
+        self.assertEqual(fb.craft_wants(c.a['skills'], 20, 300), {'stone_crafts': 5})
+        self.assertEqual(fb.craft_wants(c.a['skills'], 20, 20), {})
+        moods['last']['needs'] = [['CraftObject', 10]]
+        fb.set_crafters(c, {'save': 's', 'site': 1})
+        self.assertNotIn('craft_turns', c.a['skills']['bottleneck'])
+        self.assertEqual(events, ['craft_turns_over'])
 
 
 if __name__ == '__main__':

@@ -611,6 +611,9 @@ def brew_step(controller, snapshot):
     stock_want, stalled = stock_wants(controller, state, now)
     for name, count in stock_want.items():
         want[name] = max(want.get(name, 0), count)
+    from fortress_bottleneck import craft_wants
+    for name, count in craft_wants(controller.a.get('skills') or {}, state.get('logs'), state.get('hard_boulders')).items():
+        want[name] = max(want.get(name, 0), count)
     for name in glut(controller, want, state['citizens']):
         want.pop(name)
     if stalled:

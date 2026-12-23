@@ -64,7 +64,7 @@ HALL_FOR = {'PrayOrMeditate': 'temple', 'MakeMerry': 'tavern', 'Excitement': 'ta
 
 
 # Needs that no hall answers, with a remedy of their own.
-NEED_WAYS = ('EatGoodMeal', 'AcquireObject', 'MartialTraining')
+NEED_WAYS = ('EatGoodMeal', 'AcquireObject', 'MartialTraining', 'CraftObject')
 
 
 def need_share(skills, need):
@@ -536,6 +536,35 @@ def idle_work(c, snapshot, now):
     return got
 
 
+CRAFTERS = (ROOT / 'lua' / 'crafters.lua').read_text(encoding='utf-8')
+
+
+def craft_turns(c, subject):
+    _skill(c, 'bottleneck')['craft_turns'] = {'on': True}
+    return 'the craftsdwarfs\' workshop is kept for those who long most to make something, twelve at a time, with work laid out for them'
+
+
+def craft_wants(skills, logs, boulders):
+    """What is laid out for those whose turn it is (0.100.440): wood while plenty lies about, else stone; nothing when the turns are off."""
+    turns = (skills.get('bottleneck') or {}).get('craft_turns') or {}
+    if not turns.get('on') or not (turns.get('last') or {}).get('chosen'):
+        return {}
+    return {'crafts': 5} if (logs or 0) >= 150 else {'stone_crafts': 5} if (boulders or 0) >= 100 else {}
+
+
+def set_crafters(c, snapshot):
+    from fortress_autonomy import lua_string
+    turns = _skill(c, 'bottleneck')['craft_turns']
+    if need_share(c.a.get('skills') or {}, 'CraftObject') < 0.25:      # Most have had their turn.
+        turns['on'] = False
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': not getattr(c, 'dry_run', False), 'on': turns['on']}
+    out = c.steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + CRAFTERS)
+    turns['last'] = json.JSONDecoder().raw_decode(out.split('CRAFTERS_RESULT:', 1)[1].lstrip())[0]
+    if not turns['on']:
+        _skill(c, 'bottleneck').pop('craft_turns')
+        c.loop.event('craft_turns_over', last=turns['last'])
+
+
 def upkeep(c, snapshot, now):
     """Remedies that must be kept up as dwarves come and go, once a day."""
     memory = _skill(c, 'bottleneck')
@@ -543,6 +572,9 @@ def upkeep(c, snapshot, now):
     if 'save' in snapshot and now - memory.get('hands_at', -10 ** 9) >= DAY:
         memory['hands_at'] = now
         memory['hands'] = idle_work(c, snapshot, now)
+    if 'save' in snapshot and memory.get('craft_turns') and now - memory.get('crafters_at', -10 ** 9) >= DAY:
+        memory['crafters_at'] = now
+        set_crafters(c, snapshot)
     if _skill(c, 'food').get('chosen_cooks') and now - memory.get('cooks_at', -10 ** 9) >= DAY:
         memory['cooks_at'] = now
         memory['cooks'] = set_cooks(c, snapshot)
@@ -637,6 +669,7 @@ FITS = {
     ('need_unmet', 'fine_food'): lambda c, s, f: s == 'EatGoodMeal',
     # Only with hands to spare: a drilling dwarf does no other work meanwhile.
     ('need_unmet', 'drill_squad'): lambda c, s, f: s == 'MartialTraining' and barracks_ready(c) and (f.get('dwarves_idle_percent') or 0) >= 15,
+    ('need_unmet', 'craft_turns'): lambda c, s, f: s == 'CraftObject' and bool((((_skill(c, 'bottleneck').get('looks') or [{}])[-1].get('shops') or {}).get('Craftsdwarfs') or {}).get('built')),
     ('need_unmet', 'export_more'): lambda c, s, f: s == 'AcquireObject',
     ('need_unmet', 'more_wares'): lambda c, s, f: s == 'AcquireObject',
     ('build_idle', 'next_room'): lambda c, s, f: bool(ambitions(c)),

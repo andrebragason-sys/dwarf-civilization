@@ -6215,6 +6215,17 @@
       "learned": "A ready-made rule was made for somebody else's fort.",
       "change": "The brewing orders stop at what this fort wants to keep, ten drinks a dwarf in spring and summer and twenty before winter. An order that waits on its own conditions is left waiting.",
       "during_run": true
+    },
+    {
+      "version": "0.100.440",
+      "date": "2026-12-23",
+      "time": "03:52",
+      "fort": "Hallcages",
+      "title": "Something made with one's own hands",
+      "what_went_wrong": "54 of 74 grown dwarves longed to make something with their own hands. The fort had one craftsdwarfs' workshop, and its few jobs went to whoever stood nearest.",
+      "learned": "A longing shared by most is met by turns.",
+      "change": "When most of the fort longs to craft, the workshop is kept for those who long most, twelve at a time, those without work first, and wood that lies about is laid out for them. It stands open to all when most have had their turn, or while anybody is in a strange mood.",
+      "during_run": true
     }
   ]
 }

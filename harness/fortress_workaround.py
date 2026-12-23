@@ -264,6 +264,7 @@ PLAYBOOK = {
                        ('buy', bottleneck.buy, 84 * DAY, 'buy it from the next caravan')),
     'need_unmet': (('one_cook', bottleneck.one_cook, 150 * DAY, 'let only the best cook work the kitchens, so the meals grow fine enough'),
                    ('drill_squad', bottleneck.drill_squad, 100 * DAY, 'let those who long for it drill in a squad of volunteers, by turns'),
+                   ('craft_turns', bottleneck.craft_turns, 100 * DAY, 'keep the craftsdwarfs\' workshop for those who long most to make something, by turns'),
                    ('fine_food', bottleneck.fine_food, 200 * DAY, 'buy fine food from the caravans'),
                    ('more_wares', bottleneck.more_wares, 100 * DAY, 'make more trinkets: a dwarf takes one as his own when he carries it to the stores'),
                    ('export_more', bottleneck.export_more, 200 * DAY, 'send more trinkets out, so new ones are carried and there is room for them')),
