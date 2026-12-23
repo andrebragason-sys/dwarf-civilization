@@ -1155,6 +1155,15 @@ for _,squad in ipairs(drilled) do if p.barracks then
   -- 0.100.237: never through dfhack.military.updateRoomAssignments: twice the game crashed 'while saving buildings' at
   -- the first save after it gave a squad a room (12-17 16:48, the archery range for squad 381; 12-19 01:53, the
   -- barracks for new squad 387). A squad without a barracks waits (out.barracks_waiting) until it is given one as a player does.
+  -- 0.100.444: a squad with a barracks of its own elsewhere has one. Only the first barracks was looked at, so the squads that
+  -- got their own training rooms were never put on a drill routine: at Hallcages 40 of 55 soldiers never drilled, and 73 dwarves longed to.
+  if not assigned then
+   for _,b in ipairs(df.global.world.buildings.other.ACTIVITY_ZONE) do
+    if b:getSubtype()==df.civzone_type.Barracks then
+     for _,info in ipairs(b.squad_room_info) do if info.squad_id==squad.id and info.mode.train then assigned=true end end
+    end
+   end
+  end
   if not assigned then out.barracks_waiting=(out.barracks_waiting or 0)+1 end
   if not assigned and p.act and p.assign_rooms then
    local done=pcall(dfhack.military.updateRoomAssignments,squad.id,zone.id,{train=true})

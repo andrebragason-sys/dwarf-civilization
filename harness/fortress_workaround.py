@@ -409,6 +409,8 @@ def encounter(c, kind, subject, facts=None, now=None):
     if not ways:
         t['exhausted_at'] = now
         t['way'] = None
+        if kind == 'build_idle' and not t['tried']:
+            return None     # 0.100.444: every room asked for is dug and nothing fits: that is rest, not trouble (the council ordered a cage for it)
         c.loop.event('workaround_exhausted', trouble=kind, subject=subject, tried=t['tried'])
         return 'every way round %s (%s) has been tried; it needs another way, and is tried again next season' % (
             kind.replace('_', ' '), subject)

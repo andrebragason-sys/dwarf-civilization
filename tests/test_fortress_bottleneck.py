@@ -259,6 +259,13 @@ class Bottleneck(unittest.TestCase):
         self.assertEqual(fb.ambitions(fort.c), [])
         self.assertTrue(fb.FITS[('build_idle', 'more_miners')](fort.c, 'fort', {}))
 
+    def test_a_fort_at_rest_is_no_trouble(self):
+        """0.100.444: with nothing to dig and no way that fits, nobody is asked for a remedy."""
+        fort = Fort({'rooms': {'rooms': {'mine1': {'status': 'breached'}}, 'wanted': []}})
+        self.assertIsNone(fw.encounter(fort.c, 'build_idle', 'fort', {}, 10))
+        self.assertNotIn('workaround_exhausted', [str(c.args[0]) for c in getattr(fort.c.loop.event, 'call_args_list', [])])
+        self.assertIsNone(fw.encounter(fort.c, 'build_idle', 'fort', {}, 20))
+
     def test_those_who_long_to_drill(self):
         """0.100.408: eleven of fourteen longed for it, and a volunteers' squad came only with the fortieth dwarf."""
         import fortress_skills as fs

@@ -6259,6 +6259,17 @@
       "learned": "A long wait has one cause that can be timed. The harness had been writing down which pass was slow, and nobody had asked what that pass was doing.",
       "change": "Food stores and dining corners are now laid as plain stockpiles and their lists are ticked directly. Tried in the game against the old ones: the same settings, in a hundredth of a second.",
       "during_run": true
+    },
+    {
+      "version": "0.100.444",
+      "date": "2026-12-23",
+      "time": "05:15",
+      "fort": "Hallcages",
+      "title": "Every squad drills in its own barracks",
+      "what_went_wrong": "Forty of the 55 soldiers of Hallcages never trained. Two thirds of the fort longed to drill or to fight. The harness gave a drill routine only to squads that used the first barracks; the squads with newer training rooms were counted as having none. The council was also asked again and again about iron shields and steel that only waited their turn behind another piece on the same anvil, and it once ordered a cage because there was nothing left to dig.",
+      "learned": "A rule written when there was one of something must be read again when there are two.",
+      "change": "A squad is put on its drill routine in whichever barracks it has. Work that waits its turn in a busy workshop is no longer called stuck. A fort with nothing left to dig and nothing that fits is left in peace.",
+      "during_run": true
     }
   ]
 }

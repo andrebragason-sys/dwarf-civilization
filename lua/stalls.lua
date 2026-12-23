@@ -27,7 +27,11 @@ if p.mode=='scan' then
   if j.order_id~=-1 then from[j.order_id]=(from[j.order_id] or 0)+1 end
   if not HAUL[j.job_type] and #out.jobs<400 then
    local h=holder(j) local w=dfhack.job.getWorker(j)
-   if (h or j.flags.suspend) and not w then
+   -- 0.100.444: a job behind another that is being worked at in the same shop waits its turn. Hallcages' council was asked about
+   -- iron shields, steel and hematite again and again, one smith having ten pieces before them.
+   local turn=false
+   if h and not w and not j.flags.suspend then for _,o in ipairs(h.jobs) do if dfhack.job.getWorker(o) then turn=true break end end end
+   if (h or j.flags.suspend) and not w and not turn then
     out.jobs[#out.jobs+1]={id=j.id,name=job_name(j),suspended=j.flags.suspend or nil,building=h and h.id or nil,order=j.order_id~=-1 and j.order_id or nil,z=j.pos.z,x=j.pos.x,y=j.pos.y}
    end
   end
