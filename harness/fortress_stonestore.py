@@ -19,7 +19,8 @@ DAY = 1200
 DUMP_ROWS = 3
 DUMP_A_DAY = 150   # Loose boulders sent to the stores' dumps each day.
 QUARRY_BELOW = 40  # 0.100.199: a 7x7 quarry is dug beside the stone workshops while fewer hard boulders than this are in reach.
-FLUX_BELOW = 20    # 0.100.378: the next quarry goes into limestone, chalk or the like while the smelters have fewer flux stones.
+FLUX_BELOW = 60   # 0.100.451: was 20; a steel kit for thirty takes some 170 flux stones, and a quarry comes once a month at most.
+#   # 0.100.378: the next quarry goes into limestone, chalk or the like while the smelters have fewer flux stones.
 
 
 def run(steward, snapshot, act, have, keep, last_quarry=None, quarry_stale=False, flux_below=FLUX_BELOW, **levers):

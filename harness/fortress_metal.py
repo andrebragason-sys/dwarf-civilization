@@ -194,6 +194,7 @@ def wants(controller, state):
             budget -= afford
     # 0.100.448: a whole kit in iron is followed by one in steel, a kind at a time, so a squad changes all together.
     better = [] if missing else steel_missing(metal, members(controller))
+    steel -= sum(cost * queued.get(steel_name(n), 0) for n, cost in KIT)      # 0.100.451: bars already asked for by the forges
     if better:
         name, cost, count = better[0]
         afford = min(count - queued.get(steel_name(name), 0), 3, steel // cost, max(0, budget - 4))

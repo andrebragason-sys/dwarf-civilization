@@ -6336,6 +6336,17 @@
       "learned": "Where a queue can be counted, let the queue decide.",
       "change": "When the volunteers' squads are full and ten or more wait to join, another squad is opened, up to one for every 25 dwarves.",
       "during_run": true
+    },
+    {
+      "version": "0.100.451",
+      "date": "2026-12-23",
+      "time": "07:12",
+      "fort": "Hallcages",
+      "title": "The soldiers' axes are the soldiers'",
+      "what_went_wrong": "When 32 steel axes were forged, all thirty soldiers of Hallcages were ordered into steel, and six of them stood without an axe. Volunteers drill with any weapon they like, and eight steel axes hung on their belts. The council was also asked about the shearing again and again, while the wool simply had not grown.",
+      "learned": "Count what a dwarf can take, not what the fort owns.",
+      "change": "A steel piece counts for the soldiers only if one of them holds it or nobody does. Six more axes are forged, and until then the six may take iron. Steel already promised to the forges is not promised twice. A new flux quarry is dug earlier, at 60 stones instead of 20. Shearing and milking orders are left to wait.",
+      "during_run": true
     }
   ]
 }

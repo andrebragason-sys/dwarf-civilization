@@ -58,7 +58,7 @@ class StoneStoreTests(unittest.TestCase):
         with mock.patch.object(fs, 'run', side_effect=run), mock.patch.object(fs, 'idle', return_value=False):
             for day in (1, 3, 20, 30):
                 fs.step(c, {'year': 1, 'tick': day * 1200, 'save': 'x', 'site': 1})
-        self.assertEqual(asked, [20, 0, 0, 20])
+        self.assertEqual(asked, [fs.FLUX_BELOW, 0, 0, fs.FLUX_BELOW])
         self.assertIn('economic_stone[ix]=1', fs.SOURCE)
 
     def test_lost_store_is_looked_for_again(self):

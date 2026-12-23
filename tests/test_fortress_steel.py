@@ -55,6 +55,10 @@ class SteelTest(unittest.TestCase):
         full = {n: 60 for n, _ in fm.KIT}
         self.assertFalse([k for k in wants(dict(metal, kit_steel=full)) if k.startswith('steel_')])
         self.assertEqual(fm.steel_missing({'kit_steel': dict(full, iron_gauntlets=31)}, 30), [('iron_gauntlets', 1, 15)])
+        busy = lambda jobs: {'skills': {'rooms': {'rooms': {'deep_hall': {'status': 'done'}}}, 'supply': {'metal': dict(metal, bars={'STEEL': 4}), 'jobs': jobs}}}
+        with patch.object(fm, 'kit_missing', return_value=[]), patch.object(fm, 'members', return_value=30):       # 0.100.451
+            got = fm.wants(SimpleNamespace(a=busy({'steel_battle_axe': 4})), {'citizens': 100, 'logs': 500})
+        self.assertNotIn('steel_battle_axe', got)                                       # the four bars are spoken for
         self.assertEqual(fm.steel_missing({}, 30), [])                                  # not counted yet: nothing is asked for
 
     def test_the_next_quarry_goes_into_flux_rock(self):

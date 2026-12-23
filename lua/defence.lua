@@ -465,7 +465,11 @@ for _,squad in ipairs(squads) do if p.act and p.iron then
   for _,w in ipairs(IRON_KIT) do
    local n=0
    for _,it in ipairs(df.global.world.items.other[w[2]]) do
-    if it:getSubtype()==w[3] and it.mat_type==0 and it.mat_index==steel and not (it.flags.forbid or it.flags.trader or it.flags.removed or it.flags.garbage_collect) then n=n+1 end
+    if it:getSubtype()==w[3] and it.mat_type==0 and it.mat_index==steel and not (it.flags.forbid or it.flags.trader or it.flags.removed or it.flags.garbage_collect) then
+     -- 0.100.451: not what a volunteer, a guard or a civilian holds
+     local u=dfhack.items.getHolderUnit(it) local hs=u and u.military.squad_id>=0 and df.squad.find(u.military.squad_id)
+     if not u or (hs and not vol(hs) and not guard(hs)) then n=n+1 end
+    end
    end
    local enough=steel>=0 and men>0 and n>=men*((w[1]=='gloves' or w[1]=='shoes') and 2 or 1)
    for _,pos in ipairs(squad.positions) do

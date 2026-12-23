@@ -251,10 +251,18 @@ for _,i in ipairs(df.global.world.items.other.WEAPON) do
  if not i.flags.trader and not i.flags.forbid and i:getSubtype()==PICK then metal.picks=metal.picks+1 end
 end
 metal.kit_steel={}
+-- 0.100.451: a steel piece on a volunteer's or a civilian's belt is not the soldiers' (volunteers take any weapon they like, and
+-- eight of Hallcages' 32 steel axes were theirs: six soldiers ordered into steel stood without an axe).
+local function for_soldiers(i)
+ local u=dfhack.items.getHolderUnit(i)
+ if not u then return true end
+ local s=u.military.squad_id>=0 and df.squad.find(u.military.squad_id)
+ return s and s.alias~='Volunteers' and s.alias~='Fortress guard'
+end
 for name,k in pairs(KIT) do
  local n,s=0,0
  for _,i in ipairs(df.global.world.items.other[k.kind]) do
-  if not i.flags.trader and not i.flags.forbid and i.mat_type==0 and i:getSubtype()==k.sub then n=n+1 if i.mat_index==STEEL then s=s+1 end end  -- any metal (0.100.270)
+  if not i.flags.trader and not i.flags.forbid and i.mat_type==0 and i:getSubtype()==k.sub then n=n+1 if i.mat_index==STEEL and for_soldiers(i) then s=s+1 end end  -- any metal (0.100.270)
  end
  metal.kit[name]=n;metal.kit_steel[name]=s   -- 0.100.448
 end

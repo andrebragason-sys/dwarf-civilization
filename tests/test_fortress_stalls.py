@@ -12,6 +12,14 @@ DAY = fs.DAY
 SNAP = {'save': 's', 'site': 1, 'year': 0, 'tick': 0}
 
 
+class Growing(unittest.TestCase):
+    def test_wool_that_grows_is_no_stall(self):
+        """0.100.451."""
+        order = lambda name: {'id': 5, 'name': name, 'active': True, 'left': 2, 'jobs': 0}
+        self.assertEqual(fs.marks({'orders': [order('ShearCreature')]}), {})
+        self.assertEqual(list(fs.marks({'orders': [order('SpinThread')]})), ['order:5'])
+
+
 class Fort:
     """A fort whose clay order never moves until it is taken off the list."""
 

@@ -93,10 +93,15 @@ def listed(value):
     return value if isinstance(value, list) else []
 
 
+GROWS = ('ShearCreature', 'MilkCreature')
+
+
 def marks(scan):
     """{key: (kind, id, name, days it may stand, a mark that changes when it moves)}"""
     out = {}
     for o in listed(scan.get('orders')):
+        if o.get('name') in GROWS:
+            continue   # 0.100.451: it waits for the wool to grow, not for a remedy (asked about six times in an hour, and told the owner)
         if o.get('active') and (o.get('left') or 0) > 0:
             out['order:%d' % o['id']] = ('order', o['id'], o['name'], ORDER_DAYS, o['left'])
     for j in listed(scan.get('jobs')):
