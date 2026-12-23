@@ -52,6 +52,13 @@ class OreVeins(unittest.TestCase):
             lp.stair_of = stair
         self.assertEqual((len(asked), told[0][0]), (2, 'ore_followed'))
 
+    def test_the_ore_is_looked_at_with_no_room_to_dig(self):
+        """0.100.454."""
+        source = (fo.ROOT / 'harness' / 'fortress_rooms.py').read_text(encoding='utf-8')
+        rest = source[source.index("controller.loop.event('build_idle'"):]
+        self.assertLess(rest.index('old_walls('), rest.index("return 'Rooms: %s.' % said"))
+        self.assertEqual(source.count('old_walls(controller, snapshot, memory, plan, quarry_plan)'), 3)
+
     def test_hidden_and_damp_rock_is_left(self):
         self.assertIn('not b.designation[x][y].hidden', fo.SOURCE)
         self.assertIn('f.flow_size>0 or f.water_table', fo.SOURCE)

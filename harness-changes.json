@@ -6369,6 +6369,17 @@
       "learned": "A wait needs a sign that the thing waited for has begun.",
       "change": "The question is known now: the fort's own folder is chosen, never a copy somebody named. If the game still shows the fort a minute after the menu was asked for, it is asked for again, twice at most, and then given up for an hour. A dwarf who has lost her mind is no longer enlisted as a volunteer.",
       "during_run": true
+    },
+    {
+      "version": "0.100.454",
+      "date": "2026-12-23",
+      "time": "07:49",
+      "fort": "Hallcages",
+      "title": "Ore for idle miners",
+      "what_went_wrong": "The rule that sends the miners to the ore in the old walls never ran. The harness ends its look at the rooms when no room is waiting to be dug, and the ore was looked at after that, so it was skipped just when the miners were free.",
+      "learned": "Work meant for idle hands must not stand behind the busy ones.",
+      "change": "The ore is also looked at when no room is waiting.",
+      "during_run": true
     }
   ]
 }

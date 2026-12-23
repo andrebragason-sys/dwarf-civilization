@@ -417,6 +417,14 @@ def prospect(steward, snapshot, area, keep=(), only=None, auto=False):
     return json.JSONDecoder().raw_decode(output.split('PROSPECT_RESULT:', 1)[1].lstrip())[0]
 
 
+def old_walls(controller, snapshot, memory, plan, quarry_plan):
+    """0.100.452: ore and coal beside old workings, clear of every room on the plans. Returns a message or None."""
+    from fortress_oreveins import follow
+    from fortress_quarter import quarter_of
+    from fortress_rules import MAP_W
+    return follow(controller, snapshot, plan, quarter_of(memory, 0, quarry_plan['start'], MAP_W), quarry_plan['start'], quarry_plan['quarry_z'])
+
+
 def _bedrooms(skills):
     """(beds planned, beds still missing) for each private-bedroom room that is dug."""
     records = (skills.get('rooms') or {}).get('rooms') or {}
@@ -2513,8 +2521,15 @@ def step(controller, snapshot):
             lost_now = sorted(n for n, r in records.items() if (r or {}).get('status') in ('flooded', 'breached'))
             controller.loop.event('build_idle', unplaced=waiting, lost=lost_now[:20])
     if not active:
+        # 0.100.454: with no room to dig the pass ended here, and the ore was never looked at just when the miners were free.
+        said = None
+        if quartered == 'full' and records.get('deep_hall'):
+            try:
+                said = old_walls(controller, snapshot, memory, plan, quarry_plan)
+            except Exception as exc:
+                controller.loop.event('prospect_failed', error=str(exc)[:300])
         controller.loop.save()
-        return None
+        return 'Rooms: %s.' % said if said else None
     if 'burial_hall' in active:  # Its shape is kept once begun.
         from fortress_burial import remember
         remember(skills, dict(records, burial_hall={'status': 'digging'}))
@@ -2654,13 +2669,9 @@ def step(controller, snapshot):
                 messages.append('the miners follow %d newly seen tiles of ore and gems (%s)' % (
                     found['marked'], ', '.join(sorted(k.lower().replace('_', ' ') for k in kinds)[:5])))
             memory['veins'] = found
-            if quartered == 'full':     # 0.100.452: beside old workings, clear of every room on the plans
-                from fortress_oreveins import follow as follow_ore
-                from fortress_quarter import quarter_of as floors_of
-                said = follow_ore(controller, snapshot, plan, floors_of(memory, 0, quarry_plan['start'], __import__('fortress_rules').MAP_W),
-                                  quarry_plan['start'], quarry_plan['quarry_z'])
-                if said:
-                    messages.append(said)
+            said = old_walls(controller, snapshot, memory, plan, quarry_plan) if quartered == 'full' else None
+            if said:
+                messages.append(said)
         except Exception as exc:
             controller.loop.event('prospect_failed', error=str(exc))
     try:  # The grand city: its style after the leader, its site once the mine has found one.
