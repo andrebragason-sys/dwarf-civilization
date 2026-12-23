@@ -23,6 +23,8 @@ SAVE_WAIT = 75 * 60          # the first save took 26 minutes on a crawling game
 TITLE_WAIT = 5 * 60
 LOAD_WAIT = 20 * 60
 POLL = 15
+BACK_LOOKS = 4               # looks at the fort's own screen before the save menu is asked for again
+TRY_AGAIN = 3600             # after a save that never began
 WORLD_TRIES = 6
 LOST = 1200                  # a fort that comes back more than a day younger was loaded from the wrong save
 
@@ -88,11 +90,22 @@ def reload(runner, save, site, fort, sleep=time.sleep, clock=time.monotonic, wri
     def saved(answer):
         if at_title(answer):
             return True
-        if not nudged and any('Save to this timeline' in row for row in answer.get('rows') or []):
-            nudged.append(call(runner, 'click', text='Save to this timeline'))
+        if not nudged and any('Save to this timeline' in row or 'Save to timeline folder: region' in row for row in answer.get('rows') or []):
+            nudged.append(call(runner, 'where'))
+            return False
+        # 0.100.453: a game that is saving does not answer. One that answers from the fort's own screen has not begun: the menu is
+        # asked for again, twice at most, and then it is given up instead of waiting for the title for an hour.
+        if str(answer.get('focus') or '').startswith('dwarfmode/Default'):
+            back.append(answer)
+            if len(back) % BACK_LOOKS == 0:
+                if len(back) >= 3 * BACK_LOOKS:
+                    return True
+                call(runner, 'quit')
         return False
-    if not poll(runner, 'read', saved, SAVE_WAIT, sleep, clock):
-        receipt.update(stage='save', why='the title did not come back')
+    back = []
+    answer = poll(runner, 'read', saved, SAVE_WAIT, sleep, clock)
+    if not answer or not at_title(answer):
+        receipt.update(stage='save', why='the title did not come back' if not answer else 'the save menu did not take the choice')
         return receipt
     receipt['saved_after'] = int(clock() - started)
     # 0.100.431: what was just written is what is loaded. Hallcages was saved to its timeline's folder (region10) and loaded from
@@ -175,6 +188,9 @@ def step(controller, snapshot):
         return 'Refresh: the fort was saved and loaded again; %s lingering clouds gone.' % receipt.get('flows_before')
     if receipt.get('stage') == 'check':
         memory['at'] = 0   # not quiet yet: try again next cycle
+        controller.loop.save()
+    elif receipt.get('stage') == 'save':
+        memory['at'] = time.time() - REAL_GAP + TRY_AGAIN
         controller.loop.save()
     return None
 

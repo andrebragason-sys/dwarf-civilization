@@ -591,6 +591,7 @@ end
 for _,u in ipairs(citizens) do
  if dfhack.units.isAdult(u) and u.hist_figure_id>=0 and not officers[u.hist_figure_id] and u.military.squad_id<0
    and not cook_of[u.id] and (not trade(u) or rota[u.id]) and not (commander and u.id==commander.id) and longs(u)
+   and dfhack.units.isSane(u) and u.mood<0   -- 0.100.453: a stonecutter gone raving mad was enlisted, and died the next month
    -- Not a patient, and not one who may diagnose (0.99.1: drill and sparring filled the
    -- hospital, and the diagnosers lay in it themselves).
    and not u.status.labors.DIAGNOSE and #u.body.wounds==0

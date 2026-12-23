@@ -26,8 +26,8 @@ class Game:
         if phase == 'quit':
             self.screen = 'submenu' if self.miss else 'saving'
             return {'ok': True}
-        if phase == 'click':
-            if extra.get('text') == 'Save to this timeline' and self.screen == 'submenu':
+        if phase == 'where':
+            if self.screen == 'submenu':
                 self.screen = 'saving'
                 return {'ok': True}
             return {'ok': False}
@@ -132,7 +132,25 @@ class RefreshTest(unittest.TestCase):
         game = Game(miss_second_click=True)
         receipt, _ = run(game)
         self.assertTrue(receipt['ok'], receipt)
-        self.assertIn(('click', {'text': 'Save to this timeline'}), game.calls)
+        self.assertIn(('where', {}), game.calls)
+
+    def test_a_menu_that_never_takes_the_choice_is_given_up(self):
+        """0.100.453: the harness waited 26 minutes at a playing game for a title that did not come."""
+        class Deaf(Game):
+            def __call__(self, runner, phase, **extra):
+                got = super().__call__(runner, phase, **extra) if phase != 'read' else {'focus': 'dwarfmode/Default', 'rows': []}
+                if phase == 'read':
+                    self.calls.append((phase, extra))
+                return got
+        game = Deaf()
+        receipt, clock = run(game)
+        self.assertEqual((receipt['ok'], receipt['stage']), (False, 'save'))
+        self.assertIn('did not take', receipt['why'])
+        self.assertEqual([c[0] for c in game.calls].count('quit'), 3)
+        self.assertLess(clock.t, 5 * 60)
+
+    def test_the_fort_is_never_saved_over_a_copy_somebody_named(self):
+        self.assertIn("'Save to timeline folder: (region%d+)%s'", fr.SOURCE)
 
     def test_save_not_found_stops_at_pick(self):
         game = Game(hit=9)

@@ -30,6 +30,14 @@ local function click(x,y,screen)
  gps.precise_mouse_x=math.floor((x+0.5)*px/sw) gps.precise_mouse_y=math.floor((y+0.5)*py/sh)
  gui.simulateInput(screen or dfhack.gui.getCurViewscreen(true),'_MOUSE_L')
 end
+-- 0.100.453: where to save. With a copy of the fort in another folder the game does not offer 'Save to this timeline' but asks
+-- which folder ('Save to timeline folder: region10'): the game's own (regionN), never a copy somebody named. At Hallcages the
+-- question was not known, the menu was closed, and the harness waited 26 minutes for a title that did not come.
+local function save_choice()
+ local x,y=find('Save to this timeline') if x then return x,y end
+ local w,h=dfhack.screen.getWindowSize()
+ for y=0,h-1 do local s=row_text(y,w) local a,b,name=s:find('Save to timeline folder: (region%d+)%s') if a then return math.floor((a+b-2)/2),y,name end end
+end
 local function done() print('REFRESH_RESULT:'..json.encode(out)) end
 if p.phase=='status' then
  out.ok=true
@@ -62,6 +70,11 @@ if p.phase=='check' then
  out.ok=#why==0
  return done()
 end
+if p.phase=='where' then
+ local x,y,name=save_choice() out.folder=name
+ if x then click(x,y) out.ok=true else out.why='no known place to save in the menu' end
+ return done()
+end
 if p.phase=='quit' then
  if not out.focus:find('^dwarfmode/Default') then out.why='not on the fort screen' return done() end
  local mi=df.global.game.main_interface
@@ -74,7 +87,7 @@ if p.phase=='quit' then
   click(x,y)
   -- The game then asks where to save: 'Save to this timeline' (its recommended choice) saves over the save in use.
   dfhack.timeout(10,'frames',function()
-   local x2,y2=find('Save to this timeline')
+   local x2,y2=save_choice()
    if not x2 then mi.options.open=false print('REFRESH_LATE:'..json.encode({phase='quit',saved=false})) return end
    click(x2,y2)
    print('REFRESH_LATE:'..json.encode({phase='quit',saved=true}))

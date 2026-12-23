@@ -6358,6 +6358,17 @@
       "learned": "A rule that protects rooms need not protect the rock where no room will ever be.",
       "change": "Once a day the miners take up to 24 tiles of ore or coal that the dwarves have uncovered and can walk up to. They keep two tiles from everything on the fort's plans, twelve from the well, and leave damp rock alone. What the fort is short of comes first: iron, then coal, then what it has least of.",
       "during_run": true
+    },
+    {
+      "version": "0.100.453",
+      "date": "2026-12-23",
+      "time": "07:43",
+      "fort": "Hallcages",
+      "title": "Which folder, the game asked",
+      "what_went_wrong": "The harness saves the fort and loads it again when dead clouds pile up. This time the game asked which folder to save to, because a copy of the fort lay in another folder. The harness did not know the question, closed the menu, and then waited 26 minutes for a title screen that did not come, while the fort played on with nobody watching. Nobody died of it.",
+      "learned": "A wait needs a sign that the thing waited for has begun.",
+      "change": "The question is known now: the fort's own folder is chosen, never a copy somebody named. If the game still shows the fort a minute after the menu was asked for, it is asked for again, twice at most, and then given up for an hour. A dwarf who has lost her mind is no longer enlisted as a volunteer.",
+      "during_run": true
     }
   ]
 }
