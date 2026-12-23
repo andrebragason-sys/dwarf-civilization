@@ -57,8 +57,11 @@ def water_step(controller, snapshot):
     if idle(controller):
         return None
     now = game_now(snapshot)
-    if memory.get('checked_at') is not None and 0 <= now - memory['checked_at'] < 1200:
-        return None  # Once a game day: rivers freeze and thaw.
+    # Once a game day: rivers freeze and thaw. 0.100.458: with no shore found the whole map is walked, four to six seconds with the
+    # game held, a fourteenth of all play at Hallcages; the same answer three days running is asked again only after a week.
+    rest = 7 * 1200 if memory.get('same', 0) >= 3 and memory.get('status') == 'unreachable' else 1200
+    if memory.get('checked_at') is not None and 0 <= now - memory['checked_at'] < rest:
+        return None
     memory['checked_at'] = now
     before = memory.get('known') or memory.get('result') or {}
     known = {'water': before['water'], 'shore': before['shore']} if before.get('shore') and before.get('water') else None
@@ -67,7 +70,7 @@ def water_step(controller, snapshot):
         memory['known'] = {'water': result.get('water'), 'shore': result.get('shore')}
     status = 'reachable' if result['status'] == 'reachable' else 'unreachable'
     previous = memory['status']
-    memory.update(status=status, result=result)
+    memory.update(status=status, result=result, same=memory.get('same', 0) + 1 if status == previous else 0)
     controller.loop.save()
     if status != previous:
         controller.loop.event('water_access_observed', status=status, result=result)

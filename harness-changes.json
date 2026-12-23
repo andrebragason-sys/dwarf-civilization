@@ -6413,6 +6413,17 @@
       "learned": "What lies on the shelf may already have a name on it.",
       "change": "Pieces promised to a volunteer no longer count for the soldiers. All volunteers are told to drill with iron at once and wrestle until their axe is forged, up to six at a time.",
       "during_run": true
+    },
+    {
+      "version": "0.100.458",
+      "date": "2026-12-23",
+      "time": "08:59",
+      "fort": "Hallcages",
+      "title": "No shore today, no shore tomorrow",
+      "what_went_wrong": "Every game day the harness searched the whole map of Hallcages for a shore to drink from, with the game held for four to six seconds, though the answer was the same each time and the well works. That was a fourteenth of all play.",
+      "learned": "An answer of no is worth remembering as well as an answer of yes.",
+      "change": "After the same answer three days running, the map is searched again only once a week.",
+      "during_run": true
     }
   ]
 }
