@@ -6237,6 +6237,17 @@
       "learned": "A list made for a small fort becomes a wall for a large one.",
       "change": "After the last named group, bedrooms are dug thirteen at a time for as long as the main fortress has any left on its floors, always twenty ahead of the dwarves.",
       "during_run": true
+    },
+    {
+      "version": "0.100.442",
+      "date": "2026-12-23",
+      "time": "04:26",
+      "fort": "Hallcages",
+      "title": "Goods without a room share a roomy one, and storerooms go on",
+      "what_went_wrong": "The armour room of Hallcages held nine things on ninety tiles, while weapons, bolts, cut gems, cloth and sheets lay in the hallways because no stockpile took them. All 24 storerooms the harness had names for were dug and still full, while sixteen more, two of them large, stood on the plans and could not be asked for.",
+      "learned": "Before digging a room for something, look for a room that stands half empty.",
+      "change": "Small goods with no stockpile at all are now let into the roomiest pile of small goods that is at least half empty. There are names for 60 storerooms and up to ten for one kind of goods, but the later ones only take rooms drawn as storerooms, never a hall or a workshop.",
+      "during_run": true
     }
   ]
 }

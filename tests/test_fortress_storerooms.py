@@ -34,6 +34,23 @@ class Storerooms(unittest.TestCase):
         s['rooms']['rooms']['mine1']['status'] = 'done'
         self.assertIsNone(fs.quarter_store(s))
 
+    def test_small_goods_without_a_pile_share_a_roomy_one(self):
+        """0.100.442."""
+        memory = {'kinds': {'armor': {'tiles': 90, 'free': 81}, 'food': {'tiles': 9, 'free': 0}},
+                  'loose': {'armor': 31, 'weapons': 16, 'ammo': 42, 'leather': 3, 'food': 300, 'wood': 298}}
+        self.assertEqual(fs.pileless(memory), ['ammo', 'weapons'])       # food and wood never share; three hides can wait
+        sent, told = [], []
+        c = SimpleNamespace(steward=SimpleNamespace(_run=lambda *a: sent.append(a[1]) or 'SHARE_RESULT:{"shared":{"ammo":34,"weapons":34},"free":81}'),
+                            loop=SimpleNamespace(event=lambda k, **d: told.append((k, d))))
+        self.assertEqual(fs.share_piles(c, {'save': 's', 'site': 1}, memory), ['ammo', 'weapons'])
+        self.assertIn('SHARE_RESULT', sent[0])
+        self.assertEqual(told[0][0], 'piles_shared')
+
+    def test_a_storeroom_with_no_place_stops_the_asking(self):
+        s = skills(store1='food')
+        s['rooms']['unplaced'] = ['store1']
+        self.assertIsNone(fs.quarter_store(s))
+
     def test_the_room_is_one_stockpile_and_is_wanted(self):
         memory = {'quarter': {'levels': [], 'given': {}, 'cores': True}, 'store_rooms': {'store1': 'food', 'store2': 'bars_blocks'}}
         q = fq.quarter_of(memory)

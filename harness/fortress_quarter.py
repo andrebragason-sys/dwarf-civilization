@@ -65,7 +65,7 @@ WANTS.update({name: ('H', 1) for name in TEMPLES})     # 0.100.417: a temple to 
 # Another workshop of any kind, where no planned room holds one (0.100.417): which kind is kept in memory['extra_shops'].
 EXTRA = tuple('extra%d' % n for n in range(1, 9))
 # Storerooms (0.100.425), where no mine gallery has a side room to give: which goods each takes is kept in memory['store_rooms'].
-STORES = tuple('store%d' % n for n in range(1, 25))
+STORES = tuple('store%d' % n for n in range(1, 61))      # 0.100.442: 24 names were spent with sixteen storerooms free on the plans
 WANTS.update({name: ('S', 1) for name in STORES})
 # A noble's own dining room and tomb (0.100.436), where no grand city will ever hold a manor: whose, and which, is kept in
 # memory['quarter_nobles'].
@@ -766,6 +766,8 @@ class CoreQuarter(Quarter):
         for _ in range(2 * LEVELS + 2):
             got = self.exact(want, shops)
             if got is None and self.add_wing(want) is None and self.plan_level(choose_plan, want) is None:
+                if name in STORES[24:]:     # 0.100.442: that many storerooms may not eat the halls and workshops
+                    return False
                 got = self._find(want, None if shops else WANTS[name][1], shops)     # any great room will do
                 if got is None:
                     return False

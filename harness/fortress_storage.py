@@ -12,6 +12,11 @@ from fortress_ai import ROOT
 from fortress_rules import due, game_now, idle
 
 SOURCE = (ROOT / 'lua' / 'storage.lua').read_text(encoding='utf-8')
+SHARE = (ROOT / 'lua' / 'share_pile.lua').read_text(encoding='utf-8')
+# The small goods kept in bins, which can share one pile (0.100.442), and DFHack's name for each kind's settings.
+SHARERS = {'weapons': 'cat_weapons', 'armor': 'cat_armor', 'ammo': 'cat_ammo', 'gems': 'cat_gems', 'cloth': 'cat_cloth', 'leather': 'cat_leather',
+           'sheet': 'cat_sheets', 'finished_goods': 'cat_finished_goods'}
+SHARE_FREE = 20
 EVERY = 1200
 # The kinds an overflow storeroom is made for (stockpile settings flag -> quickfort code). Stone has room enough in the
 # quarry's piles; corpses and refuse have the refuse pit and the graves.
@@ -19,7 +24,7 @@ KINDS = {'furniture': 'u', 'finished_goods': 'g', 'food': 'f', 'cloth': 'h', 'le
          'wood': 'w', 'weapons': 'p', 'armor': 'd', 'ammo': 'z', 'gems': 'e', 'sheet': 'S'}
 AT_ONCE = 2
 LOOSE = 12          # Goods of a kind lying about before a storeroom is dug for it.
-MOST = 6            # Storerooms of the main fortress for one kind (they are five by five).
+MOST = 10           # Storerooms of the main fortress for one kind (they are five by five).
 LOST = ('flooded', 'breached', 'skipped')
 
 
@@ -86,13 +91,39 @@ def quarter_store(skills):
     state = lambda name: (records.get(name) or {}).get('status')
     waiting = [n for n in given if state(n) not in LOST + ('done',)]
     name = next((n for n in STORES if n not in given), None)
-    if name is None or len(waiting) >= AT_ONCE:
+    if name is None or len(waiting) >= AT_ONCE or any(n in (rooms.get('unplaced') or []) for n in waiting):
         return None
     able = [k for k in KINDS if tight(k, kinds.get(k)) and (loose.get(k) or 0) >= LOOSE
             and k not in [given[n] for n in waiting] and sum(1 for n, g in given.items() if g == k and state(n) not in LOST) < MOST]
     if not able:
         return None
     return name, max(able, key=lambda k: (k == 'food', loose[k] / (1 + sum(1 for g in given.values() if g == k))))
+
+
+def pileless(memory):
+    """0.100.442: the small goods that lie about and have no stockpile at all."""
+    kinds, loose = memory.get('kinds') or {}, memory.get('loose') or {}
+    return sorted(k for k in SHARERS if not (kinds.get(k) or {}).get('tiles') and (loose.get(k) or 0) >= LOOSE)
+
+
+def share_piles(controller, snapshot, memory):
+    """Kinds with no pile go into the roomiest pile of small goods, if one stands half empty. Returns the kinds given a place."""
+    from fortress_autonomy import lua_string
+    lone = pileless(memory)
+    if not lone:
+        return []
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'kinds': {k: SHARERS[k] for k in lone}, 'may': sorted(SHARERS), 'least': SHARE_FREE}
+    try:
+        output = controller.steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SHARE)
+        result = json.JSONDecoder().raw_decode(output.split('SHARE_RESULT:', 1)[1].lstrip())[0]
+    except Exception as exc:
+        controller.loop.event('storage_failed', error=str(exc)[:300])
+        return []
+    shared = result.get('shared') or {}
+    if not shared:
+        return []
+    controller.loop.event('piles_shared', kinds=sorted(shared), pile=next(iter(shared.values())), free=result.get('free'))
+    return sorted(shared)
 
 
 def step(controller, snapshot):
@@ -111,6 +142,9 @@ def step(controller, snapshot):
     memory['kinds'] = result.get('kinds') or {}
     memory['loose'], memory['rotting'] = result.get('loose') or {}, result.get('rotting') or 0
     said = []
+    shared = share_piles(controller, snapshot, memory)
+    for kind in shared:                 # no storeroom is dug for what has just been given a place
+        memory['loose'].pop(kind, None)
     for _ in range(AT_ONCE):
         new = quarter_store(controller.a['skills'])
         if not new:
@@ -122,6 +156,8 @@ def step(controller, snapshot):
     told = memory.get('told')
     memory['told'] = tight_now
     controller.loop.save()
+    if shared:
+        return 'Stores: %s will share a roomy storeroom.' % ', '.join(k.replace('_', ' ') for k in shared)
     if said:
         return 'Stores: a storeroom will be dug for %s.' % ' and one for '.join(said)
     if tight_now and tight_now != told:
