@@ -145,7 +145,20 @@ class Steward:
             script.write_text(source, encoding='utf-8')
             pending = folder / ('request-%s.tmp' % ident)
             pending.write_text('%s\n%s\n' % (ident, str(script).replace('\\', '/')), encoding='utf-8')
-            os.replace(pending, request)
+            # 0.100.483: two may speak to the game at once: the other's message is let through first, and Windows refuses the move for
+            # as long as the game holds the file open.
+            asked = time.time()
+            while True:
+                try:
+                    if request.exists() and time.time() - asked < 5:
+                        time.sleep(0.02)
+                        continue
+                    os.replace(pending, request)
+                    break
+                except PermissionError:
+                    if time.time() - asked >= 10:
+                        raise
+                    time.sleep(0.05)
             limit = self.BRIDGE_WAIT if self._bridge == 'ok' else self.BRIDGE_PROVE
             started = time.time()
             while True:

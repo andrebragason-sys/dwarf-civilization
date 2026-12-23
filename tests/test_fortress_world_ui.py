@@ -166,6 +166,25 @@ class ArchersHomeTest(unittest.TestCase):
         self.assertIn("free = [sq for sq in free if sq.get('id') not in archers]", src)
 
 
+class LeftOpen(unittest.TestCase):
+    def test_a_screen_left_open_is_closed(self):
+        """0.100.483: a rehearsal died half way and left the mission's draft open."""
+        at = ['world/MISSION_DETAILS', 'world/NORMAL', 'dwarfmode/Default']
+        clicks = []
+
+        def call(steward, snapshot, mode, **k):
+            if mode == 'click':
+                clicks.append((k['x'], k['y']))
+                at.pop(0)
+                return {}
+            return {'focus': at[0], 'lines': [{'y': 2, 'text': ' ' * 184 + 'Remove'}, {'y': 65, 'text': ' ' * 186 + 'Done'}]}
+        events, m = [], {'on_screen': True}
+        c = types.SimpleNamespace(a={'skills': {'world': m}}, steward=object(), loop=types.SimpleNamespace(event=lambda k, **d: events.append(k), save=lambda: None))
+        with mock.patch.object(w, 'call', call), mock.patch.object(w, 'idle', return_value=False), mock.patch.object(w, 'PAUSE', 0):
+            w.step(c, {'year': 0, 'tick': 10, 'save': 's', 'site': 1})
+        self.assertEqual((clicks, events, m['on_screen']), ([(185, 2), (187, 65)], ['world_screen_closed'], False))
+
+
 class Follow(unittest.TestCase):
     """0.100.478: 'sent' is not proof that anybody left."""
 

@@ -291,11 +291,38 @@ def follow(controller, snapshot, memory):
     return None
 
 
+def close(steward, snapshot, sleep=time.sleep):
+    """Off the world screen with its own buttons, a draft that is open taken back first. True once the fort is seen again."""
+    for _ in range(6):
+        seen = call(steward, snapshot, 'read')
+        focus, lines = seen.get('focus') or '', seen.get('lines')
+        if not focus.startswith('world'):
+            return True
+        at = (find(lines, 'Remove', min_x=150) if focus.startswith('world/MISSION_DETAILS') else None) or \
+            find(lines, 'Cancel', min_x=150) or find(lines, 'Done', min_x=150)
+        if not at:
+            return False
+        call(steward, snapshot, 'click', x=at[0] + 1, y=at[1])
+        sleep(PAUSE)
+    return False
+
+
 def step(controller, snapshot):
     skills = controller.a.setdefault('skills', {})
     memory = skills.setdefault('world', {})
     if idle(controller) or not getattr(controller, 'steward', None):
         return None
+    if memory.get('on_screen'):          # 0.100.483: the harness was stopped with the world screen open (never the owner's own look at it)
+        try:
+            shut = close(controller.steward, snapshot)
+        except Exception as exc:
+            shut = False
+            controller.loop.event('world_screen_failed', error=str(exc)[:200])
+        if not shut:
+            return None
+        memory['on_screen'] = False
+        controller.loop.event('world_screen_closed')
+        controller.loop.save()
     # 0.100.294: an order is carried out in the season it was given, or it lapses (an order two seasons old sent the
     # archers on a raze when the world screen first worked).
     season = game_now(snapshot) // SEASON
@@ -312,10 +339,14 @@ def step(controller, snapshot):
             controller.loop.event('world_follow_failed', error=str(exc)[:200])
             return None
     order['tries'] = order.get('tries', 0) + 1
+    memory['on_screen'] = True
+    controller.loop.save()
     try:
         status, note = carry_out(controller.steward, snapshot, order)
     except Exception as exc:
         status, note = 'failed', str(exc)[:200]
+    else:
+        memory['on_screen'] = False
     if status == 'waiting':
         order['tries'] -= 1
         return None

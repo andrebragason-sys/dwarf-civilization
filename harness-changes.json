@@ -6677,6 +6677,17 @@
       "learned": "Where the one who went has written a report, read the report.",
       "change": "The game's own mission reports are read: a squad that has one was there. A place once explored is not sent to again.",
       "during_run": true
+    },
+    {
+      "version": "0.100.483",
+      "date": "2026-12-23",
+      "time": "23:44",
+      "fort": "Hallcages",
+      "title": "One speaks at a time",
+      "what_went_wrong": "Two messages reached the game in the same instant, one was refused, and the world screen stood open with a mission half written.",
+      "learned": "Before speaking, let the other finish; and whoever is called away leaves the door as he found it.",
+      "change": "A message waits until the one before it is taken, and is tried again if the file is held. If the overseer is ever stopped with the world screen open, it closes it first thing when it is back; a screen somebody else opened is left alone.",
+      "during_run": true
     }
   ]
 }
