@@ -6204,6 +6204,17 @@
       "learned": "What one waits for must not be used up by the others.",
       "change": "All gem cutting stops while a mood wants a rough gem, and ten are kept uncut instead of five. What lies out of the moody dwarf's reach is not counted as at hand, and if a mood ends in madness the notes say what it still waited for. No shaft is dug beyond a tunnel that met the aquifer.",
       "during_run": true
+    },
+    {
+      "version": "0.100.439",
+      "date": "2026-12-23",
+      "time": "03:26",
+      "fort": "Hallcages",
+      "title": "Enough drink is enough",
+      "what_went_wrong": "The stills went on until 3,000 drinks lay in store, whatever the fort's size, because DFHack's ready-made brewing orders say so. For 83 dwarves that was 36 each, mostly five to a barrel, and 333 barrels stood on the floors. An order held back by its own conditions was also taken for stuck and switched on by hand.",
+      "learned": "A ready-made rule was made for somebody else's fort.",
+      "change": "The brewing orders stop at what this fort wants to keep, ten drinks a dwarf in spring and summer and twenty before winter. An order that waits on its own conditions is left waiting.",
+      "during_run": true
     }
   ]
 }

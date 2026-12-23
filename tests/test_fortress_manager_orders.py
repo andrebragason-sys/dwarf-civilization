@@ -6,6 +6,19 @@ from unittest.mock import MagicMock, patch
 
 
 class LateApprovalTest(unittest.TestCase):
+    def test_an_order_its_own_conditions_hold_back_is_not_stuck(self):
+        """0.100.439: the brewing orders wait while there is drink enough; nobody switches them on by hand."""
+        from types import SimpleNamespace
+        import fortress_skills as fsk
+        told = []
+        c = SimpleNamespace(a={'skills': {}}, loop=SimpleNamespace(event=lambda k, **d: told.append(k)))
+        memory, order = {}, {'id': 2, 'name': 'brew_plants', 'active': False, 'held': True}
+        for day in range(6):
+            self.assertEqual(fsk.watch_orders(c, memory, {'orders': [order]}, day * 1300), (False, [], None))
+        self.assertEqual(told, [])
+        fsk.watch_orders(c, memory, {'orders': [dict(order, held=None)]}, 7 * 1300)
+        self.assertEqual(told, ['orders_recheck'])
+
     def test_a_day_late_is_approved(self):
         from fortress_skills import brew_step
         c = SimpleNamespace(a={'skills': {'well': {'status': 'working'}}}, steward=MagicMock(), loop=MagicMock(), dry_run=False)

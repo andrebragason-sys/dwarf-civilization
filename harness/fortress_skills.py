@@ -477,7 +477,8 @@ def supply(steward, snapshot, orders=(), validate=False, recheck=False, activate
     from fortress_autonomy import lua_string
     from fortress_stocks import count_spec
     payload = {'save': snapshot['save'], 'site': snapshot['site'], 'orders': list(orders), 'validate': validate,
-               'recheck': recheck, 'activate': list(activate), 'count': count_spec()}
+               'recheck': recheck, 'activate': list(activate), 'count': count_spec(),
+               'drink_most': snapshot.get('drink_most')}
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SUPPLY_SOURCE)
     if 'SUPPLY_RESULT:' not in output:
         raise RuntimeError('No supply receipt')
@@ -507,7 +508,7 @@ def watch_orders(controller, memory, state, now):
     stuck = []
     for order in state.get('orders', []):
         first = seen.setdefault(str(order['id']), now)
-        if not order['active'] and now - first >= 1200:
+        if not order['active'] and not order.get('held') and now - first >= 1200:
             stuck.append(order)
     was = memory.get('orders_stuck', False)
     if not stuck:
@@ -552,7 +553,7 @@ def brew_step(controller, snapshot):
     # waited for hours), orders waiting more than a game day are approved directly too, as when there is none.
     waiting_since = memory.setdefault('unvalidated_seen', {})
     late = any(0 <= now - t >= 1200 for t in waiting_since.values())
-    state = supply(controller.steward, snapshot, validate=no_manager or late)
+    state = supply(controller.steward, dict(snapshot, drink_most=memory.get('target')), validate=no_manager or late)
     seen_now = [str(i) for i in (state.get('unvalidated') or []) if isinstance(i, int)]
     memory['unvalidated_seen'] = {k: waiting_since.get(k, now) for k in seen_now} if not (no_manager or late) else {}
     if late and state.get('validated'):

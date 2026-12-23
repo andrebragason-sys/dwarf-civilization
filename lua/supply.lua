@@ -52,7 +52,14 @@ for name,spec in pairs(ORDERS) do
   if (o.amount_left>0 or o.amount_total==0) and df.job_type[o.job_type]==spec.job
    and (not spec.reaction or o.reaction_name==spec.reaction) then
    out.pending[name]=(out.pending[name] or 0)+o.amount_left
-   table.insert(out.orders,{id=o.id,name=name,left=o.amount_left,validated=o.status.validated,active=o.status.active})
+   -- 0.100.439: DFHack's ready-made brewing orders go on until 3,000 drinks are in store, whatever the fort's size: Hallcages kept
+   -- 3,000 for 83 dwarves, five to a barrel, and 333 barrels stood on its floors. The most is what the fort wants to keep.
+   if p.drink_most and name:find('brew') then for _,c in ipairs(o.item_conditions) do
+    if c.item_type==df.item_type.DRINK and c.compare_type==df.logic_condition_type.AtMost and c.compare_val~=p.drink_most then
+     if not out.drink_most_was then out.drink_most_was=c.compare_val end c.compare_val=p.drink_most end end end
+   -- An order whose own conditions hold it back is waiting as it should: it is never switched on by hand.
+   table.insert(out.orders,{id=o.id,name=name,left=o.amount_left,validated=o.status.validated,active=o.status.active,
+    held=(not o.status.active and #o.item_conditions>0) or nil})
   end
  end
 end
