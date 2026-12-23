@@ -2233,6 +2233,16 @@ def step(controller, snapshot):
         levels_before = len((memory.get('quarter') or {}).get('levels') or [])
         chooser = leader_chooser(controller, snapshot)
         unplaced = []
+        # 0.100.465: a room found no place last time: the floors may grow north and south too, once the ground there is known. Once a day.
+        if memory.get('quarter', {}).get('cores') and set(memory.get('unplaced') or []) & {n for n in want if handles(n) and n not in plan} \
+                and game_now(snapshot) - (memory.get('ground_read') or -10 ** 9) >= 1200:
+            from fortress_quarter import read_ground
+            memory['ground_read'] = game_now(snapshot)
+            try:
+                quarter.ground = read_ground(controller.steward, snapshot, range(1, levels_before), top)
+            except Exception as exc:
+                controller.loop.event('ground_unread', error=str(exc)[:300])
+        joined = len(quarter.m.get('wings_added') or [])
         for n in want:
             if handles(n) and n not in plan and not quarter.give(n, chooser):
                 unplaced.append(n)
@@ -2243,6 +2253,11 @@ def step(controller, snapshot):
                 controller.loop.event('room_unplaceable', room=n, levels=len(quarter.m['levels']))
                 messages_pre.append('%s has no room on the main fortress\'s levels; it waits for the grand city' % label(n))
         memory['unplaced'] = sorted(unplaced)
+        for w in (quarter.m.get('wings_added') or [])[joined:]:
+            if w['side'] in 'NS':
+                controller.loop.event('floor_grows', side=w['side'], plan=w.get('plan'), elevation=shown(top - w['level']))
+                messages_pre.append('a new part of the fortress is joined to the %s of the stair hall on Elevation %d' % (
+                    'north' if w['side'] == 'N' else 'south', shown(top - w['level'])))
         plan.update(quarter.records(quarry_plan['start'], top, quarter_stair_top(quarry_plan, top)))
         for level in quarter.m['levels'][levels_before:]:
             level['where'] = __import__('fortress_rules').level_name(

@@ -20,6 +20,29 @@ class Cores(unittest.TestCase):
     def test_the_file_holds_the_cores(self):
         self.assertEqual([e['key'] for e in lb.read_bundle()['cores']], list(fc.BUILTIN))
 
+    def test_full_floors_grow_north_and_south_on_sound_rock(self):
+        """0.100.465 (the owner, 2026-12-21: floors of three to six layouts in each direction)."""
+        import copy, json
+        import fortress_quarter as fq
+        at = {'x': 112, 'y': 119, 'z': 46}
+        memory = {'quarter': {'levels': [], 'given': {}, 'cores': True}}
+        q = fq.quarter_of(memory, 0, at, 240)
+        for n in ['deep_hall', 'tavern'] + list(fq.MESS):
+            q.give(n, lambda k: ('A', 't', 'L'))
+        while q.add_wing('H') is not None or q.plan_level(lambda k: ('A', 't', 'L')) is not None:
+            pass
+        before = copy.deepcopy(q.records(at, 44, 45))
+        self.assertIsNone(q.add_wing('H'))                       # nothing without a look at the ground
+        q.ground = {k: ({(x, y) for x in range(0, 100) for y in range(240)} if k == 1 else set()) for k in range(1, 6)}
+        self.assertEqual(q.add_wing('H'), 1)
+        self.assertEqual(q.m['levels'][1]['wings'][-1]['side'], 'S')     # the north of that floor is wet
+        self.assertEqual(json.dumps(q.records(at, 44, 45), sort_keys=True), json.dumps(before, sort_keys=True))
+        g = q.grid(1)
+        ways = [s for s in q.slots(1) if s['id'] // 1000 == 3]
+        self.assertTrue(ways and all(s['way'] for s in ways))    # every room there can be walked to
+        q.ground[2] = {(x, y) for x in range(240) for y in range(240)}
+        self.assertEqual(q.add_wing('H'), 3)
+
     def test_a_broken_core_is_refused(self):
         g = fc.CORES['core_square_cross']()
         for y, row in enumerate(g):

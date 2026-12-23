@@ -6490,6 +6490,17 @@
       "learned": "A queue is only a queue if those behind it wait, and if the first can finish.",
       "change": "A hall sets no new seat until its turn has come and its old ones are taken up. A meal or drink pile where a seat belongs is laid elsewhere in the hall.",
       "during_run": true
+    },
+    {
+      "version": "0.100.465",
+      "date": "2026-12-23",
+      "time": "10:42",
+      "fort": "Hallcages",
+      "title": "Full floors grow north and south",
+      "what_went_wrong": "All six floors of Hallcages had a part joined east and west of the stair hall and were called full: another dining hall had no place, and with nothing left to dig no stone came up either.",
+      "learned": "Full on two sides is only half full.",
+      "change": "When a room finds no place, the harness looks at the ground the dwarves know and joins a new part north or south of a stair hall, on any floor below the first where all of that ground is dry, solid rock. The first two go south, on Elevations 39 and 38; no room already laid is moved.",
+      "during_run": true
     }
   ]
 }

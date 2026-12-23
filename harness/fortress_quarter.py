@@ -510,6 +510,13 @@ CORNERS = (12, 33)        # the rooms' middle rows, counted from the core's top 
 CROSS = (6, 40)           # the cross street's rows beside them
 
 
+LIES = {'S': 'E', 'N': 'W'}      # which side a layout below or above the core lies on once the floor is turned (0.100.465)
+
+
+def turn(g):
+    return [list(r) for r in zip(*g)]
+
+
 def gap(wing):
     """The width of the ground between the core and a joined layout."""
     from fortress_levelplan import CONNECTOR
@@ -563,6 +570,7 @@ class CoreQuarter(Quarter):
     def __init__(self, memory, shift=0, anchor=None, size=None):
         super().__init__(memory, shift)
         self.m['cores'] = True
+        self.ground = None       # {level: (x, y) map tiles where no hall may be joined}; read when the floors are full (0.100.465)
         self.anchor, self.size = anchor, size
         self._pieces = {}
         self.floor, self.top = memory.get('quarter_floor'), memory.get('quarter_top')
@@ -587,6 +595,7 @@ class CoreQuarter(Quarter):
         """A layout as it is joined: its main stair and northwest stair turned to street, and the rows of its street that
         meet the core's hallway."""
         import fortress_levelplan as lp
+        side = LIES.get(side, side)
         if (key, side) not in self._parts:
             g = lp.strip_nw(lp.PLANS[key]())
             band = lp.exit_band(g, 'W' if side == 'E' else 'E')
@@ -600,9 +609,16 @@ class CoreQuarter(Quarter):
         g = self.base(k)
         pieces = [(None, 0, 0, g)]                                   # (wing number, x, y, its own grid)
         for i, wing in enumerate(self.m['levels'][k].get('wings') or []):
-            band = lp.exit_band(self.base(k), wing['side'])
+            # 0.100.465: a layout north or south of the core is joined as one east or west of it, with the whole floor laid on its side.
+            turned = wing['side'] in LIES
+            if turned:
+                wing = dict(wing, side=LIES[wing['side']])
+                g, pieces = turn(g), [(n, y, x, turn(p)) for n, x, y, p in pieces]
+            band = lp.exit_band(pieces[0][3], wing['side'])
             part, meets = self.wing_part(wing['plan'], wing['side'])
             if not band or not meets:
+                if turned:
+                    g, pieces = turn(g), [(n, y, x, turn(p)) for n, x, y, p in pieces]
                 continue
             y0 = pieces[0][2] + band[0]                              # the hallway's rows in the grid as it stands
             top = y0 - meets[0]
@@ -625,6 +641,10 @@ class CoreQuarter(Quarter):
             theirs = [False] * len(g)
             for y, row in enumerate(part):
                 theirs[top + y] = (row[0] if wing['side'] == 'E' else row[-1]) == '='
+            if turned:                                               # the hallway goes on past the core to the floor's edge
+                for y, on in enumerate(ours):
+                    for x in (range(x0 + cw, W) if wing['side'] == 'E' else range(x0)) if on else ():
+                        g[y][x] = '='
             rows = set(join_rows(ours, theirs)[0])
             here = (lambda x: wide - 1 - x) if wing['side'] == 'E' else (lambda x: len(part[0]) + x)   # x from the joined layout to the core
             if wing.get('corners'):
@@ -647,6 +667,8 @@ class CoreQuarter(Quarter):
             else:
                 pieces = [(n, x + len(block[0]), y, p) for n, x, y, p in pieces] + [(i, 0, top, part)]
                 g = [b + a for a, b in zip(g, block)]
+            if turned:
+                g, pieces = turn(g), [(n, y, x, turn(p)) for n, x, y, p in pieces]
         self._grids[k] = (g, [])
         self._pieces[k] = pieces
         return g
@@ -733,7 +755,45 @@ class CoreQuarter(Quarter):
                         return k
                     wings.pop()
                     self._grids.pop(k, None)
+        # 0.100.465 (the owner, 2026-12-21 22:52: "floor layouts that are at least 3-6 layouts in each direction"): the floors full east
+        # and west, a layout joins north or south of a core, where all the ground known there is dry rock. Never on the first level,
+        # whose prospecting tunnels run out from its edges.
+        for k, level in enumerate(self.m['levels'] if self.ground is not None else []):
+            wings = level['wings']
+            if not k or not level.get('core') or k not in self.ground:
+                continue
+            for side in ('N', 'S'):
+                if side in {w['side'] for w in wings}:
+                    continue
+                used = {w['plan'] for w in wings}
+                for key in sorted((key for key, have in kinds.items() if have.count(want) and self.wing_part(key, side)[1]),
+                                  key=lambda key: (key in used, key != level.get('leaning'), -min(kinds[key].count(want), 4), key)):
+                    wings.append({'plan': key, 'side': side})
+                    self._grids.pop(k, None)
+                    if self.inside(k) and self.on_rock(k, len(wings) - 1):
+                        self.m.setdefault('wings_added', []).append({'level': k, 'side': side, 'plan': key})
+                        return k
+                    wings.pop()
+                    self._grids.pop(k, None)
         return None
+
+    def on_rock(self, k, i):
+        """Whether the i-th joined layout, its ways to the core and a tile round it lie wholly in ground fit for halls."""
+        from fortress_levelplan import to_map
+        g = self.grid(k)
+        piece = next((p for p in self._pieces[k] if p[0] == i), None)
+        if piece is None or not self.anchor:
+            return False
+        _, x0, y0, part = piece
+        at, bad = to_map(g, self.anchor, 0), self.ground[k]
+        core = self._pieces[k][0]
+        ways = [(x, y) for x, y in self.wing_streets(k, i, between=True)
+                if not (core[1] <= x < core[1] + len(core[3][0]) and core[2] - 1 <= y <= core[2] + len(core[3]))]
+        for x, y in [(x, y) for y in range(y0 - 1, y0 + len(part) + 1) for x in range(x0 - 1, x0 + len(part[0]) + 1)] + ways:
+            t = at(x, y)
+            if (t['x'], t['y']) in bad:
+                return False
+        return True
 
     def exact(self, want, shops):
         """A room of just this kind, on the highest level that has one free."""
@@ -784,6 +844,11 @@ class CoreQuarter(Quarter):
         w = len(part[0])
         if between:
             wing = self.m['levels'][k]['wings'][i]
+            if wing['side'] in LIES:
+                _, cx, cy, core = self._pieces[k][0]
+                near = range(y0 - gap(wing), y0) if wing['side'] == 'S' else range(y0 + len(part), y0 + len(part) + gap(wing))
+                far = range(cy + len(core), y0) if wing['side'] == 'S' else range(y0 + len(part), cy)
+                return [(x, y) for y in far for x in range(len(g[0])) if g[y][x] == '=' and (y in near or cx <= x < cx + len(core[0]))]
             first = x0 - gap(wing) if wing['side'] == 'E' else x0 + w
             middles = {c for c, _ in self.corners(k, i)}
             return [(x, y) for y in range(len(g)) for x in range(first, first + gap(wing)) if g[y][x] in '=N+' and (x, y) not in middles]
@@ -894,6 +959,25 @@ class CoreQuarter(Quarter):
                                     have.add((t['x'], t['y'], t['z']))
                                     out[name]['tiles'].append(t)
         return out
+
+
+GROUND = None
+
+
+def read_ground(steward, snapshot, levels, top_z):
+    """{level: {(x, y)}}: the known tiles of each level no hall may be joined over (lua/openground.lua, 0.100.465)."""
+    import json
+    from fortress_ai import ROOT
+    from fortress_autonomy import lua_string
+    global GROUND
+    if GROUND is None:
+        GROUND = (ROOT / 'lua' / 'openground.lua').read_text(encoding='utf-8')
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'zs': [top_z - k for k in levels]}
+    output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + GROUND)
+    if 'OPENGROUND_RESULT:' not in output:
+        raise RuntimeError('No ground receipt: ' + output[:300])
+    got = json.JSONDecoder().raw_decode(output.split('OPENGROUND_RESULT:', 1)[1].lstrip())[0]['levels']
+    return {top_z - int(z): {(x, y) for x, a, b in (runs or []) for y in range(a, b + 1)} for z, runs in got.items()}
 
 
 def quarter_of(memory, shift=0, anchor=None, size=None):
