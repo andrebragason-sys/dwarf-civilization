@@ -6116,6 +6116,17 @@
       "learned": "Giving up the digging is not giving up the looking.",
       "change": "When no more trial shafts are sunk, the walls uncovered by other digging are still looked at every few days for wet rock.",
       "during_run": true
+    },
+    {
+      "version": "0.100.431",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "What was just written is what is loaded",
+      "what_went_wrong": "When the dead clouds piled up, the harness saved the fort, went to the title and loaded it again, as it may. The game had written the save into its timeline's own folder, and the harness loaded the autosave it had been playing from. Seventy-five days, the first well and ten storerooms were gone. The right save was still there and was loaded by hand within ten minutes.",
+      "learned": "A thing is not saved until the thing that comes back is the same.",
+      "change": "The save folder written last is the one that is loaded, and the fort's date is compared before and after. If it comes back more than a day younger, it is left without saving and the right save is loaded.",
+      "during_run": true
     }
   ]
 }

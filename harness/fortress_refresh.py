@@ -24,6 +24,20 @@ TITLE_WAIT = 5 * 60
 LOAD_WAIT = 20 * 60
 POLL = 15
 WORLD_TRIES = 6
+LOST = 1200                  # a fort that comes back more than a day younger was loaded from the wrong save
+
+
+def newest_written(since, folder=None):
+    """0.100.431: the save folder the game has just written, by its file's date, or None."""
+    import os
+    from pathlib import Path
+    from fortress_revive import saves
+    folder = Path(folder or Path(os.environ.get('APPDATA', '')) / 'Bay 12 Games' / 'Dwarf Fortress' / 'save')
+    try:
+        first = saves(folder)[0]
+        return first.name if max(f.stat().st_mtime for f in first.glob('world.*')) >= since else None
+    except (OSError, IndexError):
+        return None
 
 
 def call(runner, phase, **extra):
@@ -55,9 +69,9 @@ def at_title(answer):
     return str(answer.get('focus') or '').startswith('title')
 
 
-def reload(runner, save, site, fort, sleep=time.sleep, clock=time.monotonic):
+def reload(runner, save, site, fort, sleep=time.sleep, clock=time.monotonic, written=newest_written):
     """Save, quit to the title and load `save` again. Returns a receipt {ok, stage, why, ...}."""
-    started = clock()
+    started, wall = clock(), time.time()
     receipt = {'ok': False, 'save': save}
     check = call(runner, 'check')
     receipt['flows_before'] = check.get('flows')
@@ -81,7 +95,20 @@ def reload(runner, save, site, fort, sleep=time.sleep, clock=time.monotonic):
         receipt.update(stage='save', why='the title did not come back')
         return receipt
     receipt['saved_after'] = int(clock() - started)
-    load(runner, save, site, fort, receipt, sleep, clock)
+    # 0.100.431: what was just written is what is loaded. Hallcages was saved to its timeline's folder (region10) and loaded from
+    # the autosave it had been playing in: seventy-five days, a well and ten storerooms were gone.
+    fresh = written(wall - 5)
+    receipt['written'] = fresh
+    if fresh:
+        receipt['save'] = fresh
+    load(runner, fresh or save, site, fort, receipt, sleep, clock, folder=bool(fresh))
+    lost = (check.get('at') or 0) - (receipt.get('at') or check.get('at') or 0)
+    if receipt.get('ok') and lost > LOST:
+        receipt['lost'] = lost
+        if fresh and poll(runner, 'leave', lambda a: a.get('ok'), 120, sleep, clock) and poll(runner, 'read', at_title, TITLE_WAIT, sleep, clock):
+            receipt['ok'] = False
+            load(runner, fresh, site, fort, receipt, sleep, clock, folder=True)
+            receipt['lost'] = (check.get('at') or 0) - (receipt.get('at') or 0)
     receipt['seconds'] = int(clock() - started)
     return receipt
 
@@ -101,7 +128,7 @@ def load(runner, save, site, fort, receipt, sleep=time.sleep, clock=time.monoton
     if not status:
         receipt.update(stage='load', why='the fort did not come back')
         return receipt
-    receipt.update(ok=True, stage='done', flows_after=status.get('flows'), loaded_save=status.get('save'))
+    receipt.update(ok=True, stage='done', flows_after=status.get('flows'), loaded_save=status.get('save'), at=status.get('at'))
     return receipt
 
 

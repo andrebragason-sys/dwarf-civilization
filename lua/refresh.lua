@@ -36,7 +36,7 @@ if p.phase=='status' then
  out.map=dfhack.isMapLoaded()
  if out.map then
   out.site=df.global.plotinfo.site_id out.save=df.global.world.cur_savegame.save_dir
-  out.flows=#df.global.flows out.paused=df.global.pause_state out.tick=df.global.cur_year_tick
+  out.flows=#df.global.flows out.paused=df.global.pause_state out.tick=df.global.cur_year_tick out.at=df.global.cur_year*403200+df.global.cur_year_tick
   out.autosave=df.global.plotinfo.main.autosave_request
  end
  return done()
@@ -58,6 +58,7 @@ if p.phase=='check' then
  if foes>0 then table.insert(why,foes..' invaders on the map') end
  out.flows=#df.global.flows
  out.why=table.concat(why,'; ')
+ out.at=df.global.cur_year*403200+df.global.cur_year_tick
  out.ok=#why==0
  return done()
 end
@@ -81,6 +82,17 @@ if p.phase=='quit' then
  end)
  out.ok=true out.why='menu key pressed; Save and return to title clicked in 10 frames'
  return done()
+end
+-- 0.100.431: out of a fort that was loaded from too old a save, without writing anything: the game asks once more.
+if p.phase=='leave' then
+ if not out.focus:find('^dwarfmode') then out.why='not in a fort' return done() end
+ if not find('Really quit without saving') then
+  if not find('Quit without saving') then gui.simulateInput(dfhack.gui.getCurViewscreen(true),'OPTIONS') out.why='menu key pressed' return done() end
+  local x,y=find('Quit without saving') click(x,y) out.why='asked' return done()
+ end
+ local w,h=dfhack.screen.getWindowSize()
+ for y=0,h-1 do local a,b=row_text(y,w):find('Quit%s+Cancel') if a then click(a+1,y) out.ok=true return done() end end
+ out.why='no answer to click' return done()
 end
 if p.phase=='read' then
  local w,h=dfhack.screen.getWindowSize() out.rows={}

@@ -90,6 +90,37 @@ class RefreshTest(unittest.TestCase):
         self.assertIn('back', phases)                   # the first Intelligent Arc did not hold the save
         self.assertEqual(phases[:2], ['check', 'quit'])
 
+    def test_the_save_just_written_is_the_one_loaded(self):
+        """0.100.431 (Hallcages, 2026-12-23 01:07): saved to region10, loaded from autosave 2, and 75 days were gone."""
+        game, clock = Game(), Clock()
+        with patch.object(fr, 'call', game):
+            receipt = fr.reload(None, 'autosave 2', 2192, None, sleep=clock.sleep, clock=clock, written=lambda since: 'region10')
+        self.assertTrue(receipt['ok'], receipt)
+        picks = [c[1] for c in game.calls if c[0] == 'pick']
+        self.assertTrue(all(p['save'] == 'region10' and p['folder'] for p in picks))
+
+    def test_a_younger_fort_is_left_and_the_right_save_loaded(self):
+        at = iter([1000, 91000])
+
+        class Old(Game):
+            def __call__(self, runner, phase, **extra):
+                if phase == 'leave':
+                    self.calls.append((phase, extra))
+                    self.screen = 'title'
+                    return {'ok': True}
+                got = super().__call__(runner, phase, **extra)
+                if phase == 'check':
+                    got['at'] = 91000
+                if phase == 'status' and got.get('map'):
+                    got['at'] = next(at)
+                return got
+        game, clock = Old(), Clock()
+        with patch.object(fr, 'call', game):
+            receipt = fr.reload(None, 'autosave 2', 2192, None, sleep=clock.sleep, clock=clock, written=lambda since: 'region10')
+        self.assertTrue(receipt['ok'], receipt)
+        self.assertEqual(receipt['lost'], 0)
+        self.assertIn('leave', [c[0] for c in game.calls])
+
     def test_not_quiet_does_nothing(self):
         game = Game(quiet=False)
         receipt, _ = run(game)
