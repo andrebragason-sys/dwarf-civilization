@@ -6633,6 +6633,17 @@
       "learned": "An order given is not a deed done: look the next day whether anybody went. And do not feel about with side tunnels where a bare stair will pass.",
       "change": "A squad sent out is looked for every day: if nobody left, that goal is struck off and the world council chooses another in the same season; if they left, the hold is told when they are home and how many came. Above the depth quarries may have, the way down is the bare stair alone. A place given up is given up wholly, and when all have ended the ground is surveyed once more with what the breaches showed.",
       "during_run": true
+    },
+    {
+      "version": "0.100.479",
+      "date": "2026-12-23",
+      "time": "22:53",
+      "fort": "Hallcages",
+      "title": "The guests who never left",
+      "what_went_wrong": "The mountainhome's caravan of autumn 288 still stood at the depot in spring 290: its time run out, its wagon on the drawbridge, the road open, its goods unpacked and nobody packing them. While it stood there no new caravan of its people came. A year went by without steel or silk, and a second dwarf lost his mind for want of one silk cloth.",
+      "learned": "Count the guests who leave as well as those who come.",
+      "change": "When merchants whose time is up are still here a week later, and no other caravan is here or coming, the depot is taken down, which sends them on their way, and it is built again in the same place. Silk stands first on the list of what to buy until ten cloths are kept.",
+      "during_run": true
     }
   ]
 }

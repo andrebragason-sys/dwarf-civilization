@@ -848,6 +848,8 @@ class AutonomousController:
         service('chronicle_feed', lambda: feed_step(self, s))  # Game reports and the overseer's works become beats (0.97.0).
         from fortress_vitals import step as vitals_step
         service('vitals', lambda: vitals_step(self, s))  # The job list and the game's speed kept in bounds (0.96.0).
+        from fortress_caravan import step as caravan_step
+        service('caravan', lambda: caravan_step(self, s))  # Merchants who never leave are sent home (0.100.479).
         from fortress_reload import step as reload_step
         service('reload', lambda: reload_step(self, s))  # An older save loaded: the notes go back with it (0.100.477).
         from fortress_safesave import step as safesave_step

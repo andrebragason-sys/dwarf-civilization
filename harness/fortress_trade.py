@@ -34,7 +34,8 @@ def targets(citizens):
     heads = max(citizens or 0, 20)
     return dict({
         'steel': {'want': 40, 'score': 98}, 'flux': {'want': 80, 'score': 96}, 'yarn': {'want': 20, 'score': 94},
-        'silk': {'want': 10, 'score': 95},     # 0.100.456: for strange moods; Goden Desisuzol went mad for one silk cloth, and the fort had none
+        'silk': {'want': 10, 'score': 101},    # 0.100.479: above all else: two lives lost for one cloth each
+        #      # 0.100.456: for strange moods; Goden Desisuzol went mad for one silk cloth, and the fort had none
         'wool_animal': {'want': 6, 'score': 92}, 'sand': {'want': 25, 'score': 90}, 'gypsum': {'want': 15, 'score': 88},
         'clay': {'want': 25, 'score': 86}, 'iron': {'want': 60, 'score': 84}, 'steel_arms': {'want': 40, 'score': 82},
         'mechanism': {'want': 10, 'score': 78}, 'drink': {'want': 10 * heads, 'score': 76, 'urgent': 3 * heads},

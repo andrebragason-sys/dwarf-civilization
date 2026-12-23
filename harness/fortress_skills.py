@@ -1326,7 +1326,8 @@ def trade_step(controller, snapshot):
         return None
     memory['surveyed_at'] = now
     avoid = [core['plan']['start']] if (core.get('plan') or {}).get('start') else []
-    state = trade(controller.steward, snapshot, designate=True, avoid=avoid,
+    from fortress_caravan import depot_is_down
+    state = trade(controller.steward, snapshot, designate=not depot_is_down(controller.a['skills']), avoid=avoid,
                   refused=memory.get('refused', []), mark=memory.get('export_mark', 20),
                   spare=spare_furniture(controller, snapshot.get('citizens')))   # fortress_bottleneck's lever (0.100.402)
     previous, was_active = memory.get('status'), memory.get('active')
