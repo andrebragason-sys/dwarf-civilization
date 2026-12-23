@@ -46,6 +46,15 @@ class Storerooms(unittest.TestCase):
         self.assertIn('SHARE_RESULT', sent[0])
         self.assertEqual(told[0][0], 'piles_shared')
 
+    def test_no_food_pile_is_laid_through_the_slow_lists(self):
+        """0.100.443: DFHack's food settings held the game 70 seconds at every reading."""
+        lua = (fs.ROOT / 'lua' / 'rooms.lua').read_text(encoding='utf-8')
+        self.assertEqual(lua.count("blueprint('place',"), 2)             # both inside lay_pile
+        body = lua[lua.index('local function lay_pile'):lua.index('local function zone_at')]
+        self.assertEqual(body.count("blueprint('place',"), 2)
+        self.assertEqual(lua.count('lay_pile('), 3)
+        self.assertNotIn('import_settings', lua)
+
     def test_a_storeroom_with_no_place_stops_the_asking(self):
         s = skills(store1='food')
         s['rooms']['unplaced'] = ['store1']

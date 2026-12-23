@@ -6248,6 +6248,17 @@
       "learned": "Before digging a room for something, look for a room that stands half empty.",
       "change": "Small goods with no stockpile at all are now let into the roomiest pile of small goods that is at least half empty. There are names for 60 storerooms and up to ten for one kind of goods, but the later ones only take rooms drawn as storerooms, never a hall or a workshop.",
       "during_run": true
+    },
+    {
+      "version": "0.100.443",
+      "date": "2026-12-23",
+      "time": "04:46",
+      "fort": "Hallcages",
+      "title": "The long freezes: a food store is laid in no time",
+      "what_went_wrong": "The game stood still for 37 to 114 seconds at a time, nine times at Hallcages since yesterday. Each time the harness was laying a food storeroom, or the meal and drink corners of a dining hall. DFHack's ready-made food settings take 70 seconds to read, and the game waits for them.",
+      "learned": "A long wait has one cause that can be timed. The harness had been writing down which pass was slow, and nobody had asked what that pass was doing.",
+      "change": "Food stores and dining corners are now laid as plain stockpiles and their lists are ticked directly. Tried in the game against the old ones: the same settings, in a hundredth of a second.",
+      "during_run": true
     }
   ]
 }

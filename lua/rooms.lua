@@ -82,6 +82,35 @@ local function blueprint(mode,data,pos)
  quickfort=quickfort or reqscript('quickfort')
  return pcall(quickfort.apply_blueprint,{mode=mode,data=data,pos=xyz(pos)})
 end
+-- 0.100.443: food stockpiles without DFHack's settings files. Reading any of them that touches food (quickfort's 'f', and the
+-- dining halls' ':+preparedmeals' and ':+booze') took 69 to 71 seconds at Hallcages, with the game standing still: every freeze
+-- of 37 to 114 seconds in this pass was a food pile being laid. A plain custom pile costs nothing, and its lists are ticked here.
+local FOOD_LISTS={meat='Meat',fish='Fish',unprepared_fish='UnpreparedFish',egg='Eggs',plants='Plants',drink_plant='PlantDrink',
+ drink_animal='CreatureDrink',cheese_plant='PlantCheese',cheese_animal='CreatureCheese',seeds='Seed',leaves='PlantGrowth',
+ powder_plant='PlantPowder',powder_creature='CreaturePowder',glob='Glob',glob_paste='Paste',glob_pressed='Pressed',
+ liquid_plant='PlantLiquid',liquid_animal='CreatureLiquid',liquid_misc='MiscLiquid'}
+local function food_kind(code)
+ if code=='f' then return 'c','all' end
+ local plain=code:match('^(c.-):%+preparedmeals$') if plain then return plain,'meals' end
+ plain=code:match('^(c.-):%+booze$') if plain then return plain,'drink' end
+end
+local function lay_pile(s,w,h,at)
+ local plain,kind=food_kind(s.code)
+ if not plain then return blueprint('place',s.code..'('..w..'x'..h..')',at) end
+ blueprint('place',plain..'('..w..'x'..h..')',at)
+ local b=dfhack.buildings.findAtTile(xyz(at))
+ if not (b and b:getType()==df.building_type.Stockpile) then return end
+ local food,types=b.settings.food,df.global.world.raws.mat_table.organic_types
+ for name,cat in pairs(FOOD_LISTS) do
+  local v,n=food[name],#types[df.organic_mat_category[cat]]
+  v:resize(n)
+  local on=(kind=='all' or (kind=='drink' and (name=='drink_plant' or name=='drink_animal'))) and 1 or 0
+  for i=0,n-1 do v[i]=on end
+ end
+ food.prepared_meals=kind~='drink'
+ b.settings.flags.food=true
+ if kind=='all' then b.storage.max_barrels=w*h end
+end
 local function zone_at(z)
  for _,b in ipairs(df.global.world.buildings.other.ACTIVITY_ZONE) do
   if b.z==z.z and b.x1==z.x and b.y1==z.y and df.civzone_type[b:getSubtype()]==z.type then return b end
@@ -593,7 +622,7 @@ local mine_all=room.mine and room.tiles or nil  -- The gallery as planned, befor
     end
    end
    if not (b and b:getType()==df.building_type.Stockpile) and p.designate then
-    blueprint('place',s.code..'('..s.w..'x'..s.h..')',s);b=dfhack.buildings.findAtTile(xyz(s))
+    lay_pile(s,s.w,s.h,s);b=dfhack.buildings.findAtTile(xyz(s))
     -- 0.100.174: an optional pile whose place is taken (a memorial set up on a tavern's edge) looks for free floor
     -- elsewhere in its hall, a short row at a time, never beside a door; a pile already there under its name counts.
     if s.optional and s.area and not (b and b:getType()==df.building_type.Stockpile) then
@@ -606,7 +635,7 @@ local mine_all=room.mine and room.tiles or nil  -- The gallery as planned, befor
       for y=A.y,A.y+A.h-1 do for x=A.x,A.x+A.w-n do
        if not (b and b:getType()==df.building_type.Stockpile) then
         local ok=true for i=0,n-1 do if not free1(x+i,y) then ok=false end end
-        if ok then blueprint('place',s.code..'('..n..'x1)',{x=x,y=y,z=A.z});b=dfhack.buildings.findAtTile(x,y,A.z)
+        if ok then lay_pile(s,n,1,{x=x,y=y,z=A.z});b=dfhack.buildings.findAtTile(x,y,A.z)
          if b and b:getType()==df.building_type.Stockpile then s.x,s.y=x,y end end
        end
       end end
