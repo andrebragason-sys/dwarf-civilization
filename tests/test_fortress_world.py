@@ -28,6 +28,13 @@ class WorldCouncilTest(unittest.TestCase):
         self.assertEqual({s['id'] for s in t['tribute_once']}, {10, 11, 13})
         self.assertEqual([s['id'] for s in t['explore']], [12])
 
+    def test_empty_places_are_explored_and_nobody_is_asked_there(self):
+        world = dict(WORLD, sites=[dict(s, people=0 if s['id'] == 11 else 50) for s in WORLD['sites']], missing=[{'id': 'missing:0', 'name': 'Urist'}])
+        t = fw.targets(world)
+        self.assertEqual([s['id'] for s in t['explore']], [11])
+        self.assertEqual({s['id'] for s in t['tribute_once']}, {10, 13})
+        self.assertEqual(t['rescue'][0]['name'], 'Urist')
+
     def test_untried_first_and_settled(self):
         types, open_ = fw.offered({'tried': {'raid': 1}}, WORLD)
         self.assertEqual(types[-1], 'raid')

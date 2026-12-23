@@ -31,6 +31,7 @@ end
 -- Sites the civilization knows of, nearest first
 local near=tonumber(p.near) or 150
 local cand={}
+out.here.name=tname(here.name)
 for _,sid in ipairs(civ.relations.known_sites) do
  local s=df.world_site.find(sid)
  if s and s.id~=here.id then
@@ -44,7 +45,10 @@ for _,sid in ipairs(civ.relations.known_sites) do
    elseif owner and rel[owner.id]==1 then kind='enemy'
    elseif owner and rel[owner.id]==0 then kind='peace'
    else kind='no_contact' end
-   table.insert(cand,{id=s.id,name=tname(s.name),type=df.world_site_type[s.type],distance=d,kind=kind,
+   -- 0.100.472: how many live there, as the site's own panel says; and goblins are foes though no word was ever passed with them.
+   local people=0 pcall(function() for _,i in ipairs(s.populace.inhabitants) do people=people+i.count end end)
+   if kind=='no_contact' and race(owner)=='goblin' then kind='enemy' end
+   table.insert(cand,{id=s.id,people=people,name=tname(s.name),type=df.world_site_type[s.type],distance=d,kind=kind,
                       civ=owner and tname(owner.name) or nil,race=race(owner),civ_id=s.civ_id})
   end
  end

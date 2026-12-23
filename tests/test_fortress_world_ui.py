@@ -102,9 +102,48 @@ class WorldUiTest(unittest.TestCase):
             self.assertIsNone(w.step(c, {'tick': 1, 'year': 278}))
         self.assertEqual(old['status'], 'lapsed')
 
-    def test_explore_not_done_yet(self):
-        status, why = w.carry_out(None, {}, dict(self.order, mission='explore'))
-        self.assertEqual(status, 'failed')
+    def play(self, order, title, listed=None, help_box=False):
+        """The screens of 2026-12-23 at Hallcages: an empty place opens as Explore, a treasure off the Artifacts list."""
+        s = {'focus': 'dwarfmode/Default', 'on': False, 'help': help_box}
+        side = [{'y': 59, 'text': ' ' * 178 + 'Artifacts'}, {'y': 47, 'text': ' ' * 178 + 'Missions'}, {'y': 65, 'text': ' ' * 186 + 'Done'}]
+
+        def call(steward, snapshot, mode, **kw):
+            if mode == 'read':
+                lines = {'world/NEW_MISSION': [{'y': 6, 'text': ' ' * 138 + 'Attack'}] + side,
+                         'world/ARTIFACTS': [{'y': 5, 'text': ' ' * 136 + 'Grievechance'}, {'y': 6, 'text': ' ' * 137 + 'Last in The First Hill'}] + side,
+                         'world/MISSION_DETAILS': [{'y': 1, 'text': ' ' * 136 + title}, {'y': 2, 'text': ' ' * 88 + 'The Scorching ...'},
+                                                   {'y': 3, 'text': ' ' * 88 + ('On this mission' if s['on'] else 'No specific orders')}] + side}.get(s['focus'], [])
+                if s['help'] and lines:
+                    lines = lines + [{'y': 21, 'text': ' ' * 121 + "Don't show again"}, {'y': 26, 'text': ' ' * 129 + 'Okay'}]
+                return {'lines': lines, 'focus': s['focus'], 'squads': {'366': 'The Scorching Wars'}}
+            if mode == 'open':
+                s['focus'] = 'world/NEW_MISSION'
+            elif mode == 'click' and s['help']:
+                s['help'] = kw['y'] != 26                     # the box swallows every other click
+            elif mode == 'click':
+                y = kw['y']
+                s['focus'] = {59: 'world/ARTIFACTS', 65: 'dwarfmode/Default'}.get(y, s['focus'])
+                if (y, s['focus']) in ((6, 'world/NEW_MISSION'), (5, 'world/ARTIFACTS')):
+                    s['focus'] = 'world/MISSION_DETAILS'
+                elif y == 2 and kw['x'] < 100:
+                    s['on'] = True
+            return {'focus': s['focus']}
+        with mock.patch.object(w, 'call', call):
+            if listed is not None:
+                return w.read_lists(None, {}, {'sites': [{'id': 9}], 'here': {'name': 'Hallcages'}}, sleep=lambda t: None), s
+            return w.carry_out(None, {'save': 's', 'site': 1}, order, sleep=lambda t: None), s
+
+    def test_exploring_and_recovering(self):
+        """0.100.472 (the owner, 2026-12-23 11:42: "make sure the harness can complete world gameplay of all types")."""
+        (status, note), s = self.play(dict(self.order, mission='explore'), 'Explore The Evaporated Crevices', help_box=True)
+        self.assertEqual((status, s['focus']), ('sent', 'dwarfmode/Default'), note)
+        (status, note), _ = self.play(dict(self.order, mission='recover_artifact', row='Grievechance'), 'Recover Grievechance')
+        self.assertEqual(status, 'sent', note)
+        (status, note), _ = self.play(dict(self.order, mission='raid'), 'Explore Brasspants')
+        self.assertEqual((status, note), ('failed', 'nobody lives there'))
+        got, s = self.play(None, '', listed=True)
+        self.assertEqual([a['name'] for a in got['artifacts']], ['Grievechance'])
+        self.assertEqual(s['focus'], 'dwarfmode/Default')
 
     def test_step_marks_the_order(self):
         order = dict(self.order, status='awaiting_ui', season=(278 * 403200 + 1) // w.SEASON)

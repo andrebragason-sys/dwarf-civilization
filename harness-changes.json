@@ -6567,6 +6567,17 @@
       "learned": "A rule for where to dig needs a way to get there.",
       "change": "In any fort whose mine is stopped by a cavern, the lowest floor is surveyed for a place well clear of it. A tunnel and a stair go down there, a level at a time, each level looked over and wet rock walled, with a hatch on top before the second level is dug. If anything ever opens into the cavern the hatch is locked and the next place is begun. The quarries open off that stair, round the cavern and under it, one a week while fewer than forty stones are in reach. Halls are dug for every guild and faith promised one, and dining halls as they are needed.",
       "during_run": true
+    },
+    {
+      "version": "0.100.472",
+      "date": "2026-12-23",
+      "time": "11:59",
+      "fort": "Hallcages",
+      "title": "The help box over the world",
+      "what_went_wrong": "No squad had ever left Hallcages. The first time a fort looks at the world the game lays a help box over the screen, and it swallowed every click; the harness only saw that nothing opened. It also asked empty monasteries for tribute.",
+      "learned": "When a button does nothing, look at what lies on top of it.",
+      "change": "The help box is read and put away. Exploring works: it is the same button, on a place where nobody lives. Raids and demands go only where somebody does, and goblins count as foes though no word was ever passed with them. Rehearsed to the last step without sending anyone: exploring and a demand for tribute. Recovering a treasure and rescuing a citizen are read off their lists but not sent yet: that screen does not heed the harness's clicks.",
+      "during_run": true
     }
   ]
 }

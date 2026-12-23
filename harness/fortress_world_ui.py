@@ -19,6 +19,8 @@ SOURCE = (ROOT / 'lua' / 'world_ui.lua').read_text(encoding='utf-8')
 KINDS = {'raid': 'Raid (squads', 'pillage': 'Pillage (openly', 'raze': 'Raze (openly',
          'tribute_once': 'Demand one-time tribute', 'tribute_ongoing': 'Demand ongoing tribute',
          'conquer': 'Conquer and occupy', 'demand_surrender': 'Demand surrender and occupy'}
+LISTS = {'recover_artifact': ('Artifacts', 'Recover'), 'rescue': ('Missing citizens', 'Rescue')}     # 0.100.472: made from a list, not a site
+TITLES = ('Raid', 'Pillage', 'Raze', 'Destroy', 'Demand', 'Conquer', 'Occupy', 'Seize', 'tribute', 'Explore', 'Recover', 'Rescue')
 TRIES = 2
 PAUSE = 0.4   # seconds between steps, for the game to draw the screen the next step reads
 
@@ -51,10 +53,70 @@ def text_at(lines, y):
     return ''
 
 
+def past_help(steward, snapshot, sleep=time.sleep):
+    """0.100.472: a fort's first look at the world opens the game's help box over the panel, and it swallows every click: at Hallcages no
+    mission ever got past it. It is put away for good, as a player does. Returns the screen as it then reads."""
+    seen = call(steward, snapshot, 'read')
+    okay = find(seen.get('lines'), 'Okay', max_x=170)
+    if not okay:
+        return seen
+    again = find(seen.get('lines'), "Don't show again", max_x=170)
+    for x, y in [p for p in (again, okay) if p]:
+        call(steward, snapshot, 'click', x=x + 1, y=y)
+        sleep(PAUSE)
+    return call(steward, snapshot, 'read')
+
+
+def rows(lines):
+    """The names on a list of the world screen, each with the line under it: [(name, note)]."""
+    out, text = [], {line['y']: (line.get('text') or '')[130:].strip().split('   ')[0] for line in lines or []}
+    for y in range(2, 42, 3):
+        if text.get(y):
+            out.append((text[y].rstrip('.').strip() if text[y].endswith('...') else text[y], text.get(y + 1) or ''))
+    return out
+
+
+def read_lists(steward, snapshot, world, sleep=time.sleep):
+    """The treasures whose place is known and the citizens carried off, as the world screen lists them (0.100.472):
+    {'artifacts': [site-like records], 'missing': [...]}. The screen is closed again; {} when it is busy."""
+    via = next((s['id'] for s in world.get('sites') or []), None)
+    first = call(steward, snapshot, 'read')
+    if via is None or not first.get('focus', '').startswith('dwarfmode/Default'):
+        return {}
+    call(steward, snapshot, 'open', target=via)
+    sleep(PAUSE)
+    past_help(steward, snapshot, sleep)
+    here, out = (world.get('here') or {}).get('name') or '?', {}
+    for key, word, focus in (('artifacts', 'Artifacts', 'world/ARTIFACTS'), ('missing', 'Missing citizens', 'world/CITIZENS')):
+        seen = call(steward, snapshot, 'read')
+        button = find(seen.get('lines'), word, min_x=150)
+        if not button:
+            continue
+        call(steward, snapshot, 'click', x=button[0] + 2, y=button[1])
+        sleep(PAUSE)
+        seen = call(steward, snapshot, 'read')
+        if not seen.get('focus', '').startswith(focus):        # the button is dead while the list is empty
+            continue
+        found = [(n, note) for n, note in rows(seen.get('lines')) if key == 'missing' or (note.startswith('Last in') and here not in note)]
+        out[key] = [{'id': '%s:%d' % (key, i), 'name': n, 'type': 'artifact' if key == 'artifacts' else 'citizen', 'kind': note or 'missing',
+                     'civ': None, 'race': None, 'distance': 0, 'via': via} for i, (n, note) in enumerate(found[:8])]
+    for _ in range(3):
+        seen = call(steward, snapshot, 'read')
+        if not seen.get('focus', '').startswith('world'):
+            break
+        done = find(seen.get('lines'), 'Done', min_x=150)
+        if not done:
+            break
+        call(steward, snapshot, 'click', x=done[0] + 1, y=done[1])
+        sleep(PAUSE)
+    return out
+
+
 def carry_out(steward, snapshot, order, sleep=time.sleep, dry=False):
     """One order through the screens. Returns ('sent', note) or ('failed', why); with dry, every step is checked and
     then undone ('tested')."""
-    if order.get('mission') not in KINDS:
+    mission = order.get('mission')
+    if mission not in KINDS and mission not in LISTS and mission != 'explore':
         return 'failed', 'mission kind %s is not done through the screen yet' % order.get('mission')
     squads = [int(s) for s in order.get('squads') or []]
     if not squads:
@@ -69,6 +131,11 @@ def carry_out(steward, snapshot, order, sleep=time.sleep, dry=False):
                 sleep(PAUSE)
             call(steward, snapshot, 'clear', squads=squads)
             seen = call(steward, snapshot, 'read')
+            back = find(seen.get('lines'), 'Missions', min_x=150)
+            if back and seen.get('focus', '').startswith('world/MISSION_DETAILS'):     # a recovery's draft does not heed Remove
+                call(steward, snapshot, 'click', x=back[0] + 2, y=back[1])
+                sleep(PAUSE)
+                seen = call(steward, snapshot, 'read')
             done = find(seen.get('lines'), 'Done', min_x=150)
             if done and seen.get('focus', '').startswith('world'):
                 call(steward, snapshot, 'click', x=done[0] + 1, y=done[1])
@@ -87,22 +154,38 @@ def carry_out(steward, snapshot, order, sleep=time.sleep, dry=False):
     if opened.get('error'):
         return undo(opened['error'])
     sleep(PAUSE)
-    seen = call(steward, snapshot, 'read')
-    attack = find(seen.get('lines'), 'Attack', min_x=120)
-    if not attack:
-        return undo('no Attack on the site panel')
-    call(steward, snapshot, 'click', x=attack[0] + 2, y=attack[1])
+    seen = past_help(steward, snapshot, sleep)
+    if mission in LISTS:
+        button = find(seen.get('lines'), LISTS[mission][0], min_x=150)
+        if not button:
+            return undo('no %s button' % LISTS[mission][0])
+        call(steward, snapshot, 'click', x=button[0] + 2, y=button[1])
+        sleep(PAUSE)
+        seen = call(steward, snapshot, 'read')
+        row = find(seen.get('lines'), order.get('row') or '?', min_x=120, max_x=170)
+        if not row:
+            return undo('%s is not on the list' % order.get('row'))
+        call(steward, snapshot, 'click', x=row[0] + 2, y=row[1])
+    else:
+        attack = find(seen.get('lines'), 'Attack', min_x=120)
+        if not attack:
+            return undo('no Attack on the site panel')
+        call(steward, snapshot, 'click', x=attack[0] + 2, y=attack[1])
     sleep(PAUSE)
     seen = call(steward, snapshot, 'read', squads=squads)
     if not seen.get('focus', '').startswith('world/MISSION_DETAILS'):
         # 0.100.470: what the screen showed instead is kept, to learn from.
         order['screen'] = [seen.get('focus')] + [(line.get('text') or '').strip() for line in seen.get('lines') or [] if (line.get('text') or '').strip()][:60]
         return undo('the mission screen did not open (%s)' % seen.get('focus'))
-    kind = find(seen.get('lines'), KINDS[order['mission']], min_x=120)
-    if not kind:
-        return undo('no %s on the mission screen' % order['mission'])
-    call(steward, snapshot, 'click', x=kind[0] + 2, y=kind[1])
-    sleep(PAUSE)
+    head = text_at(seen.get('lines'), 1)[120:]
+    if mission in KINDS:
+        kind = find(seen.get('lines'), KINDS[mission], min_x=120)
+        if not kind:
+            return undo('nobody lives there' if 'Explore' in head else 'no %s on the mission screen' % mission)
+        call(steward, snapshot, 'click', x=kind[0] + 2, y=kind[1])
+        sleep(PAUSE)
+    elif ('Explore' if mission == 'explore' else LISTS[mission][1]) not in head:
+        return undo('the mission title reads %r' % head.strip()[:80])
     names = seen.get('squads') or {}
     for sid in squads:
         seen = call(steward, snapshot, 'read', squads=squads)
@@ -116,7 +199,7 @@ def carry_out(steward, snapshot, order, sleep=time.sleep, dry=False):
         if 'On this mission' not in text_at(seen.get('lines'), at[1] + 1):
             return undo('squad %s did not join the mission' % sid)
     title = ' '.join(text_at(seen.get('lines'), y)[120:] for y in (0, 1, 2))
-    if not any(w in title for w in ('Raid', 'Pillage', 'Raze', 'Destroy', 'Demand', 'Conquer', 'Occupy', 'Seize', 'tribute')):
+    if not any(w in title for w in TITLES):
         return undo('the mission title reads %r' % title.strip()[:80])
     if dry:
         undo('dry run')
