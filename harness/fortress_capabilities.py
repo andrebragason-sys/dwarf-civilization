@@ -1,7 +1,7 @@
 """Runtime capability descriptions shared by model prompts and status output."""
 import json
 
-VERSION = '0.100.436'
+VERSION = '0.100.437'
 CAPABILITIES = (
     # Fixed rules: they always run and never wait for the model.
     {'id': 'underground_core', 'owner': 'rules', 'scope': 'core',

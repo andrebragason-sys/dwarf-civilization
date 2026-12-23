@@ -56,8 +56,7 @@ def cover_words(cover):
 
 
 def named_in(mask, text):
-    """0.100.435: is this mask the one spoken of? The guard's report leaves out the nickname, so the second drinker of blood at
-    Hallcages confessed to a false name as 'Mebzuth Enorubbul' and nobody saw that it was Mebzuth Enorubbul "Bluevaults"."""
+    """0.100.435: is this mask the one spoken of? A report leaves out the nickname; a mask may be filed with it."""
     bare = lambda n: re.sub(r'\s*"[^"]*"', '', str(n or '')).strip()
     return any(n and n in text for n in (mask.get('shown'), mask.get('own'), bare(mask.get('shown')), bare(mask.get('own'))))
 

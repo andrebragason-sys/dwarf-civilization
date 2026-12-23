@@ -50,7 +50,11 @@ def step(controller, snapshot):
         return None
     memory = controller.a.setdefault('skills', {}).setdefault('discoveries', {})
     fort = str(((saga.data.get('fort_name') or {}).get('english')) or snapshot.get('fortress') or '')
-    for entry in pending(controller, fort)[:1]:
+    # 0.100.437: the newest first, and one a fortnight: thirty-five notes had been filed under the wrong fort and waited all at once.
+    now = snapshot['year'] * 403200 + snapshot['tick']
+    if memory.get('at') is not None and 0 <= now - memory['at'] < 14 * 1200:
+        return None
+    for entry in pending(controller, fort)[-1:]:
         found = entry['discovery']
         key = author(saga, found.get('skill') or '')
         if key is None:   # Nobody does that work: the bookkeeper's kind of dwarf tells it, whoever knows numbers best.
@@ -70,6 +74,7 @@ def step(controller, snapshot):
         name = 'voice-discovery-%d-%d-%s' % (snapshot['year'], snapshot['tick'], key)
         if scribe.request(name, 'voice', facts, job, about=job['author']):
             memory.setdefault('told', []).append(entry['title'])
+            memory['at'] = now
             memory['told'] = memory['told'][-100:]
             controller.loop.event('discovery_told', title=entry['title'], author=job['author'])
             controller.loop.save()

@@ -55,7 +55,7 @@ class MasksTest(unittest.TestCase):
             self.assertEqual(fm.revealed(d)['7']['role'], 'vampire')
 
     def test_a_report_without_the_nickname_names_them_all_the_same(self):
-        """0.100.435 (Hallcages, 287): 'Mebzuth Enorubbul' confessed, and the mask was filed with its nickname."""
+        """0.100.435: a report leaves out the nickname; a mask may be filed with it."""
         with tempfile.TemporaryDirectory() as tmp:
             d = fort(tmp)
             row = dict(IDS['masked'][0], shown='Shown Alias "Bluevaults"')
