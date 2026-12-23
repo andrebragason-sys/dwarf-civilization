@@ -51,8 +51,12 @@ for _,i in ipairs(df.global.world.items.other.BLOCKS) do
   if mi and mi.inorganic and mi.inorganic.material.flags.IS_STONE then out.blocks[k]=(out.blocks[k] or 0)+i:getStackSize() end
  end
 end
+-- 0.100.461: only stone a mason can walk to counts, as the quarry rule counts it.
+local from for _,b in ipairs(df.global.world.buildings.other.WORKSHOP_ANY) do
+ if not from and b.type==df.workshop_type.Masons and b:getBuildStage()>=b:getMaxBuildStage() then from=xyz2pos(b.centerx,b.centery,b.z) end end
+local function reached(i) if not from then return true end local x,y,z=dfhack.items.getPosition(i) return x and dfhack.maps.canWalkBetween(from,xyz2pos(x,y,z)) end
 for _,i in ipairs(df.global.world.items.other.BOULDER) do
- if i:getMaterial()==0 and free(i) then
+ if i:getMaterial()==0 and free(i) and reached(i) then
   local k=i:getMaterialIndex()
   if usable_stone(k) then out.boulders[k]=(out.boulders[k] or 0)+1 end
  end
@@ -80,7 +84,10 @@ out.usable=usable
 local over=math.max(0,usable-(tonumber(p.keep) or 80))
 local spare_want=over>0 and math.min(tonumber(p.spare_masons) or 0,math.ceil(over/15)) or 0
 out.surplus=over
-local want=out.done and 0 or WANT
+-- 0.100.461 (the owner, 2026-12-23: "some process building endless interconnected 7x7 rooms"): the masons for the stock of three
+-- kinds cut only stone beyond what is kept loose, like the others. Hallcages' rock is nearly all of one kind, so three kinds never
+-- reached the goal: they cut 5,200 blocks nobody needed, down to the last boulder, and 83 quarries were dug to give them more.
+local want=(out.done or over<=0) and 0 or math.min(WANT,math.ceil(over/15))
 -- Only as many kinds as are still needed toward the goal, one mason each (more masons
 -- than kinds share the nearest kinds).
 local targets={}

@@ -26,6 +26,20 @@ class Storage(unittest.TestCase):
     def test_planned_rooms_stay_first(self):
         self.assertEqual(fs.wanted({'storage': {'kinds': LIVE, 'rooms': ['wood']}})[0], 'wood')
 
+    def test_spent_quarries_become_storerooms(self):
+        """0.100.461 (the owner, 2026-12-23): 83 empty 7x7 rooms while 395 pieces of furniture lay about."""
+        q = [{'x': x, 'y': 10, 'z': 43, 'w': 7, 'h': 7} for x in (50, 20)]
+        sk = {'rooms': {'gate': {'x': 20, 'y': 10, 'z': 47}, 'rooms': {}},
+              'storage': {'kinds': LIVE, 'loose': {'furniture': 395, 'wood': 20}, 'quarries': q, 'hollow': q}}
+        first = fs.quarry_store(sk)
+        self.assertEqual((first['x'], first['kind']), (20, 'furniture'))
+        sk['rooms']['quarry_stores'].append(first)
+        self.assertEqual(fs.quarry_store(sk)['kind'], 'wood')     # the furniture's is still to be laid
+        spec = fs.quarry_rooms([first])['qstore_20_10_43']
+        self.assertEqual((len(spec['tiles']), spec['stockpiles'][0]['code']), (49, 'u'))
+        sk['storage']['hollow'] = []
+        self.assertIsNone(fs.quarry_store(sk))
+
     def test_the_service_reports_once(self):
         c = SimpleNamespace(a={'skills': {}}, steward=MagicMock(), loop=MagicMock(), dry_run=False)
         c.steward._run.return_value = 'STORAGE_RESULT:{"kinds": {"furniture": {"free": 0, "piles": 1, "tiles": 25}}, "piles": 1}'

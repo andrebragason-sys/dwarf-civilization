@@ -18,7 +18,9 @@ SOURCE = (ROOT / 'lua' / 'stonestore.lua').read_text(encoding='utf-8')
 DAY = 1200
 DUMP_ROWS = 3
 DUMP_A_DAY = 150   # Loose boulders sent to the stores' dumps each day.
-QUARRY_BELOW = 40  # 0.100.199: a 7x7 quarry is dug beside the stone workshops while fewer hard boulders than this are in reach.
+QUARRY_BELOW = 15  # 0.100.199: a 7x7 quarry is dug beside the stone workshops while fewer hard boulders than this are in reach.
+#   # 0.100.461: was 40, and nothing held it back: 83 quarries in two years at Hallcages. One in four weeks now, and none while there is other digging.
+QUARRY_REST = 28 * 1200
 FLUX_BELOW = 60   # 0.100.451: was 20; a steel kit for thirty takes some 170 flux stones, and a quarry comes once a month at most.
 #   # 0.100.378: the next quarry goes into limestone, chalk or the like while the smelters have fewer flux stones.
 
@@ -97,6 +99,8 @@ def step(controller, snapshot):
             levers['pit_zone'] = (pit.get('last') or {}).get('zone')
         q = memory.get('quarry')
         stale = bool(q and q.get('at') is not None and game_now(snapshot) - q['at'] > 3 * DAY)  # 0.100.202: three days, then a new one
+        rested = not (q and q.get('at') is not None) or game_now(snapshot) - q['at'] >= QUARRY_REST
+        levers['quarry_rests'] = not rested
         result = run(controller.steward, snapshot, True, have, keep, q, stale,
                      # 0.100.384: one flux quarry a month at most; five were dug in a row while the masons used the stone up.
                      FLUX_BELOW if game_now(snapshot) - (memory.get('flux_at') or -10 ** 9) >= 28 * DAY else 0, **levers)

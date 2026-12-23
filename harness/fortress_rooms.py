@@ -2370,6 +2370,12 @@ def step(controller, snapshot):
         plan[sname] = spec
         if sname not in want:
             want.append(sname)
+    # 0.100.461: spent quarries turned into storerooms (fortress_storage).
+    from fortress_storage import quarry_rooms
+    for sname, spec in quarry_rooms(memory.get('quarry_stores')).items():
+        plan[sname] = spec
+        if sname not in want:
+            want.append(sname)
     # 0.100.186: districts grown east from the city's floors (the civic centre first), never below the cavern. A
     # district that would cut into a room of the plan is not laid.
     from fortress_districts import placed as districts

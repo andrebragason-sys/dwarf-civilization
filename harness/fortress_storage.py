@@ -7,6 +7,7 @@ leather, wood and bar piles were full to the last tile and cloth, weapons and am
 storeroom had been laid as a custom pile that takes nothing (fortress_city.STORES, 'c').
 """
 import json
+from pathlib import Path
 
 from fortress_ai import ROOT
 from fortress_rules import due, game_now, idle
@@ -100,6 +101,60 @@ def quarter_store(skills):
     return name, max(able, key=lambda k: (k == 'food', loose[k] / (1 + sum(1 for g in given.values() if g == k))))
 
 
+def quarries_dug(controller, memory):
+    """Every quarry dug beside the stone workshops (0.100.461). The first time they are read out of the fort's own history."""
+    if 'quarries' not in memory:
+        memory['quarries'] = []
+        try:
+            with (Path(controller.loop.directory) / 'history.jsonl').open(encoding='utf-8') as lines:
+                for line in lines:
+                    if '"stone_quarry_dug"' in line:
+                        add_quarry(memory, json.loads(line).get('quarry') or {})
+        except (OSError, ValueError, TypeError, AttributeError):
+            pass
+    last = (controller.a['skills'].get('stonestore') or {}).get('quarry')
+    if last:
+        add_quarry(memory, last)
+    return memory['quarries']
+
+
+def add_quarry(memory, q):
+    if all(k in q for k in ('x', 'y', 'z', 'w', 'h')) and not any((o['x'], o['y'], o['z']) == (q['x'], q['y'], q['z']) for o in memory['quarries']):
+        memory['quarries'].append({k: q[k] for k in ('x', 'y', 'z', 'w', 'h')})
+
+
+def quarry_name(q):
+    return 'qstore_%d_%d_%d' % (q['x'], q['y'], q['z'])
+
+
+def quarry_store(skills):
+    """0.100.461: the next spent quarry to lay a pile in, with its goods, or None. No new storeroom is dug while one of them stands
+    empty. The nearest to the main stair first; what lies about most first, food before all of it."""
+    rooms, memory = skills.get('rooms') or {}, skills.get('storage') or {}
+    kinds, loose = memory.get('kinds'), memory.get('loose') or {}
+    given = rooms.setdefault('quarry_stores', [])
+    taken = {(g['x'], g['y'], g['z']) for g in given}
+    free = [q for q in memory.get('quarries') or [] if (q['x'], q['y'], q['z']) in {(h['x'], h['y'], h['z']) for h in memory.get('hollow') or []} - taken]
+    if not free or kinds is None:
+        return None
+    records = rooms.get('rooms') or {}
+    waiting = [g['kind'] for g in given if (records.get(quarry_name(g)) or {}).get('status') not in LOST + ('done',)]
+    able = [k for k in KINDS if tight(k, kinds.get(k)) and (loose.get(k) or 0) >= LOOSE and k not in waiting]
+    if not able or len(waiting) >= AT_ONCE:
+        return None
+    gate = rooms.get('gate') or {}
+    near = lambda q: abs(q['x'] + 3 - gate.get('x', q['x'])) + abs(q['y'] + 3 - gate.get('y', q['y'])) + 3 * abs(q['z'] - gate.get('z', q['z']))
+    return dict(min(free, key=near), kind=max(able, key=lambda k: (k == 'food', loose[k])))
+
+
+def quarry_rooms(given):
+    """The spent quarries as rooms of the plan: dug already, a pile over the whole floor."""
+    return {quarry_name(q): {
+        'name': quarry_name(q), 'tiles': [{'x': q['x'] + i, 'y': q['y'] + j, 'z': q['z']} for i in range(q['w']) for j in range(q['h'])],
+        'furniture': [], 'stockpiles': [{'code': KINDS[q['kind']], 'x': q['x'], 'y': q['y'], 'z': q['z'], 'w': q['w'], 'h': q['h']}],
+        'label': 'a storeroom for %s in a spent quarry' % q['kind'].replace('_', ' ')} for q in given or []}
+
+
 def pileless(memory):
     """0.100.442: the small goods that lie about and have no stockpile at all."""
     kinds, loose = memory.get('kinds') or {}, memory.get('loose') or {}
@@ -131,7 +186,7 @@ def step(controller, snapshot):
     if idle(controller) or not due(memory, game_now(snapshot), EVERY):
         return None
     from fortress_autonomy import lua_string
-    payload = {'save': snapshot['save'], 'site': snapshot['site']}
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'quarries': quarries_dug(controller, memory)}
     try:
         output = controller.steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n'
                                          + SOURCE)
@@ -141,11 +196,20 @@ def step(controller, snapshot):
         return None
     memory['kinds'] = result.get('kinds') or {}
     memory['loose'], memory['rotting'] = result.get('loose') or {}, result.get('rotting') or 0
+    memory['hollow'] = list(result.get('hollow') or [])
     said = []
     shared = share_piles(controller, snapshot, memory)
     for kind in shared:                 # no storeroom is dug for what has just been given a place
         memory['loose'].pop(kind, None)
     for _ in range(AT_ONCE):
+        spent = quarry_store(controller.a['skills'])
+        if spent:
+            controller.a['skills']['rooms'].setdefault('quarry_stores', []).append(spent)
+            controller.loop.event('quarry_reused', room=quarry_name(spent), goods=spent['kind'], lying_about=memory['loose'].get(spent['kind']))
+            said.append('%s in a spent quarry' % spent['kind'].replace('_', ' '))
+            continue
+        if memory['hollow'] and len(memory['hollow']) > len(controller.a['skills'].get('rooms', {}).get('quarry_stores') or []):
+            break   # spent quarries wait their turn; nothing new is dug
         new = quarter_store(controller.a['skills'])
         if not new:
             break
@@ -159,7 +223,7 @@ def step(controller, snapshot):
     if shared:
         return 'Stores: %s will share a roomy storeroom.' % ', '.join(k.replace('_', ' ') for k in shared)
     if said:
-        return 'Stores: a storeroom will be dug for %s.' % ' and one for '.join(said)
+        return 'Stores: a storeroom will be made for %s.' % ' and one for '.join(said)
     if tight_now and tight_now != told:
         controller.loop.event('storage_full', kinds=tight_now, piles=result.get('piles'))
         return 'Stores: no room for %s; overflow storerooms will be dug.' % ', '.join(k.replace('_', ' ') for k in tight_now)

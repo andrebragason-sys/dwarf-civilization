@@ -176,7 +176,12 @@ if p.flux_below then
   end
  end
 end
-if p.quarry_below and not out.quarry and out.reachable_stone<p.quarry_below and not busy and not searched then
+-- 0.100.461: no quarry while other digging is under way, for that brings up stone of its own out of rooms the fort wants.
+out.digging=0
+if p.quarry_below and out.reachable_stone<p.quarry_below then for _,b in ipairs(df.global.world.map.map_blocks) do if b.flags.designated then
+ for x=0,15 do for y=0,15 do if b.designation[x][y].dig~=df.tile_dig_designation.No and not b.designation[x][y].hidden then
+  local a=df.tiletype.attrs[b.tiletype[x][y]] if df.tiletype_shape[a.shape]=='WALL' and df.tiletype_material[a.material]~='SOIL' then out.digging=out.digging+1 end end end end end end end
+if p.quarry_below and not out.quarry and out.reachable_stone<p.quarry_below and out.digging<20 and not p.quarry_rests and not busy and not searched then
  local zs={} for z in pairs(shops) do zs[#zs+1]=z end table.sort(zs,function(a,b) return a>b end)
  for _,z in ipairs(zs) do
   if not out.quarry then

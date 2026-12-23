@@ -5,7 +5,14 @@
 if not dfhack.isMapLoaded() or not dfhack.world.isFortressMode() then error('No fortress loaded') end
 if df.global.world.cur_savegame.save_dir~=p.save or df.global.plotinfo.site_id~=p.site then error('Different fortress loaded') end
 local json=require('json')
-local out={kinds={},piles=0,loose={},rotting=0}
+local out={kinds={},piles=0,loose={},rotting=0,hollow={}}
+-- 0.100.461: which of the spent quarries stand dug out, whole, empty and in reach of the fort (the owner: "7x7 rooms ... not used for
+-- anything"): each can be a storeroom without another tile dug.
+local home for _,b in ipairs(df.global.world.buildings.other.WORKSHOP_ANY) do if not home and b:getBuildStage()>=b:getMaxBuildStage() then home=xyz2pos(b.centerx,b.centery,b.z) end end
+for _,q in ipairs(home and p.quarries or {}) do local good=true
+ for x=q.x,q.x+q.w-1 do for y=q.y,q.y+q.h-1 do if good then local t=xyz2pos(x,y,q.z) local f=dfhack.maps.getTileFlags(t)
+  if not f or f.hidden or f.outside or not dfhack.maps.canWalkBetween(home,t) or dfhack.buildings.findAtTile(t) or #(dfhack.buildings.findCivzonesAt(t) or {})>0 then good=false end end end end
+ if good then out.hollow[#out.hollow+1]={x=q.x,y=q.y,z=q.z} end end
 local at={}   -- 0.100.425: every pile's tiles, to tell what lies outside them
 for _,s in ipairs(df.global.world.buildings.other.STOCKPILE) do
  out.piles=out.piles+1

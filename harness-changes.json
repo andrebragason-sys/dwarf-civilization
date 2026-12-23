@@ -6446,6 +6446,17 @@
       "learned": "A lock is worth something only on a door between two places.",
       "change": "A hatch belongs only where the way through it joins the fort to the surface or to the cavern. The harness now walks what lies under each hatch to see what it reaches, builds none anywhere else, and takes the needless ones down once a day. The gate, the seal over the depths and the well's hatch always stay.",
       "during_run": true
+    },
+    {
+      "version": "0.100.461",
+      "date": "2026-12-23",
+      "time": "10:01",
+      "fort": "Hallcages",
+      "title": "Quarries only when stone is short, and the spent ones become stores",
+      "what_went_wrong": "The owner saw endless 7x7 rooms on Elevation 41 that nothing used: 83 quarries in two years. The masons cut every loose stone into blocks for a goal of three kinds that rock of nearly one kind can never meet; 5,200 blocks lay unused, each run left the workshops short, and each shortage had a new quarry dug.",
+      "learned": "Two rules can each be sensible and still feed each other without end; a rule that digs needs something that tells it to stop.",
+      "change": "Blocks are cut only from stone beyond the eighty kept loose. A quarry is dug only below fifteen stones in reach, once in four weeks, and never while other rock is being dug. Spent quarries become storerooms for whatever lies about most, before any new storeroom is dug.",
+      "during_run": true
     }
   ]
 }
