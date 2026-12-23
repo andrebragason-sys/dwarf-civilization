@@ -27,7 +27,7 @@ def _statues(points):
     return [('Statue', a, b) for a, b in points]
 
 
-TABLES = [(t, a + d, b) for b in (3, 6, 9, 12) for a in (-4, 0, 4) for t, d in (('Table', 0), ('Chair', -1), ('Chair', 1))]
+TABLES = [(t, a + d, b) for b in (3, 6, 9, 12) for a in (-4, 0, 4) for t, d in (('Table', 0), ('Chair', -1), ('Chair', 1))]   # one_seat (fortress_rooms) leaves one of the two out
 CORNERS = [(-6, 1), (6, 1), (-6, 13), (6, 13)]
 WORKS = {
     'statue_garden': ('a statue garden', ['splendour'], ['ART', 'BEAUTY', 'CREATION'], ('m', 'MeetingHall'),

@@ -677,6 +677,22 @@ local mine_all=room.mine and room.tiles or nil  -- The gallery as planned, befor
    r.burrow=found and found.id or nil
   end
   r.missing={}
+  -- 0.100.462 (the owner, 2026-12-23): a dining hall's seats stand as planned, one to a table with a clear tile round each pair. Those
+  -- that stand elsewhere are taken up and set again, one hall at a time so there is always somewhere to eat.
+  if room.respace and p.designate then
+   local want={} for _,f in ipairs(room.furniture or {}) do want[f.x..','..f.y..','..f.z]=f.type end
+   local stray,short={},false
+   for _,t in ipairs(room.tiles) do local b=dfhack.buildings.findAtTile(xyz(t)) local ty=b and df.building_type[b:getType()]
+    if (ty=='Table' or ty=='Chair') and want[t.x..','..t.y..','..t.z]~=ty then stray[#stray+1]=b end end
+   for _,f in ipairs(room.furniture or {}) do if f.type=='Table' or f.type=='Chair' then local b=dfhack.buildings.findAtTile(xyz(f))
+    if not (b and df.building_type[b:getType()]==f.type and b:getBuildStage()==b:getMaxBuildStage()) then short=true end end end
+   local now=rawget(_G,'claude_respace')
+   if #stray>0 and (not now or now==room.name) then rawset(_G,'claude_respace',room.name)
+    r.respaced=0 for _,b in ipairs(stray) do local leaving=false for _,j in ipairs(b.jobs) do if j.job_type==df.job_type.DestroyBuilding then leaving=true end end
+     if not leaving and pcall(dfhack.buildings.deconstruct,b) then r.respaced=r.respaced+1 end end
+   elseif now==room.name and #stray==0 and not short then rawset(_G,'claude_respace',nil) end
+   r.stray_seats=#stray
+  end
   for _,f in ipairs(room.furniture or {}) do
    local b=dfhack.buildings.findAtTile(xyz(f))
    local built,taken=false,false

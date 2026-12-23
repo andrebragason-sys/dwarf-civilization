@@ -346,14 +346,27 @@ class Bottleneck(unittest.TestCase):
         for name in ('deep_hall', 'tavern', 'hall2', 'mess1'):
             self.assertTrue(q.give(name, lambda k: ('A', 't', 'L')), name)
         recs = q.records({'x': 112, 'y': 119, 'z': 46}, 44, 45)
-        for name, least in (('tavern', 5), ('hall2', 4), ('mess1', 8)):
+        for name, least in (('tavern', 5), ('hall2', 4), ('mess1', 6)):
             fs = recs[name]['furniture']
             places = [(f['x'], f['y']) for f in fs]
             self.assertEqual(len(places), len(set(places)), name)
             tables = {(f['x'], f['y']) for f in fs if f['type'] == 'Table'}
             chairs = [(f['x'], f['y']) for f in fs if f['type'] == 'Chair']
             self.assertGreaterEqual(len(chairs), least, name)
+            pairs = [((x - 1, y), (x, y)) for x, y in chairs]     # 0.100.462 (the owner, 2026-12-23)
+            self.assertEqual(sorted(p[0] for p in pairs), sorted(tables), name)
+            self.assertTrue(all(max(abs(a[0] - b[0]), abs(a[1] - b[1])) > 1 for i, p in enumerate(pairs) for q in pairs[i + 1:] for a in p for b in q), name)
+            self.assertTrue(recs[name].get('respace'))
             self.assertTrue(all(any((x + a, y + b) in tables for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))) for x, y in chairs))
+
+    def test_no_table_has_two_chairs_whatever_the_layout(self):
+        import fortress_rooms as fr
+        at = lambda kind, x, y: {'type': kind, 'x': x, 'y': y, 'z': 1}
+        feast = {'furniture': [at('Chair', 0, 0), at('Table', 1, 0), at('Chair', 2, 0), at('Chair', 9, 9)]}
+        got = fr.one_seat(feast)['furniture']
+        self.assertEqual([(f['x'], f['type']) for f in got], [(1, 'Table'), (2, 'Chair'), (9, 'Chair')])
+        shared = {'furniture': [at('Table', 0, 0), at('Chair', 1, 0), at('Table', 2, 0), at('Chair', 3, 0)]}
+        self.assertEqual(len(fr.one_seat(shared)['furniture']), 4)
 
     def test_dining_halls_go_on_while_the_floors_have_any(self):
         """0.100.456."""

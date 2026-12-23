@@ -6457,6 +6457,17 @@
       "learned": "Two rules can each be sensible and still feed each other without end; a rule that digs needs something that tells it to stop.",
       "change": "Blocks are cut only from stone beyond the eighty kept loose. A quarry is dug only below fifteen stones in reach, once in four weeks, and never while other rock is being dug. Spent quarries become storerooms for whatever lies about most, before any new storeroom is dug.",
       "during_run": true
+    },
+    {
+      "version": "0.100.462",
+      "date": "2026-12-23",
+      "time": "10:10",
+      "fort": "Hallcages",
+      "title": "One seat to a table, and room to walk between them",
+      "what_went_wrong": "The owner looked at the dining hall on Elevation 40: twenty-four tables and chairs stood edge to edge in three rows at one end, two chairs had been squeezed in where no table was free, and the rest of a hall of seventeen by seventeen stood bare. The rule only asked for a chair touching each table and filled the room from its corner.",
+      "learned": "A room is planned for those who walk in it, not only for the count of what stands in it.",
+      "change": "Every hall with tables now has one chair to a table and a clear tile all round each pair, set in even rows over the whole floor. Halls already furnished are set out anew, one at a time, so there is always somewhere to eat.",
+      "during_run": true
     }
   ]
 }

@@ -303,7 +303,7 @@ def slots(plan):
 
 def public_halls(chosen):
     """The public floor's halls (code, zone, label, furniture across and deep in a wing) and the four built."""
-    tables = [(t, a + d, b) for b in (3, 6, 9, 12) for a in (-4, 0, 4) for t, d in (('Table', 0), ('Chair', -1), ('Chair', 1))]
+    tables = [(t, a + d, b) for b in (3, 6, 9, 12) for a in (-4, 0, 4) for t, d in (('Table', 0), ('Chair', 1))]
     wards = [('Bed', a, b) for b in (2, 5, 8, 11) for a in (-5, -2, 2, 5)] + [('Table', 0, 4), ('Table', 0, 9), ('Box', 0, 6)]
     desks = [(t, a + d, b) for b in (3, 7, 11) for a in (-3, 3) for t, d in (('Table', 0), ('Chair', 1))] + [('Box', 0, 2)]
     chests = [('Box', -6, 1), ('Box', 6, 1)]  # Goblets and instruments are kept in a hall's chests (0.78.0).

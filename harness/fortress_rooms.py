@@ -118,7 +118,7 @@ def layout(plan):
         'dining': {'tiles': corridor_a + tiles(-4, -2, -9, -3),
                    'zones': [dict(rect(-4, -2, -9, -3), code='h', type='DiningHall')],
                    'furniture': [dict(at(-3, c), type='Table') for c in (-8, -6, -4)] +
-                                [dict(at(r, c), type='Chair') for r in (-4, -2) for c in (-8, -6, -4)]},
+                                [dict(at(-4, c), type='Chair') for c in (-8, -6, -4)], 'respace': True},
         'barracks': {'tiles': way_b + tiles(-8, -6, -1, 1), 'zones': [dict(rect(-8, -6, -1, 1), code='B', type='Barracks')]},
         'tombs': {'tiles': way_b + tiles(-8, -6, -9, -3),
                   'zones': [dict(rect(r, r, c, c), code='T', type='Tomb') for r in (-8, -6) for c in (-9, -7, -5, -3)],
@@ -230,7 +230,7 @@ def deep_layout(quarry_plan):
                    'furniture': [piece('Box', 25, -6)]},  # For the temple's instruments (0.78.0).
         'tavern': {'tiles': way + block(27, 31, 1),
                    'zones': [dict(area(27, 31, 1), code='h{location=tavern}', type='DiningHall')],
-                   'furniture': [piece('Table', r, 4) for r in (27, 29, 31)] + [piece('Chair', r, c) for r in (27, 29, 31) for c in (3, 5)] +
+                   'furniture': [piece('Table', r, 4) for r in (27, 29, 31)] + [piece('Chair', r, 3) for r in (27, 29, 31)] +
                                 # Chests for the tavern's goblets and instruments (0.78.0): it kept none.
                                 [piece('Box', r, 6) for r in (27, 31)]},
         'library': {'tiles': way + block(27, 31, -1),
@@ -1224,6 +1224,22 @@ def city_beds_first(names, records):
     return begun + first + rest
 
 
+def one_seat(room):
+    """No table with more than one chair (0.100.462; the owner, 2026-12-23), whatever layout the room came from. A chair by no table stays."""
+    furniture = room.get('furniture') or []
+    spot = lambda f: (f['x'], f['y'], f.get('z'))
+    chairs = {spot(f) for f in furniture if f.get('type') == 'Chair'}
+    tables = [spot(f) for f in furniture if f.get('type') == 'Table']
+    beside = lambda t: [q for q in ((t[0] + 1, t[1], t[2]), (t[0] - 1, t[1], t[2]), (t[0], t[1] + 1, t[2]), (t[0], t[1] - 1, t[2])) if q in chairs]
+    kept = set()
+    for t in sorted(tables, key=lambda t: len(beside(t))):
+        q = next((q for q in beside(t) if q not in kept), None)
+        if q:
+            kept.add(q)
+    extra = {q for t in tables for q in beside(t)} - kept
+    return dict(room, furniture=[f for f in furniture if f.get('type') != 'Chair' or spot(f) not in extra]) if extra else room
+
+
 def dining_supplies(room):
     """A dining hall's own food and drink (0.100.174; owner 2026-12-16: "make sure that dining halls have zones within
     them for food and drink to be delivered to"): a prepared-meals pile and a drink pile inside the hall, on floor free
@@ -1405,7 +1421,7 @@ def layout_v2(plan):
     t, d = walled(way_a, -4, (-7, -5), -9, -3)
     rooms['dining'] = {'tiles': t, 'zones': [dict(rect(-7, -5, -9, -3), code='h', type='DiningHall')],
                        'furniture': [dict(d, type='Door')] + [dict(at(-6, c), type='Table') for c in (-8, -6, -4)] +
-                                    [dict(at(r, c), type='Chair') for r in (-7, -5) for c in (-8, -6, -4)]}
+                                    [dict(at(-7, c), type='Chair') for c in (-8, -6, -4)], 'respace': True}
     t, d = walled(way_b, -12, (-15, -13), -1, 1)
     rooms['barracks'] = {'tiles': t, 'zones': [dict(rect(-15, -13, -1, 1), code='B', type='Barracks')],
                          'furniture': [dict(d, type='Door')]}
@@ -2556,7 +2572,7 @@ def step(controller, snapshot):
     # Each room is decorated after the character it was begun under (fortress_variety).
     from fortress_variety import dress
     specs = dress(skills, [plan[n] for n in active], records, memory, game_now(snapshot))
-    specs = [dining_supplies(sp) for sp in specs]   # 0.100.174: food, drink and goblet chests in every dining hall.
+    specs = [dining_supplies(one_seat(sp)) for sp in specs]   # 0.100.174: food, drink and goblet chests in every dining hall.
     # 0.100.175: the room being polished is walled by the polish alone. The bedrooms' own re-walling put up walls of
     # any stone (blocks out of reach among them) in the ring polish had just dug; polish took them down as unreachable,
     # and the two undid each other every minute (city rulers 3, 14 walls, for an hour).
