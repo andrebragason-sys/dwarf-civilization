@@ -68,7 +68,7 @@ LABELS['mine1'] = 'a mine stair from the workshop street and a first gallery bel
 LABELS.update({'array1': 'a row of three carpenter\'s workshops', 'array2': 'a row of three mason\'s workshops',
                'array3': 'a row of three jeweller\'s workshops',
                'array4': 'two more forges and a wood furnace, to arm the squads'})
-LABELS.update({'granted%d' % n: 'a hall promised to a guild or a faith' for n in range(1, 7)})
+LABELS.update({'granted%d' % n: 'a hall promised to a guild or a faith' for n in range(1, 13)})
 LABELS.update({'mess%d' % n: 'a dining hall with a seat for many' for n in range(1, 9)})
 LABELS.update({'offices%d' % n: 'an office for an officer in the main fortress' for n in range(2, 9)})
 LABELS.update({'temple%d' % n: 'a temple open to every god' for n in (2, 3, 4)})

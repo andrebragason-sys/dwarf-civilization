@@ -6534,6 +6534,17 @@
       "learned": "Water takes its time; what was dry last year is worth another look.",
       "change": "Once a day, while the fort has fewer wells than one and one more for every eighty dwarves, the harness looks for fresh water risen in a closed shaft of the fort's own, fed by a wet wall, and sets a well over it. Nothing is dug for it.",
       "during_run": true
+    },
+    {
+      "version": "0.100.469",
+      "date": "2026-12-23",
+      "time": "11:32",
+      "fort": "Hallcages",
+      "title": "Treasures on show, and promises kept",
+      "what_went_wrong": "Four halls promised to guilds and faiths stood finished, but were worth 960 to 1,790 where the game asks 2,000, so the promises counted as broken and nineteen dwarves grieved. The miners were promised a hall and never got one, for only six could be given. The council met a hundred times over a farmers' hall that already stood.",
+      "learned": "A promise is kept when the one it was made to says so.",
+      "change": "A promised hall that is too plain gets a fine statue, or a pedestal with one of the fort's own legendary works on it; when all are worthy, the treasures left go on show in the statue gardens. Twelve halls may be promised. A guild whose hall stands is answered without a council.",
+      "during_run": true
     }
   ]
 }

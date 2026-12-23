@@ -228,6 +228,8 @@ def hard_rule(p, ctx, room_left):
             return 'deny', 'the share of performers and fighters is full'
         if p.get('race') == 'dwarf' and p.get('reason') not in VISITOR_REASONS:
             return 'accept', 'dwarves are always welcome'
+    if p.get('kind') == 'Location' and p.get('hall_stands'):     # 0.100.469: asked again and again, a hundred times at Hallcages
+        return 'accept', 'their hall stands already'
     return None
 
 

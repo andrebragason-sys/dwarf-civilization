@@ -54,7 +54,7 @@ WANTS.update({name: ('O', 1) for name in MORE_OFFICES})
 MESS = tuple('mess%d' % n for n in range(1, 9))     # 0.100.456: three names were spent with three dining halls free on the plans
 WANTS.update({name: ('D', 1) for name in MESS})
 # Halls the fort promised to a guild or a faith (0.100.412), where no grand city will ever hold them.
-GRANTED = tuple('granted%d' % n for n in range(1, 7))
+GRANTED = tuple('granted%d' % n for n in range(1, 13))    # 0.100.469: the miners were the seventh to be promised one
 WANTS.update({name: ('H', 1) for name in GRANTED})
 # Training rooms of their own (0.100.422): a zone never lies on another.
 DRILL = ('drill1', 'drill2', 'drill3')
