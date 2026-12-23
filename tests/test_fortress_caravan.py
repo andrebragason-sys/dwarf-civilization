@@ -47,5 +47,11 @@ class Caravan(unittest.TestCase):
         self.assertEqual({m for m, _ in self.asked}, {'look'})
 
 
+class Corner(unittest.TestCase):
+    def test_built_from_its_corner(self):
+        """0.100.480: the middle was given, and two walls stood in the way."""
+        self.assertIn('x=p.at.x-2,y=p.at.y-2', fc.SOURCE)
+
+
 if __name__ == '__main__':
     unittest.main()

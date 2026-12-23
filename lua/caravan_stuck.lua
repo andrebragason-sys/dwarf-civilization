@@ -18,7 +18,7 @@ if p.mode=='down' and depot and out.here==0 and out.overdue>0 then
  -- What a player does with merchants who will not go: the depot is taken down, and they set out.
  out.done=dfhack.buildings.deconstruct(depot) and 'at once' or 'marked'
 elseif p.mode=='up' and not depot and p.at then
- local b,err=dfhack.buildings.constructBuilding{type=df.building_type.TradeDepot,pos={x=p.at.x,y=p.at.y,z=p.at.z},width=5,height=5}
+ local b,err=dfhack.buildings.constructBuilding{type=df.building_type.TradeDepot,pos={x=p.at.x-2,y=p.at.y-2,z=p.at.z},width=5,height=5}   -- `pos` is the corner (0.100.480)
  out.placed=b and true or false out.error=not b and tostring(err) or nil
 end
 print('CARAVAN_RESULT:'..json.encode(out))

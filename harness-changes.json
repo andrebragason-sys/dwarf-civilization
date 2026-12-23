@@ -6644,6 +6644,17 @@
       "learned": "Count the guests who leave as well as those who come.",
       "change": "When merchants whose time is up are still here a week later, and no other caravan is here or coming, the depot is taken down, which sends them on their way, and it is built again in the same place. Silk stands first on the list of what to buy until ten cloths are kept.",
       "during_run": true
+    },
+    {
+      "version": "0.100.480",
+      "date": "2026-12-23",
+      "time": "23:11",
+      "fort": "Hallcages",
+      "title": "A depot built from its corner",
+      "what_went_wrong": "The depot was taken down and the old guests went home the same day, but it could not be built again: the place was told by its middle where its corner was asked for.",
+      "learned": "Ask whether a place means the middle or the corner.",
+      "change": "The depot goes back exactly where it stood.",
+      "during_run": true
     }
   ]
 }
