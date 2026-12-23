@@ -33,6 +33,16 @@ class DrillDialTest(unittest.TestCase):
         lua = (_pl.Path(fd.__file__).resolve().parent.parent / 'lua' / 'defence.lua').read_text(encoding='utf-8')
         self.assertNotIn('labors.MINE or u.status.labors.BREWER', lua)
 
+    def test_ten_at_the_door_open_another_squad(self):
+        """0.100.450."""
+        from fortress_skills import volunteers_wanted
+        last = lambda **v: {'last': {'volunteers': v}}
+        self.assertEqual(volunteers_wanted(last(squads=2, members=20, wanting=24), 110), 3)
+        self.assertEqual(volunteers_wanted(last(squads=2, members=17, wanting=24), 110), 2)     # empty places first
+        self.assertEqual(volunteers_wanted(last(squads=4, members=40, wanting=24), 110), 4)     # one for every 25 at most
+        self.assertEqual(volunteers_wanted(last(squads=3, members=30, wanting=0), 110), 3)      # and what stands is kept
+        self.assertEqual(volunteers_wanted({}, 110), 2)
+
     def test_a_squad_drills_in_its_own_barracks(self):
         """0.100.444: only the first barracks was looked at, and 30 of 55 soldiers never got a drill routine."""
         lua = (_pl.Path(fd.__file__).resolve().parent.parent / 'lua' / 'defence.lua').read_text(encoding='utf-8')

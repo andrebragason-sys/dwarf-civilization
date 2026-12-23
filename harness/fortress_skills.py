@@ -1569,7 +1569,13 @@ def cooking_lesson(skills, citizens):
 
 def volunteers_wanted(memory, citizens):
     """More than the numbers ask for when the council chose it for dwarves who long to drill (0.100.408)."""
-    return max(volunteer_squads(citizens), memory.get('volunteers_extra') or 0)
+    wanted = max(volunteer_squads(citizens), memory.get('volunteers_extra') or 0)
+    # 0.100.450: a full house with ten at the door opens another squad, whoever asked or did not, to one for every 25 dwarves.
+    seen = (memory.get('last') or {}).get('volunteers') or {}
+    have = seen.get('squads') or 0
+    if (seen.get('wanting') or 0) >= 10 and (seen.get('members') or 0) >= 10 * have and have < (citizens or 0) // 25:
+        wanted = max(wanted, have + 1)
+    return max(wanted, min(have, (citizens or 0) // 25))
 
 
 ROTA = 4  # Miners and brewers who may drill with the volunteers at once, a season at a time (0.96.0).

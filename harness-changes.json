@@ -6325,6 +6325,17 @@
       "learned": "A remedy must ask for more than there is, and a trade that everybody holds is nobody's trade.",
       "change": "Brewers are kept back only where brewing is a few dwarves' work. The remedy asks for one squad more than there are, up to one for every 25 dwarves. Volunteers get the spare armour the soldiers leave behind. The wood furnaces get nine logs each at a time.",
       "during_run": true
+    },
+    {
+      "version": "0.100.450",
+      "date": "2026-12-23",
+      "time": "06:48",
+      "fort": "Hallcages",
+      "title": "Ten at the door open another squad",
+      "what_went_wrong": "Twenty-four dwarves of Hallcages now count as waiting to drill, but both squads of volunteers were full and the remedy that opens another would not come round again before next season.",
+      "learned": "Where a queue can be counted, let the queue decide.",
+      "change": "When the volunteers' squads are full and ten or more wait to join, another squad is opened, up to one for every 25 dwarves.",
+      "during_run": true
     }
   ]
 }
