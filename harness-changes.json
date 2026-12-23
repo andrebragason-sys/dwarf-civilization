@@ -6523,6 +6523,17 @@
       "learned": "The list of things worth building should not run out before the fort does.",
       "change": "When stone runs short and no quarry may be dug, the council begins another hall and its rock is the stone. Two more dining halls and five more statue gardens are on its list. The dining hall whose turn it is to be set out anew is looked at on every pass.",
       "during_run": true
+    },
+    {
+      "version": "0.100.468",
+      "date": "2026-12-23",
+      "time": "11:08",
+      "fort": "Hallcages",
+      "title": "The dry shaft that filled",
+      "what_went_wrong": "A trial shaft beside the lake well was given up because it was dry. The aquifer it had touched filled it seven deep afterwards, right under a finished room, and nobody looked again.",
+      "learned": "Water takes its time; what was dry last year is worth another look.",
+      "change": "Once a day, while the fort has fewer wells than one and one more for every eighty dwarves, the harness looks for fresh water risen in a closed shaft of the fort's own, fed by a wet wall, and sets a well over it. Nothing is dug for it.",
+      "during_run": true
     }
   ]
 }
