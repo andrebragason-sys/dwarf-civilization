@@ -6602,17 +6602,6 @@
       "during_run": true
     },
     {
-      "version": "0.100.475",
-      "date": "2026-12-23",
-      "time": "21:32",
-      "fort": "Hallcages",
-      "title": "The great stair halls were too wide",
-      "what_went_wrong": "The owner, 21:23: the center layouts feel too large; and 21:28: some do not use the space given. The heart of every floor was 62 squares wide with a stair hall of nineteen, and in the plainest two fifths of the rock between the halls was no room at all.",
-      "learned": "A narrower heart has more of its rock in use: rooms may lie wall to wall right up to the halls. A layout joined to the south is wider than such a heart, so its hallways must be counted as its own and not as the way to the eastern and western layouts. And a floor already dug has to keep the plan it was dug on.",
-      "change": "All five center layouts are 30 by 46 now, with a stair hall ten or twelve wide, and their rock is filled with rooms. Every new floor writes down the grid it was laid with; Hallcages goes on with the wide hearts it has, the next fort begins with the narrow ones. The layout editor starts a new center layout at the new size.",
-      "during_run": true
-    },
-    {
       "version": "0.100.476",
       "date": "2026-12-23",
       "time": "21:35",
@@ -6621,6 +6610,17 @@
       "what_went_wrong": "The owner, 21:23: the center layouts feel too large; and 21:28: some do not use the space given. The heart of every floor was 62 squares wide with a stair hall of nineteen, and in the plainest two fifths of the rock between the halls was no room at all.",
       "learned": "A narrower heart has more of its rock in use: rooms may lie wall to wall right up to the halls. A layout joined to the south is wider than such a heart, so its hallways must be counted as its own and not as the way to the eastern and western layouts. And a floor already dug has to keep the plan it was dug on.",
       "change": "All five center layouts are 30 by 46 now, with a stair hall ten or twelve wide, and their rock is filled with rooms. Every new floor writes down the grid it was laid with; Hallcages goes on with the wide hearts it has, the next fort begins with the narrow ones. The layout editor starts a new center layout at the new size.",
+      "during_run": true
+    },
+    {
+      "version": "0.100.477",
+      "date": "2026-12-23",
+      "time": "21:56",
+      "fort": "Hallcages",
+      "title": "Rooms nobody slept in, and days that never were",
+      "what_went_wrong": "The owner, 21:28, of solid blocks between the hallways: some do not use the space given. They were bedrooms on the plans, hundreds more than the fort has dwarves, so nobody ever dug them. And since the older save was loaded at midday, three halls stood in the notes as finished that were rock again, the chronicle refused every page, and the world council believed it had already met.",
+      "learned": "A plan's rooms are only a guess of what will be wanted. And when the world goes back two months, the notes have to go back with it.",
+      "change": "When a hall, workshop or storeroom is wanted and none is free, four bedrooms side by side that nobody was given are dug as one hall, before any new layout is joined; sixty bedrooms are always left to grow by. The clock is watched: when it runs backwards, every time noted in the lost days becomes now, every finished hall is looked over again, the chronicle strikes out what never happened, and the world council may meet.",
       "during_run": true
     }
   ]

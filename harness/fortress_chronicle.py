@@ -90,10 +90,21 @@ class Chronicle:
         if self.data['fortress'] is None:
             self.data['fortress'] = bound
         if self.data['fortress'] != bound:
-            raise ValueError('Chronicle belongs to a different fortress')
+            # 0.100.477: the same fort loaded from another of its own autosaves (2026-12-23) goes on with its chronicle.
+            if self.data['fortress'][1] != bound[1] or not str(bound[0]).startswith('autosave'):
+                raise ValueError('Chronicle belongs to a different fortress')
+            self.data['fortress'] = bound
         previous = self.data['last_year']
         if previous is not None and (s['year'], s['tick']) < (previous, self.data['last_tick']):
-            raise ValueError('Game calendar moved backward; use a separate chronicle for the reloaded timeline')
+            if previous != s['year']:                # a year already written up is not opened again: the calendar has to pass it
+                raise ValueError('Game calendar moved backward; use a separate chronicle for the reloaded timeline')
+            # 0.100.477: a save was loaded: what was written of the days that are now to come never happened.
+            now = (s['year'], s['tick'])
+            for key, year in self.data['years'].items():
+                for part, when in (('samples', lambda e: e.get('tick')), ('events', lambda e: e.get('tick') if e.get('tick') is not None else e.get('time'))):
+                    year[part] = [e for e in year[part] if (int(key), when(e) or 0) <= now]
+            self.data['seen_reports'] = ['%s:%s' % (y, e['id']) for y, v in self.data['years'].items() for e in v['events'] if 'id' in e]
+            self.data['last_tick'] = s['tick']
         if previous is not None and s['year'] > previous and previous not in self.data['pending']:
             if not (self.directory / f'year-{previous}.txt').exists():
                 self.data['pending'].append(previous)

@@ -696,7 +696,47 @@ class CoreQuarter(Quarter):
             else:
                 mine.sort(key=lambda r: (min(x for x, _ in r['tiles']) - x0, min(y for _, y in r['tiles']) - y0))
                 out += [dict(r, id=1000 * (n + 1) + i) for i, r in enumerate(mine)]
+        for block in self.m['levels'][k].get('merged') or []:        # 0.100.477: four bedrooms nobody needs, dug as one hall
+            four = [r for r in out if r['id'] in block['of']]
+            if len(four) == len(block['of']):
+                x0, y0, x1, y1 = self.around(four)
+                out = [r for r in out if r['id'] not in block['of']] + [dict(
+                    four[0], id=block['id'], kind=block['kind'], box=(x0, y0, x1, y1),
+                    tiles=[(x, y) for y in range(y0, y1 + 1) for x in range(x0, x1 + 1)])]
         return out
+
+    @staticmethod
+    def around(rooms):
+        return (min(r['box'][0] for r in rooms), min(r['box'][1] for r in rooms), max(r['box'][2] for r in rooms), max(r['box'][3] for r in rooms))
+
+    def merge(self, want, shops):
+        """0.100.477 (the owner, 2026-12-23 21:28, of solid blocks between the hallways: "some also feel like they are not using the
+        space given"): the plans hold hundreds of bedrooms more than a fort has dwarves. When a hall is wanted and none is free, a
+        block of four bedrooms in a joined layout that nobody was given becomes that hall, the walls between them dug too. The
+        rooms keep their numbers; the hall has one of its own. Bedrooms enough to grow by stay (SPARE)."""
+        free = [[s for s in self.slots(k) if s['kind'] == 'B' and s['id'] not in self.taken(k)] for k in range(len(self.m['levels']))]
+        if sum(map(len, free)) - 4 < SPARE:
+            return None
+        for k, rooms in enumerate(free):
+            g = self.grid(k)
+            for a in (r for r in rooms if r['id'] >= 1000):
+                x0, y0, x1, y1 = a['box']
+                w, h = x1 - x0 + 1, y1 - y0 + 1
+                corners = [(x0, y0), (x1 + 2, y0), (x0, y1 + 2), (x1 + 2, y1 + 2)]
+                four = [next((r for r in rooms if r['box'] == (x, y, x + w - 1, y + h - 1)), None) for x, y in corners]
+                if None in four or len({r['id'] // 1000 for r in four}) > 1:
+                    continue
+                x0, y0, x1, y1 = box = self.around(four)
+                inside = {t for r in four for t in map(tuple, r['tiles'])}
+                if (x1 - x0 + 1) * (y1 - y0 + 1) < 35 or any(g[y][x] != '#' for y in range(y0, y1 + 1) for x in range(x0, x1 + 1) if (x, y) not in inside):
+                    continue
+                if shops is not None and len(fits(box)) < shops:
+                    continue
+                merged = self.m['levels'][k].setdefault('merged', [])
+                sid = 1000 * (a['id'] // 1000) + 500 + sum(b['id'] // 1000 == a['id'] // 1000 for b in merged)
+                merged.append({'id': sid, 'of': sorted(r['id'] for r in four), 'kind': want})
+                return [(k, sid)]
+        return None
 
     def plan_level(self, choose_plan, want=None):
         k = len(self.m['levels'])
@@ -838,6 +878,8 @@ class CoreQuarter(Quarter):
             return False
         for _ in range(2 * LEVELS + 2):
             got = self.exact(want, shops)
+            if got is None and want != 'B' and name not in STORES[24:]:
+                got = self.merge(want, shops)
             if got is None and self.add_wing(want) is None and self.plan_level(choose_plan, want) is None:
                 if name in STORES[24:] + MESS[3:]:     # 0.100.442: that many storerooms may not eat the halls and workshops
                     return False
@@ -978,6 +1020,7 @@ class CoreQuarter(Quarter):
 
 
 GROUND = None
+SPARE = 60       # free bedrooms on the plans that no hall may take
 
 
 def read_ground(steward, snapshot, levels, top_z):
