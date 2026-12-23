@@ -41,6 +41,7 @@ def famine(skills, citizens):
 def run(steward, snapshot, anchor, gather, farm_tiles, act, cook=False):
     from fortress_autonomy import lua_string
     from fortress_deep import CAVERN_SHUT  # 0.100.276: no gathering beyond the cavern seal while it is shut.
+    # (0.100.459: a cavern whose hatch is locked cannot be walked to, so what lies there is never marked as in reach.)
     payload = {'save': snapshot['save'], 'site': snapshot['site'], 'anchor': anchor, 'gather': gather,
                'cavern_shut': bool(CAVERN_SHUT),
                'farm_tiles': farm_tiles, 'act': act, 'cook': cook}

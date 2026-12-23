@@ -1476,7 +1476,7 @@ def trade_on_screen(controller, snapshot):
                 handle.write(json.dumps({'year': snapshot['year'], 'tick': snapshot['tick'], 'log': log}) + '\n')
 
 
-DEFENCE_SOURCE = (ROOT / 'lua' / 'defence.lua').read_text(encoding='utf-8')
+DEFENCE_SOURCE = (ROOT / 'lua' / 'war.lua').read_text(encoding='utf-8') + '\n' + (ROOT / 'lua' / 'defence.lua').read_text(encoding='utf-8')
 
 
 def squad_size(citizens):
@@ -1490,16 +1490,20 @@ def squad_count(citizens):
     return 0 if citizens < 10 else max(1, citizens // 33)
 
 
+# The owner, 2026-12-23 09:18: "If we have 4 full squads at least 75% kitted out, keep access to the depths open and send squads to kill
+# any threat (how many based on the threat ...)". 0.100.459, lua/war.lua.
+WAR_SQUADS, WAR_KIT = 4, 75
+
+
 def defence(steward, snapshot, act=False, size=0, gate=None, barracks=None, iron=False, squads=1, count_kit=False,
             stance=None, volunteers=0, rota=None, stand_down=False, rest_all=False, train_share=0.5,
-            keep_miners=None, mine_seal=None):
+            keep_miners=None, mine_seal=None, depths_open=False):
     import json
     from fortress_autonomy import lua_string
     payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act, 'size': size, 'squads': squads,
                'count_kit': count_kit,
                'gate': gate, 'barracks': barracks, 'iron': iron, 'volunteers': volunteers}
-    from fortress_deep import CAVERN_SHUT  # 0.100.285: seals locked and walls rebuilt only while the cavern is shut
-    payload['cavern_shut'] = bool(CAVERN_SHUT)
+    payload.update(war_squads=WAR_SQUADS, war_kit=WAR_KIT, depths_open=bool(depths_open))   # 0.100.459: the seals follow the squads' strength
     payload['mine_seal'] = mine_seal   # 0.100.398: the hatch over the mine's stair, where the cavern was met
     if keep_miners is not None:
         payload['keep_miners'] = keep_miners  # The miners the digging needs stay out of the squads (0.100.23).
@@ -1609,6 +1613,24 @@ def rota(memory, snapshot):
     return list(turn.get('ids') or [])
 
 
+def war_told(controller, before, now):
+    """0.100.459: the depths opened or shut, a war begun, the charge, and how it ended: events for the chronicler, and messages."""
+    out = []
+    war, was = now.get('war') or {}, before.get('war') or {}
+    if now.get('depths_open') is not None and bool(now.get('depths_open')) != bool(before.get('depths_open')):
+        controller.loop.event('depths_opened' if now['depths_open'] else 'depths_shut', squads_ready=war.get('ready'), wanted=war.get('wanted'), squads=war.get('roll'))
+        out.append('Defence: %d full squads stand armed; the way to the depths is opened.' % (war.get('ready') or 0) if now['depths_open'] else
+                   'Defence: only %d squads are full and armed; the way to the depths is shut.' % (war.get('ready') or 0))
+    if war.get('state') and war.get('state') != was.get('state'):
+        controller.loop.event('squads_mustered' if war['state'] == 'muster' else 'squads_charged', squads=war.get('sent'), threat=war.get('threat'),
+                              why=war.get('why'), at=war.get('muster'), gathered=war.get('here'), of=war.get('all'))
+        out.append('Defence: %d squad%s %s against %s.' % (war.get('sent') or 0, '' if war.get('sent') == 1 else 's',
+                                                           'gather' if war['state'] == 'muster' else 'attack together', war.get('threat')))
+    if now.get('war_over'):
+        controller.loop.event('war_over', **now['war_over'])
+    return out
+
+
 def defence_step(controller, snapshot):
     """A militia commander, one squad of about a fifth of the adults, and an
     order to kill hostile creatures the dwarves can see, withdrawn when they
@@ -1651,7 +1673,7 @@ def defence_step(controller, snapshot):
     import time
     drill_note = None
     if size == 0 and not memory.get('squad'):
-        state = defence(controller.steward, snapshot, mine_seal=((controller.a.get('skills') or {}).get('rooms') or {}).get('mine_seal_at'), act=False)  # Too few dwarves to arm: only watch.
+        state = defence(controller.steward, snapshot, mine_seal=((controller.a.get('skills') or {}).get('rooms') or {}).get('mine_seal_at'), depths_open=(memory.get('last') or {}).get('depths_open'), act=False)  # Too few dwarves to arm: only watch.
     else:
         from fortress_metal import kit_complete
         places = controller.a.get('skills', {}).get('rooms') or {}
@@ -1690,7 +1712,7 @@ def defence_step(controller, snapshot):
             drill_note = ('Defence: the drill is now %s (%d wait to be diagnosed, %s sparring wounds this week).'
                           % (dial['name'], waiting, spar if isinstance(spar, int) else 'no count of'))
         rule = lambda s: {} if s in (None, 'fight_if_strong') else {'stance': s}  # The rule needs no word.
-        state = defence(controller.steward, snapshot, mine_seal=((controller.a.get('skills') or {}).get('rooms') or {}).get('mine_seal_at'), **rule(stance), **call)
+        state = defence(controller.steward, snapshot, mine_seal=((controller.a.get('skills') or {}).get('rooms') or {}).get('mine_seal_at'), depths_open=(memory.get('last') or {}).get('depths_open'), **rule(stance), **call)
         # Enemies newly seen outside (or grown by half): the game waits while the
         # war council answers, swayed by the fort's character (0.75.0).
         from fortress_threat import needs_answer, decide
@@ -1699,7 +1721,7 @@ def defence_step(controller, snapshot):
         if needs_answer(memory, state):
             stance = decide(controller, snapshot, state)
             if rule(stance):  # An answer other than the rule: carry it out now.
-                state = defence(controller.steward, snapshot, mine_seal=((controller.a.get('skills') or {}).get('rooms') or {}).get('mine_seal_at'), **rule(stance), **dict(call, count_kit=False))
+                state = defence(controller.steward, snapshot, mine_seal=((controller.a.get('skills') or {}).get('rooms') or {}).get('mine_seal_at'), depths_open=(memory.get('last') or {}).get('depths_open'), **rule(stance), **dict(call, count_kit=False))
             state['threat_answer'] = memory['threat_answer']
         if count_kit and isinstance(state.get('kit_lacking'), dict):
             memory['kit_counted'] = list(season)
@@ -1720,10 +1742,11 @@ def defence_step(controller, snapshot):
                 ', %d places still empty' % sum(empty.values()) if sum(empty.values()) else ', every place filled'))
     previous = memory.get('status')
     previous_gate = (memory.get('last') or {}).get('gate')
+    war_news = war_told(controller, memory.get('last') or {}, state)
     memory['previous_last'] = {'outnumbered': bool((memory.get('last') or {}).get('outnumbered'))}
     memory.update(status=state['status'], last=state, squad=state.get('squad') or memory.get('squad'))
     controller.loop.save()
-    messages = []
+    messages = list(war_news)
     if drill_note:
         messages.append(drill_note)
     if state.get('appointed'):

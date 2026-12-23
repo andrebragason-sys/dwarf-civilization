@@ -818,10 +818,12 @@ for _,u in ipairs(df.global.world.units.active) do
    if not kind and u.civ_id<0 and not dfhack.units.isTame(u) then
     local cr=df.creature_raw.find(u.race)
     local cs=cr and cr.caste[u.caste]
-    if cs and cs.flags.LARGE_PREDATOR then
+    if cs and (cs.flags.LARGE_PREDATOR or (p.depths_open and cs.flags.SLOW_LEARNER)) then
+     -- 0.100.459: with the depths open, troglodytes and their like too, and from twice as far.
+     local far=p.depths_open and 30 or 15
      for _,c in ipairs(citizens) do
       local f=dfhack.maps.getTileFlags(c.pos.x,c.pos.y,c.pos.z)
-      if f and f.feature_global and math.abs(c.pos.x-u.pos.x)<=15 and math.abs(c.pos.y-u.pos.y)<=15
+      if f and f.feature_global and math.abs(c.pos.x-u.pos.x)<=far and math.abs(c.pos.y-u.pos.y)<=far
         and math.abs(c.pos.z-u.pos.z)<=2 then kind='predator near our dwarves' end
      end
     end
@@ -879,6 +881,15 @@ pcall(function()
  end
 end)
 out.threat_count=#targets
+-- 0.100.459: the depths stand open while enough full squads wear enough of their kit (WAR, lua/war.lua), and are shut otherwise.
+do
+ local roll=WAR.muster_roll(squads)
+ local enough=WAR.ready(roll,p.war_kit or 75)
+ local open=enough>=(p.war_squads or 4) or (p.depths_open and WAR.ready(roll,(p.war_kit or 75)-15)>=(p.war_squads or 4)) or false
+ out.war={roll=roll,ready=enough,wanted=p.war_squads or 4}
+ out.depths_open=open
+ p.cavern_shut=not open
+end
 -- 0.100.198: the cavern's seals (locked hatches over stairs far below the gate) stay locked while any great beast is in
 -- sight, beyond them (shut out) or announced in the last two game days (the pause watcher's record of "has come!").
 -- The seal had been opened for the monster slayers and the web gatherers while One was already in the cavern.
@@ -1353,6 +1364,21 @@ for _,squad in ipairs(drilled) do if p.barracks then
 end
 end
 
+-- 0.100.459: who is sent, and whether they gather first (lua/war.lua).
+local sent,war=nil,nil
+if p.act then
+ local ids={} for _,id in ipairs(targets) do if not dusty[id] then table.insert(ids,id) end end
+ if #ids>0 and #squads>0 and (inside or (not locked and not out.outnumbered)) then
+  local ways={} for _,s in ipairs(rawget(_G,'claude_cavern_seals') or {}) do table.insert(ways,s) end
+  if p.gate then table.insert(ways,p.gate) end
+  local g=home and dfhack.maps.getWalkableGroup(home) or 0
+  sent,war=WAR.lead(ids,squads,WAR.muster_roll(squads),ways,g,inside)
+  out.war=out.war or {} out.war.state=war.state out.war.why=war.why out.war.sent=#war.squads out.war.threat=war.threat
+  out.war.muster=war.muster and {x=war.muster.x,y=war.muster.y,z=war.muster.z} out.war.here=war.here out.war.all=war.all
+ else WAR.stand_down() end
+ local past=rawget(_G,'claude_war_past')
+ if past then rawset(_G,'claude_war_past',nil) out.war_over={squads=#past.squads,threat=past.threat,gathered=past.here,of=past.all,why=past.why,days=((past.over or 0)-past.since)//1200} end
+end
 for _,squad in ipairs(squads) do if p.act then
  -- Withdraw our earlier kill orders; give a fresh one if there is anything to kill
  -- that the squad can reach (not while the hatch is locked against it).
@@ -1392,13 +1418,8 @@ for _,squad in ipairs(squads) do if p.act then
   -- soldiers); it is left to the locked hatches, the traps and the archers' fortifications.
   local fight={}
   for _,id in ipairs(targets) do if not dusty[id] then table.insert(fight,id) end end
-  if #fight>0 then
-   local o=df.squad_order_kill_listst:new()
-   o.year=df.global.cur_year;o.year_tick=df.global.cur_year_tick
-   o.title='Overseer: defend the fortress'
-   for _,id in ipairs(fight) do o.units:insert('#',id) end
-   squad.orders:insert('#',o)
-   out.order_given=#fight
+  if #fight>0 and sent and sent[squad.id] then     -- 0.100.459: only the squads the threat asks for; they gather, then strike together
+   if WAR.order(squad,war) then out.order_given=#fight end
   end
   if #fight<#targets then out.not_fought_dust=#targets-#fight end
  end

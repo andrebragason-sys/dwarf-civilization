@@ -801,6 +801,8 @@ class AutonomousController:
         service('refusepit', lambda: refusepit_step(self, s))  # 0.100.325: the garbage chute and its atom smasher.
         from fortress_discoveries import step as discoveries_step
         service('discoveries', lambda: discoveries_step(self, s))  # 0.100.330: what was found out, told in the world.
+        from fortress_depthway import step as depthway_step
+        service('depthway', lambda: depthway_step(self, s))   # 0.100.459: the last steps down to the cavern while four squads stand armed
         from fortress_squadrooms import step as squadrooms_step
         service('squadrooms', lambda: squadrooms_step(self, s))  # 0.100.331: a barracks and range for every squad.
         from fortress_officers import step as officers_step

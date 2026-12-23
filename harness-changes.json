@@ -6424,6 +6424,17 @@
       "learned": "An answer of no is worth remembering as well as an answer of yes.",
       "change": "After the same answer three days running, the map is searched again only once a week.",
       "during_run": true
+    },
+    {
+      "version": "0.100.459",
+      "date": "2026-12-23",
+      "time": "09:27",
+      "fort": "Hallcages",
+      "title": "Gather first, then strike together",
+      "what_went_wrong": "The squads of Hallcages were all given the same order to kill, whatever the foe, and each soldier walked off alone. The hatch over the depths stood open with three squads in arms, and the main stair ended in the cavern's roof, so nobody could go down and only a flyer could come up.",
+      "learned": "Ten who arrive together are worth more than thirty who arrive one by one.",
+      "change": "The owner's rule: with four full squads wearing three quarters of their kit, the way to the depths is opened, and the last steps down to the cavern's floor are built. With fewer it is locked. A threat is met by as many squads as it asks for: one for troglodytes, all of them for a great beast. They gather at one place, watched from inside the game, and attack when seven in ten have come, when two days have passed, or at once if the foe is upon our people.",
+      "during_run": true
     }
   ]
 }

@@ -15,7 +15,8 @@ class CavernFightTest(unittest.TestCase):
 
     def test_cavern_not_shut(self):
         self.assertFalse(fd.CAVERN_SHUT)
-        self.assertIn("payload['cavern_shut'] = bool(CAVERN_SHUT)", SK)
+        self.assertIn('p.cavern_shut=not open', DEF)       # 0.100.459: the squads' strength decides (owner, 2026-12-23)
+        self.assertIn('war_squads=WAR_SQUADS, war_kit=WAR_KIT', SK)
 
     def test_seals_open_unless_dust(self):
         part = DEF.split('0.100.285: the cavern is open again', 1)[1].split('0.100.252', 1)[0]
