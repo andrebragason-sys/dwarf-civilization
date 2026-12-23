@@ -71,7 +71,9 @@ elseif p.mode=='look' then        -- 0.100.478: where the squads are: how many o
  out.at={}
  for _,id in ipairs(p.squads or {}) do local sq=df.squad.find(id) if sq then local alive,home=0,0
   for i=0,#sq.positions-1 do local hf=sq.positions[i].occupant local h=hf>=0 and df.historical_figure.find(hf) or nil
-   if h and h.died_year<0 then alive=alive+1 local u=df.unit.find(h.unit_id) if u and dfhack.units.isActive(u) then home=home+1 end end end
+   if h and h.died_year<0 then alive=alive+1 local u=df.unit.find(h.unit_id)
+    -- 0.100.481: those who marched off stay on the map's edge in the unit list; what tells is the army they belong to.
+    local w=h.info and h.info.whereabouts if u and dfhack.units.isActive(u) and not (w and w.army_id>=0) then home=home+1 end end end
   out.at[tostring(id)]={alive=alive,home=home,orders=#sq.orders} end end
 elseif p.mode=='clear' then
  out.cleared={}

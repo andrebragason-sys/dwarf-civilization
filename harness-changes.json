@@ -6655,6 +6655,17 @@
       "learned": "Ask whether a place means the middle or the corner.",
       "change": "The depot goes back exactly where it stood.",
       "during_run": true
+    },
+    {
+      "version": "0.100.481",
+      "date": "2026-12-23",
+      "time": "23:20",
+      "fort": "Hallcages",
+      "title": "The first squad to march",
+      "what_went_wrong": "Ten soldiers sent to explore Workbraid had marched off, and still counted as being at home: the game keeps them in its list at the edge of the map.",
+      "learned": "To know who is home, ask to what company they belong, not where they were last seen.",
+      "change": "A squad on the road is known by the army it marches in.",
+      "during_run": true
     }
   ]
 }

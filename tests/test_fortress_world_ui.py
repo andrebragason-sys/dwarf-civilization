@@ -181,6 +181,9 @@ class Follow(unittest.TestCase):
         return {'season': 0, 'orders': [{'kind': 'mission', 'mission': 'recover_artifact', 'site': 5, 'site_name': 'Old Crown', 'squads': [4],
                                          'season': 0, 'status': 'sent', 'at': 1000}]}
 
+    def test_an_army_is_not_at_home(self):
+        self.assertIn('not (w and w.army_id>=0)', w.SOURCE)       # 0.100.481
+
     def test_a_squad_that_stayed(self):
         m = self.order()
         self.assertEqual(self.run_day(m, 1500, {'4': {'alive': 10, 'home': 10, 'orders': 0}}), ([], None))
