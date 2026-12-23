@@ -129,6 +129,8 @@ def carry_out(steward, snapshot, order, sleep=time.sleep, dry=False):
             if at and seen.get('focus', '').startswith('world/MISSION_DETAILS'):
                 call(steward, snapshot, 'click', x=at[0] + 2, y=at[1])
                 sleep(PAUSE)
+            if mission in LISTS:
+                call(steward, snapshot, 'leave', squads=squads)
             call(steward, snapshot, 'clear', squads=squads)
             seen = call(steward, snapshot, 'read')
             back = find(seen.get('lines'), 'Missions', min_x=150)
@@ -186,6 +188,11 @@ def carry_out(steward, snapshot, order, sleep=time.sleep, dry=False):
         sleep(PAUSE)
     elif ('Explore' if mission == 'explore' else LISTS[mission][1]) not in head:
         return undo('the mission title reads %r' % head.strip()[:80])
+    if mission in LISTS:
+        got = call(steward, snapshot, 'join', squads=squads)
+        if got.get('error') or len(got.get('joined') or []) < len(squads):
+            return undo(got.get('error') or 'not every squad could join')
+        sleep(PAUSE)
     names = seen.get('squads') or {}
     for sid in squads:
         seen = call(steward, snapshot, 'read', squads=squads)
@@ -193,9 +200,14 @@ def carry_out(steward, snapshot, order, sleep=time.sleep, dry=False):
         at = find(seen.get('lines'), name[:14], max_x=120) if name else None
         if not at:
             return undo('squad %s (%s) is not in the list' % (sid, name))
-        call(steward, snapshot, 'click', x=at[0] + 2, y=at[1])
-        sleep(PAUSE)
+        if mission not in LISTS:
+            call(steward, snapshot, 'click', x=at[0] + 2, y=at[1])
+            sleep(PAUSE)
         seen = call(steward, snapshot, 'read', squads=squads)
+        if mission in LISTS:      # this list is drawn once, when the draft opens: the squad's own orders tell
+            if (seen.get('busy') or {}).get(str(sid)) != 1:
+                return undo('squad %s has no order for the mission' % sid)
+            continue
         if 'On this mission' not in text_at(seen.get('lines'), at[1] + 1):
             return undo('squad %s did not join the mission' % sid)
     title = ' '.join(text_at(seen.get('lines'), y)[120:] for y in (0, 1, 2))

@@ -115,7 +115,7 @@ class WorldUiTest(unittest.TestCase):
                                                    {'y': 3, 'text': ' ' * 88 + ('On this mission' if s['on'] else 'No specific orders')}] + side}.get(s['focus'], [])
                 if s['help'] and lines:
                     lines = lines + [{'y': 21, 'text': ' ' * 121 + "Don't show again"}, {'y': 26, 'text': ' ' * 129 + 'Okay'}]
-                return {'lines': lines, 'focus': s['focus'], 'squads': {'366': 'The Scorching Wars'}}
+                return {'lines': lines, 'focus': s['focus'], 'squads': {'366': 'The Scorching Wars'}, 'busy': {'366': int(s['on'])}}
             if mode == 'open':
                 s['focus'] = 'world/NEW_MISSION'
             elif mode == 'click' and s['help']:
@@ -125,8 +125,11 @@ class WorldUiTest(unittest.TestCase):
                 s['focus'] = {59: 'world/ARTIFACTS', 65: 'dwarfmode/Default'}.get(y, s['focus'])
                 if (y, s['focus']) in ((6, 'world/NEW_MISSION'), (5, 'world/ARTIFACTS')):
                     s['focus'] = 'world/MISSION_DETAILS'
-                elif y == 2 and kw['x'] < 100:
+                elif y == 2 and kw['x'] < 100 and 'Recover' not in title:      # that screen is deaf to it
                     s['on'] = True
+            elif mode == 'join':
+                s['on'] = True
+                return {'joined': kw['squads']}
             return {'focus': s['focus']}
         with mock.patch.object(w, 'call', call):
             if listed is not None:

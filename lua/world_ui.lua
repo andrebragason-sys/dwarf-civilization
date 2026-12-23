@@ -49,6 +49,24 @@ elseif p.mode=='click' then
  local px,py=gps.screen_pixel_x or 1920,gps.screen_pixel_y or 1080
  gps.mouse_x=p.x gps.mouse_y=p.y gps.precise_mouse_x=math.floor((p.x+0.5)*px/sw) gps.precise_mouse_y=math.floor((p.y+0.5)*py/sh)
  gui.simulateInput(vs,'_MOUSE_L')
+elseif p.mode=='join' then
+ -- 0.100.474: the screen of a recovery or a rescue heeds no click on a squad. What a click writes down for any other mission (read at
+ -- Hallcages, field by field, 2026-12-23): the squad's number in the draft, and an order for the squad that names the draft.
+ local vs=world_vs() local c=vs and vs.selected_ac>=0 and vs.selected_ac<#vs.army_controller and vs.army_controller[vs.selected_ac] or nil
+ local goal=c and df.army_controller_goal_type[c.goal] out.joined={}
+ if goal~='RECOVER_ARTIFACT' and goal~='RESCUE_HF' then out.error='no such draft open: '..tostring(goal)
+ elseif #c.assigned_squads>0 then out.error='the draft has squads already'
+ else for _,id in ipairs(p.squads or {}) do local sq=df.squad.find(id)
+  if sq and sq.entity_id==df.global.plotinfo.group_id and #sq.orders==0 then
+   local o if goal=='RECOVER_ARTIFACT' then o=df.squad_order_retrieve_artifactst:new() o.artifact_id=c.data.goal_recover_artifact.artifact_id
+   else o=df.squad_order_rescue_hfst:new() o.rescue_hf=c.data.goal_rescue_hf.hfid end
+   o.origin_army_controller=c.id o.issuer_hf=-1 o.recipient_hf=-1 o.year=df.global.cur_year o.year_tick=df.global.cur_year_tick
+   o.exit_point.x=-30000 o.exit_point.y=-30000 o.exit_point.z=-30000
+   sq.orders:insert('#',o) c.assigned_squads:insert('#',id) out.joined[#out.joined+1]=id end end end
+elseif p.mode=='leave' then       -- the undo of 'join': the squads' numbers taken out of the draft again
+ local vs=world_vs() local c=vs and vs.selected_ac>=0 and vs.selected_ac<#vs.army_controller and vs.army_controller[vs.selected_ac] or nil
+ if c and (df.army_controller_goal_type[c.goal]=='RECOVER_ARTIFACT' or df.army_controller_goal_type[c.goal]=='RESCUE_HF') then
+  for i=#c.assigned_squads-1,0,-1 do for _,id in ipairs(p.squads or {}) do if c.assigned_squads[i]==id then c.assigned_squads:erase(i) break end end end end
 elseif p.mode=='clear' then
  out.cleared={}
  for _,id in ipairs(p.squads or {}) do

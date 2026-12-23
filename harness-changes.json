@@ -6589,6 +6589,17 @@
       "learned": "What can be lost is what lies between two saves; and a dead game should be noticed at the first unanswered knock.",
       "change": "The game is asked to save once a month instead of once a season, never while a foe is about. When the game has crashed the round ends at once, so it is started again within a minute. The world council no longer sends for tribute to places nobody rules, notes a place found empty and meets again the same season.",
       "during_run": true
+    },
+    {
+      "version": "0.100.474",
+      "date": "2026-12-23",
+      "time": "12:34",
+      "fort": "Hallcages",
+      "title": "Treasures fetched home, and a messenger",
+      "what_went_wrong": "The screen for recovering a treasure or rescuing a citizen heeds no click on a squad, so neither could be sent. No messenger had ever been named, so no peace could be offered to anyone.",
+      "learned": "Where a door will not open, see what is written down when another like it does.",
+      "change": "The council may now send a squad for a treasure whose place is known, read off the world screen's own list, or for a citizen carried off: the squad is entered in the mission as the game enters it for any other. Rehearsed to the last step for a treasure. A messenger is named in a fort of sixty: one who can negotiate and persuade.",
+      "during_run": true
     }
   ]
 }

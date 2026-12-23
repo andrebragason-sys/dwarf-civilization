@@ -933,7 +933,9 @@ OFFICES = (('MANAGER', 1), ('BROKER', 1), ('BOOKKEEPER', 1), ('CHIEF_MEDICAL_DWA
            # The hammerer (0.100.2): only when fortress_justice's metric is met (justice.hammerer_ok).
            ('HAMMERER', 100),
            # The dungeon master (0.100.246): Brassvessels' barony opened the office and nobody filled it.
-           ('DUNGEON_MASTER', 100))
+           ('DUNGEON_MASTER', 100),
+           # The messenger (0.100.474): peace, demands of surrender and requests for workers go by word of mouth.
+           ('MESSENGER', 60))
 
 
 def nobles(steward, snapshot, mode, assign=None):

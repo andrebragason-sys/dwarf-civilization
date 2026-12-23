@@ -36,7 +36,7 @@ SOURCE = (ROOT / 'lua' / 'world.lua').read_text(encoding='utf-8')
 SEASON = 100800
 MONTH = 33600
 HALF = MONTH // 2
-LISTED = False           # 0.100.472: recovering a treasure and rescuing a citizen: their screen does not heed the harness's clicks yet
+LISTED = True            # recovering a treasure and rescuing a citizen (0.100.474)
 HOME_SQUADS = 2          # The owner: one or two kept home; two, so one can rest while the other stands.
 MISSIONS = ['raid', 'pillage', 'raze', 'tribute_once', 'tribute_ongoing', 'demand_surrender', 'conquer', 'explore',
             'recover_artifact', 'rescue']

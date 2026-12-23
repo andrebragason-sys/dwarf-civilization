@@ -21,6 +21,8 @@ local SKILLS={
  -- The hammerer (0.100.2): a steady hand with a hammer.
  HAMMERER={'HAMMER','DISCIPLINE','MELEE_COMBAT'},
  -- The dungeon master (0.100.246): the fort's best animal trainer, who lets it tame wild beasts.
+ -- The messenger (0.100.474): one who can plead a cause at a foreign court.
+ MESSENGER={'NEGOTIATION','PERSUASION','JUDGING_INTENT'},
  DUNGEON_MASTER={'ANIMALTRAIN','ANIMALCARE','DISSECT_VERMIN'},
 }
 local function name(u) return dfhack.units.getReadableName(u) end
@@ -77,6 +79,18 @@ for idx,a in ipairs(ent.positions.assignments) do
   end
   offices[pos.code]=entry
  end
+end
+-- 0.100.474: any number of messengers may be named, so the office has no seat until the first is: one is made, as the nobles' screen does.
+local mpos,midx for i,pos in ipairs(ent.positions.own) do if pos.code=='MESSENGER' then mpos,midx=pos,i end end
+if mpos and not offices.MESSENGER then
+ if p.mode=='assign' and (p.assign or {}).MESSENGER then
+  local a=df.entity_position_assignment:new()
+  a.id=ent.positions.next_assignment_id ent.positions.next_assignment_id=a.id+1
+  a.histfig=-1 a.histfig2=-1 a.position_id=mpos.id a.position_vector_idx=midx a.squad_id=-1 a.ab_id=-1 a.st_id=-1 a.assigned_army_controller_id=-1
+  a.vassal_of_entity_id=-1 a.vassal_of_position_profile_id=-1
+  ent.positions.assignments:insert('#',a)
+  offices.MESSENGER={code='MESSENGER',assignment=a.id,index=#ent.positions.assignments-1}
+ else offices.MESSENGER={code='MESSENGER'} end
 end
 local function vacate(a)
  local old=a.histfig>=0 and df.historical_figure.find(a.histfig)
