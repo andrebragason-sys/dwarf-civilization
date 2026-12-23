@@ -29,7 +29,7 @@ if not p.shaft then
    end
   end end
  end
- if out.aquifer then print('PROBE_RESULT:'..json.encode(out)) return end
+ if out.aquifer or p.look then out.looked=true print('PROBE_RESULT:'..json.encode(out)) return end
  local function near(l,x,y,r) for _,q in pairs(l) do if math.abs(q[1]-x)<=r and math.abs(q[2]-y)<=r then return true end end return false end
  local top=df.global.world.map.z_count-1
  local best

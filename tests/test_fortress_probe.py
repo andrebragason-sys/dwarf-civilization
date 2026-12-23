@@ -69,6 +69,11 @@ class Probe(unittest.TestCase):
         self.assertIn('1 trial shafts found no aquifer', last)
         self.assertFalse(fp.looking(skills))
         self.assertFalse(fp.wanted(skills))
+        # 0.100.430: the shafts are over, the eyes stay open.
+        answers += [{}, {'aquifer': {'x': 75, 'y': 139, 'z': 38}}]
+        self.assertIsNone(fp.step(c, at(21)))
+        self.assertIn('met wet rock', fp.step(c, at(27)))
+        self.assertEqual(skills['probe']['status'], 'found')
 
     def test_a_wait_of_a_season_is_a_stall(self):
         c, skills, events, answers = fort()

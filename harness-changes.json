@@ -6105,6 +6105,17 @@
       "learned": "What is looked for may turn up in somebody else's hole.",
       "change": "Wet rock uncovered by any digging ends the search for the aquifer, and the place is told. What seeps into a shaft over a lake no longer stops it; it runs off below. A lake shaft that was given up is not held against the next one, up to four times.",
       "during_run": true
+    },
+    {
+      "version": "0.100.430",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "The shafts are over, the eyes stay open",
+      "what_went_wrong": "The tenth trial shaft was dry and the search was closed, two looks before the wet rock in the lake shaft's wall would have been read.",
+      "learned": "Giving up the digging is not giving up the looking.",
+      "change": "When no more trial shafts are sunk, the walls uncovered by other digging are still looked at every few days for wet rock.",
+      "during_run": true
     }
   ]
 }

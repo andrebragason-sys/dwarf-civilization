@@ -93,7 +93,8 @@ def step(controller, snapshot):
     skills = controller.a.setdefault('skills', {})
     memory = skills.setdefault('probe', {})
     now = game_now(snapshot)
-    if not wanted(skills) or idle(controller) or not due(memory, now, EVERY):
+    done = memory.get('status') in ('none', 'given_up')     # 0.100.430: no more shafts, but wet rock may still turn up in another hole
+    if not wanted(dict(skills, probe={}) if done else skills) or idle(controller) or not due(memory, now, 5 * 1200 if done else EVERY):
         return None
     defence = (skills.get('defence') or {}).get('last') or {}
     if defence.get('gate') == 'closed' or defence.get('outnumbered') or defence.get('inside'):
@@ -101,7 +102,7 @@ def step(controller, snapshot):
     from fortress_autonomy import lua_string
     from fortress_rules import shown
     payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': not getattr(controller, 'dry_run', False),
-               'floor': floor_of(skills), 'shaft': memory.get('shaft'), 'tried': memory.setdefault('tried', []),
+               'look': done, 'floor': floor_of(skills), 'shaft': memory.get('shaft'), 'tried': memory.setdefault('tried', []),
                'drop': bool(memory.get('shaft')) and now - memory['shaft'].get('since', now) >= STUCK}
     out = controller.steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
     got = json.JSONDecoder().raw_decode(out.split('PROBE_RESULT:', 1)[1].lstrip())[0]
