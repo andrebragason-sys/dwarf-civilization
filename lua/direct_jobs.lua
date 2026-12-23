@@ -253,9 +253,12 @@ end
 metal.kit_steel={}
 -- 0.100.451: a steel piece on a volunteer's or a civilian's belt is not the soldiers' (volunteers take any weapon they like, and
 -- eight of Hallcages' 32 steel axes were theirs: six soldiers ordered into steel stood without an axe).
+local promised={}   -- 0.100.457: to a volunteer or a guard, though it still lies in its bin
+for _,s in ipairs(df.global.world.squads.all) do if s.alias=='Volunteers' or s.alias=='Fortress guard' then
+ for _,pos in ipairs(s.positions) do for _,id in ipairs(pos.equipment.assigned_items) do promised[id]=true end end end end
 local function for_soldiers(i)
  local u=dfhack.items.getHolderUnit(i)
- if not u then return true end
+ if not u then return not promised[i.id] end
  local s=u.military.squad_id>=0 and df.squad.find(u.military.squad_id)
  return s and s.alias~='Volunteers' and s.alias~='Fortress guard'
 end

@@ -6402,6 +6402,17 @@
       "learned": "What two groups both want must be told apart, not left to who comes first.",
       "change": "Volunteers drill with iron weapons and take the iron armour that is left over, as many of them as there are pieces for; an iron axe is forged for each who has none. Steel is ordered for the soldiers only with two pieces to spare, and stays ordered. Ten pieces of silk are kept for strange moods and asked of the caravans. There are names for eight dining halls.",
       "during_run": true
+    },
+    {
+      "version": "0.100.457",
+      "date": "2026-12-23",
+      "time": "08:31",
+      "fort": "Hallcages",
+      "title": "Promised is not free",
+      "what_went_wrong": "Five soldiers of Hallcages still had no axe beside a store of steel ones. The game had promised each axe in the bins to a volunteer, and the harness counted them as free. Volunteers were also moved to iron only as fast as iron axes were made, so the rest went on taking steel.",
+      "learned": "What lies on the shelf may already have a name on it.",
+      "change": "Pieces promised to a volunteer no longer count for the soldiers. All volunteers are told to drill with iron at once and wrestle until their axe is forged, up to six at a time.",
+      "during_run": true
     }
   ]
 }

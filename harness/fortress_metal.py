@@ -198,7 +198,7 @@ def wants(controller, state):
     # 0.100.456: an iron axe for each volunteer who has none to drill with, so the steel is left to the soldiers.
     drill = ((defence.get('last') or {}).get('volunteers') or {}).get('iron_short') or 0
     if not missing and drill > 0 and bars_of.get('IRON', bars) > IRON_BARS_KEPT + 3 and budget >= 4:
-        want['iron_battle_axe'] = min(3, drill)
+        want['iron_battle_axe'] = min(6, drill)
         budget -= want['iron_battle_axe']
     if better:
         name, cost, count = better[0]

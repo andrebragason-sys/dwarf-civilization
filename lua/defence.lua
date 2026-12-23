@@ -461,6 +461,9 @@ for _,squad in ipairs(squads) do if p.act and p.iron then
  -- 0.100.448: a piece is ordered in steel once there is one for every soldier, and in any metal again when there is not.
  do
   local s=dfhack.matinfo.find('INORGANIC:STEEL') local steel=s and s.index or -1
+  -- 0.100.457: a piece the game has promised to a volunteer lies free in its bin, and is not free: seven of the axes counted were so.
+  local promised={}
+  for _,sq in ipairs(vsquads) do for _,pos in ipairs(sq.positions) do for _,id in ipairs(pos.equipment.assigned_items) do promised[id]=true end end end
   local men=0 for _,sq in ipairs(squads) do for _,pos in ipairs(sq.positions) do if pos.occupant>=0 then men=men+1 end end end
   for _,w in ipairs(IRON_KIT) do
    local n=0
@@ -468,7 +471,7 @@ for _,squad in ipairs(squads) do if p.act and p.iron then
     if it:getSubtype()==w[3] and it.mat_type==0 and it.mat_index==steel and not (it.flags.forbid or it.flags.trader or it.flags.removed or it.flags.garbage_collect) then
      -- 0.100.451: not what a volunteer, a guard or a civilian holds
      local u=dfhack.items.getHolderUnit(it) local hs=u and u.military.squad_id>=0 and df.squad.find(u.military.squad_id)
-     if not u or (hs and not vol(hs) and not guard(hs)) then n=n+1 end
+     if (not u and not promised[it.id]) or (hs and not vol(hs) and not guard(hs)) then n=n+1 end
     end
    end
    -- 0.100.456: ordered with two to spare, and kept until there are fewer than the men: the last forged piece went to a volunteer
@@ -684,7 +687,7 @@ if p.act and #vsquads>0 and #squads>0 and p.iron then
     if not u or (hs and vol(hs)) then iron=iron+1 end
    end
   end
-  -- As many as there are iron weapons for, whoever holds something better first; the forge makes the rest (iron_short).
+  -- All of them (0.100.457): the soldiers come first, and a volunteer wrestles until the forge has made his axe (iron_short).
   local open,done={},0
   for _,sq in ipairs(vsquads) do for _,pos in ipairs(sq.positions) do
    local spec=pos.occupant>=0 and #pos.equipment.uniform.weapon>0 and pos.equipment.uniform.weapon[0]
@@ -700,9 +703,9 @@ if p.act and #vsquads>0 and #squads>0 and p.iron then
   end end
   out.volunteers.iron_short=math.max(0,n-iron)
   table.sort(open,function(a,b) if a.fine~=b.fine then return a.fine>b.fine end return a.id<b.id end)
-  if iron>done and IRONIX>=0 then
+  if #open>0 and IRONIX>=0 then
    local changed=false
-   for i=1,math.min(#open,iron-done) do local spec=open[i].spec
+   for i=1,#open do local spec=open[i].spec
     spec.mattype=0;spec.matindex=IRONIX;changed=true;out.volunteers.iron_weapons=(out.volunteers.iron_weapons or 0)+1
    end
    if changed then

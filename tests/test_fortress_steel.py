@@ -72,10 +72,11 @@ class SteelTest(unittest.TestCase):
                                               'defence': {'last': {'volunteers': {'iron_short': short}}}}})
             with patch.object(fm, 'kit_missing', return_value=[]), patch.object(fm, 'members', return_value=30):
                 return fm.wants(c, {'citizens': 100, 'logs': 500})
-        self.assertEqual(wants(15).get('iron_battle_axe'), 3)
+        self.assertEqual(wants(15).get('iron_battle_axe'), 6)
         self.assertNotIn('iron_battle_axe', wants(0))
         lua = (ROOT / 'lua' / 'defence.lua').read_text(encoding='utf-8')
         self.assertIn('n>=(men+(ordered and 0 or 2))*each', lua)
+        self.assertIn('not u and not promised[it.id]', lua)        # 0.100.457
 
     def test_silk_is_kept_for_strange_moods(self):
         import fortress_trade as ft
