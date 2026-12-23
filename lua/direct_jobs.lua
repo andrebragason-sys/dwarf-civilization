@@ -747,6 +747,9 @@ for name,count in pairs(p.want or {}) do
   -- busy workshop of its kind, so an array of three carpenters all work.
   local shops=complete(r)
   local cap=r.reaction and 3*shops or math.max(5,3*shops)
+  -- 0.100.449: a log is burnt in no time, and with three jobs a furnace the furnaces stood cold most of the time between two looks:
+  -- 4 bars of fuel, 353 logs, and three smelters waiting.
+  if name=='charcoal' then cap=9*shops end
   local add=math.max(0,math.min(cap,count,r.max or cap)-out.jobs[name])
   if name=='collect_sand' and not (out.glass and out.glass.zones>0) then add=0;out.no_sand_zone=true end  -- 0.100.220
   -- 0.100.227: a loom job for each whole, collected thread there is, no more (one silk thread in store and five

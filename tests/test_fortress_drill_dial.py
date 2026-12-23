@@ -20,6 +20,19 @@ class DrillDialTest(unittest.TestCase):
         self.assertEqual(fd.intensity(m, 125, 40, 0, 1000 + 2 * fd.EASE_SECONDS + 1)['name'], 'all rest')
 
 
+    def test_one_squad_of_volunteers_more_than_there_are(self):
+        """0.100.449."""
+        import fortress_bottleneck as fb
+        from types import SimpleNamespace
+        c = SimpleNamespace(a={'skills': {'defence': {'last': {'volunteers': {'squads': 2}}}, 'moods': {'last': {'citizens': 110}}}})
+        fb.drill_squad(c, 'MartialTraining')
+        self.assertEqual(c.a['skills']['defence']['volunteers_extra'], 3)
+        c.a['skills']['moods']['last']['citizens'] = 50
+        fb.drill_squad(c, 'MartialTraining')
+        self.assertEqual(c.a['skills']['defence']['volunteers_extra'], 2)
+        lua = (_pl.Path(fd.__file__).resolve().parent.parent / 'lua' / 'defence.lua').read_text(encoding='utf-8')
+        self.assertNotIn('labors.MINE or u.status.labors.BREWER', lua)
+
     def test_a_squad_drills_in_its_own_barracks(self):
         """0.100.444: only the first barracks was looked at, and 30 of 55 soldiers never got a drill routine."""
         lua = (_pl.Path(fd.__file__).resolve().parent.parent / 'lua' / 'defence.lua').read_text(encoding='utf-8')

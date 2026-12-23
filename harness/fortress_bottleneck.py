@@ -510,7 +510,11 @@ def gather_fresh(c, subject):
 
 
 def drill_squad(c, subject):
-    _skill(c, 'defence')['volunteers_extra'] = 1
+    # 0.100.449: one squad more than there are, not 'one': with two there already it had changed nothing. One for every 25 at most.
+    d = _skill(c, 'defence')
+    have = ((d.get('last') or {}).get('volunteers') or {}).get('squads') or 0
+    people = (_skill(c, 'moods').get('last') or {}).get('citizens') or 0
+    d['volunteers_extra'] = max(1, min(have + 1, people // 25))
     return 'those who long to drill get a squad of their own; they train by turns and keep to their trades between'
 
 

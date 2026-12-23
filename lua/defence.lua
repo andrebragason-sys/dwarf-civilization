@@ -313,7 +313,7 @@ local reserve={}
 for _,sq in ipairs(vsquads) do for _,pos in ipairs(sq.positions) do
  local u=occupant(pos)
  if u and dfhack.units.isCitizen(u) and dfhack.units.isAdult(u) and not officers[u.hist_figure_id]
-   and not u.status.labors.MINE and not u.status.labors.BREWER
+   and not u.status.labors.MINE and not (spare_brewers and u.status.labors.BREWER)   -- 0.100.449: as in 0.100.120
    and not (u.status.current_soul and u.status.current_soul.personality.stress>=50000) then
   table.insert(reserve,{u=u,fight=fighting(u)})
  end
@@ -565,7 +565,9 @@ end
 -- weapon of choice, so a pick is never swapped for an axe.
 local rota={}
 for _,id in ipairs(p.rota or {}) do rota[id]=true end
-local function trade(u) return u.status.labors.MINE or u.status.labors.BREWER end
+-- 0.100.449: a brewer is one of a few, as for the fighting squads (0.100.120). At Hallcages 110 of 116 dwarves held the brewer's
+-- labour, so nobody could volunteer beyond the first twenty, while 39 civilians longed to drill.
+local function trade(u) return u.status.labors.MINE or (spare_brewers and u.status.labors.BREWER) end
 out.volunteers.trade_keen={}
 out.volunteers.rotated_out={}
 local keen={}
@@ -650,6 +652,40 @@ if p.act and commander and captain_pos and #squads>0 and not p.stand_down then
   if issued>0 then
    pcall(function() for kk in pairs(df.global.plotinfo.equipment.update) do df.global.plotinfo.equipment.update[kk]=true end end)
    for _,u in ipairs(citizens) do if u.military.squad_id==sq.id then pcall(function() u.uniform.pickup_flags.update=true end) end end
+  end
+ end
+end
+-- 0.100.449: armour for the volunteers from what the soldiers leave: once there are ten spare pieces of a kind beyond one for every
+-- volunteer, they are told to wear it at drill, so sparring wounds fewer of them. Never forged for them, never taken back.
+if p.act and #vsquads>0 and #squads>0 and p.iron then
+ local d=df.global.world.raws.itemdefs
+ local function sub(list,id) for i,x in ipairs(list) do if x.id==id then return i end end return -1 end
+ local SPARE={{'shield','SHIELD',sub(d.shields,'ITEM_SHIELD_SHIELD'),1},{'head','HELM',sub(d.helms,'ITEM_HELM_HELM'),1},
+  {'body','ARMOR',sub(d.armor,'ITEM_ARMOR_MAIL_SHIRT'),1},{'body','ARMOR',sub(d.armor,'ITEM_ARMOR_BREASTPLATE'),1},
+  {'pants','PANTS',sub(d.pants,'ITEM_PANTS_GREAVES'),1},{'gloves','GLOVES',sub(d.gloves,'ITEM_GLOVES_GAUNTLETS'),2},
+  {'shoes','SHOES',sub(d.shoes,'ITEM_SHOES_BOOTS'),2}}
+ for _,w in ipairs(SPARE) do
+  local free=0
+  for _,it in ipairs(df.global.world.items.other[w[2]]) do
+   if it:getSubtype()==w[3] and it.mat_type==0 and not dfhack.items.getHolderUnit(it) and not (it.flags.forbid or it.flags.trader or it.flags.removed or it.flags.garbage_collect) then free=free+1 end
+  end
+  local lacking={}
+  for _,sq in ipairs(vsquads) do for _,pos in ipairs(sq.positions) do
+   if pos.occupant>=0 then
+    local has=false for _,spec in ipairs(pos.equipment.uniform[w[1]]) do if spec.item_subtype==w[3] then has=true end end
+    if not has then table.insert(lacking,pos) end
+   end
+  end end
+  if #lacking>0 and w[3]>=0 and free>=#lacking*w[4]+10 then
+   for _,pos in ipairs(lacking) do
+    local spec=df.squad_uniform_spec:new()
+    spec.item=-1;spec.item_type=df.item_type[w[2]];spec.item_subtype=w[3];spec.material_class=df.entity_material_category.Armor
+    spec.mattype=-1;spec.matindex=-1;spec.color=-1;spec.indiv_choice.whole=0
+    pos.equipment.uniform[w[1]]:insert('#',spec)
+   end
+   out.volunteers.clad=out.volunteers.clad or {};table.insert(out.volunteers.clad,w[2])
+   pcall(function() for kk in pairs(df.global.plotinfo.equipment.update) do df.global.plotinfo.equipment.update[kk]=true end end)
+   for _,sq in ipairs(vsquads) do for _,u in ipairs(citizens) do if u.military.squad_id==sq.id then pcall(function() u.uniform.pickup_flags.update=true end) end end end
   end
  end
 end

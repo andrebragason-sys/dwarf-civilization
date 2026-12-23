@@ -6314,6 +6314,17 @@
       "learned": "A goal that is reached needs the next one behind it.",
       "change": "Once the iron kit is whole, the ore is smelted on, steel is made, and a second kit is forged in it, one kind of piece at a time. When there is a steel piece for every soldier, all the squads are ordered into it together.",
       "during_run": true
+    },
+    {
+      "version": "0.100.449",
+      "date": "2026-12-23",
+      "time": "06:43",
+      "fort": "Hallcages",
+      "title": "Everybody who longs to drill may",
+      "what_went_wrong": "Thirty-nine civilians of Hallcages longed to drill, and the harness counted none of them. Brewers are kept out of the volunteers, and nearly every dwarf there holds the brewer's labour, so nobody could join after the first twenty. The remedy the council had chosen asked for one squad of volunteers where there were two already. The wood furnaces also stood cold most of the time, with 353 logs in store and 4 bars of fuel.",
+      "learned": "A remedy must ask for more than there is, and a trade that everybody holds is nobody's trade.",
+      "change": "Brewers are kept back only where brewing is a few dwarves' work. The remedy asks for one squad more than there are, up to one for every 25 dwarves. Volunteers get the spare armour the soldiers leave behind. The wood furnaces get nine logs each at a time.",
+      "during_run": true
     }
   ]
 }
