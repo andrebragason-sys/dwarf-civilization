@@ -1286,12 +1286,12 @@ TRADE_MESSAGES = {
 }
 
 
-def trade(steward, snapshot, designate=False, avoid=(), refused=(), mark=0):
+def trade(steward, snapshot, designate=False, avoid=(), refused=(), mark=0, spare=None):
     import json
     from fortress_autonomy import lua_string
     from fortress_trade import KEEP_GEMS, NEEDS   # 0.100.369: cut gems sold, light and dear goods first
     payload = {'save': snapshot['save'], 'site': snapshot['site'], 'designate': designate,
-               'avoid': list(avoid), 'refused': list(refused), 'mark': mark, 'keep_gems': KEEP_GEMS}
+               'avoid': list(avoid), 'refused': list(refused), 'mark': mark, 'keep_gems': KEEP_GEMS, 'spare': spare or None}
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + NEEDS + '\n' + TRADE_SOURCE)
     if 'TRADE_RESULT:' not in output:
         raise RuntimeError('No trade receipt')
@@ -1318,7 +1318,8 @@ def trade_step(controller, snapshot):
     memory['surveyed_at'] = now
     avoid = [core['plan']['start']] if (core.get('plan') or {}).get('start') else []
     state = trade(controller.steward, snapshot, designate=True, avoid=avoid,
-                  refused=memory.get('refused', []), mark=memory.get('export_mark', 20))   # fortress_bottleneck's lever (0.100.402)
+                  refused=memory.get('refused', []), mark=memory.get('export_mark', 20),
+                  spare=spare_furniture(controller, snapshot.get('citizens')))   # fortress_bottleneck's lever (0.100.402)
     previous, was_active = memory.get('status'), memory.get('active')
     built_before = (memory.get('depot') or {}).get('built')
     memory.update(status=state['status'], last=state, active=state.get('active', False))
@@ -1538,6 +1539,19 @@ def glut(controller, want, citizens):
             told.append(n)
             controller.loop.event('glut', item=n, spare=free.get(n), waited_for=need.get(n) or 0)
     return out
+
+
+SPARE_KINDS = {'bed': 'BED', 'table': 'TABLE', 'chair': 'CHAIR', 'chest': 'BOX', 'cabinet': 'CABINET', 'coffin': 'COFFIN', 'statue': 'STATUE', 'slab': 'SLAB'}
+
+
+def spare_furniture(controller, citizens):
+    """{item type: how many} of the furniture nobody will ever use, for the caravans (0.100.434): what lies free beyond a piece for
+    every dwarf (forty at least) and twice what the rooms wait for."""
+    from fortress_rooms import furniture_needed
+    free = ((controller.a.get('skills') or {}).get('stocks') or {}).get('free') or {}
+    need = furniture_needed(controller)
+    out = {kind: (free.get(n) or 0) - max(40, citizens or 0) - 2 * (need.get(n) or 0) for n, kind in SPARE_KINDS.items()}
+    return {k: v for k, v in out.items() if v > 0}
 
 
 def cooking_lesson(skills, citizens):

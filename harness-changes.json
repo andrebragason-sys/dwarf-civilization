@@ -6149,6 +6149,17 @@
       "learned": "A question that is not understood stops everything; the way to answer is to read what the screen offers.",
       "change": "The council decides whether to accept the title and whom to raise, from those who will demand nothing first, never an officer, the good cook or anybody under suspicion.",
       "during_run": true
+    },
+    {
+      "version": "0.100.434",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "Beds nobody will sleep in go to the caravans",
+      "what_went_wrong": "309 beds stood unused in a fort of 78 dwarves who all had one, left from an old wish that was never crossed off. They filled the furniture stores, and new storerooms were dug for them.",
+      "learned": "A store that is full may hold what should not be kept.",
+      "change": "Furniture beyond a piece for every dwarf and twice what the rooms wait for is carried to the depot when a caravan is in, up to forty pieces at a time, and is offered before the light goods.",
+      "during_run": true
     }
   ]
 }

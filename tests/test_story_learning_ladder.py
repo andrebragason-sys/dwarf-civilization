@@ -620,7 +620,7 @@ class ControllerTests(unittest.TestCase):
             {'status': 'caravan', 'caravans': [{'state': 'Approaching', 'race': 'ELF'}], 'active': True,
              'depot': {'id': 1, 'built': True, 'accessible': True}, 'goods': {'owned': 4}}])
         calls = []
-        def fake(steward, snapshot, designate=False, avoid=(), refused=(), mark=0):
+        def fake(steward, snapshot, designate=False, avoid=(), refused=(), mark=0, spare=None):
             calls.append(avoid)
             return next(answers)
         with patch('fortress_skills.trade', side_effect=fake):

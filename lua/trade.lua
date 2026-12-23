@@ -152,6 +152,23 @@ for _,c in ipairs(candidates) do
     end
  end
 end
+-- 0.100.434: furniture nobody will ever use goes too (`p.spare`: how many of each kind): Hallcages kept 309 beds for 78 dwarves
+-- who all had one, and they filled the storerooms. Up to `p.spare_most` at a caravan, beside the light goods.
+out.spare_furniture=0
+if active and p.mark and p.mark>0 then
+ local waiting=0
+ for _,ci in ipairs(depot.contained_items) do if ci.use_mode==0 and p.spare and p.spare[df.item_type[ci.item:getType()]] then waiting=waiting+1 end end
+ for kind,n in pairs(p.spare or {}) do
+  for _,i in ipairs(df.global.world.items.other[kind] or {}) do
+   if n<=0 or waiting>=(p.spare_most or 40) then break end
+   local f=i.flags
+   if not (f.forbid or f.dump or f.removed or f.garbage_collect or f.trader or f.owned or f.construction or f.in_building or f.in_job or f.artifact or f.artifact_mood)
+     and #dfhack.items.getContainedItems(i)==0 and acceptable(i) and dfhack.items.markForTrade(i,depot) then
+    n=n-1 waiting=waiting+1 out.spare_furniture=out.spare_furniture+1
+   end
+  end
+ end
+end
 out.goods={owned=goods,on_the_way=marked,at_depot=at_depot}
 -- Anything of ours already at the depot (not only crafts) counts as on offer.
 local offered=0

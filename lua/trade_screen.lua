@@ -191,6 +191,8 @@ if p.mode=='select' then
  local ours,theirs=trade.good[1],trade.good[0]
  -- Our side: everything ethical on offer, cheapest first.
  local offer={}
+ -- 0.100.434: furniture the fort has far too much of was carried here to be rid of: it goes first, and all of it.
+ local FURNITURE={BED=true,TABLE=true,CHAIR=true,BOX=true,CABINET=true,COFFIN=true,STATUE=true,SLAB=true}
  local total=0
  for i,item in ipairs(ours) do
   trade.goodflag[1][i].selected=false
@@ -198,10 +200,10 @@ if p.mode=='select' then
   local holds=#dfhack.items.getContainedItems(item)>0
   if ethical(item) and not (lack and (holds or item.flags.artifact)) then
    local v=value(item);table.insert(offer,{i=i,v=v,d=TN and TN.density(v,TN.weight(item)) or 0,w=TN and TN.weight(item) or 0,
-    name=dfhack.items.getReadableDescription(item)});total=total+v end
+    first=lack and FURNITURE[df.item_type[item:getType()]] or false,name=dfhack.items.getReadableDescription(item)});total=total+v end
  end
  -- 0.100.369: the lightest, dearest goods first (cheapest first before), so a caravan leaves with little weight.
- table.sort(offer,function(a,b) if lack and a.d~=b.d then return a.d>b.d end return a.v<b.v end)
+ table.sort(offer,function(a,b) if a.first~=b.first then return a.first end if lack and a.d~=b.d then return a.d>b.d end return a.v<b.v end)
  -- Their side: wanted goods, best first, while our offer covers them with a margin.
  local wants={}
  for i,item in ipairs(theirs) do
@@ -223,7 +225,7 @@ if p.mode=='select' then
  end
  local offered=0;out.offered=0;out.offer_weight=0;out.sold={}
  for _,o in ipairs(offer) do
-  if offered>=asked*MARGIN then break end
+  if offered>=asked*MARGIN and not (o.first and asked>0) then break end
   trade.goodflag[1][o.i].selected=true;offered=offered+o.v;out.offered=out.offered+1
   out.offer_weight=out.offer_weight+o.w;if #out.sold<12 then table.insert(out.sold,{name=o.name,value=o.v}) end
  end

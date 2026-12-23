@@ -73,6 +73,13 @@ class Trade(unittest.TestCase):
             self.assertIn('named Doren baron', said)
             self.assertEqual(ft.unfit_for_rank(c.a['skills']), [9, 7])
 
+    def test_furniture_nobody_needs_goes_to_the_caravans(self):
+        import fortress_skills as fsk
+        c = SimpleNamespace(a={'skills': {'stocks': {'free': {'bed': 309, 'table': 21, 'chest': 90}},
+                                          'rooms': {'rooms': {'homes9': {'status': 'furnishing', 'missing': {'Bed': 5}}}}}})
+        self.assertEqual(fsk.spare_furniture(c, 78), {'BED': 221, 'BOX': 12})
+        self.assertEqual(fsk.spare_furniture(SimpleNamespace(a={}), 78), {})
+
     def test_counter_offers_are_answered(self):
         text = (ROOT / 'lua' / 'trade_screen.lua').read_text(encoding='utf-8')
         self.assertIn("if p.mode=='counter' then", text)
