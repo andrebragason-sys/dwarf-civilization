@@ -51,6 +51,46 @@ end
 -- The page's text and its button.
 local w,h=dfhack.screen.getWindowSize() out.rows={}
 local hit
+-- 0.100.433: the liaison may raise the fort to a barony. He asks (two answers), then lists who may be raised, those without
+-- demands first. Hallcages' council never answered: the game stood still five minutes at a time and the talk began anew.
+-- `p.answer`: 'accept' | 'decline'. `p.heir`: the historical figure to raise.
+local function press(x,y)
+ local gps=df.global.gps local mx,my,px,py=gps.mouse_x,gps.mouse_y,gps.precise_mouse_x,gps.precise_mouse_y
+ gps.mouse_x=x gps.mouse_y=y
+ gps.precise_mouse_x=math.floor((x+0.5)*(gps.screen_pixel_x or 1920)/w) gps.precise_mouse_y=math.floor((y+0.5)*(gps.screen_pixel_y or 1080)/h)
+ gui.simulateInput(dfhack.gui.getDFViewscreen(true),'_MOUSE_L')
+ gps.mouse_x=mx gps.mouse_y=my gps.precise_mouse_x=px gps.precise_mouse_y=py
+end
+local function row(y) local line={} for x=0,w-1 do local t=dfhack.screen.readTile(x,y) local c=t and t.ch or 32 line[#line+1]=(c>=32 and c<127) and string.char(c) or ' ' end return table.concat(line) end
+if d.selecting_land_holder_position then
+ out.heirs={} out.raising=true
+ local avoid={} for _,id in ipairs(p.avoid or {}) do avoid[id]=true end
+ local at,n={},d.scroll_position_land_holder_hf   -- the list on the screen: a name and, a line below, what they will demand
+ for y=0,h-2 do local s=row(y+1) local a=s:find('%[no item preferences%]') or s:find('%[%d+ preferences?:') if a then at[n]={x=a,y=y,easy=s:find('no item preferences',1,true)~=nil} n=n+1 end end
+ for i,hf in ipairs(d.land_holder_avail_hfid) do
+  local u for _,c in ipairs(dfhack.units.getCitizens(true,true)) do if c.hist_figure_id==hf then u=c break end end
+  if u and at[i] then
+   if p.heir==hf then press(at[i].x+2,at[i].y) out.raised=hf print('LIAISON_RESULT:'..json.encode(out)) return end
+   local offices=dfhack.units.getNoblePositions(u)
+   -- Nor the fort's good cook, nor one never yet seen to eat, drink or sleep.
+   local seen=(rawget(_G,'claude_needs_seen') or {})[u.id]
+   if dfhack.units.getNominalSkill(u,df.job_skill.COOK,true)>=6 or (seen and seen.last<0) then avoid[u.id]=true end
+   if not avoid[u.id] and not (offices and #offices>0) and #out.heirs<8 then
+    local best={} for _,sk in ipairs(u.status.current_soul and u.status.current_soul.skills or {}) do best[#best+1]={sk.rating,df.job_skill.attrs[sk.id].caption_noun or df.job_skill[sk.id]} end
+    table.sort(best,function(a,b) return a[1]>b[1] end)
+    out.heirs[#out.heirs+1]={hf=hf,unit=u.id,name=dfhack.df2utf(dfhack.units.getReadableName(u)),no_demands=at[i].easy,soldier=u.military.squad_id>=0,
+     best=best[1] and (best[1][2]..' '..best[1][1]) or 'no skill',second=best[2] and (best[2][2]..' '..best[2][1]) or nil}
+   end
+  end
+ end
+ print('LIAISON_RESULT:'..json.encode(out)) return
+end
+for y=0,h-1 do local s=row(y)
+ local yes,no=s:find('I have some recommendations',1,true),s:find("we'd rather maintain our distance",1,true)
+ if yes then out.question='barony' if p.answer=='accept' then press(yes+4,y) out.answer=p.answer end end
+ if no then out.question='barony' if p.answer=='decline' then press(no+4,y) out.answer=p.answer end end
+end
+if out.question then print('LIAISON_RESULT:'..json.encode(out)) return end
 for y=0,h-1 do
  local line={} for x=0,w-1 do local t=dfhack.screen.readTile(x,y) local c=t and t.ch or 32 line[#line+1]=(c>=32 and c<127) and string.char(c) or ' ' end
  local s=table.concat(line) local t=s:gsub('%s+$','')

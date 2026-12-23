@@ -51,9 +51,42 @@ def margin(stance, available, asked):
     return max(base, 2.0 if ratio >= 10 else 1.5 if ratio >= 4 else base)
 
 
-def liaison_look(controller, snapshot):
+def barony(controller, snapshot, result):
+    """0.100.433: the council's answer to the liaison who would raise the fort to a barony: {'answer': ...}, {'heir': hf} or None."""
+    from fortress_workaround import choose
+    citizens = snapshot.get('citizens') or 0
+    if result.get('question') == 'barony':
+        way, why = choose(controller, 'barony', 'fort', [
+            ('accept', None, 0, 'accept: the fort becomes a barony of the realm; one dwarf becomes its baron, wants fine rooms and may forbid or demand goods'),
+            ('decline', None, 0, 'decline: nothing changes, and the realm may ask again another year')],
+            {'citizens': citizens, 'the_goal': 'a thriving civilization of dwarves, known in the realm'})
+        controller.loop.event('barony_answered', answer=way, why=why)
+        return {'answer': way}
+    heirs = result.get('heirs')
+    if result.get('raising') and isinstance(heirs, list) and heirs:
+        heirs = sorted(heirs, key=lambda x: (not x.get('no_demands'), bool(x.get('soldier'))))[:6]
+        way, why = choose(controller, 'baron', 'fort', [
+            (str(x['hf']), None, 0, '%s; best at %s%s%s%s' % (x['name'], x.get('best'), ', then ' + x['second'] if x.get('second') else '',
+                                                              '; a soldier' if x.get('soldier') else '',
+                                                              '; will demand nothing' if x.get('no_demands') else '; will demand goods')) for x in heirs],
+            {'what': 'a baron works no more: raise one the workshops can spare, who demands nothing', 'citizens': citizens})
+        name = next(x['name'] for x in heirs if str(x['hf']) == way)
+        controller.loop.event('baron_chosen', name=name, hf=int(way), why=why, among=[x['name'] for x in heirs])
+        return {'heir': int(way), 'name': name}
+    return None
+
+
+def unfit_for_rank(skills):
+    """Units never to be raised: whoever the hold suspects of anything (the Lua leaves out officers and the good cook)."""
+    out = [x.get('id') for x in (skills.get('justice') or {}).get('suspects') or []]
+    out += [int(k) for k in ((skills.get('justice') or {}).get('noted') or {}) if str(k).isdigit()]
+    return [x for x in out if x is not None]
+
+
+def liaison_look(controller, snapshot, **more):
     from fortress_autonomy import lua_string
-    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'targets': targets(snapshot.get('citizens')), 'act': True}
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'targets': targets(snapshot.get('citizens')), 'act': True,
+               'avoid': unfit_for_rank(controller.a.get('skills') or {}), **more}
     output = controller.steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + LIAISON)
     return json.JSONDecoder().raw_decode(output.split('LIAISON_RESULT:', 1)[1].lstrip())[0]
 
@@ -65,7 +98,7 @@ def liaison_step(controller, snapshot, sleep=time.sleep):
     if idle(controller) or time.time() - (memory.get('liaison_looked') or 0) < LIAISON_EVERY:
         return None
     memory['liaison_looked'] = time.time()
-    asked, met = {}, False
+    asked, met, baron = {}, False, None
     try:
         for page in range(LIAISON_PAGES):
             result = liaison_look(controller, snapshot)
@@ -83,6 +116,14 @@ def liaison_step(controller, snapshot, sleep=time.sleep):
                 if result.get('asked'):
                     asked.update(result['asked'])
                     controller.loop.event('liaison_asked', asked=result['asked'], lacking=result.get('lacking'))
+                told = barony(controller, snapshot, result)
+                if told:
+                    done = liaison_look(controller, snapshot, **{k: v for k, v in told.items() if k != 'name'})
+                    if done.get('raised'):
+                        baron = told['name']
+                    if done.get('raised') or done.get('answer'):
+                        sleep(1)
+                        continue
                 if not result.get('clicked'):
                     break
             sleep(1)
@@ -91,6 +132,8 @@ def liaison_step(controller, snapshot, sleep=time.sleep):
         return None
     if not met:
         return None
+    if baron:
+        return 'Trade: the liaison raised the fort to a barony, and the council named %s baron.' % baron.split(',')[0]
     if asked:
         return 'Trade: the liaison was received and asked to bring %s next year.' % ', '.join(sorted(asked))
     return 'Trade: the liaison was received by the leader.'

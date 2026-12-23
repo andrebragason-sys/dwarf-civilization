@@ -6138,6 +6138,17 @@
       "learned": "Caution fits a rumour, not a corpse.",
       "change": "For a year after a death by draining, whoever has never been seen to eat, drink or sleep is questioned at once by the captain there is, and again each month.",
       "during_run": true
+    },
+    {
+      "version": "0.100.433",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "The realm offers a barony",
+      "what_went_wrong": "The outpost liaison came to raise Hallcages to a barony. His question had two answers and the harness knew neither, so it stood silent, the game stood still for five minutes at a time, and the talk began anew.",
+      "learned": "A question that is not understood stops everything; the way to answer is to read what the screen offers.",
+      "change": "The council decides whether to accept the title and whom to raise, from those who will demand nothing first, never an officer, the good cook or anybody under suspicion.",
+      "during_run": true
     }
   ]
 }

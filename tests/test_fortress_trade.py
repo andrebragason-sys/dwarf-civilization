@@ -54,6 +54,25 @@ class Trade(unittest.TestCase):
                 self.assertIsNone(ft.liaison_step(c, snap))       # looked a moment ago
             self.assertEqual(len((Path(folder) / 'liaison.jsonl').read_text(encoding='utf-8').splitlines()), 2)
 
+    def test_the_council_answers_the_offer_of_a_barony(self):
+        """0.100.433 (Hallcages, 287): the question had two answers and the driver knew neither; the clock stood still."""
+        with tempfile.TemporaryDirectory() as folder:
+            c = SimpleNamespace(a={'skills': {'justice': {'suspects': [{'id': 9}], 'noted': {'7': ['x']}}}}, steward=MagicMock(), dry_run=False,
+                                loop=MagicMock(directory=Path(folder)))
+            page = {'open': True, 'question': 'barony', 'rows': ['x']}
+            heirs = {'open': True, 'raising': True, 'rows': ['y'], 'heirs': [
+                {'hf': 5, 'name': 'Urist, Miller', 'best': 'Miller 3', 'no_demands': False},
+                {'hf': 6, 'name': 'Doren, Peasant', 'best': 'no skill', 'no_demands': True}]}
+            c.steward._run.side_effect = ['LIAISON_RESULT:' + json.dumps(a) for a in (
+                page, dict(page, answer='accept'), heirs, {'open': True, 'raised': 6}, {'open': False})]
+            seen = []
+            with patch.object(ft, 'idle', return_value=False), \
+                    patch('fortress_workaround.choose', side_effect=lambda c, k, s, ways, f: seen.append([w[0] for w in ways]) or (ways[0][0], 'so')):
+                said = ft.liaison_step(c, {'save': 's', 'site': 1, 'year': 287, 'tick': 1, 'citizens': 78}, sleep=lambda s: None)
+            self.assertEqual(seen, [['accept', 'decline'], ['6', '5']])      # who demands nothing comes first
+            self.assertIn('named Doren baron', said)
+            self.assertEqual(ft.unfit_for_rank(c.a['skills']), [9, 7])
+
     def test_counter_offers_are_answered(self):
         text = (ROOT / 'lua' / 'trade_screen.lua').read_text(encoding='utf-8')
         self.assertIn("if p.mode=='counter' then", text)
