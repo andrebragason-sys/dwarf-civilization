@@ -72,6 +72,7 @@ def step(controller, snapshot):
         controller.loop.event('strangemood_failed', error=str(exc)[:300])
         return None
     seen = memory.setdefault('seen', {})
+    memory['wants_gems'] = bool(result.get('mood_gems'))
     now_ids = set()
     messages = []
     for mood in result.get('moods') or []:
@@ -90,7 +91,13 @@ def step(controller, snapshot):
             messages.append('Mood: the fort lacks what %s demands: %s.' % (short_name(mood.get('name')), '; '.join(short)))
         if freed:
             messages.append('Mood: %d forbidden item(s) %s demands were allowed again.' % (freed, short_name(mood.get('name'))))
-        seen[key] = {'name': mood.get('name'), 'short': short, 'mood': mood.get('mood')}
+        if before is not None and not short and before.get('short'):
+            controller.loop.event('strange_mood_supplied', id=mood.get('id'), was_short=before['short'])
+        # What it still waited for at the last look: if it ends in madness, this says why (0.100.438).
+        waits = ['%s: %s of %s%s' % (d.get('what'), d.get('held') or 0, d.get('need'), ', %d at hand' % d['free'] if d.get('free') else
+                                     ', %d out of reach' % d['away'] if d.get('away') else ', none at hand')
+                 for d in mood.get('demands') or [] if (d.get('held') or 0) < (d.get('need') or 0)]
+        seen[key] = {'name': mood.get('name'), 'short': short, 'mood': mood.get('mood'), 'waits': waits}
     for r in result.get('reserved') or []:   # 0.100.163: a workshop kept free for a mood that claimed none.
         key = '%s:%s' % (r.get('for_unit'), r.get('id'))
         if key in memory.setdefault('told_reserved', []):
@@ -124,7 +131,7 @@ def step(controller, snapshot):
         messages.append('Mood: miners are sent to %d gem cluster(s) already in sight (%s) for the rough stone the mood demands.' % (
             len(result['gems_marked']), ', '.join(sorted({g['gem'] for g in result['gems_marked']}))))
     for key in [k for k in seen if k not in now_ids]:
-        controller.loop.event('strange_mood_over', id=key, who=seen[key].get('name'))
+        controller.loop.event('strange_mood_over', id=key, who=seen[key].get('name'), still_waited_for=seen[key].get('waits') or [])
         seen.pop(key)
     controller.loop.save()
     return ' '.join(messages) or None

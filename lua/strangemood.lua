@@ -42,6 +42,8 @@ local function words(ji)
  end
  return (mat..t..(#kinds>0 and (' ('..table.concat(kinds,', ')..')') or '')):lower()
 end
+-- 0.100.438: what lies where the moody dwarf cannot walk is not at hand (`away`), and says so.
+local function at_hand(u,i) local x,y,z=dfhack.items.getPosition(i) return x~=nil and dfhack.maps.canWalkBetween(u.pos,xyz2pos(x,y,z)) end
 for _,u in ipairs(dfhack.units.getCitizens(true)) do
  local m=u.mood>=0 and df.mood_type[u.mood]
  if m and STRANGE[m] then
@@ -67,7 +69,8 @@ for _,u in ipairs(dfhack.units.getCitizens(true)) do
       local it=i:getType()
       if usable(i) and ((dfhack.job.isSuitableItem(ji,it,i:getSubtype())
         and dfhack.job.isSuitableMaterial(ji,i:getMaterial(),i:getMaterialIndex(),it)) or cloth_ok(ji,i,it)) then
-       if i.flags.forbid then
+       if not at_hand(u,i) then d.away=(d.away or 0)+1
+       elseif i.flags.forbid then
         d.forbidden=d.forbidden+1
         if p.act and d.freed<ji.quantity then i.flags.forbid=false;d.freed=d.freed+1 end
        else d.free=d.free+1 end
@@ -84,6 +87,9 @@ for _,u in ipairs(dfhack.units.getCitizens(true)) do
    end
   end
   out.moods[#out.moods+1]=rec
+  -- 0.100.438: no jeweller cuts a rough gem while a mood waits for one: fifteen were cut at Hallcages while Bim Eshtanaran waited
+  -- for his third; he went mad, set on a child, and the child killed him.
+  for _,d in ipairs(rec.demands) do if d.what:find('rough') and d.held<d.need then out.mood_gems=true end end
  end
 end
 -- 0.100.163: a workshop for a mood that has claimed none. A moody dwarf claims only a workshop of its craft that is not in
@@ -127,6 +133,10 @@ for _,m in ipairs(out.moods) do
  end
 end
 if p.act then _G.claude_mood_reserved=reserved end
+if out.mood_gems and p.act then
+ for _,w in ipairs(df.global.world.buildings.other.WORKSHOP_ANY) do for i=#w.jobs-1,0,-1 do local j=w.jobs[i]
+  if j.job_type==df.job_type.CutGems and dfhack.job.removeJob(j) then out.cutting_stopped=(out.cutting_stopped or 0)+1 end end end
+end
 if p.act then _G.claude_mood_cloth=out.mood_cloth and df.global.cur_year_tick or nil end  -- 0.100.229, read by direct_jobs.lua
 -- 0.100.164: the demands no item in the fort can meet, for the trade screen to buy first.
 local needs={}

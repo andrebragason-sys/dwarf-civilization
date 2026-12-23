@@ -848,9 +848,17 @@ def wanted(controller, snapshot, memory):
         need['mine_seal'] = True
         order.append('mine_seal')
         # Deeper past the cavern (0.74.0): a second shaft beside it, a level at a time.
-        from fortress_deep import current, rooms_of
+        from fortress_deep import current, is_shaft, rooms_of, wet_way
         quarry_plan = (skills.get('quarry') or {}).get('plan') or {}
-        if quarry_plan.get('start'):
+        wet = wet_way(records)
+        if wet:
+            stopped = [n for n, r in records.items() if is_shaft(n) and (r or {}).get('status') == 'digging']
+            for n in stopped:
+                records[n] = {'status': 'skipped', 'why': 'the way to it met the aquifer'}
+            if stopped or not memory.get('deep_wet'):
+                memory['deep_wet'] = wet
+                controller.loop.event('deep_way_wet', tunnel=wet, stopped=stopped)
+        if quarry_plan.get('start') and not wet:
             from fortress_variety import mine_pace
             deep_safe = survival(skills, snapshot, beds=False)
             before = None

@@ -35,6 +35,13 @@ def is_shaft(name):
     return name.startswith('deep') and name[4:5] in LETTERS and name[5:].isdigit()
 
 
+def wet_way(records):
+    """0.100.438: the tunnel to a new shaft that met the aquifer and was dropped, or None. Hallcages' first cavern has wet rock all over
+    its roof: three tunnels ended in it, each counted as done, and the shafts beyond them were marked, found out of reach, cleared
+    and marked again for a season. No shaft is sunk beyond such a tunnel, and no further one tried on that level."""
+    return next((n for n, r in records.items() if is_shaft(n) and n.endswith('0') and len(n) == 6 and ((r or {}).get('gallery_dropped') or 0) >= 3), None)
+
+
 def attempts(skills):
     return ((skills.get('rooms') or {}).get('deep') or {}).get('attempts') or []
 

@@ -6193,6 +6193,17 @@
       "learned": "A note that nobody reads is seen to be wrong by nobody.",
       "change": "Every note has its true day, hour and fort, and new ones take them from the clock and the fort in play. The hold's discoveries are told one a fortnight, the newest first.",
       "during_run": true
+    },
+    {
+      "version": "0.100.438",
+      "date": "2026-12-23",
+      "time": "02:58",
+      "fort": "Hallcages",
+      "title": "No gem is cut while a mood waits for one",
+      "what_went_wrong": "Bim Eshtanaran, a jeweller, was possessed and wanted a third rough gem. While he waited, the other jewellers cut fifteen of them. He went mad, set on a child, and the child killed him. Elsewhere three tunnels toward deeper shafts had met the aquifer and were dropped, yet the shafts beyond them were marked and cleared again for a season.",
+      "learned": "What one waits for must not be used up by the others.",
+      "change": "All gem cutting stops while a mood wants a rough gem, and ten are kept uncut instead of five. What lies out of the moody dwarf's reach is not counted as at hand, and if a mood ends in madness the notes say what it still waited for. No shaft is dug beyond a tunnel that met the aquifer.",
+      "during_run": true
     }
   ]
 }

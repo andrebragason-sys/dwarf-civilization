@@ -62,7 +62,7 @@ class MetalTests(unittest.TestCase):
         kit = {n: 3 for n in ('iron_battle_axe', 'iron_shield', 'iron_helm', 'iron_mail_shirt', 'iron_breastplate',
                               'iron_greaves')}
         kit.update(iron_gauntlets=6, iron_high_boots=6)  # Pairs: two items a dwarf.
-        c = controller({'ores': {'NATIVE_PLATINUM': 7}, 'fuel': 5, 'iron_bars': 0, 'kit': kit, 'rough_gems': 9})  # 0.100.150: five are kept uncut, four may be cut (three a pass).
+        c = controller({'ores': {'NATIVE_PLATINUM': 7}, 'fuel': 5, 'iron_bars': 0, 'kit': kit, 'rough_gems': 14})  # 0.100.438: ten are kept uncut, four may be cut (three a pass).
         self.assertTrue(kit_complete(c))
         want = wants(c, {'logs': 200})
         self.assertEqual(want, {'charcoal': 10, 'smelt_NATIVE_PLATINUM': 1, 'cut_gems': 3})
@@ -73,6 +73,10 @@ class MetalTests(unittest.TestCase):
         kit.update(iron_gauntlets=6, iron_high_boots=6)
         c = controller({'ores': {}, 'fuel': 5, 'iron_bars': 0, 'kit': kit, 'rough_gems': 5})
         self.assertNotIn('cut_gems', wants(c, {'logs': 200}))
+        more = controller({'ores': {}, 'fuel': 5, 'iron_bars': 0, 'kit': kit, 'rough_gems': 20})
+        self.assertEqual(wants(more, {'logs': 200}).get('cut_gems'), 3)
+        more.a['skills']['strangemood'] = {'wants_gems': True}      # 0.100.438: none while a mood waits for one
+        self.assertNotIn('cut_gems', wants(more, {'logs': 200}))
 
     def test_jobs_never_outrun_the_fuel(self):
         metal = {'ores': {'MAGNETITE': 15}, 'fuel': 3, 'iron_bars': 20, 'kit': {}}

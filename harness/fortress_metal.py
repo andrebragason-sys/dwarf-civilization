@@ -26,7 +26,7 @@ def members(controller):
 
 PAIRS = ('iron_gauntlets', 'iron_high_boots')  # One forging makes a pair: two items a dwarf.
 RESERVE = 10  # The owner's rule: ten spare pieces of each kind in store, beyond what the squads wear.
-ROUGH_KEPT = 5  # Rough gems never cut: strange moods ask for them (0.100.150).
+ROUGH_KEPT = 10  # Rough gems never cut: strange moods ask for them (0.100.150).
 
 
 def kit_missing(metal, squad, worn=None, reserve=RESERVE):
@@ -195,6 +195,6 @@ def wants(controller, state):
         budget -= 1
     # 0.100.150: a few rough gems are kept uncut. The jewellers had cut every one, and a possessed child's strange
     # mood at Brassvessels demanded a rough gem the fort no longer had.
-    if (metal.get('rough_gems') or 0) > ROUGH_KEPT:
+    if (metal.get('rough_gems') or 0) > ROUGH_KEPT and not ((controller.a.get('skills') or {}).get('strangemood') or {}).get('wants_gems'):
         want['cut_gems'] = min(3, metal['rough_gems'] - ROUGH_KEPT)
     return want

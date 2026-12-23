@@ -48,6 +48,20 @@ class Storerooms(unittest.TestCase):
         want = rooms.wanted(c, {'citizens': 53}, s['rooms'])
         self.assertLess(want.index('store1'), want.index('store2'))
 
+    def test_no_shaft_beyond_a_tunnel_that_met_the_aquifer(self):
+        """0.100.438."""
+        import fortress_deep as fd
+        s = skills()
+        s['rooms']['rooms'].update(deepB0={'status': 'done', 'gallery_dropped': 40}, deepB1={'status': 'digging', 'left': 18})
+        self.assertEqual(fd.wet_way(s['rooms']['rooms']), 'deepB0')
+        told = []
+        c = SimpleNamespace(a={'skills': s}, loop=SimpleNamespace(event=lambda k, **d: told.append(k)))
+        want = rooms.wanted(c, {'citizens': 53}, s['rooms'])
+        self.assertFalse([n for n in want if fd.is_shaft(n)])
+        self.assertEqual((s['rooms']['rooms']['deepB1']['status'], told), ('skipped', ['deep_way_wet']))
+        rooms.wanted(c, {'citizens': 53}, s['rooms'])
+        self.assertEqual(len(told), 1)
+
 
 if __name__ == '__main__':
     unittest.main()
