@@ -11,6 +11,7 @@ which also reports what there is to work with.
 KIT = [('iron_battle_axe', 1), ('iron_shield', 1), ('iron_helm', 1), ('iron_mail_shirt', 2),
        ('iron_breastplate', 3), ('iron_greaves', 2), ('iron_gauntlets', 1), ('iron_high_boots', 1)]
 IRON_ORES = ('MAGNETITE', 'HEMATITE', 'LIMONITE')
+WHOLE_IRON, WHOLE_STEEL = 120, 40   # 0.100.448: bars kept once every soldier has his kit: the ore is smelted on, and steel made of it
 IRON_BARS_KEPT = 20   # Iron bars kept in store for anvils, picks and new kit (0.100.243).
 MIN_LOGS = 20  # Keep wood for furniture and walls.
 # Alloys (0.100.248): (job name, the alloy's bars, the bars it is made from). Brassvessels held 1522 copper,
@@ -58,6 +59,21 @@ def kit_missing(metal, squad, worn=None, reserve=RESERVE):
         if short > 0:
             missing.append((name, bars, -(-short // each)))
     return missing
+
+
+def steel_missing(metal, squad):
+    """0.100.448: (piece, bars a forging, forgings) in steel for a squad whose iron kit is whole. At Hallcages three smelters and
+    three forges stood idle beside 106 boulders of iron ore, flux, coke and 23 bars of steel, because all thirty wore iron."""
+    have = metal.get('kit_steel')
+    if not isinstance(have, dict) or not squad:
+        return []
+    out = []
+    for name, bars in KIT:
+        each = 2 if name in PAIRS else 1
+        short = squad * each - have.get(name, 0)
+        if short > 0:
+            out.append((name, bars, -(-short // each)))
+    return out
 
 
 def kit_complete(controller):
@@ -176,10 +192,26 @@ def wants(controller, state):
             want[bronze_name(name)] = afford
             bronze -= cost * afford
             budget -= afford
+    # 0.100.448: a whole kit in iron is followed by one in steel, a kind at a time, so a squad changes all together.
+    better = [] if missing else steel_missing(metal, members(controller))
+    if better:
+        name, cost, count = better[0]
+        afford = min(count - queued.get(steel_name(name), 0), 3, steel // cost, max(0, budget - 4))
+        if afford > 0:
+            want[steel_name(name)] = afford + queued.get(steel_name(name), 0)
+            budget -= afford
+        iron = bars_of.get('IRON', bars) - IRON_BARS_KEPT      # what anvils and picks need stays
+        if (metal.get('flux') or 0) >= 1 and steel < WHOLE_STEEL and iron >= 2 and budget >= 4:
+            pig = bars_of.get('PIG_IRON', 0)
+            if pig:
+                want['steel'] = min(3, pig, iron)
+            if pig < 3:
+                want['pig_iron'] = min(3, iron // 2)
+            budget -= want.get('steel', 0) + want.get('pig_iron', 0)
     # Iron while the kit needs bars, and always until IRON_BARS_KEPT are in store (0.100.243: with the kit counted
     # complete, Brassvessels smelted native silver beside two magnetite boulders and held 0 iron bars, 1518 copper).
     for ore in IRON_ORES:  # Other ores one at a time, for trade.
-        if ores.get(ore) and (spend < bars_needed or bars < IRON_BARS_KEPT) and budget >= 1:
+        if ores.get(ore) and (spend < bars_needed or bars < (IRON_BARS_KEPT if missing else WHOLE_IRON)) and budget >= 1:
             want['smelt_' + ore] = min(2, budget)
             budget -= want['smelt_' + ore]
     if (not missing and bars >= IRON_BARS_KEPT) or not iron_ore:
@@ -197,7 +229,7 @@ def wants(controller, state):
     # 0.100.311 (production chain 'steel'): pig iron, then steel, from spare iron bars and flux stone, kept at
     # ALLOY_KEPT steel bars, with fuel left over and iron kept for what the kit still needs.
     iron_spare = bars_of.get('IRON', bars) - min(bars_needed, 30) - ALLOY_SPARE
-    if not steel_first and budget >= 4 and (metal.get('flux') or 0) >= 1 and bars_of.get('STEEL', 0) < ALLOY_KEPT and iron_spare >= 2:
+    if not steel_first and not better and budget >= 4 and (metal.get('flux') or 0) >= 1 and bars_of.get('STEEL', 0) < ALLOY_KEPT and iron_spare >= 2:
         if bars_of.get('PIG_IRON', 0) >= 1:
             want['steel'] = 1
         else:

@@ -6303,6 +6303,17 @@
       "learned": "A measure you set yourself tells you nothing.",
       "change": "Ore and coal in reach that no smelter has taken now count toward how crowded the smelters are. When too much lies waiting, a room with two more smelters is dug.",
       "during_run": true
+    },
+    {
+      "version": "0.100.448",
+      "date": "2026-12-23",
+      "time": "06:13",
+      "fort": "Hallcages",
+      "title": "After iron, steel",
+      "what_went_wrong": "Every soldier of Hallcages wears iron, with ten spare pieces of each kind in store. There the harness stopped: three smelters and three forges stood idle beside 106 boulders of iron ore, flux stone, 63 bars of fuel and 23 bars of steel.",
+      "learned": "A goal that is reached needs the next one behind it.",
+      "change": "Once the iron kit is whole, the ore is smelted on, steel is made, and a second kit is forged in it, one kind of piece at a time. When there is a steel piece for every soldier, all the squads are ordered into it together.",
+      "during_run": true
     }
   ]
 }

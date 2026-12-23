@@ -229,8 +229,8 @@ RECIPES.alloy_brass={furnace='Smelter',reaction='BRASS_MAKING2',max=1}
 -- 0.100.446: coke from coal: one bar of fuel burnt gives nine back from a boulder of bituminous coal, five from lignite.
 RECIPES.coke_bituminous={furnace='Smelter',reaction='BITUMINOUS_COAL_TO_COKE',max=3}
 RECIPES.coke_lignite={furnace='Smelter',reaction='LIGNITE_TO_COKE',max=3}
-RECIPES.pig_iron={furnace='Smelter',reaction='PIG_IRON_MAKING',max=1}
-RECIPES.steel={furnace='Smelter',reaction='STEEL_MAKING',max=1}
+RECIPES.pig_iron={furnace='Smelter',reaction='PIG_IRON_MAKING',max=3}
+RECIPES.steel={furnace='Smelter',reaction='STEEL_MAKING',max=3}
 for _,i in ipairs(df.global.world.items.other.ROUGH) do if free(i) and not i.flags.in_building then metal.rough_gems=metal.rough_gems+1 end end
 for _,i in ipairs(df.global.world.items.other.ANVIL) do if not i.flags.trader then metal.anvils=metal.anvils+1 end end
 -- 0.100.138: anvils not yet in a forge, and forges planned that still wait for one (Brassvessels' overflow forge
@@ -250,12 +250,13 @@ for _,u in ipairs(dfhack.units.getCitizens(true,true)) do if u.status.labors.MIN
 for _,i in ipairs(df.global.world.items.other.WEAPON) do
  if not i.flags.trader and not i.flags.forbid and i:getSubtype()==PICK then metal.picks=metal.picks+1 end
 end
+metal.kit_steel={}
 for name,k in pairs(KIT) do
- local n=0
+ local n,s=0,0
  for _,i in ipairs(df.global.world.items.other[k.kind]) do
-  if not i.flags.trader and not i.flags.forbid and i.mat_type==0 and i:getSubtype()==k.sub then n=n+1 end  -- any metal (0.100.270)
+  if not i.flags.trader and not i.flags.forbid and i.mat_type==0 and i:getSubtype()==k.sub then n=n+1 if i.mat_index==STEEL then s=s+1 end end  -- any metal (0.100.270)
  end
- metal.kit[name]=n
+ metal.kit[name]=n;metal.kit_steel[name]=s   -- 0.100.448
 end
 for id in pairs(metal.ores) do
  local index=inorganic(id)

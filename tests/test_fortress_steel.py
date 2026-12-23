@@ -10,8 +10,8 @@ MET = (ROOT / 'harness' / 'fortress_metal.py').read_text(encoding='utf-8')
 
 class SteelTest(unittest.TestCase):
     def test_recipes(self):
-        self.assertIn("RECIPES.pig_iron={furnace='Smelter',reaction='PIG_IRON_MAKING',max=1}", DJ)
-        self.assertIn("RECIPES.steel={furnace='Smelter',reaction='STEEL_MAKING',max=1}", DJ)
+        self.assertIn("RECIPES.pig_iron={furnace='Smelter',reaction='PIG_IRON_MAKING',max=3}", DJ)
+        self.assertIn("RECIPES.steel={furnace='Smelter',reaction='STEEL_MAKING',max=3}", DJ)
         self.assertIn("RECIPES['steel'..name:sub(5)]", DJ)
         self.assertIn("if c.value=='FLUX' then metal.flux=metal.flux+1", DJ)
 
@@ -38,6 +38,24 @@ class SteelTest(unittest.TestCase):
         got = self.wants(flux=5, bars={'IRON': 26, 'PIG_IRON': 1})
         self.assertEqual((got.get('steel'), got.get('pig_iron')), (1, None))
         self.assertNotIn('iron_battle_axe', self.wants(flux=5, iron_bars=2, bars={'IRON': 2}))   # the last two bars are the smelter's
+
+    def test_a_whole_kit_in_iron_is_followed_by_one_in_steel(self):
+        """0.100.448."""
+        import fortress_metal as fm
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        def wants(metal):
+            c = SimpleNamespace(a={'skills': {'rooms': {'rooms': {'deep_hall': {'status': 'done'}}}, 'supply': {'metal': metal, 'jobs': {}}}})
+            with patch.object(fm, 'kit_missing', return_value=[]), patch.object(fm, 'members', return_value=30):
+                return fm.wants(c, {'citizens': 100, 'logs': 500})
+        metal = {'ores': {'MAGNETITE': 46, 'HEMATITE': 34}, 'fuel': 63, 'iron_bars': 39, 'bars': {'IRON': 39, 'STEEL': 23, 'PIG_IRON': 1}, 'flux': 90,
+                 'picks': 99, 'miners': 5, 'rough_gems': 0, 'kit_steel': {}}
+        got = wants(metal)
+        self.assertEqual((got['steel_battle_axe'], got['steel'], got['pig_iron'], got['smelt_MAGNETITE'], got['smelt_HEMATITE']), (3, 1, 3, 2, 2))
+        full = {n: 60 for n, _ in fm.KIT}
+        self.assertFalse([k for k in wants(dict(metal, kit_steel=full)) if k.startswith('steel_')])
+        self.assertEqual(fm.steel_missing({'kit_steel': dict(full, iron_gauntlets=31)}, 30), [('iron_gauntlets', 1, 15)])
+        self.assertEqual(fm.steel_missing({}, 30), [])                                  # not counted yet: nothing is asked for
 
     def test_the_next_quarry_goes_into_flux_rock(self):
         lua = (ROOT / 'lua' / 'stonestore.lua').read_text(encoding='utf-8')

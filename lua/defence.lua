@@ -458,6 +458,33 @@ for _,squad in ipairs(squads) do if p.act and p.iron then
    end
   end
  end
+ -- 0.100.448: a piece is ordered in steel once there is one for every soldier, and in any metal again when there is not.
+ do
+  local s=dfhack.matinfo.find('INORGANIC:STEEL') local steel=s and s.index or -1
+  local men=0 for _,sq in ipairs(squads) do for _,pos in ipairs(sq.positions) do if pos.occupant>=0 then men=men+1 end end end
+  for _,w in ipairs(IRON_KIT) do
+   local n=0
+   for _,it in ipairs(df.global.world.items.other[w[2]]) do
+    if it:getSubtype()==w[3] and it.mat_type==0 and it.mat_index==steel and not (it.flags.forbid or it.flags.trader or it.flags.removed or it.flags.garbage_collect) then n=n+1 end
+   end
+   local enough=steel>=0 and men>0 and n>=men*((w[1]=='gloves' or w[1]=='shoes') and 2 or 1)
+   for _,pos in ipairs(squad.positions) do
+    if pos.occupant>=0 and (pos.equipment.nickname=='Overseer: full iron' or pos.equipment.nickname=='Overseer: archer') then
+     for _,spec in ipairs(pos.equipment.uniform[w[1]]) do
+      if spec.item_type==df.item_type[w[2]] and spec.item_subtype==w[3] then
+       if enough and spec.matindex~=steel then
+        spec.mattype=0;spec.matindex=steel;spec.material_class=-1;issued=issued+1;out.steel_ordered=(out.steel_ordered or 0)+1
+       elseif not enough and steel>=0 and spec.mattype==0 and spec.matindex==steel then
+        spec.mattype=-1;spec.matindex=-1
+        spec.material_class=(w[1]=='weapon') and df.entity_material_category.WeaponMelee or df.entity_material_category.Armor
+        issued=issued+1;out.steel_withdrawn=(out.steel_withdrawn or 0)+1
+       end
+      end
+     end
+    end
+   end
+  end
+ end
  if issued>0 then
   pcall(function() for k in pairs(squad.ammo.update) do squad.ammo.update[k]=true end end)
   pcall(function() for k in pairs(df.global.plotinfo.equipment.update) do df.global.plotinfo.equipment.update[k]=true end end)
