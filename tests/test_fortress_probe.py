@@ -80,6 +80,18 @@ class Probe(unittest.TestCase):
         dog.services(90 * 1200)
         self.assertEqual(len(said), 1)
 
+    def test_a_shaft_dug_a_level_a_look_is_moving(self):
+        """0.100.428: the lake's shaft was given up two levels above the water."""
+        c, skills, events, answers = fort(status='digging_pit', plan={'kind': 'lake'}, last={'stage': 2, 'remaining': 1})
+        dog, said = fw.Watchdog(c), []
+        dog.report = lambda k, now, text: said.append(text) or text
+        for day in range(0, 60, 5):
+            skills['well']['last'] = {'stage': 2 + day // 5, 'remaining': 1}
+            dog.services(day * 1200)
+        self.assertEqual(said, [])
+        dog.services(80 * 1200)
+        self.assertEqual(len(said), 1)
+
     def test_a_well_over_a_lake_does_not_end_the_search(self):
         """0.100.427 (the owner, 2026-12-23 00:02: "it should do both")."""
         lake = {'kind': 'lake', 'start': {'x': 95, 'y': 130, 'z': 39}, 'well': {'x': 76, 'y': 130, 'z': 39}, 'hatch': {'x': 75, 'y': 130, 'z': 39}}

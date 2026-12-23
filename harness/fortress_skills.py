@@ -395,6 +395,9 @@ def well_step(controller, snapshot):
                 approach, reason = choose_approach(controller, options, facts)
                 if not survey.get(approach):  # Never keep a plan that does not exist.
                     approach = options[0]
+            if options and not any(a.get('approach') == approach for a in memory.get('attempts', [])):
+                # 0.100.428: another way, another count: Hallcages' shaft was given up at its first slow day for ten old stalls of a tunnel.
+                ((controller.a.get('watchdog') or {}).get('ledger') or {}).pop('service:well', None)
             if options:   # 0.100.427: water under a floor was found and named, and its plan was never kept
                 memory.update(plan=survey[approach], approach=approach, reason=reason, started_at=now,
                               status='chosen')

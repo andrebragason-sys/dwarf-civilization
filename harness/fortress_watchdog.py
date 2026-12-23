@@ -27,7 +27,7 @@ UNSTALL = (ROOT / 'lua' / 'unstall.lua').read_text(encoding='utf-8')
 
 # Service -> (statuses where sitting still is fine, game ticks without progress before it is a stall).
 SERVICES = {
-    'well': ({'working', 'waiting_mine', 'searching'}, 3 * DAY),   # Both waits end by themselves (fortress_probe, 0.100.423).
+    'well': ({'working', 'waiting_mine', 'searching'}, 12 * DAY),   # Both waits end by themselves (fortress_probe, 0.100.423).
     'core': ({'ready', 'given_up'}, 3 * DAY),
     'quarry': ({'quarried', 'done', 'blocked'}, 5 * DAY),
     'trade': ({'ready', 'caravan', 'no_site'}, 3 * DAY),
@@ -43,8 +43,10 @@ WRITING_SECONDS = 2400    # A story still writing after 40 minutes.
 def signal(name, memory):
     """What counts as progress for a service: its status and plan, not its clock."""
     plan = memory.get('plan') or {}
+    last = memory.get('last') or {}      # 0.100.428: a shaft dug a level a look is moving, though its plan and status are the same
     keep = {k: plan.get(k) for k in ('phase', 'bottom', 'levels', 'start', 'kind', 'status') if k in plan}
-    return json.dumps([memory.get('status'), keep, memory.get('needs'), (memory.get('depot') or {}).get('built')],
+    return json.dumps([memory.get('status'), keep, memory.get('needs'), (memory.get('depot') or {}).get('built')] +
+                      [last.get(k) for k in ('stage', 'remaining') if last.get(k) is not None],
                       sort_keys=True, default=str)
 
 

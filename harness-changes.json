@@ -6083,6 +6083,17 @@
       "learned": "The owner: do both. A lake seen in a cavern is water a well can reach, and it does not end the search for the aquifer.",
       "change": "A well room is planned beside a hallway of the fort, clear of every room, over deep cavern water the dwarves have seen. The shaft is opened a level at a time from a stair beside it, and a hatch over that stair is locked before the well is built, so nothing climbs out of the cavern. The trial shafts for the aquifer go on meanwhile.",
       "during_run": true
+    },
+    {
+      "version": "0.100.428",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "A shaft dug a level at a time is moving",
+      "what_went_wrong": "The shaft over the cavern lake was given up two levels above the water. The watchdog called it stuck after three days, though it had gone down a level at every look, and ten old stalls of an earlier tunnel were counted against it. A second shaft was begun beside it.",
+      "learned": "Whether a work moves is seen from what is left of it, not from its name; and a new way does not inherit the failures of the old one.",
+      "change": "The watchdog sees each level dug, gives well works twelve days, and starts counting afresh when another way is chosen. New shafts have all their levels marked at once, except the last into the cavern.",
+      "during_run": true
     }
   ]
 }

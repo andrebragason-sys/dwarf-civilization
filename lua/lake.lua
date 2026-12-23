@@ -88,7 +88,9 @@ if best then
  for k=b.n-1,3,-1 do for w=-1,1 do add(b.x+b.dx*k+b.dy*w,b.y+b.dy*k+b.dx*w,b.L,'Default') end end
  for u=-2,2 do for v=-2,2 do add(b.x+u,b.y+v,b.L,'Default') end end
  local stages={dig}
- for z=b.L,b.c,-1 do stages[#stages+1]={{x=b.x,y=b.y,z=z,dig='Channel'}} end
+ -- 0.100.428: every level but the last at once, each from its own step of the stair; the last, into the cavern, when the hatch stands.
+ local shaft={} for z=b.L,b.c+1,-1 do shaft[#shaft+1]={x=b.x,y=b.y,z=z,dig='Channel'} end
+ stages[#stages+1]=shaft stages[#stages+1]={{x=b.x,y=b.y,z=b.c,dig='Channel'}}
  out.lake={kind='lake',start={x=b.x+b.dx*b.n,y=b.y+b.dy*b.n,z=b.L},well={x=b.x,y=b.y,z=b.L},stages=stages,hatch={x=b.sx,y=b.sy,z=b.L},
   water=b.water,corridor=b.n-3,ceiling=b.c}
 elseif out.lakes==0 then out.why='no deep water seen in a cavern'
