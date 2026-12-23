@@ -13,7 +13,7 @@ import json
 from fortress_ai import ROOT
 from fortress_rules import due, game_now, idle
 
-SOURCE = (ROOT / 'lua' / 'refuge.lua').read_text(encoding='utf-8')
+SOURCE = (ROOT / 'lua' / 'chokepoint.lua').read_text(encoding='utf-8') + '\n' + (ROOT / 'lua' / 'refuge.lua').read_text(encoding='utf-8')
 DAY = 1200
 
 
@@ -34,16 +34,17 @@ def tiles(skills):
     return out
 
 
-def run(steward, snapshot, act, refuge, gate):
+def run(steward, snapshot, act, refuge, gate, keep=()):
     from fortress_autonomy import lua_string
-    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act, 'tiles': refuge, 'gate': gate,
+    payload = {'save': snapshot['save'], 'site': snapshot['site'], 'act': act, 'tiles': refuge, 'gate': gate, 'keep': [k for k in keep if k],
                'citizens': snapshot.get('citizens', 0)}
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
     if 'REFUGE_RESULT:' not in output:
         raise RuntimeError('No refuge receipt')
     result = json.JSONDecoder().raw_decode(output.split('REFUGE_RESULT:', 1)[1].lstrip())[0]
-    if result.get('hatches') == {}:
-        result['hatches'] = []
+    for key in ('hatches', 'removed'):
+        if result.get(key) == {}:
+            result[key] = []
     return result
 
 
@@ -56,7 +57,10 @@ def step(controller, snapshot):
         return None
     gate = (skills.get('rooms') or {}).get('gate')
     try:
-        result = run(controller.steward, snapshot, True, tiles(skills), gate)
+        well = (((skills.get('well') or {}).get('plan') or {}).get('hatch'))
+        result = run(controller.steward, snapshot, True, tiles(skills), gate, [(skills.get('rooms') or {}).get('mine_seal_at'), well])
+        if result.get('removed'):
+            controller.loop.event('hatches_removed', hatches=result['removed'])
     except Exception as exc:
         controller.loop.event('refuge_failed', error=str(exc)[:300])
         return None

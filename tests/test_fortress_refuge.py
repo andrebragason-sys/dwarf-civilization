@@ -29,5 +29,13 @@ class RefugeTests(unittest.TestCase):
         self.assertIn("service('refuge'", (ROOT / 'harness' / 'fortress_autonomy.py').read_text(encoding='utf-8'))
 
 
+class ChokePoints(unittest.TestCase):
+    def test_hatches_only_where_the_fort_meets_the_surface_or_the_cavern(self):
+        """0.100.460 (the owner, 2026-12-23 09:52): sixteen hatches at Hallcages, twelve of them over dead ends and old lowest halls."""
+        self.assertLess(fr.SOURCE.index('function CHOKE.worth'), fr.SOURCE.index('local leads=CHOKE.worth(x,y,gz)~=nil'))
+        self.assertIn('elseif not b and leads and p.act then', fr.SOURCE)
+        self.assertIn('if not keep[k] and b:getBuildStage()==b:getMaxBuildStage() then', fr.SOURCE)
+
+
 if __name__ == '__main__':
     unittest.main()

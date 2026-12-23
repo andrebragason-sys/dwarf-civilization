@@ -113,9 +113,11 @@ if gz then
     local bsh=below and df.tiletype_shape[df.tiletype.attrs[below].shape]
     if f and not f.hidden and bsh and bsh:find('STAIR') and not (x==p.gate.x and y==p.gate.y) then
      local b=dfhack.buildings.findAtTile(x,y,gz)
+     -- 0.100.460: only over a way that leads into the fort; ten dead-end trial shafts at Hallcages had each been given one.
+     local leads=CHOKE.worth(x,y,gz)~=nil
      if b and b:getType()==df.building_type.Hatch then
       hatches[#hatches+1]={x=x,y=y,z=gz}
-     elseif not b and p.act then
+     elseif not b and leads and p.act then
       local item
       for _,i in ipairs(df.global.world.items.other.HATCH_COVER) do
        local fl=i.flags
@@ -126,12 +128,29 @@ if gz then
        if not item then pcall(function() require('plugins.buildingplan').addPlannedBuilding(nb) end) end
        hatches[#hatches+1]={x=x,y=y,z=gz};out.placed=out.placed+1
       end
-     elseif not b then hatches[#hatches+1]={x=x,y=y,z=gz,open=true}
+     elseif not b and leads then hatches[#hatches+1]={x=x,y=y,z=gz,open=true}
      end
     end
    end
   end
  end
+-- 0.100.460 (the owner, 2026-12-23: "let's only build them at strategic choke points"): a hatch anywhere in the fort that joins it
+ -- neither to the surface nor to the cavern is taken down again. The gate, the seal over the depths and a well's hatch always stay.
+ local keep={[p.gate.x..','..p.gate.y..','..p.gate.z]=true} for _,k in ipairs(p.keep or {}) do keep[k.x..','..k.y..','..k.z]=true end
+ out.removed={}
+ local gone={}
+ for _,b in ipairs(df.global.world.buildings.other.HATCH) do
+  local k=b.x1..','..b.y1..','..b.z
+  if not keep[k] and b:getBuildStage()==b:getMaxBuildStage() then
+   local leaving=false for _,j in ipairs(b.jobs) do if j.job_type==df.job_type.DestroyBuilding then leaving=true end end
+   if leaving then gone[k]=true
+   else
+    local worth,under,why=CHOKE.worth(b.x1,b.y1,b.z)
+    if not worth and p.act then b.door_flags.forbidden=false dfhack.buildings.deconstruct(b) gone[k]=true table.insert(out.removed,{x=b.x1,y=b.y1,z=b.z,why=why}) end
+   end
+  end
+ end
+ for i=#hatches,1,-1 do local h=hatches[i] if gone[h.x..','..h.y..','..h.z] then table.remove(hatches,i) end end
  rawset(_G,'claude_surface_hatches',hatches)
 end
 out.hatches=hatches

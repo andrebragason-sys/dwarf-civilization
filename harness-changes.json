@@ -6435,6 +6435,17 @@
       "learned": "Ten who arrive together are worth more than thirty who arrive one by one.",
       "change": "The owner's rule: with four full squads wearing three quarters of their kit, the way to the depths is opened, and the last steps down to the cavern's floor are built. With fewer it is locked. A threat is met by as many squads as it asks for: one for troglodytes, all of them for a great beast. They gather at one place, watched from inside the game, and attack when seven in ten have come, when two days have passed, or at once if the foe is upon our people.",
       "during_run": true
+    },
+    {
+      "version": "0.100.460",
+      "date": "2026-12-23",
+      "time": "09:56",
+      "fort": "Hallcages",
+      "title": "Hatches only at the choke points",
+      "what_went_wrong": "The owner saw hatches on stairs all over Hallcages: sixteen of them. One had been left behind each time the main stair went deeper, and one lay over each of ten dead-end trial shafts at the surface.",
+      "learned": "A lock is worth something only on a door between two places.",
+      "change": "A hatch belongs only where the way through it joins the fort to the surface or to the cavern. The harness now walks what lies under each hatch to see what it reaches, builds none anywhere else, and takes the needless ones down once a day. The gate, the seal over the depths and the well's hatch always stay.",
+      "during_run": true
     }
   ]
 }
