@@ -184,9 +184,9 @@ const cv=document.getElementById('cv'),ctx=cv.getContext('2d');let CS=14;
 function blankTiles(){const t=[];for(let y=0;y<H;y++){let r='';for(let x=0;x<W;x++)r+=(y>=STREET&&y<STREET+3)?'S':'R';t.push(r)}return t}
 function blank(k,n){if(k==='greatworks')return {id:n,key:newKey(k),name:'a new great work',leanings:[],spheres:[],zone:['m','MeetingHall'],furniture:[],needs:[]};
  if(k==='burial'){const a=[];for(let y=0;y<21;y++)a.push(Array(21).fill('#'));for(const[x,y]of[[10,9],[10,11],[9,10],[11,10]])a[y][x]='.';a[10][10]='X';return {id:n,key:newKey(k),name:'a new hall of the dead',leaning:'ways',grid:a.map(r=>r.join(''))}}
- if(k==='cores'){const a=[];for(let y=0;y<46;y++)a.push(Array(62).fill('#'));  // a plain square hall round the 2x2 great stair, lanes to all four edges
-  for(let y=17;y<29;y++)for(let x=25;x<37;x++)a[y][x]='=';for(let y=0;y<46;y++)for(let x=30;x<32;x++)a[y][x]='=';for(let x=0;x<62;x++)for(let y=22;y<24;y++)a[y][x]='=';
-  for(let y=22;y<24;y++)for(let x=30;x<32;x++)a[y][x]='X';return {id:n,key:newKey(k),name:'New centre core',grid:a.map(r=>r.join('')),pools:[]}}
+ if(k==='cores'){const a=[];for(let y=0;y<46;y++)a.push(Array(30).fill('#'));  // a plain square hall round the 2x2 great stair, lanes to all four edges
+  for(let y=18;y<28;y++)for(let x=10;x<20;x++)a[y][x]='=';for(let y=0;y<46;y++)for(let x=13;x<17;x++)a[y][x]='=';for(let x=0;x<30;x++)for(let y=21;y<25;y++)a[y][x]='=';
+  for(let y=22;y<24;y++)for(let x=14;x<16;x++)a[y][x]='X';return {id:n,key:newKey(k),name:'New centre core',grid:a.map(r=>r.join('')),pools:[]}}
  if(GRID_TYPES.includes(k)){const g=[];for(let y=0;y<41;y++)g.push('#'.repeat(53));const a=g.map(r=>r.split(''));for(let y=19;y<22;y++)for(let x=31;x<34;x++)a[y][x]='=';a[20][32]='X';
   for(let y=12;y<15;y++)for(let x=3;x<6;x++)a[y][x]='N';  // the northwest stair room, 28 west and 7 north of the stair
   return Object.assign({id:n,key:newKey(k),name:'New plan',grid:a.map(r=>r.join('')),pools:[]},k==='layouts'?{role:'floor'}:{})}

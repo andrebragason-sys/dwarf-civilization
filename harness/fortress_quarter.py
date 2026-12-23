@@ -580,10 +580,15 @@ class CoreQuarter(Quarter):
         self._bases, self._parts, self._kinds = {}, {}, None
 
     def base(self, k):
-        key = self.m['levels'][k]['plan']
-        if key not in self._bases:
-            self._bases[key] = self.lay(key)
-        return self._bases[key]
+        import fortress_cores as fc
+        level = self.m['levels'][k]
+        key, rows = level['plan'], level.get('rows')
+        if rows is None and key in fc.LARGE:         # a floor laid before the cores were halved (0.100.475) keeps the core it has
+            rows = fc.LARGE[key]
+        name = '\n'.join(rows) if rows else key
+        if name not in self._bases:
+            self._bases[name] = [list(r) for r in rows] if rows else self.lay(key)
+        return self._bases[name]
 
     @staticmethod
     def lay(key):
@@ -711,6 +716,10 @@ class CoreQuarter(Quarter):
         for plan in order:
             self.m['levels'].append({'plan': plan, 'why': '%s: %s' % (why.split(':')[0], fc.CORE_NAMES.get(plan, plan)),
                                      'leader': who, 'nw': False, 'core': plan in fc.CORES, 'leaning': leaning})
+            # 0.100.475: a floor keeps the core it was laid with, whatever the layouts file says later. A fort begun on the large cores
+            # goes on with them, so that its corner stairs stay over one another.
+            if plan in fc.CORES and not any(l.get('core') and not l.get('rows') for l in self.m['levels'][:-1]):
+                self.m['levels'][-1]['rows'] = [''.join(r) for r in fc.CORES[plan]()]
             if self.inside(k):
                 return k
             self.m['levels'].pop()
@@ -854,7 +863,11 @@ class CoreQuarter(Quarter):
                 return [(x, y) for y in far for x in range(len(g[0])) if g[y][x] == '=' and (y in near or cx <= x < cx + len(core[0]))]
             first = x0 - gap(wing) if wing['side'] == 'E' else x0 + w
             middles = {c for c, _ in self.corners(k, i)}
-            return [(x, y) for y in range(len(g)) for x in range(first, first + gap(wing)) if g[y][x] in '=N+' and (x, y) not in middles]
+            # 0.100.475: a layout joined north or south may be wider than the core now, and its hallways there are its own.
+            sides = self.m['levels'][k]['wings']
+            level = [(y, len(p)) for n, _, y, p in self._pieces[k] if n is None or sides[n]['side'] not in LIES]
+            rows = range(min(y for y, _ in level), max(y + h for y, h in level))
+            return [(x, y) for y in rows for x in range(first, first + gap(wing)) if g[y][x] in '=N+' and (x, y) not in middles]
         return [(x, y) for y in range(y0, y0 + len(part)) for x in range(x0, x0 + w) if g[y][x] == '=']
 
     def corners(self, k, i):

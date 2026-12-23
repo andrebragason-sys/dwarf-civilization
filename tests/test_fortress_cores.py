@@ -15,7 +15,23 @@ class Cores(unittest.TestCase):
             self.assertEqual(fc.problems(g), [], key)
             kinds = [s['kind'] for s in lp.slots(g)]
             self.assertGreaterEqual(kinds.count('O'), 3, key)   # three or more: the owner gave each core a fourth (2026-12-22 09:44)
-            self.assertGreaterEqual(kinds.count('B'), 20, key)
+            self.assertGreaterEqual(kinds.count('B'), 8, key)
+            self.assertEqual((len(g[0]), len(g)), (30, 46), key)        # 0.100.475: half as wide as they were
+
+    def test_a_fort_begun_on_the_large_cores_keeps_them(self):
+        """0.100.475 (the owner, 2026-12-23 21:23): the cores were halved, and a dug hall does not shrink."""
+        import fortress_quarter as fq
+        at, pick = {'x': 112, 'y': 119, 'z': 46}, lambda k: ('A', 't', 'L')
+        old = {'quarter': {'levels': [{'plan': 'core_square_cross', 'core': True}], 'given': {}, 'cores': True}}
+        q = fq.quarter_of(old, 0, at, 240)
+        self.assertEqual(q.plan_level(pick), 1)
+        self.assertEqual([len(q.base(k)[0]) for k in (0, 1)], [62, 62])
+        self.assertEqual([len(r) for r in fc.LARGE.values()], [46] * 5)
+        new = {'quarter': {'levels': [], 'given': {}, 'cores': True}}
+        q = fq.quarter_of(new, 0, at, 240)
+        q.plan_level(pick)
+        self.assertEqual(q.base(0), [list(r) for r in new['quarter']['levels'][0]['rows']])
+        self.assertEqual(len(q.base(0)[0]), 30)
 
     def test_the_file_holds_the_cores(self):
         self.assertEqual([e['key'] for e in lb.read_bundle()['cores']], list(fc.BUILTIN))

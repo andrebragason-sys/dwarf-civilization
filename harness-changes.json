@@ -6600,6 +6600,28 @@
       "learned": "Where a door will not open, see what is written down when another like it does.",
       "change": "The council may now send a squad for a treasure whose place is known, read off the world screen's own list, or for a citizen carried off: the squad is entered in the mission as the game enters it for any other. Rehearsed to the last step for a treasure. A messenger is named in a fort of sixty: one who can negotiate and persuade.",
       "during_run": true
+    },
+    {
+      "version": "0.100.475",
+      "date": "2026-12-23",
+      "time": "21:32",
+      "fort": "Hallcages",
+      "title": "The great stair halls were too wide",
+      "what_went_wrong": "The owner, 21:23: the center layouts feel too large; and 21:28: some do not use the space given. The heart of every floor was 62 squares wide with a stair hall of nineteen, and in the plainest two fifths of the rock between the halls was no room at all.",
+      "learned": "A narrower heart has more of its rock in use: rooms may lie wall to wall right up to the halls. A layout joined to the south is wider than such a heart, so its hallways must be counted as its own and not as the way to the eastern and western layouts. And a floor already dug has to keep the plan it was dug on.",
+      "change": "All five center layouts are 30 by 46 now, with a stair hall ten or twelve wide, and their rock is filled with rooms. Every new floor writes down the grid it was laid with; Hallcages goes on with the wide hearts it has, the next fort begins with the narrow ones. The layout editor starts a new center layout at the new size.",
+      "during_run": true
+    },
+    {
+      "version": "0.100.476",
+      "date": "2026-12-23",
+      "time": "21:35",
+      "fort": "Hallcages",
+      "title": "The great stair halls were too wide",
+      "what_went_wrong": "The owner, 21:23: the center layouts feel too large; and 21:28: some do not use the space given. The heart of every floor was 62 squares wide with a stair hall of nineteen, and in the plainest two fifths of the rock between the halls was no room at all.",
+      "learned": "A narrower heart has more of its rock in use: rooms may lie wall to wall right up to the halls. A layout joined to the south is wider than such a heart, so its hallways must be counted as its own and not as the way to the eastern and western layouts. And a floor already dug has to keep the plan it was dug on.",
+      "change": "All five center layouts are 30 by 46 now, with a stair hall ten or twelve wide, and their rock is filled with rooms. Every new floor writes down the grid it was laid with; Hallcages goes on with the wide hearts it has, the next fort begins with the narrow ones. The layout editor starts a new center layout at the new size.",
+      "during_run": true
     }
   ]
 }

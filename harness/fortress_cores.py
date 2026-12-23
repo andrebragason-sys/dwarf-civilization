@@ -4,122 +4,32 @@ or square shaped room), it should have 3 offices per floor, bedrooms along its s
 going from north to south + east to west or diagonally (4x wide). make 5 variations on the center core layout, the center
 core is what the dwarves dig down to start with and build layouts out from").
 
-A core is 62 by 46: the great stair (2x2 'X') stands in the middle of a stair hall of open floor, square, round or
-diamond; four-wide hallways run from it north-south and east-west, or to the four corners, or both; three offices ('O',
-5x5) stand closest round the hall; bedrooms ('B', 3x3) line lanes along the north and the south side. Every other layout
-on a floor keeps its stairs in its frame's top-left and bottom-left corners (fortress_floor_grid), out of the hallways.
+A core is 30 by 46 (the owner, 2026-12-23 21:23: "the center layouts feel like they are too large, lets decrease their long axis by
+half, and make their center rooms half as large as well"; 62 by 46 before): the great stair (2x2 'X') stands in the middle of a stair
+hall of open floor ten or twelve wide, square, round or diamond; four-wide hallways run from it north-south and east-west, or to the four
+corners, or both; the offices ('O') stand closest round the hall; bedrooms ('B', 3x3) line lanes along the north and the south side,
+three to a side of the hallway. Every other layout on a floor keeps its stairs in its frame's top-left and bottom-left corners
+(fortress_floor_grid), out of the hallways. The grids lie in core_grids.json and, for the owner to edit, in layouts/layouts.js.
 """
+import json
+
 import fortress_levelplan as lp
 
 
-W, H = 62, 46
-CX, CY = 30.5, 22.5            # centre between the four stair tiles
+W, H = 30, 46
 
 
-def blank():
-    return [['#'] * W for _ in range(H)]
+def _grids():
+    from pathlib import Path
+    return json.loads((Path(__file__).resolve().parent / 'core_grids.json').read_text(encoding='utf-8'))
 
 
-def carve(g, test):
-    for y in range(H):
-        for x in range(W):
-            if test(x - CX, y - CY):
-                g[y][x] = '='
+GRIDS = _grids()
+# The cores as they were until 0.100.475, 62 by 46: the floors of a fort begun on them keep them (fortress_quarter), for a dug hall
+# does not shrink.
+LARGE = GRIDS['large']
 
 
-def hall(shape, r):
-    if shape == 'square':
-        return lambda dx, dy: abs(dx) <= r and abs(dy) <= r
-    if shape == 'diamond':
-        return lambda dx, dy: abs(dx) + abs(dy) <= r + 3
-    return lambda dx, dy: dx * dx + dy * dy <= (r + 1.2) ** 2      # round
-
-
-def cross(dx, dy):
-    return abs(dx) <= 2 or abs(dy) <= 2                            # four wide (half-integer offsets)
-
-
-def diagonals(dx, dy):
-    k = W / H
-    return abs(dx - dy * k) <= 3.2 or abs(dx + dy * k) <= 3.2        # corner to corner, about four wide
-
-
-def lanes(g, ys):
-    for y0 in ys:
-        for y in range(y0, y0 + 3):
-            for x in range(0, W):
-                g[y][x] = '='
-
-
-def free(g, x0, y0, x1, y1):
-    for y in range(y0 - 1, y1 + 2):
-        for x in range(x0 - 1, x1 + 2):
-            if not (0 <= x < W and 0 <= y < H) or g[y][x] != '#':
-                return False
-    return True
-
-
-def door_for(g, x0, y0, x1, y1):
-    """A door tile on the room's ring, beside an open tile, not touching another room."""
-    ring = [(x, y0 - 1) for x in range(x0, x1 + 1)] + [(x, y1 + 1) for x in range(x0, x1 + 1)] + \
-           [(x0 - 1, y) for y in range(y0, y1 + 1)] + [(x1 + 1, y) for y in range(y0, y1 + 1)]
-    mx, my = (x0 + x1) / 2, (y0 + y1) / 2
-    ring.sort(key=lambda t: abs(t[0] - mx) + abs(t[1] - my))
-    for x, y in ring:
-        nb = [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
-        if any(0 <= p < W and 0 <= q < H and lp.is_open(g[q][p]) for p, q in nb):
-            return x, y
-    return None
-
-
-def place(g, kind, w, h, spots, count):
-    n = 0
-    for x0, y0 in spots:
-        if n >= count:
-            break
-        x1, y1 = x0 + w - 1, y0 + h - 1
-        if not free(g, x0, y0, x1, y1):
-            continue
-        d = door_for(g, x0, y0, x1, y1)
-        if not d:
-            continue
-        for y in range(y0, y1 + 1):
-            for x in range(x0, x1 + 1):
-                g[y][x] = kind
-        g[d[1]][d[0]] = '+'
-        n += 1
-    return n
-
-
-def core(shape, ways, r=9):
-    g = blank()
-    if 'cross' in ways:
-        carve(g, cross)
-    if 'diagonal' in ways:
-        carve(g, diagonals)
-    carve(g, hall(shape, r))
-    lanes(g, (6, H - 9))                                            # bedroom lanes, north and south
-    for x in (30, 31):
-        for y in (22, 23):
-            g[y][x] = 'X'                                           # the great stair, two by two
-    # Three offices close round the stair hall.
-    spots = sorted(((x, y) for x in range(2, W - 6) for y in range(10, H - 14)),
-                   key=lambda t: abs(t[0] + 2 - CX) + abs(t[1] + 2 - CY))
-    offices = place(g, 'O', 5, 5, spots, 3)
-    # Bedrooms (3x3) along the north and south sides: above and below each lane.
-    beds = 0
-    for y0 in (2, 10, H - 13, H - 5):
-        beds += place(g, 'B', 3, 3, [(x, y0) for x in range(1, W - 3)], 99)
-    return g, offices, beds
-
-
-VARIANTS = {
-    'core_square_cross': ('square', ('cross',)),
-    'core_round_cross': ('round', ('cross',)),
-    'core_diamond_cross': ('diamond', ('cross',)),
-    'core_diamond_diagonal': ('diamond', ('diagonal',)),
-    'core_round_star': ('round', ('cross', 'diagonal')),
-}
 NAMES = {
     'core_square_cross': 'a square stair hall with four-wide hallways north-south and east-west',
     'core_round_cross': 'a round stair hall with four-wide hallways north-south and east-west',
@@ -128,8 +38,8 @@ NAMES = {
     'core_round_star': 'a round stair hall with eight four-wide hallways, straight and to the corners',
 }
 BUILTIN = {}
-for _key, (_shape, _ways) in VARIANTS.items():
-    BUILTIN[_key] = (lambda shape=_shape, ways=_ways: core(shape, ways)[0])
+for _key, _rows in GRIDS['halved'].items():
+    BUILTIN[_key] = (lambda rows=_rows: [list(r) for r in rows])
 CORES = dict(BUILTIN)
 CORE_NAMES = dict(NAMES)
 
