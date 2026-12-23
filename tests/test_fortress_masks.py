@@ -54,6 +54,17 @@ class MasksTest(unittest.TestCase):
             fm.update(d, IDS, None, [{'kind': 'report', 'year': 263, 'tick': 5, 'text': 'Shown Alias has confessed to being a vampire!'}])
             self.assertEqual(fm.revealed(d)['7']['role'], 'vampire')
 
+    def test_a_report_without_the_nickname_names_them_all_the_same(self):
+        """0.100.435 (Hallcages, 287): 'Mebzuth Enorubbul' confessed, and the mask was filed with its nickname."""
+        with tempfile.TemporaryDirectory() as tmp:
+            d = fort(tmp)
+            row = dict(IDS['masked'][0], shown='Shown Alias "Bluevaults"')
+            (d / 'history.jsonl').write_text('{}\n' + json.dumps({'event': 'interrogation_report', 'subject': 'Shown Alias',
+                                                                  'officer': 'the captain', 'identities': 1, 'confessed_crimes': []}) + '\n')
+            self.assertEqual(fm.update(d, dict(IDS, masked=[row]), None), ['7'])
+            self.assertEqual(fm.revealed(d)['7']['role'], 'vampire')
+            self.assertFalse(fm.named_in({'shown': '"X"', 'own': None}, 'somebody else'))
+
 
 if __name__ == '__main__':
     unittest.main()

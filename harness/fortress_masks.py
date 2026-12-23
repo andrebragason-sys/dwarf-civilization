@@ -55,6 +55,13 @@ def cover_words(cover):
     return str(cover or '').replace('_', ' ').lower() if cover and cover != 'NONE' else None
 
 
+def named_in(mask, text):
+    """0.100.435: is this mask the one spoken of? The guard's report leaves out the nickname, so the second drinker of blood at
+    Hallcages confessed to a false name as 'Mebzuth Enorubbul' and nobody saw that it was Mebzuth Enorubbul "Bluevaults"."""
+    bare = lambda n: re.sub(r'\s*"[^"]*"', '', str(n or '')).strip()
+    return any(n and n in text for n in (mask.get('shown'), mask.get('own'), bare(mask.get('shown')), bare(mask.get('own'))))
+
+
 def role_of(mask, readable=''):
     """What the mask hid, as far as its kind and the shown title tell it."""
     text = str(readable or '').lower()
@@ -135,7 +142,7 @@ def update(directory, identities=None, justice=None, beats=None, now=None):
         if b.get('kind') not in ('report', 'announcement', 'threat') or not CONFESS.search(text):
             continue
         for key, m in masks.items():
-            if key not in revealed and (m['shown'] in text or m['own'] in text):
+            if key not in revealed and named_in(m, text):
                 role = 'vampire' if re.search(r'vampire|blood', text, re.I) else (
                     'agent' if re.search(r'spy|agent|treason', text, re.I) else m.get('role') or 'impostor')
                 reveal(key, role, 'the record says so: ' + text[:200], b.get('year'), b.get('tick'))
@@ -154,7 +161,7 @@ def update(directory, identities=None, justice=None, beats=None, now=None):
                 continue
             subject = str(r.get('subject') or '')
             for key, m in masks.items():
-                if key in revealed or not subject or not (m['shown'] in subject or m['own'] in subject):
+                if key in revealed or not subject or not named_in(m, subject):
                     continue
                 role = ('vampire' if 'blood' in confessed else 'agent' if re.search(r'espionage|treason|brib', confessed)
                         else 'outlaw' if re.search(r'theft|robbery', confessed) else m.get('role') or 'impostor')

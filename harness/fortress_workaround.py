@@ -351,7 +351,7 @@ def choose(c, kind, subject, ways, facts):
 # --- the troubles -----------------------------------------------------------------------------------------------------
 def encounter(c, kind, subject, facts=None, now=None):
     """A trouble is met (again). Returns what was done, or None while the way being tried still has time."""
-    if kind not in PLAYBOOK:
+    if kind not in PLAYBOOK or (kind == 'stall' and str(subject).startswith('clock')):   # 0.100.435: more miners do not make time pass
         return None
     memory = c.a.setdefault('skills', {}).setdefault('workaround', {})
     open_ = memory.setdefault('open', {})

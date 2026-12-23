@@ -493,6 +493,16 @@ def step(controller, snapshot):
                                                                  'year': r.get('year'), 'details': found[:30]})
             memory['reports_from'] = count
             memory['agents_rescanned'] = True
+        if state.get('reports') and any(r.get('identities') or r.get('confessed_crimes') for r in state['reports']) or not memory.get('masks_435'):
+            # What was confessed is known at once: the live page's own look comes every half hour, and a drinker of blood does not wait.
+            memory['masks_435'] = True
+            try:
+                from fortress_masks import update
+                fell = update(controller.loop.directory)
+                if fell:
+                    controller.loop.event('masks_fell', units=fell)
+            except Exception as exc:
+                controller.loop.event('masks_failed', error=str(exc)[:200])
     # Cases ready for trial (0.100.12): told once each, kept for the overseer.
     fresh_cases, line = cases_ready(state, memory)
     if fresh_cases:

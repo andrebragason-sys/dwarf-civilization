@@ -6160,6 +6160,17 @@
       "learned": "A store that is full may hold what should not be kept.",
       "change": "Furniture beyond a piece for every dwarf and twice what the rooms wait for is carried to the depot when a caravan is in, up to forty pieces at a time, and is offered before the light goods.",
       "during_run": true
+    },
+    {
+      "version": "0.100.435",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "A confession that nobody recognised",
+      "what_went_wrong": "A second dwarf was found drained of blood. The suspect had confessed to a false name twenty minutes of play before, but the guard's report left out the nickname, so the hold did not see whose confession it was, and nobody was expelled.",
+      "learned": "The same dwarf may stand in two books under two forms of one name.",
+      "change": "A report is matched with or without the nickname, and what is confessed is known the same day. A standing clock is no longer answered with more miners.",
+      "during_run": true
     }
   ]
 }
