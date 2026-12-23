@@ -368,6 +368,12 @@ class Bottleneck(unittest.TestCase):
         shared = {'furniture': [at('Table', 0, 0), at('Chair', 1, 0), at('Table', 2, 0), at('Chair', 3, 0)]}
         self.assertEqual(len(fr.one_seat(shared)['furniture']), 4)
 
+    def test_a_hall_waits_its_turn_to_be_set_out_anew(self):
+        """0.100.464: every hall at once asked for its new seats beside the old, and the last loose stone went into tables."""
+        from pathlib import Path
+        lua = (Path(__file__).resolve().parent.parent / 'lua' / 'rooms.lua').read_text(encoding='utf-8')
+        self.assertLess(lua.index("seats_wait=#stray>0 and"), lua.index("elseif seats_wait and not b and (f.type=='Table'"))
+
     def test_dining_halls_go_on_while_the_floors_have_any(self):
         """0.100.456."""
         fort = Fort({'rooms': {'rooms': {n: {'status': 'done'} for n in ('mess1', 'mess2', 'mess3')}}})

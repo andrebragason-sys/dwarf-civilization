@@ -6479,6 +6479,17 @@
       "learned": "Where stone is taken matters as much as how much: the ground round the halls belongs to the halls.",
       "change": "The owner's rule: a quarry may begin five levels below the lowest floor the fort is planned to have, and never off a cavern's floor. In a new fort the mine's galleries begin there too. Where there is no way down to such a level, no quarry is dug; more of the rooms the fort wants are marked at once instead, and their stone is used. A quarry already begun beside the halls is left.",
       "during_run": true
+    },
+    {
+      "version": "0.100.464",
+      "date": "2026-12-23",
+      "time": "10:38",
+      "fort": "Hallcages",
+      "title": "One hall at a time, and nothing in the way of a table",
+      "what_went_wrong": "All the dining halls asked for their new seats at once while the old ones still stood, so the last loose stone went into tables nobody needed; and the tavern never finished, for its drink pile lay where a table was to stand, and every other hall waited behind it.",
+      "learned": "A queue is only a queue if those behind it wait, and if the first can finish.",
+      "change": "A hall sets no new seat until its turn has come and its old ones are taken up. A meal or drink pile where a seat belongs is laid elsewhere in the hall.",
+      "during_run": true
     }
   ]
 }

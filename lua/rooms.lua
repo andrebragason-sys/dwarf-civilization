@@ -677,6 +677,7 @@ local mine_all=room.mine and room.tiles or nil  -- The gallery as planned, befor
    r.burrow=found and found.id or nil
   end
   r.missing={}
+  local seats_wait=false   -- 0.100.464: a hall whose turn it is not sets no new seat while its old ones stand
   -- 0.100.462 (the owner, 2026-12-23): a dining hall's seats stand as planned, one to a table with a clear tile round each pair. Those
   -- that stand elsewhere are taken up and set again, one hall at a time so there is always somewhere to eat.
   if room.respace and p.designate then
@@ -685,13 +686,16 @@ local mine_all=room.mine and room.tiles or nil  -- The gallery as planned, befor
    for _,t in ipairs(room.tiles) do local b=dfhack.buildings.findAtTile(xyz(t)) local ty=b and df.building_type[b:getType()]
     if (ty=='Table' or ty=='Chair') and want[t.x..','..t.y..','..t.z]~=ty then stray[#stray+1]=b end end
    for _,f in ipairs(room.furniture or {}) do if f.type=='Table' or f.type=='Chair' then local b=dfhack.buildings.findAtTile(xyz(f))
-    if not (b and df.building_type[b:getType()]==f.type and b:getBuildStage()==b:getMaxBuildStage()) then short=true end end end
+    -- 0.100.464: the hall's own meal or drink pile where a seat goes is taken up; it is laid again on free floor.
+    if b and b:getType()==df.building_type.Stockpile and (b.name or ''):find('^Dining') then dfhack.buildings.deconstruct(b) b=nil end
+    if not (b and df.building_type[b:getType()]==f.type and b:getBuildStage()==b:getMaxBuildStage()) and not (b and df.building_type[b:getType()]~='Table' and df.building_type[b:getType()]~='Chair') then short=true end end end
    local now=rawget(_G,'claude_respace')
    if #stray>0 and (not now or now==room.name) then rawset(_G,'claude_respace',room.name)
     r.respaced=0 for _,b in ipairs(stray) do local leaving=false for _,j in ipairs(b.jobs) do if j.job_type==df.job_type.DestroyBuilding then leaving=true end end
      if not leaving and pcall(dfhack.buildings.deconstruct,b) then r.respaced=r.respaced+1 end end
    elseif now==room.name and #stray==0 and not short then rawset(_G,'claude_respace',nil) end
    r.stray_seats=#stray
+   seats_wait=#stray>0 and rawget(_G,'claude_respace')~=room.name
   end
   for _,f in ipairs(room.furniture or {}) do
    local b=dfhack.buildings.findAtTile(xyz(f))
@@ -706,6 +710,7 @@ local mine_all=room.mine and room.tiles or nil  -- The gallery as planned, befor
     if nowhere and b and b:getType()==df.building_type.Hatch and p.designate then dfhack.buildings.deconstruct(b) end
    end
    if nowhere then taken=true;r.nowhere=true
+   elseif seats_wait and not b and (f.type=='Table' or f.type=='Chair') then taken=true
    elseif unlaid[f.x..','..f.y..','..f.z] then  -- Its floor is not laid yet: wait.
    elseif b and df.building_type[b:getType()]==f.type and (not f.subtype or f.type~='Furnace' or df.furnace_type[b:getSubtype()]==f.subtype) then
     r.placed=r.placed+1
