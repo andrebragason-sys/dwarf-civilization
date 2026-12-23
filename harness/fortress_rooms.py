@@ -2254,10 +2254,11 @@ def step(controller, snapshot):
                 messages_pre.append('%s has no room on the main fortress\'s levels; it waits for the grand city' % label(n))
         memory['unplaced'] = sorted(unplaced)
         for w in (quarter.m.get('wings_added') or [])[joined:]:
-            if w['side'] in 'NS':
-                controller.loop.event('floor_grows', side=w['side'], plan=w.get('plan'), elevation=shown(top - w['level']))
-                messages_pre.append('a new part of the fortress is joined to the %s of the stair hall on Elevation %d' % (
-                    'north' if w['side'] == 'N' else 'south', shown(top - w['level'])))
+            if w['side'] in 'NS':     # the plan's north and south are the map's west and east (fortress_levelplan.to_map)
+                from fortress_rules import shown
+                controller.loop.event('floor_grows', side={'N': 'west', 'S': 'east'}[w['side']], plan=w.get('plan'), elevation=shown(top - w['level']))
+                messages_pre.append('a new part of the fortress is joined to the %s side of the stair hall on Elevation %d' % (
+                    'west' if w['side'] == 'N' else 'east', shown(top - w['level'])))
         plan.update(quarter.records(quarry_plan['start'], top, quarter_stair_top(quarry_plan, top)))
         for level in quarter.m['levels'][levels_before:]:
             level['where'] = __import__('fortress_rules').level_name(

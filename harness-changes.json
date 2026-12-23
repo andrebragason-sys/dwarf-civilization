@@ -6501,6 +6501,17 @@
       "learned": "Full on two sides is only half full.",
       "change": "When a room finds no place, the harness looks at the ground the dwarves know and joins a new part north or south of a stair hall, on any floor below the first where all of that ground is dry, solid rock. The first two go south, on Elevations 39 and 38; no room already laid is moved.",
       "during_run": true
+    },
+    {
+      "version": "0.100.466",
+      "date": "2026-12-23",
+      "time": "10:43",
+      "fort": "Hallcages",
+      "title": "East is east",
+      "what_went_wrong": "The plan of a floor lies on its side on the map: the plan's south is the map's east. The last note called the new parts north and south of the stair hall; in the game they lie west and east of it, and the parts the floors already had lie north and south.",
+      "learned": "Say where a thing is as the one looking at the game sees it.",
+      "change": "The harness names the map's own directions when a floor grows, and reads the elevation for it as it should.",
+      "during_run": true
     }
   ]
 }
