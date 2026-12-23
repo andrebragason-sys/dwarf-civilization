@@ -21,7 +21,7 @@ class DrillDialTest(unittest.TestCase):
 
 
     def test_a_squad_drills_in_its_own_barracks(self):
-        """0.100.444: only the first barracks was looked at, and 40 of 55 soldiers never got a drill routine."""
+        """0.100.444: only the first barracks was looked at, and 30 of 55 soldiers never got a drill routine."""
         lua = (_pl.Path(fd.__file__).resolve().parent.parent / 'lua' / 'defence.lua').read_text(encoding='utf-8')
         found = lua.index('info.squad_id==squad.id and info.mode.train then assigned=true')
         self.assertLess(found, lua.index('out.barracks_waiting=(out.barracks_waiting or 0)+1'))

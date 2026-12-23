@@ -563,7 +563,10 @@ do
    local pos=xyz2pos(x,y,z)
    local tt=dfhack.maps.getTileType(pos)
    local a=tt and df.tiletype.attrs[tt]
-   if a and a.shape==df.tiletype_shape.FLOOR and a.material==df.tiletype_material.SOIL then
+   -- 0.100.445: a ploughed field is soil too, but no sand is dug from it: Hallcages' zone lay on its farm, and every pair of
+   -- hands sent there came back ("Need valid, active sand collection zone").
+   if a and a.shape==df.tiletype_shape.FLOOR and a.material==df.tiletype_material.SOIL
+     and not df.tiletype[tt]:find('Furrowed') and not dfhack.buildings.findAtTile(pos) then
     local blk=dfhack.maps.getTileBlock(pos)
     local d=blk.designation[x%16][y%16]
     local ok,id=pcall(function()
