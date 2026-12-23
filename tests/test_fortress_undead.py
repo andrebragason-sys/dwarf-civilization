@@ -21,6 +21,20 @@ class UndeadQuestioningTest(unittest.TestCase):
                                  {}, 10 ** 6, self.CAPTAIN)
         self.assertEqual([x['id'] for x in q], [2, 3])
 
+    def test_a_drained_body_ends_the_waiting(self):
+        """0.100.432 (Hallcages, 287): one suspect at 40 points, a captain skilled 23, and a dwarf found drained."""
+        from types import SimpleNamespace as N
+        now = 287 * justice.YEAR + 200000
+        c = N(saga=N(data={'cast': {'22894': {'death': {'cause': 'DRAIN_BLOOD', 'year': 287, 'tick': 190867}}, '5': {'death': None},
+                                    '6': {'death': {'cause': 'DRAIN_BLOOD', 'year': 285, 'tick': 0}}}}))
+        self.assertEqual(justice.drained_lately(c, now), 1)
+        self.assertEqual(justice.drained_lately(N(), now), 0)
+        green = dict(self.CAPTAIN, social=23)
+        self.assertIsNone(justice.captain_fit({'officers': [green]}))
+        self.assertTrue(justice.captain_fit({'officers': [green]}, justice.CAPTAIN_SOCIAL_LEAST))
+        self.assertEqual(len(justice.undead_queue([sus(1, 40)], {}, now, green, justice.QUESTION_AT_ONCE, justice.MONTH)), 1)
+        self.assertEqual(justice.undead_queue([sus(1, 40)], {}, now, green), [])
+
     def test_asked_again_only_after_a_season(self):
         memory = {'undead_asked': {'2': 10 ** 6}}
         self.assertEqual(justice.undead_queue([sus(2, 5467)], memory, 10 ** 6 + justice.SEASON - 1, self.CAPTAIN), [])

@@ -6127,6 +6127,17 @@
       "learned": "A thing is not saved until the thing that comes back is the same.",
       "change": "The save folder written last is the one that is loaded, and the fort's date is compared before and after. If it comes back more than a day younger, it is left without saving and the right save is loaded.",
       "during_run": true
+    },
+    {
+      "version": "0.100.432",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "A drained body ends the waiting",
+      "what_went_wrong": "A dwarf was found drained of blood. The hold had noticed one dwarf never seen to eat, drink or sleep, but the suspicion had to grow twenty-five times larger before anybody would ask, and the captain of the guard was thought too unskilled to do it.",
+      "learned": "Caution fits a rumour, not a corpse.",
+      "change": "For a year after a death by draining, whoever has never been seen to eat, drink or sleep is questioned at once by the captain there is, and again each month.",
+      "during_run": true
     }
   ]
 }

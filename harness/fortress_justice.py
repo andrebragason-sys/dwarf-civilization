@@ -51,6 +51,14 @@ GUARD_FROM = 50            # Citizens before the fort keeps a guard (the captain
 VAMPIRE_TELL = 'never seen to eat, drink or sleep'
 VAMPIRE_QUESTION_AT = 1000
 CAPTAIN_SOCIAL_MIN = 40
+# 0.100.432: a body drained of blood says that a vampire is in the hold: nobody waits for suspicion to climb for years. Goden
+# Egomkonos was found so at Hallcages in 287 while the one dwarf never seen to eat, drink or sleep in 48 looks stood at 40 points
+# of the 1000 wanted, and a captain skilled 23 of the 40 wanted. For a year after such a death whoever is on the list is asked, by
+# the captain there is, and asked again each month.
+QUESTION_AT_ONCE = 25
+CAPTAIN_SOCIAL_LEAST = 15
+MONTH = 33600
+YEAR = 403200
 SEASON = 100800
 
 
@@ -58,10 +66,20 @@ def undead_suspect(sus):
     return any(VAMPIRE_TELL in str(t) for t in sus.get('tells') or [])
 
 
-def captain_fit(state):
+def drained_lately(controller, now):
+    """How many of the fort's own were found drained of blood within a year."""
+    try:
+        cast = controller.saga.data.get('cast') or {}
+    except Exception:
+        return 0
+    deaths = [p.get('death') or {} for p in cast.values() if isinstance(p, dict)]
+    return sum(1 for d in deaths if d.get('cause') == 'DRAIN_BLOOD' and 0 <= now - ((d.get('year') or 0) * YEAR + (d.get('tick') or 0)) <= YEAR)
+
+
+def captain_fit(state, least=CAPTAIN_SOCIAL_MIN):
     """The captain of the guard, if one can serve and has the social skill to question the undead."""
     for o in state.get('officers') or []:
-        if o.get('role') == 'CAPTAIN_OF_THE_GUARD' and o.get('fit') and (o.get('social') or 0) >= CAPTAIN_SOCIAL_MIN:
+        if o.get('role') == 'CAPTAIN_OF_THE_GUARD' and o.get('fit') and (o.get('social') or 0) >= least:
             return o
     return None
 
@@ -93,14 +111,14 @@ def drained_marked(controller, crimes):
     return out
 
 
-def undead_queue(suspects, memory, now, captain):
+def undead_queue(suspects, memory, now, captain, bar=VAMPIRE_QUESTION_AT, again=SEASON):
     """Suspects of being undead who are due a questioning: suspicion at the bar, the captain able, not asked
     by him within a season."""
     if not captain:
         return []
     asked = memory.get('undead_asked') or {}
-    due_ = [x for x in suspects if undead_suspect(x) and (x.get('score') or 0) >= VAMPIRE_QUESTION_AT
-            and now - asked.get(str(x.get('id')), -10 ** 9) >= SEASON]
+    due_ = [x for x in suspects if undead_suspect(x) and (x.get('score') or 0) >= bar
+            and now - asked.get(str(x.get('id')), -10 ** 9) >= again]
     return sorted(due_, key=lambda x: (-(x.get('score') or 0), x.get('id')))
 
 
@@ -534,14 +552,22 @@ def step(controller, snapshot):
                              'tells': ['named in a confession as %s' % a.get('as', 'an agent')]})
     # The undead suspects are asked by the captain on their own terms (0.100.81, see VAMPIRE_QUESTION_AT);
     # the ledger's other suspects as before.
-    captain = captain_fit(state)
-    undead = undead_queue(suspects, memory, now, captain)
-    if not captain and any(undead_suspect(x) and (x.get('score') or 0) >= VAMPIRE_QUESTION_AT for x in suspects) \
+    drained = drained_lately(controller, now)
+    bar, least = (QUESTION_AT_ONCE, CAPTAIN_SOCIAL_LEAST) if drained else (VAMPIRE_QUESTION_AT, CAPTAIN_SOCIAL_MIN)
+    captain = captain_fit(state, least)
+    undead = undead_queue(suspects, memory, now, captain, bar, MONTH if drained else SEASON)
+    if drained != memory.get('drained'):
+        memory['drained'] = drained
+        if drained:
+            controller.loop.event('drinker_of_blood', bodies=drained, suspected=[x.get('name') for x in suspects if undead_suspect(x)][:5])
+            messages.append('Justice: %d of ours found drained of blood within a year. Whoever has never been seen to eat, drink or sleep '
+                            'is questioned at once.' % drained)
+    if not captain and any(undead_suspect(x) and (x.get('score') or 0) >= bar for x in suspects) \
             and not memory.get('told_captain_unfit'):
         memory['told_captain_unfit'] = True
         messages.append('Justice: a dwarf the hold suspects of being undead waits to be questioned, but the captain of '
                         'the guard cannot serve or lacks the social skill (%d wanted) to get the truth from them.'
-                        % CAPTAIN_SOCIAL_MIN)
+                        % least)
     elif captain:
         memory.pop('told_captain_unfit', None)
     queue = sorted((x for x in suspects if not undead_suspect(x) and key(x) not in questioned
@@ -558,7 +584,7 @@ def step(controller, snapshot):
         crimes = drained_crimes(drained_marked(controller, records))
         try:
             done = run(controller.steward, snapshot, {'mode': 'interrogate', 'act': True, 'unit': sus['id'],
-                                                      'roles': ['CAPTAIN_OF_THE_GUARD'], 'min_social': CAPTAIN_SOCIAL_MIN})
+                                                      'roles': ['CAPTAIN_OF_THE_GUARD'], 'min_social': least})
         except Exception as exc:
             done = {'status': 'error: ' + str(exc)[:200]}
         memory['last_interrogation'] = done.get('status')
