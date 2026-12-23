@@ -26,7 +26,7 @@ class StoneStoreTests(unittest.TestCase):
         c = SimpleNamespace(a={'skills': {'rooms': {'rooms': {}}}}, steward=None,
                             loop=SimpleNamespace(event=lambda k, **d: events.append(k), save=lambda: None))
         calls = []
-        def run(st, snap, act, have, keep, last_quarry=None, quarry_stale=False, flux_below=20, quarry_rests=None):
+        def run(st, snap, act, have, keep, last_quarry=None, quarry_stale=False, flux_below=20, quarry_rests=None, **k):
             calls.append(have)
             return {'found': [STORE] if not have else [], 'levels': [140], 'linked': 1 if have else 0}
         with mock.patch.object(fs, 'run', side_effect=run), mock.patch.object(fs, 'idle', return_value=False):
@@ -52,7 +52,7 @@ class StoneStoreTests(unittest.TestCase):
     def test_one_flux_quarry_a_month(self):
         c = SimpleNamespace(a={'skills': {'rooms': {'rooms': {}}}}, steward=None, loop=SimpleNamespace(event=lambda *a, **k: None, save=lambda: None))
         asked = []
-        def run(st, snap, act, have, keep, last_quarry=None, quarry_stale=False, flux_below=20, quarry_rests=None):
+        def run(st, snap, act, have, keep, last_quarry=None, quarry_stale=False, flux_below=20, quarry_rests=None, **k):
             asked.append(flux_below)
             return {'levels': [], 'quarry': {'x': 1, 'y': 1, 'z': 144, 'w': 7, 'h': 7, 'flux': True} if flux_below else None}
         with mock.patch.object(fs, 'run', side_effect=run), mock.patch.object(fs, 'idle', return_value=False):
@@ -65,7 +65,7 @@ class StoneStoreTests(unittest.TestCase):
         c = SimpleNamespace(a={'skills': {'rooms': {'stonestores': [STORE], 'rooms': {'stonestore140': {'status': 'flooded'}}}}},
                             steward=None, loop=SimpleNamespace(event=lambda *a, **k: None, save=lambda: None))
         seen = {}
-        def run(st, snap, act, have, keep, last_quarry=None, quarry_stale=False, flux_below=20, quarry_rests=None):
+        def run(st, snap, act, have, keep, last_quarry=None, quarry_stale=False, flux_below=20, quarry_rests=None, **k):
             seen['have'], seen['keep'] = have, keep
             return {'found': [], 'levels': [140], 'linked': 0}
         with mock.patch.object(fs, 'run', side_effect=run), mock.patch.object(fs, 'idle', return_value=False):
@@ -123,7 +123,14 @@ class QuarryTests(unittest.TestCase):
     def test_quarry_when_stone_runs_out(self):
         import fortress_stonestore as fs
         self.assertIn('quarry_below', fs.SOURCE)
-        self.assertIn("search(z,shops[z],7)", fs.SOURCE)
+        self.assertIn('local q=deep_quarry(function(z,q) return not soil', fs.SOURCE)
+        self.assertNotIn('search(z,shops[z],7)', fs.SOURCE)
+
+    def test_quarries_lie_five_levels_under_the_fort(self):
+        """0.100.463 (the owner, 2026-12-23)."""
+        skills = {'rooms': {'quarter_top': 44}, 'quarry': {'plan': {'start': {'x': 112, 'y': 119, 'z': 46}}}}
+        self.assertEqual(fs.quarry_place(skills), (34, {'x': 112, 'y': 119}))     # the lowest floor is z39
+        self.assertEqual(fs.quarry_place({}), (None, None))
         self.assertEqual(fs.QUARRY_BELOW, 15)
 
     def test_quarries_are_not_dug_without_end(self):

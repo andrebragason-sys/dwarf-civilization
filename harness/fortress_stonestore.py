@@ -21,6 +21,7 @@ DUMP_A_DAY = 150   # Loose boulders sent to the stores' dumps each day.
 QUARRY_BELOW = 15  # 0.100.199: a 7x7 quarry is dug beside the stone workshops while fewer hard boulders than this are in reach.
 #   # 0.100.461: was 40, and nothing held it back: 83 quarries in two years at Hallcages. One in four weeks now, and none while there is other digging.
 QUARRY_REST = 28 * 1200
+QUARRY_UNDER = 5    # 0.100.463: levels between the fort's lowest planned floor and the first quarry.
 FLUX_BELOW = 60   # 0.100.451: was 20; a steel kit for thirty takes some 170 flux stones, and a quarry comes once a month at most.
 #   # 0.100.378: the next quarry goes into limestone, chalk or the like while the smelters have fewer flux stones.
 
@@ -38,6 +39,17 @@ def run(steward, snapshot, act, have, keep, last_quarry=None, quarry_stale=False
         if result.get(k) == {}:
             result[k] = []
     return result
+
+
+def quarry_place(skills):
+    """(the highest level a quarry may lie on, the main stair) (0.100.463; the owner, 2026-12-23: "5 levels below what is expected to be
+    the lowest level of the fort it can start making quarries"), or (None, None) while the fort has no levels of its own yet."""
+    from fortress_quarter import LEVELS
+    top = (skills.get('rooms') or {}).get('quarter_top')
+    start = ((skills.get('quarry') or {}).get('plan') or {}).get('start')
+    if top is None or not start:
+        return None, None
+    return top - LEVELS + 1 - QUARRY_UNDER, {'x': start['x'], 'y': start['y']}
 
 
 def turn_of(skills):
@@ -101,6 +113,7 @@ def step(controller, snapshot):
         stale = bool(q and q.get('at') is not None and game_now(snapshot) - q['at'] > 3 * DAY)  # 0.100.202: three days, then a new one
         rested = not (q and q.get('at') is not None) or game_now(snapshot) - q['at'] >= QUARRY_REST
         levers['quarry_rests'] = not rested
+        levers['quarry_top'], levers['quarry_mid'] = quarry_place(skills)
         result = run(controller.steward, snapshot, True, have, keep, q, stale,
                      # 0.100.384: one flux quarry a month at most; five were dug in a row while the masons used the stone up.
                      FLUX_BELOW if game_now(snapshot) - (memory.get('flux_at') or -10 ** 9) >= 28 * DAY else 0, **levers)
@@ -116,7 +129,12 @@ def step(controller, snapshot):
     memory['last']['reachable_stone'] = result.get('reachable_stone')
     memory['last']['soil'] = bool(result.get('soil'))
     if result.get('soil_left'):
-        controller.loop.event('soil_quarry_left', tiles=result['soil_left'])
+        controller.loop.event('quarry_left_too_high' if result.get('too_high') else 'soil_quarry_left', tiles=result['soil_left'])
+    if result.get('quarry_waits') and game_now(snapshot) - (memory.get('waits_told') or -10 ** 9) >= 28 * DAY:
+        # No way down to where a quarry may lie: the stone comes out of rooms the fort wants, so more of them are marked at once.
+        memory['waits_told'] = game_now(snapshot)
+        from fortress_bottleneck import dig_ahead
+        controller.loop.event('quarry_waits', reachable=result.get('reachable_stone'), from_elevation=shown(levers['quarry_top'] or 0), instead=dig_ahead(controller, None))
     if (result.get('quarry') or {}).get('flux'):
         memory['flux_at'] = game_now(snapshot)
     if result.get('quarry'):
@@ -135,6 +153,6 @@ def step(controller, snapshot):
         return 'Rooms: the smelters want flux stone for steel (%d in reach); a quarry is dug in the flux rock on Elevation %d.' % (
             result.get('flux') or 0, shown(result['quarry']['z']))
     if result.get('quarry'):
-        return 'Rooms: the masons have run out of stone they can reach (%d boulders); a quarry is dug beside the workshops on z%d.' % (
-            result.get('reachable_stone') or 0, result['quarry']['z'])
+        return 'Rooms: the masons have run out of stone they can reach (%d boulders); a quarry is dug far below the halls, on Elevation %d.' % (
+            result.get('reachable_stone') or 0, shown(result['quarry']['z']))
     return None

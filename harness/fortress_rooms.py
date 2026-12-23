@@ -2050,7 +2050,12 @@ def step(controller, snapshot):
                 if (records_now.get(n) or {}).get('status') in ('flooded', 'skipped'):
                     records_now.pop(n)
         memory['quarter_top'] = top
-        quarry_plan['mine_z'] = top - LEVELS
+        # 0.100.463 (the owner, 2026-12-23): the mine's galleries begin five levels under the fort's lowest floor, not straight under it.
+        # A fort whose mine is begun keeps the count it has.
+        if 'mine_gap' not in memory:
+            from fortress_stonestore import QUARRY_UNDER
+            memory['mine_gap'] = 0 if any(n in records_now for n in MINES) else QUARRY_UNDER - 1
+        quarry_plan['mine_z'] = top - LEVELS - memory['mine_gap']
         old = deep_layout(quarry_plan)
         given = set(((memory.get('quarter') or {}).get('given') or {}))
         if quartered == 'below':  # What the old quarter began stays as it is; never a room given to the new levels.

@@ -6468,6 +6468,17 @@
       "learned": "A room is planned for those who walk in it, not only for the count of what stands in it.",
       "change": "Every hall with tables now has one chair to a table and a clear tile all round each pair, set in even rows over the whole floor. Halls already furnished are set out anew, one at a time, so there is always somewhere to eat.",
       "during_run": true
+    },
+    {
+      "version": "0.100.463",
+      "date": "2026-12-23",
+      "time": "10:16",
+      "fort": "Hallcages",
+      "title": "Quarries lie five levels under the fort",
+      "what_went_wrong": "Quarries were dug straight off the workshops, on the fort's own levels, so the stone taken out left a ring of empty rooms round the halls and stood in the way of halls to come.",
+      "learned": "Where stone is taken matters as much as how much: the ground round the halls belongs to the halls.",
+      "change": "The owner's rule: a quarry may begin five levels below the lowest floor the fort is planned to have, and never off a cavern's floor. In a new fort the mine's galleries begin there too. Where there is no way down to such a level, no quarry is dug; more of the rooms the fort wants are marked at once instead, and their stone is used. A quarry already begun beside the halls is left.",
+      "during_run": true
     }
   ]
 }

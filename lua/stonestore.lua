@@ -42,8 +42,8 @@ end
 local have={} for _,h in ipairs(p.have or {}) do have[h.z]=true end
 -- The nearest N x N block of solid rock (with a ring of rock round it) beside the workshops on level z, with a tile of
 -- walkable floor beyond the ring where the way in goes.
-local function search(z,list,N)
-  joins=xyz2pos(list[1].centerx,list[1].centery,list[1].z)
+local function search(z,list,N,home)
+  joins=home or xyz2pos(list[1].centerx,list[1].centery,list[1].z)
   local cx,cy=0,0 for _,w in ipairs(list) do cx=cx+w.centerx;cy=cy+w.centery end cx,cy=math.floor(cx/#list),math.floor(cy/#list)
   -- A grid of what is solid round the workshops, summed, so any block can be tested at once.
   local R=40 local X0,Y0=cx-R,cy-R local S={}
@@ -70,6 +70,19 @@ local function search(z,list,N)
    end
   end end
   return best
+end
+-- 0.100.463 (the owner, 2026-12-23: "don't build quarries out from the fort itself ... 5 levels below what is expected to be the lowest
+-- level of the fort it can start making quarries"): a quarry lies on p.quarry_top or under it, off any floor there the fort can walk to,
+-- nearest the main stair. Where there is none, no quarry is dug: the rooms the fort still wants give the stone.
+local function deep_quarry(fits)
+ local home for _,l in pairs(shops) do home=home or xyz2pos(l[1].centerx,l[1].centery,l[1].z) end
+ if not (home and p.quarry_top and p.quarry_mid) then return nil end
+ for z=p.quarry_top,math.max(1,p.quarry_top-10),-1 do
+  local q=search(z,{{centerx=p.quarry_mid.x,centery=p.quarry_mid.y,z=z}},7,home)
+  -- Never off the cavern's own floor: whatever lives there would walk in.
+  local cave=false
+  if q then for _,d in ipairs{{1,0},{-1,0},{0,1},{0,-1}} do local g=dfhack.maps.getTileFlags(q.door.x+d[1],q.door.y+d[2],z) if g and not g.hidden and g.feature_global then cave=true end end end
+  if q and not cave and (not fits or fits(z,q)) then return q end end
 end
 local searched=false   -- one level searched a run: the search reads some thousands of tiles
 for z,list in pairs(shops) do
@@ -118,7 +131,8 @@ local function in_soil(q)   -- judged by what the dwarves have uncovered of it
   if f and not f.hidden and soil(x,y,q.z) then return true end end end
  return false
 end
-if p.last_quarry and in_soil(p.last_quarry) then out.soil=true
+if p.last_quarry and p.quarry_top and p.last_quarry.z>p.quarry_top then out.too_high=true end   -- 0.100.463: one begun beside the halls is left as it is
+if p.last_quarry and (out.too_high or in_soil(p.last_quarry)) then out.soil=not out.too_high or nil
  local q=p.last_quarry
  if p.act then for x=q.x,q.x+q.w-1 do for y=q.y,q.y+q.h-1 do local f=dfhack.maps.getTileFlags(x,y,q.z)
   if f and f.dig~=df.tile_dig_designation.No then f.dig=df.tile_dig_designation.No;out.soil_left=(out.soil_left or 0)+1 end end end end
@@ -158,45 +172,35 @@ if p.flux_below then
   local spare_flux=out.flux>(p.keep_flux or 60)
   if p.act and spare_flux then for ix,v in ipairs(df.global.plotinfo.economic_stone) do if v==1 and fluxstone(ix) then df.global.plotinfo.economic_stone[ix]=0 out.flux_spared=true end end end
   if out.flux<p.flux_below and not busy and not searched then
-   -- The smelter's own level first, then those near it: flux layers are a few levels thick.
-   local tried={}
-   for sz,list in pairs(smelters) do for dz=0,3 do for _,z in ipairs(dz==0 and {sz} or {sz+dz,sz-dz}) do tried[#tried+1]={z=z,list=list,d=dz*100-sz} end end end
-   table.sort(tried,function(a,b) return a.d<b.d end)
-   for _,c in ipairs(tried) do if not out.quarry then
-    local z,f=c.z,c.list[1] local ok,in_flux=pcall(function()   -- the layer is read off a tile of that level the dwarves have seen
-     for dx=0,12 do for _,x in ipairs{f.centerx+dx,f.centerx-dx} do local d=dfhack.maps.getTileFlags(x,f.centery,z)
-      if d and not d.hidden then local rx,ry=dfhack.maps.getTileBiomeRgn(xyz2pos(x,f.centery,z))
-       return flux(df.world_geo_biome.find(dfhack.maps.getRegionBiome(rx,ry).geo_index).layers[d.geolayer_index].mat_index) end end end end)
-    local q=ok and in_flux and search(z,c.list,7)
+   -- The layer is read off a tile of that level the dwarves have seen.
+   local q=deep_quarry(function(z,q) local ok,yes=pcall(function() local x,y=q.door.x,q.door.y
+     for dx=-1,1 do for dy=-1,1 do local d=dfhack.maps.getTileFlags(x+dx,y+dy,z)
+      if d and not d.hidden then local rx,ry=dfhack.maps.getTileBiomeRgn(xyz2pos(x+dx,y+dy,z))
+       return flux(df.world_geo_biome.find(dfhack.maps.getRegionBiome(rx,ry).geo_index).layers[d.geolayer_index].mat_index) end end end end) return ok and yes end)
+   do local z=q and q.z
     if q then out.quarry=q q.flux=true
      if p.act then
       local function dig(x,y) local d=dfhack.maps.getTileFlags(x,y,z) if d then d.dig=df.tile_dig_designation.Default;dfhack.maps.getTileBlock(x,y,z).flags.designated=true end end
       for x=q.x,q.x+q.w-1 do for y=q.y,q.y+q.h-1 do dig(x,y) end end dig(q.door.x,q.door.y)
-     end end end end
+     end end end
   end
  end
 end
 -- 0.100.461: no quarry while other digging is under way, for that brings up stone of its own out of rooms the fort wants.
 out.digging=0
 if p.quarry_below and out.reachable_stone<p.quarry_below then for _,b in ipairs(df.global.world.map.map_blocks) do if b.flags.designated then
- for x=0,15 do for y=0,15 do if b.designation[x][y].dig~=df.tile_dig_designation.No and not b.designation[x][y].hidden then
-  local a=df.tiletype.attrs[b.tiletype[x][y]] if df.tiletype_shape[a.shape]=='WALL' and df.tiletype_material[a.material]~='SOIL' then out.digging=out.digging+1 end end end end end end end
+ for x=0,15 do for y=0,15 do if b.designation[x][y].dig~=df.tile_dig_designation.No then
+  local a=df.tiletype.attrs[b.tiletype[x][y]] if b.designation[x][y].hidden then out.digging=out.digging+1 elseif df.tiletype_shape[a.shape]=='WALL' and df.tiletype_material[a.material]~='SOIL' then out.digging=out.digging+1 end end end end end end end
 if p.quarry_below and not out.quarry and out.reachable_stone<p.quarry_below and out.digging<20 and not p.quarry_rests and not busy and not searched then
- local zs={} for z in pairs(shops) do zs[#zs+1]=z end table.sort(zs,function(a,b) return a>b end)
- for _,z in ipairs(zs) do
-  if not out.quarry then
-   local q=search(z,shops[z],7)
-   if q and soil(q.door.x,q.door.y,z) then q=nil;out.soil=true end
-   if q then
-    out.quarry=q
-    if p.act then
-     local function dig(x,y) local f=dfhack.maps.getTileFlags(x,y,z) if f then f.dig=df.tile_dig_designation.Default;dfhack.maps.getTileBlock(x,y,z).flags.designated=true end end
-     for x=q.x,q.x+q.w-1 do for y=q.y,q.y+q.h-1 do dig(x,y) end end
-     dig(q.door.x,q.door.y)
-    end
-   end
+ local q=deep_quarry(function(z,q) return not soil(q.door.x,q.door.y,z) end)
+ if q then
+  out.quarry=q
+  if p.act then
+   local function dig(x,y) local f=dfhack.maps.getTileFlags(x,y,q.z) if f then f.dig=df.tile_dig_designation.Default;dfhack.maps.getTileBlock(x,y,q.z).flags.designated=true end end
+   for x=q.x,q.x+q.w-1 do for y=q.y,q.y+q.h-1 do dig(x,y) end end
+   dig(q.door.x,q.door.y)
   end
- end
+ else out.quarry_waits=true end
 end
 -- 0.100.183: a store's last rows are a garbage dump. A first store's pile over its whole floor is taken up, so the
 -- rooms service lays the shorter pile and the dump.
