@@ -6094,6 +6094,17 @@
       "learned": "Whether a work moves is seen from what is left of it, not from its name; and a new way does not inherit the failures of the old one.",
       "change": "The watchdog sees each level dug, gives well works twelve days, and starts counting afresh when another way is chosen. New shafts have all their levels marked at once, except the last into the cavern.",
       "during_run": true
+    },
+    {
+      "version": "0.100.429",
+      "date": "2026-12-21",
+      "time": "2026-12-22 08:30",
+      "fort": "Brassvessels",
+      "title": "The aquifer, met in the wall of the lake's shaft",
+      "what_went_wrong": "The miners' stair beside the lake shaft uncovered wet rock on Elevation 34 to 36, right above the cavern, and nobody noticed: only the trial shafts looked for the aquifer, and they stop above that depth. The water seeping into the shaft was taken for a flood.",
+      "learned": "What is looked for may turn up in somebody else's hole.",
+      "change": "Wet rock uncovered by any digging ends the search for the aquifer, and the place is told. What seeps into a shaft over a lake no longer stops it; it runs off below. A lake shaft that was given up is not held against the next one, up to four times.",
+      "during_run": true
     }
   ]
 }

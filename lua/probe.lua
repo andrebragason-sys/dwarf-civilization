@@ -22,11 +22,14 @@ if not p.shaft then
   local x0,y0,z=b.map_pos.x,b.map_pos.y,b.map_pos.z
   for x=0,15,2 do for y=0,15,2 do local d=b.designation[x][y]
    if not d.hidden then
+    -- 0.100.429: wet rock uncovered by any digging ends the search: Hallcages' aquifer showed in the wall of its lake well.
+    if d.water_table and not out.aquifer then out.aquifer={x=x0+x,y=y0+y,z=z} end
     if d.flow_size>0 and not d.liquid_type and d.outside then wet[#wet+1]={x0+x,y0+y}
     elseif d.subterranean and z>=(p.floor or 0) then local s=df.tiletype_shape[df.tiletype.attrs[b.tiletype[x][y]].shape] if s=='FLOOR' or s:find('STAIR') then dug[math.floor((x0+x)/6)..','..math.floor((y0+y)/6)]={x0+x,y0+y} end end
    end
   end end
  end
+ if out.aquifer then print('PROBE_RESULT:'..json.encode(out)) return end
  local function near(l,x,y,r) for _,q in pairs(l) do if math.abs(q[1]-x)<=r and math.abs(q[2]-y)<=r then return true end end return false end
  local top=df.global.world.map.z_count-1
  local best

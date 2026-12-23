@@ -104,6 +104,12 @@ class Probe(unittest.TestCase):
         self.assertIn('met wet rock', said)
         self.assertEqual(skills['probe']['status'], 'found')
 
+    def test_wet_rock_met_by_any_digging_ends_the_search(self):
+        c, skills, events, answers = fort(status='digging_pit', approach='lake', plan={'kind': 'lake'})
+        answers += [{'aquifer': {'x': 75, 'y': 139, 'z': 38}}]
+        self.assertIn('the miners met wet rock at 75,139', fp.step(c, at(0)))
+        self.assertEqual((skills['probe']['status'], skills['probe']['tried'], skills['well']['plan']), ('found', [], {'kind': 'lake'}))
+
     def test_rooms_the_wells_corridor_runs_through_are_given_to_nobody(self):
         import fortress_quarter as fq
         c, skills, events, answers = fort()

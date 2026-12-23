@@ -116,9 +116,10 @@ def step(controller, snapshot):
     elif got.get('aquifer'):
         a = got['aquifer']
         memory.update(status='found', aquifer=a, shaft=None)
-        memory['tried'].append({'x': shaft['x'], 'y': shaft['y'], 'result': 'aquifer', 'z': a['z']})
-        foot = got.get('deepest') or a['z']
-        if skills['well'].get('approach') != 'lake':
+        if shaft:
+            memory['tried'].append({'x': shaft['x'], 'y': shaft['y'], 'result': 'aquifer', 'z': a['z']})
+            foot = got.get('deepest') or a['z']
+        if shaft and skills['well'].get('approach') != 'lake':
             # The shaft is the well's own tunnel now: lua/well.lua sees the wet wall beside its stair and opens the well over it.
             skills['well'].update(status='chosen', approach='tunnel', started_at=now, reason='a trial shaft met the aquifer',
                                   plan={'kind': 'tunnel', 'start': {'x': shaft['x'], 'y': shaft['y'], 'z': shaft['top']},
@@ -127,8 +128,8 @@ def step(controller, snapshot):
                                                               for z in range(shaft['top'], foot - 1, -1)]}})
         skills['well'].pop('no_aquifer', None)
         controller.loop.event('aquifer_found', at=a, elevation=shown(a['z']), shafts=len(memory['tried']))
-        message = 'Well: trial shaft %d met wet rock at Elevation %s. The aquifer is found%s.' % (
-            len(memory['tried']), shown(a['z']), '' if skills['well'].get('approach') == 'lake' else '; the first well goes over it')
+        message = 'Well: %s met wet rock at %s,%s on Elevation %s. The aquifer is found%s.' % (
+            'trial shaft %d' % len(memory['tried']) if shaft else 'the miners', a['x'], a['y'], shown(a['z']), '' if skills['well'].get('approach') == 'lake' else '; the first well goes over it')
     elif got.get('ended'):
         end = got['ended']
     elif shaft and got.get('deepest') != shaft.get('deepest'):

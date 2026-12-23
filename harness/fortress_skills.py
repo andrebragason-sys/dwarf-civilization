@@ -369,7 +369,8 @@ def well_step(controller, snapshot):
             elif searching and survey.get('tunnel'):
                 survey['tunnel'] = None
                 survey['tunnel_reason'] = 'trial shafts away from the fort look for the aquifer'
-            if not watching and quarry.get('status') in ('quarried', 'done') and not survey.get('over_water'):
+            if not watching and quarry.get('status') in ('quarried', 'done') and not survey.get('over_water') \
+                    and sum(1 for a in memory.get('attempts', []) if a.get('approach') == 'lake') < 4:
                 # 0.100.427 (the owner, 2026-12-23 00:02: "it should do both"): a well over a cavern lake the dwarves have seen,
                 # while the trial shafts go on looking for the aquifer.
                 from fortress_probe import lake
@@ -395,7 +396,7 @@ def well_step(controller, snapshot):
                 approach, reason = choose_approach(controller, options, facts)
                 if not survey.get(approach):  # Never keep a plan that does not exist.
                     approach = options[0]
-            if options and not any(a.get('approach') == approach for a in memory.get('attempts', [])):
+            if options and sum(1 for a in memory.get('attempts', []) if a.get('approach') == approach) < (4 if approach == 'lake' else 1):
                 # 0.100.428: another way, another count: Hallcages' shaft was given up at its first slow day for ten old stalls of a tunnel.
                 ((controller.a.get('watchdog') or {}).get('ledger') or {}).pop('service:well', None)
             if options:   # 0.100.427: water under a floor was found and named, and its plan was never kept

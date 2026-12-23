@@ -391,7 +391,8 @@ if stage then
    -- Only water the dwarves have uncovered stops the digging. The tunnel's final
    -- channel is meant to open the aquifer, so only it may sit beside water.
    local breach=((plan.kind=='tunnel' or plan.kind=='lake') and t.dig=='Channel')
-   if f.flow_size>0 or (not breach and (wet(t) or seen_wet_neighbour(t))) then blocked=blocked+1
+   -- What seeps into a shaft over a lake runs off below once the shaft is through (0.100.429).
+   if (f.flow_size>0 and not (plan.kind=='lake' and breach and f.flow_size<5)) or (not breach and (wet(t) or seen_wet_neighbour(t))) then blocked=blocked+1
    else designate(t);designated=designated+1 end
   end
  end
