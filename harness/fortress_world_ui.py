@@ -22,6 +22,7 @@ KINDS = {'raid': 'Raid (squads', 'pillage': 'Pillage (openly', 'raze': 'Raze (op
 LISTS = {'recover_artifact': ('Artifacts', 'Recover'), 'rescue': ('Missing citizens', 'Rescue')}     # 0.100.472: made from a list, not a site
 TITLES = ('Raid', 'Pillage', 'Raze', 'Destroy', 'Demand', 'Conquer', 'Occupy', 'Seize', 'tribute', 'Explore', 'Recover', 'Rescue')
 TRIES = 2
+DAY = 1200
 PAUSE = 0.4   # seconds between steps, for the game to draw the screen the next step reads
 
 
@@ -227,6 +228,45 @@ def carry_out(steward, snapshot, order, sleep=time.sleep, dry=False):
     return 'sent', title.strip()[:80]
 
 
+def follow(controller, snapshot, memory):
+    """0.100.478: a mission sent is watched, a look a day. On 2026-12-23 the game took the first order for a treasure, chose the squad's way
+    off the map, and dropped the order within a second; the notes said "sent" and the squad never left. A squad that is all at home a
+    day later with no order did not go: the goal is struck off and the council may choose another. One that went is told of when it
+    comes home, and with how many."""
+    order = next((o for o in reversed(memory.get('orders') or []) if o.get('kind') == 'mission' and o.get('status') in ('sent', 'away')), None)
+    now = game_now(snapshot)
+    if not order or not 0 <= now - max(order.get('at') or 0, order.get('looked') or 0) >= DAY:
+        return None
+    order['looked'] = now
+    got = call(controller.steward, snapshot, 'look', squads=order['squads']).get('at')
+    if not isinstance(got, dict) or not got:
+        return None
+    alive, home, orders = (sum(v.get(k) or 0 for v in got.values()) for k in ('alive', 'home', 'orders'))
+    what = '%s %s' % (order['mission'].replace('_', ' '), order.get('site_name'))
+    if order['status'] == 'sent' and (home < alive or not alive):
+        order.update(status='away', left=now, went=alive)
+        controller.loop.event('world_mission_left', order=order, soldiers=alive)
+    elif order['status'] == 'sent' and not orders:
+        order['status'] = 'stayed'
+        memory['refused'] = ((memory.get('refused') or []) + [order.get('site_name')])[-60:]
+        again = memory.setdefault('again', {})
+        if again.get('season') != memory.get('season'):
+            again.update(season=memory.get('season'), n=0)
+        if again['n'] < 3:                              # the council meets again this season, for another goal
+            again['n'] += 1
+            memory['season'] = None
+        controller.loop.event('world_mission_stayed', order=order)
+        controller.loop.save()
+        return 'World: the squad sent to %s never left; that goal is struck off.' % what
+    elif order['status'] == 'away' and home >= alive:
+        order.update(status='home', back=now, came=home)
+        controller.loop.event('world_mission_home', order=order, went=order.get('went'), came=home)
+        controller.loop.save()
+        return 'World: the squad sent to %s is home, %d of %s.' % (what, home, order.get('went'))
+    controller.loop.save()
+    return None
+
+
 def step(controller, snapshot):
     skills = controller.a.setdefault('skills', {})
     memory = skills.setdefault('world', {})
@@ -242,7 +282,11 @@ def step(controller, snapshot):
     order = next((o for o in memory.get('orders') or [] if o.get('kind') == 'mission' and o.get('status') == 'awaiting_ui'),
                  None)
     if not order:
-        return None
+        try:
+            return follow(controller, snapshot, memory)
+        except Exception as exc:
+            controller.loop.event('world_follow_failed', error=str(exc)[:200])
+            return None
     order['tries'] = order.get('tries', 0) + 1
     try:
         status, note = carry_out(controller.steward, snapshot, order)

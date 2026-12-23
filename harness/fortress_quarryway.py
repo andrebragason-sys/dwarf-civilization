@@ -14,6 +14,9 @@ makes a way of its own:
     level is (open ground, water, magma or hot rock beside it ends the shaft), and wet rock in the stair is walled up as it goes;
   - a hatch lies over the stair, a choke point between the fort and the depths. If anything dug from it ever opens into the cavern the
     hatch is locked and the next place is begun;
+  - above the depth quarries may have, a level is the bare stair (0.100.478): the cross of tunnels at every level reached four squares
+    out for nothing, and three places of five broke into the cavern's unseen edges with it. When every place has ended, the ground is
+    surveyed once more, a week later, with all that the breaches showed of the cavern;
   - it goes down three levels below the cavern's lowest known ground, or four below the first quarry level where there is no cavern.
 """
 import json
@@ -24,6 +27,7 @@ from fortress_rules import due, game_now, idle, shown
 SOURCE = (ROOT / 'lua' / 'chokepoint.lua').read_text(encoding='utf-8') + '\n' + (ROOT / 'lua' / 'quarryway.lua').read_text(encoding='utf-8')
 DAY = 1200
 REACH = 4
+SURVEYS = 2
 FAR = 12
 SOUND = ('furnishing', 'done')
 ENDED = ('breached', 'flooded', 'skipped')
@@ -52,13 +56,14 @@ def rooms_of(way):
         return {}
     s, z0, n = way['sites'][way['at']], way['z0'], way['at']
     dx, dy = (s['cx'] > s['x']) - (s['cx'] < s['x']), (s['cy'] > s['y']) - (s['cy'] < s['y'])
-    base = 'quarryway%d_' % n
+    base = 'quarryway%d_' % (n + way.get('first', 0))
     out = {base + '0': {'name': base + '0', 'tiles': [{'x': s['x'] + dx * i, 'y': s['y'] + dy * i, 'z': z0} for i in range(1, 7)],
                         'mine': True, 'finish': False, 'label': 'a tunnel to the way down to the quarries'}}
     for k in range(1, z0 - way['bottom'] + 1):
         z = z0 - k
         stairs = [{'x': s['cx'], 'y': s['cy'], 'z': z0 - j, 'dig': 'DownStair' if j == 0 else ('UpStair' if j == k else 'UpDownStair')} for j in range(k + 1)]
-        cross = [{'x': s['cx'] + a * d, 'y': s['cy'] + b * d, 'z': z} for d in range(1, REACH + 1) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))]
+        cross = [{'x': s['cx'] + a * d, 'y': s['cy'] + b * d, 'z': z} for d in range(1, REACH + 1) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))
+                 if z <= way.get('quarries_from', z)]
         out[base + str(k)] = {'name': base + str(k), 'tiles': stairs + cross, 'mine': True, 'finish': False,
                               'label': 'the way down to the quarries, on Elevation %d' % shown(z)}
     out[base + 'hatch'] = {'name': base + 'hatch', 'tiles': [], 'lock': bool(way.get('open')), 'unlock': not way.get('open'),
@@ -96,6 +101,15 @@ def column(skills):
         return None
     s = way['sites'][way['at']]
     return {'x': s['cx'], 'y': s['cy']}
+
+
+def give_up_old(way, records):
+    """0.100.478: what was still to be dug at a place given up is behind its locked hatch: it waits for nobody."""
+    here = way.get('first', 0) + way.get('at', 0)
+    for name, rec in records.items():
+        head = name[9:].split('_')[0] if is_way(name) else ''
+        if head.isdigit() and int(head) < here and rec.get('status') in (None, 'digging'):
+            rec['status'] = 'skipped'
 
 
 def hatch_of(way):
@@ -151,7 +165,14 @@ def step(controller, snapshot):
         return None
     top, mid = quarry_place(skills)
     records = (skills.get('rooms') or {}).get('rooms') or {}
+    if top is not None:
+        way['quarries_from'] = top
+    give_up_old(way, records)
     try:
+        if way.get('sites') and way['at'] >= len(way['sites']) and way.get('surveys', 1) < SURVEYS:
+            way.update(first=way.get('first', 0) + len(way['sites']), sites=[], at=0, surveys=way.get('surveys', 1) + 1, rests_until=now + 7 * DAY)
+            controller.loop.event('quarryway_survey_again', places_ended=way['first'])
+            controller.loop.save()
         if not way.get('sites'):
             # The mine's own stair is stopped by a cavern, and the fort can spare its miners.
             from fortress_rooms import breached_level, survival
@@ -192,6 +213,7 @@ def step(controller, snapshot):
         if way.get('open') or (ended and not deep):
             way.setdefault('closed', []).append(dict(hatch or {}, why='the cavern' if way.get('open') else (records.get(ended) or {}).get('breach') or (records.get(ended) or {}).get('status')))
             way.update(at=way['at'] + 1, open=False)
+            give_up_old(way, records)
             controller.loop.event('quarryway_moved', to=way['at'], places=len(way['sites']), ended=ended)
             controller.loop.save()
             return 'Quarries: the way down met %s; %s.' % (way['closed'][-1]['why'],

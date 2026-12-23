@@ -51,6 +51,28 @@ class QuarryWay(unittest.TestCase):
         self.assertEqual(events, ['quarryway_opened', 'quarryway_moved'])
         self.assertEqual((sk['quarryway']['at'], sk['quarryway']['closed'][0]['x']), (1, 112))
 
+    def test_a_bare_stair_past_the_cavern_and_a_second_survey(self):
+        """0.100.478."""
+        sk = fort()
+        way, recs = sk['quarryway'], sk['rooms']['rooms']
+        way['quarries_from'] = 34
+        rooms = qw.rooms_of(way)
+        self.assertEqual([len(rooms['quarryway0_%d' % k]['tiles']) for k in (1, 4, 5)], [2, 5, 6 + 16])
+        way['at'] = 2                                              # both places ended
+        recs.update(quarryway0_1={'status': 'digging'}, quarryway1_2={'status': 'digging'}, quarryway1_1={'status': 'done'})
+        events = []
+        c = SimpleNamespace(a={'skills': sk}, steward=None, loop=SimpleNamespace(event=lambda k, **d: events.append(k), save=lambda: None))
+        with mock.patch.object(qw, 'idle', return_value=False):
+            qw.step(c, {'year': 1, 'tick': 5000, 'save': 's', 'site': 1, 'citizens': 50})
+            self.assertEqual(events, ['quarryway_survey_again'])
+            self.assertEqual((way['sites'], way['first'], way['at']), ([], 2, 0))
+            self.assertEqual([recs[n]['status'] for n in ('quarryway0_1', 'quarryway1_2', 'quarryway1_1')], ['skipped', 'skipped', 'done'])
+            way['sites'] = SITES
+            self.assertIn('quarryway2_0', qw.rooms_of(way))        # new names: the old places keep theirs
+            way.update(at=2, checked_at=0)
+            qw.step(c, {'year': 1, 'tick': 9000, 'save': 's', 'site': 1, 'citizens': 50})
+        self.assertEqual(events, ['quarryway_survey_again'])       # not without end
+
     def test_not_begun_where_the_mine_leads_deep_enough(self):
         sk = fort()
         sk['quarryway'] = {}

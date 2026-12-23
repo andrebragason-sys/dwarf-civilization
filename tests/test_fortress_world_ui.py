@@ -166,5 +166,41 @@ class ArchersHomeTest(unittest.TestCase):
         self.assertIn("free = [sq for sq in free if sq.get('id') not in archers]", src)
 
 
+class Follow(unittest.TestCase):
+    """0.100.478: 'sent' is not proof that anybody left."""
+
+    def run_day(self, memory, tick, at):
+        events = []
+        c = types.SimpleNamespace(a={'skills': {'world': memory}}, steward=object(),
+                                  loop=types.SimpleNamespace(event=lambda k, **d: events.append(k), save=lambda: None))
+        with mock.patch.object(w, 'idle', return_value=False), mock.patch.object(w, 'call', return_value={'at': at}):
+            said = w.step(c, {'year': 0, 'tick': tick, 'save': 's', 'site': 1})
+        return events, said
+
+    def order(self):
+        return {'season': 0, 'orders': [{'kind': 'mission', 'mission': 'recover_artifact', 'site': 5, 'site_name': 'Old Crown', 'squads': [4],
+                                         'season': 0, 'status': 'sent', 'at': 1000}]}
+
+    def test_a_squad_that_stayed(self):
+        m = self.order()
+        self.assertEqual(self.run_day(m, 1500, {'4': {'alive': 10, 'home': 10, 'orders': 0}}), ([], None))
+        events, said = self.run_day(m, 2300, {'4': {'alive': 10, 'home': 10, 'orders': 0}})
+        self.assertEqual(events, ['world_mission_stayed'])
+        self.assertIn('never left', said)
+        self.assertEqual((m['refused'], m['season'], m['orders'][0]['status']), (['Old Crown'], None, 'stayed'))
+        import fortress_world as fw
+        world = {'sites': [], 'artifacts': [{'id': 'artifacts:0', 'name': 'Old Crown'}, {'id': 'artifacts:1', 'name': 'New Crown'}]}
+        self.assertEqual([a['name'] for a in fw.offered(m, world)[1]['recover_artifact']], ['New Crown'])
+
+    def test_a_squad_that_went_and_came_home(self):
+        m = self.order()
+        self.assertEqual(self.run_day(m, 2300, {'4': {'alive': 10, 'home': 10, 'orders': 1}})[0], [])     # still gathering
+        self.assertEqual(self.run_day(m, 3600, {'4': {'alive': 10, 'home': 3, 'orders': 1}})[0], ['world_mission_left'])
+        self.assertEqual(self.run_day(m, 4900, {'4': {'alive': 9, 'home': 0, 'orders': 0}})[0], [])
+        events, said = self.run_day(m, 6200, {'4': {'alive': 9, 'home': 9, 'orders': 0}})
+        self.assertEqual(events, ['world_mission_home'])
+        self.assertIn('9 of 10', said)
+
+
 if __name__ == '__main__':
     unittest.main()

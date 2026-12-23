@@ -107,6 +107,9 @@ def offered(memory, world):
     # 0.100.473: places a squad's leader found empty on the world screen itself
     empty = set(memory.get('empty') or [])
     world = dict(world, sites=[dict(s, people=0) if s.get('id') in empty else s for s in world.get('sites') or []])
+    refused = set(memory.get('refused') or [])                 # 0.100.478: goals a squad was sent to and never left for
+    if refused:
+        world = {k: ([s for s in v if s.get('name') not in refused] if k in ('sites', 'artifacts', 'missing') and isinstance(v, list) else v) for k, v in world.items()}
     open_ = targets(world)
     return sorted(open_, key=lambda m: (m in tried, tried.get(m, 0), MISSIONS.index(m))), open_
 
