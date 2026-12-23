@@ -6578,6 +6578,17 @@
       "learned": "When a button does nothing, look at what lies on top of it.",
       "change": "The help box is read and put away. Exploring works: it is the same button, on a place where nobody lives. Raids and demands go only where somebody does, and goblins count as foes though no word was ever passed with them. Rehearsed to the last step without sending anyone: exploring and a demand for tribute. Recovering a treasure and rescuing a citizen are read off their lists but not sent yet: that screen does not heed the harness's clicks.",
       "during_run": true
+    },
+    {
+      "version": "0.100.473",
+      "date": "2026-12-23",
+      "time": "12:27",
+      "fort": "Hallcages",
+      "title": "A crash costs a month at most",
+      "what_went_wrong": "A look into the game's memory went too deep and crashed it, fifty-six minutes after its last save. Two months of the fort's life were lost, and the harness still called on every service of the dead game for six minutes before it was started again.",
+      "learned": "What can be lost is what lies between two saves; and a dead game should be noticed at the first unanswered knock.",
+      "change": "The game is asked to save once a month instead of once a season, never while a foe is about. When the game has crashed the round ends at once, so it is started again within a minute. The world council no longer sends for tribute to places nobody rules, notes a place found empty and meets again the same season.",
+      "during_run": true
     }
   ]
 }

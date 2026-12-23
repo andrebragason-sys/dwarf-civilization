@@ -35,6 +35,11 @@ class WorldCouncilTest(unittest.TestCase):
         self.assertEqual({s['id'] for s in t['tribute_once']}, {10, 13})
         self.assertEqual(t['rescue'][0]['name'], 'Urist')
 
+    def test_a_place_found_empty_is_not_asked_again(self):
+        types, open_ = fw.offered({'empty': [10]}, WORLD)
+        self.assertNotIn('raid', types)
+        self.assertIn(10, [s['id'] for s in open_['explore']])
+
     def test_untried_first_and_settled(self):
         types, open_ = fw.offered({'tried': {'raid': 1}}, WORLD)
         self.assertEqual(types[-1], 'raid')

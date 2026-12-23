@@ -221,6 +221,7 @@ class Steward:
                 result = subprocess.run([str(self.exe), *args], cwd=self.game,
                                         capture_output=True, text=True, encoding='utf-8',
                                         errors='replace', timeout=20, shell=False)
+        CURRENT['gone'] = CURRENT.get('gone', 0) + 1 if result.returncode and 'Could not connect' in result.stdout + result.stderr else 0
         if result.returncode:
             raise RuntimeError((result.stdout + result.stderr).strip())
         return result.stdout.strip()

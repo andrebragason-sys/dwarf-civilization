@@ -104,6 +104,9 @@ def targets(world):
 def offered(memory, world):
     """The mission types open now, the untried first."""
     tried = memory.get('tried') or {}
+    # 0.100.473: places a squad's leader found empty on the world screen itself
+    empty = set(memory.get('empty') or [])
+    world = dict(world, sites=[dict(s, people=0) if s.get('id') in empty else s for s in world.get('sites') or []])
     open_ = targets(world)
     return sorted(open_, key=lambda m: (m in tried, tried.get(m, 0), MISSIONS.index(m))), open_
 

@@ -239,7 +239,7 @@ def step(controller, snapshot):
     if status == 'waiting':
         order['tries'] -= 1
         return None
-    if status == 'failed' and order['tries'] < TRIES and 'not done through the screen' not in note:
+    if status == 'failed' and order['tries'] < TRIES and note != 'nobody lives there':
         order['last_error'] = note
         if order.get('screen'):
             memory['strange_screen'] = order.pop('screen')
@@ -250,6 +250,10 @@ def step(controller, snapshot):
         memory['strange_screen'] = order.pop('screen')
     order['status'] = status
     order['note'] = note
+    if status == 'failed' and note == 'nobody lives there' and len(memory.setdefault('empty', [])) < 200:
+        if order.get('site') not in memory['empty']:     # noted, and the council meets again this season
+            memory['empty'].append(order['site'])
+            memory['season'] = None
     order['at'] = game_now(snapshot)
     controller.loop.event('world_mission_' + status, order=order, note=note)
     controller.loop.save()

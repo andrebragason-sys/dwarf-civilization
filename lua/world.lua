@@ -47,6 +47,7 @@ for _,sid in ipairs(civ.relations.known_sites) do
    else kind='no_contact' end
    -- 0.100.472: how many live there, as the site's own panel says; and goblins are foes though no word was ever passed with them.
    local people=0 pcall(function() for _,i in ipairs(s.populace.inhabitants) do people=people+i.count end end)
+   if s.cur_owner_id<0 then people=0 end      -- 0.100.473: outcasts in a place nobody rules: its panel says "No civilized population"
    if kind=='no_contact' and race(owner)=='goblin' then kind='enemy' end
    table.insert(cand,{id=s.id,people=people,name=tname(s.name),type=df.world_site_type[s.type],distance=d,kind=kind,
                       civ=owner and tname(owner.name) or nil,race=race(owner),civ_id=s.civ_id})

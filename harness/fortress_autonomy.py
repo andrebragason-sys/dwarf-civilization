@@ -528,6 +528,13 @@ class AutonomousController:
                     self.a['runtime']['services'][name] = 'resting'
                     return
             import fortress_ai
+            # 0.100.473: a crashed game answers nobody: the round ends at once, so the keeper can start it again. After the crash of
+            # 2026-12-23 every service was still asked in turn, for six minutes.
+            if fortress_ai.CURRENT.get('gone', 0) >= 2:
+                import fortress_revive
+                if fortress_revive.last_crash(self.steward.game) and not fortress_revive.running():
+                    fortress_ai.CURRENT['gone'] = 0
+                    raise RuntimeError('Could not connect: the game has crashed')
             fortress_ai.CURRENT['service'] = name  # The breadcrumb names the service (0.100.91).
             try:
                 result = operation()
@@ -841,6 +848,8 @@ class AutonomousController:
         service('chronicle_feed', lambda: feed_step(self, s))  # Game reports and the overseer's works become beats (0.97.0).
         from fortress_vitals import step as vitals_step
         service('vitals', lambda: vitals_step(self, s))  # The job list and the game's speed kept in bounds (0.96.0).
+        from fortress_safesave import step as safesave_step
+        service('safesave', lambda: safesave_step(self, s))  # The game saves once a month, not once a season (0.100.473).
         from fortress_display import step as display_step
         service('display', lambda: display_step(self, s))  # Treasures on show where a promised hall is too plain (0.100.469).
         from fortress_springwell import step as springwell_step
