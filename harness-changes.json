@@ -6688,6 +6688,17 @@
       "learned": "Before speaking, let the other finish; and whoever is called away leaves the door as he found it.",
       "change": "A message waits until the one before it is taken, and is tried again if the file is held. If the overseer is ever stopped with the world screen open, it closes it first thing when it is back; a screen somebody else opened is left alone.",
       "during_run": true
+    },
+    {
+      "version": "0.100.484",
+      "date": "2026-12-23",
+      "time": "23:50",
+      "fort": "Hallcages",
+      "title": "The gap between looking and speaking",
+      "what_went_wrong": "A message was still lost: between the look whether the way was free and the word itself, the other had spoken.",
+      "learned": "Looking first and acting after leaves a gap; do both in one stroke.",
+      "change": "A message can no longer be laid over another that the game has not taken.",
+      "during_run": true
     }
   ]
 }

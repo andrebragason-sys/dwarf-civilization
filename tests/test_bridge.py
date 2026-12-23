@@ -47,6 +47,21 @@ class BridgeTests(unittest.TestCase):
             stop.set()
             self.assertEqual(steward._bridge, 'ok')
 
+    def test_anothers_message_is_let_through_first(self):
+        """0.100.484: two spoke at once, and one message was laid over the other."""
+        with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as game, patch('fortress_ai.ROOT', Path(root)):
+            folder = Path(game) / 'dfhack-config' / 'claude-bridge'
+            folder.mkdir(parents=True)
+            other = Path(root) / 'other.lua'
+            other.write_text('print(0)', encoding='utf-8')
+            (folder / 'request.txt').write_text('9-9\n%s\n' % other, encoding='utf-8')
+            steward, stop = self.steward(game), threading.Event()
+            steward._bridge = 'ok'
+            threading.Timer(0.3, lambda: self.answerer(folder, stop)).start()
+            self.assertEqual(steward._bridge_run('print(1)'), 'pong:print(1)')
+            self.assertEqual((folder / 'response-9-9.txt').read_text(encoding='utf-8'), 'pong:print(0)')
+            stop.set()
+
     def test_an_unanswered_new_bridge_falls_back_and_nothing_runs_twice(self):
         with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as game, \
                 patch('fortress_ai.ROOT', Path(root)):

@@ -147,19 +147,23 @@ class Steward:
             pending.write_text('%s\n%s\n' % (ident, str(script).replace('\\', '/')), encoding='utf-8')
             # 0.100.483: two may speak to the game at once: the other's message is let through first, and Windows refuses the move for
             # as long as the game holds the file open.
+            limit = self.BRIDGE_WAIT if self._bridge == 'ok' else self.BRIDGE_PROVE
             asked = time.time()
             while True:
                 try:
-                    if request.exists() and time.time() - asked < 5:
-                        time.sleep(0.02)
-                        continue
-                    os.replace(pending, request)
+                    if time.time() - asked >= limit:
+                        os.replace(pending, request)          # nobody took the other's message all that time: it is dead
+                    elif os.name == 'nt':
+                        os.rename(pending, request)           # 0.100.484: refused while another's message lies there, in one stroke
+                    elif request.exists():
+                        raise FileExistsError(str(request))
+                    else:
+                        os.replace(pending, request)
                     break
-                except PermissionError:
-                    if time.time() - asked >= 10:
+                except (PermissionError, FileExistsError):
+                    if time.time() - asked >= limit + 10:
                         raise
                     time.sleep(0.05)
-            limit = self.BRIDGE_WAIT if self._bridge == 'ok' else self.BRIDGE_PROVE
             started = time.time()
             while True:
                 if response.exists():
