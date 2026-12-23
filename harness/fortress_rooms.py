@@ -2654,6 +2654,13 @@ def step(controller, snapshot):
                 messages.append('the miners follow %d newly seen tiles of ore and gems (%s)' % (
                     found['marked'], ', '.join(sorted(k.lower().replace('_', ' ') for k in kinds)[:5])))
             memory['veins'] = found
+            if quartered == 'full':     # 0.100.452: beside old workings, clear of every room on the plans
+                from fortress_oreveins import follow as follow_ore
+                from fortress_quarter import quarter_of as floors_of
+                said = follow_ore(controller, snapshot, plan, floors_of(memory, 0, quarry_plan['start'], __import__('fortress_rules').MAP_W),
+                                  quarry_plan['start'], quarry_plan['quarry_z'])
+                if said:
+                    messages.append(said)
         except Exception as exc:
             controller.loop.event('prospect_failed', error=str(exc))
     try:  # The grand city: its style after the leader, its site once the mine has found one.

@@ -6347,6 +6347,17 @@
       "learned": "Count what a dwarf can take, not what the fort owns.",
       "change": "A steel piece counts for the soldiers only if one of them holds it or nobody does. Six more axes are forged, and until then the six may take iron. Steel already promised to the forges is not promised twice. A new flux quarry is dug earlier, at 60 stones instead of 20. Shearing and milking orders are left to wait.",
       "during_run": true
+    },
+    {
+      "version": "0.100.452",
+      "date": "2026-12-23",
+      "time": "07:18",
+      "fort": "Hallcages",
+      "title": "The ore in the old walls",
+      "what_went_wrong": "The smelters of Hallcages took the last boulder of iron ore. In the walls of the fort's own old tunnels and first diggings, some 260 tiles of ore and coal stood in plain sight, far from any room. Nothing touched them: on the main fortress's floors no vein was ever followed, so that rooms keep whole walls, and the mine where veins would be followed had ended in a cavern. Coal was on no list at all.",
+      "learned": "A rule that protects rooms need not protect the rock where no room will ever be.",
+      "change": "Once a day the miners take up to 24 tiles of ore or coal that the dwarves have uncovered and can walk up to. They keep two tiles from everything on the fort's plans, twelve from the well, and leave damp rock alone. What the fort is short of comes first: iron, then coal, then what it has least of.",
+      "during_run": true
     }
   ]
 }
