@@ -18,6 +18,8 @@ class OreVeins(unittest.TestCase):
         self.assertEqual(got, ['60,60,42'])                                              # then coal
         got, _ = fo.choose(self.FOUND, rooms, set(), {'ores': {'HEMATITE': 90}, 'fuel': 500})
         self.assertEqual(got, ['70,70,41'])                                              # then what there is none of
+        self.assertEqual(fo.choose(self.FOUND, rooms, set(), {'ores': {'HEMATITE': 90}, 'fuel': 500}, needed_only=True)[0], [])     # 0.100.455
+        self.assertEqual(fo.choose(self.FOUND, rooms, set(), {'ores': {}, 'fuel': 500}, needed_only=True)[0], ['50,50,42', '90,90,40'])
         got, _ = fo.choose(self.FOUND, rooms, {(52, 45)}, {'ores': {}, 'fuel': 500})
         self.assertEqual(got, ['90,90,40'])                                              # never near the well
 

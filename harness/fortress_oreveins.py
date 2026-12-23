@@ -62,7 +62,7 @@ def water_places(skills):
     return set(out)
 
 
-def choose(found, tiles, water, metal, most=AT_ONCE):
+def choose(found, tiles, water, metal, most=AT_ONCE, needed_only=False):
     """The tiles to dig now, as 'x,y,z', from what is in sight ('KIND x,y,z')."""
     ores = metal.get('ores') if isinstance(metal, dict) and isinstance(metal.get('ores'), dict) else {}
     span = range(-MARGIN, MARGIN + 1)
@@ -76,7 +76,7 @@ def choose(found, tiles, water, metal, most=AT_ONCE):
             continue
         clear.append((kind, x, y, z, key))
     out = []
-    for kinds in wanted(metal):
+    for kinds in [k for k in wanted(metal) if k != 'others' or not needed_only]:
         some = [c for c in clear if (c[0] in kinds if kinds != 'others' else c[0] not in IRON and c[0] not in COAL and ores.get(c[0], 0) < 10)]
         some.sort(key=lambda c: (-c[3], c[1] // 8, c[2] // 8, c[1], c[2]))    # near the forges, and one place at a time
         out += [c[4] for c in some[:max(0, most - len(out))]]
@@ -92,8 +92,9 @@ def ask(controller, snapshot, **more):
     return json.JSONDecoder().raw_decode(output.split('OREVEINS_RESULT:', 1)[1].lstrip())[0]
 
 
-def follow(controller, snapshot, plan, quarter, anchor, top):
-    """Once a day: mark a few tiles of ore or coal beside old workings. Returns a message or None."""
+def follow(controller, snapshot, plan, quarter, anchor, top, needed_only=False):
+    """Once a day: mark a few tiles of ore or coal beside old workings; with `needed_only` (the council wants no veins followed) just
+    the iron and fuel the fort is short of. Returns a message or None."""
     skills = controller.a['skills']
     memory = skills['rooms'].setdefault('oreveins', {})
     if not due(memory, game_now(snapshot), EVERY) or (skills['rooms'].get('dig_backlog') or 0) > BACKLOG:
@@ -106,7 +107,7 @@ def follow(controller, snapshot, plan, quarter, anchor, top):
     if seen.get('waiting', 0) >= AT_ONCE:
         return None
     metal = (skills.get('supply') or {}).get('metal') or {}
-    tiles, clear = choose(found, planned(plan, quarter, anchor, top), water_places(skills), metal, AT_ONCE - seen.get('waiting', 0))
+    tiles, clear = choose(found, planned(plan, quarter, anchor, top), water_places(skills), metal, AT_ONCE - seen.get('waiting', 0), needed_only)
     memory['last'] = {'in_sight': len(found), 'clear_of_rooms': clear, 'chosen': len(tiles)}
     if not tiles:
         return None

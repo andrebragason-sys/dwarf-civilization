@@ -6380,6 +6380,17 @@
       "learned": "Work meant for idle hands must not stand behind the busy ones.",
       "change": "The ore is also looked at when no room is waiting.",
       "during_run": true
+    },
+    {
+      "version": "0.100.455",
+      "date": "2026-12-23",
+      "time": "07:54",
+      "fort": "Hallcages",
+      "title": "Arms need ore",
+      "what_went_wrong": "The council of Hallcages asked for more arms this season, and in the same council chose that no vein should be followed. The harness obeyed both, and the smelters had ten boulders left.",
+      "learned": "When two wishes cannot both be had, the need behind them decides.",
+      "change": "If the council wants no veins followed, only the iron and coal the fort is short of are dug from the old walls. Everything else is left.",
+      "during_run": true
     }
   ]
 }

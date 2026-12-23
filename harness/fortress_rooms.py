@@ -422,7 +422,9 @@ def old_walls(controller, snapshot, memory, plan, quarry_plan):
     from fortress_oreveins import follow
     from fortress_quarter import quarter_of
     from fortress_rules import MAP_W
-    return follow(controller, snapshot, plan, quarter_of(memory, 0, quarry_plan['start'], MAP_W), quarry_plan['start'], quarry_plan['quarry_z'])
+    from fortress_seasoncouncil import choice
+    return follow(controller, snapshot, plan, quarter_of(memory, 0, quarry_plan['start'], MAP_W), quarry_plan['start'], quarry_plan['quarry_z'],
+                  needed_only=choice(controller.a['skills'], 'veins', 'all') == 'none')
 
 
 def _bedrooms(skills):
@@ -2669,11 +2671,15 @@ def step(controller, snapshot):
                 messages.append('the miners follow %d newly seen tiles of ore and gems (%s)' % (
                     found['marked'], ', '.join(sorted(k.lower().replace('_', ' ') for k in kinds)[:5])))
             memory['veins'] = found
-            said = old_walls(controller, snapshot, memory, plan, quarry_plan) if quartered == 'full' else None
+        except Exception as exc:
+            controller.loop.event('prospect_failed', error=str(exc))
+    if quartered == 'full' and records.get('deep_hall'):
+        try:    # 0.100.455: whatever the council says of veins: what the smelters lack is dug, and the rest only if it wants it
+            said = old_walls(controller, snapshot, memory, plan, quarry_plan)
             if said:
                 messages.append(said)
         except Exception as exc:
-            controller.loop.event('prospect_failed', error=str(exc))
+            controller.loop.event('prospect_failed', error=str(exc)[:300])
     try:  # The grand city: its style after the leader, its site once the mine has found one.
         from fortress_city import step as city_step
         said = city_step(controller, snapshot)
