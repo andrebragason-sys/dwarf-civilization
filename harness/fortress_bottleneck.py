@@ -180,8 +180,13 @@ def limits(looks, skills):
             of = [l['shops'].get(name) or {} for l in looks]
             busy = mean((x.get('busy') or 0) / x['built'] for x in of if x.get('built'))
             queue = mean((x.get('queued') or 0) / x['built'] for x in of if x.get('built'))
+            # 0.100.447: the harness keeps its own smelting jobs few, so the queue never told that one smelter, at work day and
+            # night, had 113 boulders of ore before it and three idle forges behind it. What lies waiting to be smelted counts too.
+            lying = ore_waiting(skills) / s['built'] if name == 'Smelter' and s.get('built') else 0
+            queue = max(queue, lying / 8)
             if s.get('built') and not s.get('building') and busy >= 0.75 and queue >= 5 and idle >= 0.15:
                 found.append((busy * queue / 5, 'shop_full', name, {
+                    **({'boulders_waiting_each': round(lying)} if lying else {}),
                     'workshops': s['built'], 'busy_percent': round(100 * busy), 'jobs_waiting_each': round(queue, 1),
                     'dwarves_idle_percent': round(100 * idle)}))
         if idle >= 0.25:     # 0.100.421: company, prayer, drill and rest are not counted as idle (bottleneck.lua)
@@ -189,6 +194,14 @@ def limits(looks, skills):
                 'dwarves_idle_percent': round(100 * idle), 'dwarves': last['adults'], 'tiles_marked': last['marked'],
                 'miners': last['miners'], 'spare_picks': last['spare_picks']}))
     return sorted(found, key=lambda f: -f[0])
+
+
+def ore_waiting(skills):
+    """Boulders of ore and coal in reach that no smelter has taken yet."""
+    metal = (skills.get('supply') or {}).get('metal')
+    metal = metal if isinstance(metal, dict) else {}
+    ores = metal.get('ores') if isinstance(metal.get('ores'), dict) else {}
+    return sum(ores.values()) + (metal.get('coal_bituminous') or 0) + (metal.get('coal_lignite') or 0)
 
 
 def measure(kind, looks, subject, skills=None):

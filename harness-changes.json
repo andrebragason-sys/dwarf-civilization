@@ -6292,6 +6292,17 @@
       "learned": "A guard that has never stopped anything may be looking for the wrong thing.",
       "change": "Coal and lignite are known by name and never cut into blocks. While fewer than 200 bars of fuel are in store, the smelter makes coke from them before anything else.",
       "during_run": true
+    },
+    {
+      "version": "0.100.447",
+      "date": "2026-12-23",
+      "time": "05:49",
+      "fort": "Hallcages",
+      "title": "The ore that lies waiting",
+      "what_went_wrong": "Hallcages has a hundred dwarves, three forges and one smelter. The smelter worked day and night while 113 boulders of ore lay before it and the forges stood idle. The harness counts the jobs in a workshop's queue to see if it is too busy, but it keeps the smelter's queue short itself, so nothing was ever seen.",
+      "learned": "A measure you set yourself tells you nothing.",
+      "change": "Ore and coal in reach that no smelter has taken now count toward how crowded the smelters are. When too much lies waiting, a room with two more smelters is dug.",
+      "during_run": true
     }
   ]
 }

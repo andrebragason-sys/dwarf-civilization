@@ -362,6 +362,15 @@ class Bottleneck(unittest.TestCase):
         fs.glut(fort.c, {'bed': 3}, 44)
         self.assertEqual([k for k, _ in fort.events], ['glut'])
 
+    def test_ore_that_lies_waiting_tells_of_a_full_smelter(self):
+        """0.100.447: one smelter at work day and night, two jobs in its queue, 113 boulders before it."""
+        shops = {'Smelter': {'built': 1, 'busy': 1, 'queued': 2}}
+        fort = Fort({'supply': {'metal': {'ores': {'MAGNETITE': 77, 'HEMATITE': 36}, 'coal_lignite': 4}}})
+        self.assertEqual(fb.ore_waiting(fort.c.a['skills']), 117)
+        self.assertIn(('shop_full', 'Smelter'), fort.days(7, 0, idle=4, shops=shops))
+        few = Fort({'supply': {'metal': {'ores': {'MAGNETITE': 12}}}})
+        self.assertNotIn(('shop_full', 'Smelter'), few.days(7, 0, idle=4, shops=shops))
+
     def test_another_workshop_where_none_is_planned(self):
         """0.100.417: the one craftsdwarf's workshop was always full, no planned room held another, and nothing could be done."""
         import fortress_quarter as fq
