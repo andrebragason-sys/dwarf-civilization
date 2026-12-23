@@ -43,6 +43,19 @@ class Cores(unittest.TestCase):
         q.ground[2] = {(x, y) for x in range(240) for y in range(240)}
         self.assertEqual(q.add_wing('H'), 3)
 
+    def test_more_gardens_for_idle_picks(self):
+        """0.100.467."""
+        import fortress_bottleneck as fb
+        import fortress_quarter as fq
+        import fortress_rooms as fr
+        for name in fq.GARDENS + ('mess8',):
+            self.assertIn(name, dict(fb.AMBITIONS))
+            self.assertIn(name, fr.ORDER if hasattr(fr, 'ORDER') else fr.LABELS)
+        q = fq.quarter_of({'quarter': {'levels': [], 'given': {}, 'cores': True}}, 0, {'x': 112, 'y': 119, 'z': 46}, 240)
+        self.assertTrue(q.give('deep_hall', lambda k: ('A', 't', 'L')) and q.give('garden2', lambda k: ('A', 't', 'L')))
+        rec = q.records({'x': 112, 'y': 119, 'z': 46}, 44, 45)['garden2']
+        self.assertGreater(sum(f['type'] == 'Statue' for f in rec['furniture']), 2)
+
     def test_a_broken_core_is_refused(self):
         g = fc.CORES['core_square_cross']()
         for y, row in enumerate(g):

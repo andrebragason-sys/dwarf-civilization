@@ -130,11 +130,15 @@ def step(controller, snapshot):
     memory['last']['soil'] = bool(result.get('soil'))
     if result.get('soil_left'):
         controller.loop.event('quarry_left_too_high' if result.get('too_high') else 'soil_quarry_left', tiles=result['soil_left'])
-    if result.get('quarry_waits') and game_now(snapshot) - (memory.get('waits_told') or -10 ** 9) >= 28 * DAY:
-        # No way down to where a quarry may lie: the stone comes out of rooms the fort wants, so more of them are marked at once.
+    if result.get('quarry_waits') and game_now(snapshot) - (memory.get('waits_told') or -10 ** 9) >= 7 * DAY:
+        # No way down to where a quarry may lie: the stone comes out of halls the fort can use.
         memory['waits_told'] = game_now(snapshot)
-        from fortress_bottleneck import dig_ahead
-        controller.loop.event('quarry_waits', reachable=result.get('reachable_stone'), from_elevation=shown(levers['quarry_top'] or 0), instead=dig_ahead(controller, None))
+        from fortress_bottleneck import hall_for_stone
+        try:
+            instead = hall_for_stone(controller)
+        except Exception as exc:
+            instead = str(exc)[:200]
+        controller.loop.event('quarry_waits', reachable=result.get('reachable_stone'), from_elevation=shown(levers['quarry_top'] or 0), instead=instead)
     if (result.get('quarry') or {}).get('flux'):
         memory['flux_at'] = game_now(snapshot)
     if result.get('quarry'):

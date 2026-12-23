@@ -36,7 +36,7 @@ ORDER = ['gate'] + list(OFFICES) + ['dorm2', 'pantry', 'kitchen0'] + list(FARMS)
          'kitchens', 'leather', 'cloth', 'farmwork', 'prospect_c', 'cross', 'ashery', 'bowyer', 'kilns', 'crafts',
          'prospect_d', 'brewery',
          # Private bedrooms for the dwarves who keep coming: terraces off the side streets.
-         'mess1', 'mess2', 'mess3', 'mess4', 'mess5', 'mess6', 'mess7', 'mess8', 'garden', 'jail_hall', 'homes3', 'homes4', 'homes5', 'homes6', 'homes7', 'homes8'] + \
+         'mess1', 'mess2', 'mess3', 'mess4', 'mess5', 'mess6', 'mess7', 'mess8', 'garden', 'garden2', 'garden3', 'garden4', 'garden5', 'garden6', 'jail_hall', 'homes3', 'homes4', 'homes5', 'homes6', 'homes7', 'homes8'] + \
         ['catacomb'] + list(ARRAY) + [name % n for n in LEVELS for name in ('lower%d', 'lower%da', 'lower%db')] + list(MINES)
 TERRACES = {'homes3': (20, 1), 'homes4': (20, -1), 'homes5': (26, 1), 'homes6': (26, -1),
             'homes7': (32, 1), 'homes8': (32, -1)}
@@ -76,6 +76,7 @@ LABELS.update({'extra%d' % n: 'a room for two more workshops of a kind that is a
 LABELS.update({'drill%d' % n: 'a drill hall for the squads' for n in (1, 2, 3)})
 LABELS['beasts'] = 'a training ground for war dogs and other animals'
 LABELS['garden'] = 'a statue garden'
+LABELS.update({'garden%d' % n: 'statue garden %d' % n for n in range(2, 7)})
 LABELS['catacomb'] = 'a catacomb of eighteen tombs below the stone quarter'
 LABELS['mine_seal'] = 'a locked hatch over the mine stair, a level above the cavern'
 LABELS.update({'lower%d' % n: 'a stair down and a hall on %s level below the stone quarter' % w for n, w in
@@ -742,6 +743,7 @@ def wanted(controller, snapshot, memory):
         'mess3': stone and done('mess2') and citizens >= 150,
         **{'mess%d' % n: stone and done('mess%d' % (n - 1)) and citizens >= 50 * n for n in range(4, 9)},
         # 0.100.417: a temple open to all, when the one there is was given to a faith that asked.
+        **{'garden%d' % n: False for n in range(2, 7)},
         'garden': False,  # Only when the council asks for it (fortress_bottleneck.next_room).
         'larder': False,  # Only as the stand-in for a lost pantry (0.100.111).
     }
@@ -2531,12 +2533,13 @@ def step(controller, snapshot):
     # 177 rooms the pass sent 1.2 MB and held the game still for 5-6 seconds every cycle (owner, 2026-12-20: "the game
     # seems to be stalling every couple of seconds").
     done_seen = memory.setdefault('done_checked', {})
+    turn = {n for n in want if (records.get(n) or {}).get('respace_turn')}   # 0.100.467: the hall being set out anew, on every pass
     done_due = sorted((n for n in want if (records.get(n) or {}).get('status') == 'done'
                        and not (0 <= (now_tick or 0) - done_seen.get(n, -10 ** 9) < DONE_RECHECK)),
                       key=lambda n: done_seen.get(n, -10 ** 9))[:DONE_PER_PASS]
     for n in done_due:
         done_seen[n] = now_tick or 0
-    done_due = set(done_due)
+    done_due = set(done_due) | {n for n in turn if (records.get(n) or {}).get('status') == 'done'}
     for name in want:
         status = (records.get(name) or {}).get('status')
         if status == 'done' and name not in done_due:

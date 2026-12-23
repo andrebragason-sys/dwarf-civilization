@@ -695,6 +695,7 @@ local mine_all=room.mine and room.tiles or nil  -- The gallery as planned, befor
      if not leaving and pcall(dfhack.buildings.deconstruct,b) then r.respaced=r.respaced+1 end end
    elseif now==room.name and #stray==0 and not short then rawset(_G,'claude_respace',nil) end
    r.stray_seats=#stray
+   r.respace_turn=rawget(_G,'claude_respace')==room.name or nil
    seats_wait=#stray>0 and rawget(_G,'claude_respace')~=room.name
   end
   for _,f in ipairs(room.furniture or {}) do

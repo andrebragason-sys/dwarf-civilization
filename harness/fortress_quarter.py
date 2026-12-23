@@ -60,6 +60,9 @@ WANTS.update({name: ('H', 1) for name in GRANTED})
 DRILL = ('drill1', 'drill2', 'drill3')
 WANTS.update({name: ('H', 1) for name in DRILL})
 WANTS['beasts'] = ('S', 1)
+# More statue gardens (0.100.467), for a fort with idle picks and every planned hall built.
+GARDENS = ('garden',) + tuple('garden%d' % n for n in range(2, 7))
+WANTS.update({name: ('H', 1) for name in GARDENS if name not in WANTS})
 TEMPLES = ('temple2', 'temple3', 'temple4')
 WANTS.update({name: ('H', 1) for name in TEMPLES})     # 0.100.417: a temple to no god, when the first is given to one faith.
 # Another workshop of any kind, where no planned room holds one (0.100.417): which kind is kept in memory['extra_shops'].
@@ -439,7 +442,7 @@ class Quarter:
                     ['Armorstand'] * (whose.get('stands') or 0) + ['Statue'] * 2
                 furniture += [dict(mid, type='Table'), dict(near, type='Chair')]
             furniture += [dict(t, type=k) for t, k in zip(walls[::2] + walls[1::2], pieces)]
-        elif name == 'garden':
+        elif name in GARDENS:
             zones.append(dict(area, code='m', type='MeetingHall'))
             furniture += [dict(t, type='Statue') for t in inner if (t['x'] - x1) % 2 == 1 and (t['y'] - y1) % 3 == 1][:9]
         elif name in DRILL:

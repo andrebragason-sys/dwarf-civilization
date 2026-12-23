@@ -410,7 +410,10 @@ AMBITIONS = (
     ('array1', 'three carpenter\'s workshops in a row'),
     ('array2', 'three mason\'s workshops in a row'),
     ('array3', 'three jeweller\'s workshops in a row'),
-    ('array4', 'two more forges and a wood furnace'))
+    ('array4', 'two more forges and a wood furnace'),
+    ('mess7', 'a seventh dining hall, so nobody eats standing'),
+    ('mess8', 'an eighth dining hall'),
+    *(('garden%d' % n, 'another garden of statues, for the masons to carve and everybody to admire') for n in range(2, 7)))
 
 
 def undug(c, most=0):
@@ -458,6 +461,13 @@ def next_room(c, subject):
 
 
 COOKS = (ROOT / 'lua' / 'cooks.lua').read_text(encoding='utf-8')
+
+
+def hall_for_stone(c):
+    """0.100.467: the workshops want stone and no quarry may be dug: a hall the fort can use is begun, and its rock is the stone."""
+    if undug(c, 0):
+        return 'the rooms already marked will give it'
+    return next_room(c, 'hands')
 
 
 def another_hall(c, subject):

@@ -6512,6 +6512,17 @@
       "learned": "Say where a thing is as the one looking at the game sees it.",
       "change": "The harness names the map's own directions when a floor grows, and reads the elevation for it as it should.",
       "during_run": true
+    },
+    {
+      "version": "0.100.467",
+      "date": "2026-12-23",
+      "time": "11:04",
+      "fort": "Hallcages",
+      "title": "A fort with idle picks builds something to be proud of",
+      "what_went_wrong": "Every hall on the list was built, so nothing was dug and the workshops had six loose stones left, while twenty-three of a hundred and twenty-four dwarves stood idle. The dining halls being set out anew were looked at only once a day, a hall every other day.",
+      "learned": "The list of things worth building should not run out before the fort does.",
+      "change": "When stone runs short and no quarry may be dug, the council begins another hall and its rock is the stone. Two more dining halls and five more statue gardens are on its list. The dining hall whose turn it is to be set out anew is looked at on every pass.",
+      "during_run": true
     }
   ]
 }
