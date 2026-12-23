@@ -195,6 +195,25 @@ class Follow(unittest.TestCase):
         world = {'sites': [], 'artifacts': [{'id': 'artifacts:0', 'name': 'Old Crown'}, {'id': 'artifacts:1', 'name': 'New Crown'}]}
         self.assertEqual([a['name'] for a in fw.offered(m, world)[1]['recover_artifact']], ['New Crown'])
 
+    def test_a_trip_shorter_than_a_day_between_looks(self):
+        """0.100.482: Workbraid was reached and left between two looks, and the squad noted as never gone."""
+        m = self.order()
+        m['orders'][0].update(mission='explore')
+        at = {'4': {'alive': 10, 'home': 10, 'orders': 0}}
+        with mock.patch.object(w, 'call', return_value={'at': at, 'reports': [{'title': 'Mission Report: Explore Old Crown (Set out Spring 0)', 'year': 0, 'tick': 1900}]}), \
+                mock.patch.object(w, 'idle', return_value=False):
+            events = []
+            c = types.SimpleNamespace(a={'skills': {'world': m}}, steward=object(), loop=types.SimpleNamespace(event=lambda k, **d: events.append(k), save=lambda: None))
+            said = w.step(c, {'year': 0, 'tick': 2300, 'save': 's', 'site': 1})
+        self.assertEqual(events, ['world_mission_home'])
+        self.assertIn('10 of 10', said)
+        self.assertEqual((m['visited'], m.get('refused')), (['Old Crown'], None))
+        import fortress_world as fw
+        self.assertNotIn('explore', fw.offered(m, {'sites': [{'id': 5, 'name': 'Old Crown', 'kind': 'unoccupied', 'people': 0}]})[1])
+        m['orders'][0]['status'], m['refused'] = 'stayed', ['Old Crown', 'Other']
+        w.set_right(m, [{'title': 'Mission Report: Explore Old Crown'}])
+        self.assertEqual((m['refused'], m['orders'][0]['status']), (['Other'], 'home'))
+
     def test_a_squad_that_went_and_came_home(self):
         m = self.order()
         self.assertEqual(self.run_day(m, 2300, {'4': {'alive': 10, 'home': 10, 'orders': 1}})[0], [])     # still gathering

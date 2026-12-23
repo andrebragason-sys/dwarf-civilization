@@ -23,6 +23,7 @@ LISTS = {'recover_artifact': ('Artifacts', 'Recover'), 'rescue': ('Missing citiz
 TITLES = ('Raid', 'Pillage', 'Raze', 'Destroy', 'Demand', 'Conquer', 'Occupy', 'Seize', 'tribute', 'Explore', 'Recover', 'Rescue')
 TRIES = 2
 DAY = 1200
+YEAR = 403200
 PAUSE = 0.4   # seconds between steps, for the game to draw the screen the next step reads
 
 
@@ -228,6 +229,16 @@ def carry_out(steward, snapshot, order, sleep=time.sleep, dry=False):
     return 'sent', title.strip()[:80]
 
 
+def set_right(memory, reports):
+    """0.100.482: a goal struck off though the game's report says the squad was there is put back."""
+    for o in memory.get('orders') or []:
+        if o.get('status') == 'stayed' and any(str(o.get('site_name')) in str(r.get('title')) for r in reports):
+            o['status'] = 'home'
+            memory['refused'] = [n for n in memory.get('refused') or [] if n != o.get('site_name')]
+            if o.get('mission') == 'explore' and o.get('site_name') not in memory.setdefault('visited', []):
+                memory['visited'].append(o.get('site_name'))
+
+
 def follow(controller, snapshot, memory):
     """0.100.478: a mission sent is watched, a look a day. On 2026-12-23 the game took the first order for a treasure, chose the squad's way
     off the map, and dropped the order within a second; the notes said "sent" and the squad never left. A squad that is all at home a
@@ -235,14 +246,27 @@ def follow(controller, snapshot, memory):
     comes home, and with how many."""
     order = next((o for o in reversed(memory.get('orders') or []) if o.get('kind') == 'mission' and o.get('status') in ('sent', 'away')), None)
     now = game_now(snapshot)
+    if not order and not memory.get('reports_read') and any(o.get('status') == 'stayed' for o in memory.get('orders') or []):
+        memory['reports_read'] = True                     # once: what was written before the reports were read
+        reports = call(controller.steward, snapshot, 'look', squads=[]).get('reports')
+        set_right(memory, reports if isinstance(reports, list) else [])
+        controller.loop.save()
     if not order or not 0 <= now - max(order.get('at') or 0, order.get('looked') or 0) >= DAY:
         return None
     order['looked'] = now
-    got = call(controller.steward, snapshot, 'look', squads=order['squads']).get('at')
+    seen = call(controller.steward, snapshot, 'look', squads=order['squads'])
+    got = seen.get('at')
     if not isinstance(got, dict) or not got:
         return None
     alive, home, orders = (sum(v.get(k) or 0 for v in got.values()) for k in ('alive', 'home', 'orders'))
     what = '%s %s' % (order['mission'].replace('_', ' '), order.get('site_name'))
+    # 0.100.482: a near place is reached and left again between two looks (Workbraid, three days there and back): the game's report tells.
+    told = [r for r in (seen.get('reports') if isinstance(seen.get('reports'), list) else [])
+            if str(order.get('site_name')) in str(r.get('title')) and (r.get('year') or 0) * YEAR + (r.get('tick') or 0) >= (order.get('at') or 0)]
+    if order['status'] == 'sent' and told and home >= alive and not orders:
+        order.update(status='away', left=order.get('at'), went=alive)
+    if order['status'] == 'away' and order.get('mission') == 'explore' and order.get('site_name') not in memory.setdefault('visited', []):
+        memory['visited'].append(order.get('site_name'))
     if order['status'] == 'sent' and (home < alive or not alive):
         order.update(status='away', left=now, went=alive)
         controller.loop.event('world_mission_left', order=order, soldiers=alive)

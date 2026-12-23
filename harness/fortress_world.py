@@ -111,6 +111,10 @@ def offered(memory, world):
     if refused:
         world = {k: ([s for s in v if s.get('name') not in refused] if k in ('sites', 'artifacts', 'missing') and isinstance(v, list) else v) for k, v in world.items()}
     open_ = targets(world)
+    visited = set(memory.get('visited') or [])                 # 0.100.482: a place explored is known
+    if open_.get('explore'):
+        open_['explore'] = [s for s in open_['explore'] if s.get('name') not in visited]
+        open_ = {m: v for m, v in open_.items() if v}
     return sorted(open_, key=lambda m: (m in tried, tried.get(m, 0), MISSIONS.index(m))), open_
 
 

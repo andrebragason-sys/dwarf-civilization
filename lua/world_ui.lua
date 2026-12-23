@@ -68,7 +68,9 @@ elseif p.mode=='leave' then       -- the undo of 'join': the squads' numbers tak
  if c and (df.army_controller_goal_type[c.goal]=='RECOVER_ARTIFACT' or df.army_controller_goal_type[c.goal]=='RESCUE_HF') then
   for i=#c.assigned_squads-1,0,-1 do for _,id in ipairs(p.squads or {}) do if c.assigned_squads[i]==id then c.assigned_squads:erase(i) break end end end end
 elseif p.mode=='look' then        -- 0.100.478: where the squads are: how many of each still live, how many of them are on the map, and their orders
- out.at={}
+ out.at={} out.reports={}
+ local M=df.global.world.status.mission_reports    -- 0.100.482: what the game itself tells of a mission: its title and when it was written
+ for i=math.max(0,#M-20),#M-1 do out.reports[#out.reports+1]={title=dfhack.df2utf(M[i].title),year=M[i].year,tick=M[i].year_tick} end
  for _,id in ipairs(p.squads or {}) do local sq=df.squad.find(id) if sq then local alive,home=0,0
   for i=0,#sq.positions-1 do local hf=sq.positions[i].occupant local h=hf>=0 and df.historical_figure.find(hf) or nil
    if h and h.died_year<0 then alive=alive+1 local u=df.unit.find(h.unit_id)

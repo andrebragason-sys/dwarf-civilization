@@ -6666,6 +6666,17 @@
       "learned": "To know who is home, ask to what company they belong, not where they were last seen.",
       "change": "A squad on the road is known by the army it marches in.",
       "during_run": true
+    },
+    {
+      "version": "0.100.482",
+      "date": "2026-12-23",
+      "time": "23:40",
+      "fort": "Hallcages",
+      "title": "There and back before anybody looked",
+      "what_went_wrong": "Ten soldiers explored Workbraid and were home, all ten, inside three days. The fort looked once a day, saw them at home both times, and wrote that they had never left.",
+      "learned": "Where the one who went has written a report, read the report.",
+      "change": "The game's own mission reports are read: a squad that has one was there. A place once explored is not sent to again.",
+      "during_run": true
     }
   ]
 }
