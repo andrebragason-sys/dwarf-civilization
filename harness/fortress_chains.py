@@ -7,7 +7,7 @@ import json
 from fortress_ai import ROOT
 from fortress_rules import due, game_now, idle, shown
 
-SOURCE = (ROOT / 'lua' / 'chains.lua').read_text(encoding='utf-8')
+SOURCE = (ROOT / 'lua' / 'rawparts.lua').read_text(encoding='utf-8') + '\n' + (ROOT / 'lua' / 'chains.lua').read_text(encoding='utf-8')
 EVERY = 1200
 KEEP = 10
 

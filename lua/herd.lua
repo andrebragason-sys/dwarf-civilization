@@ -65,6 +65,20 @@ for id,k in pairs(kinds) do
   surplus=surplus-1;left=left-1
  end
 end
+-- 0.100.485: bones for strange moods. Every animal of the fort was a breeding pair or a pet, nothing was butchered, and two dwarves
+-- went mad for want of one bone. While fewer heaps lie in store than wanted, one animal goes: of the kind with the most adults, never
+-- below a pair of it, unless a mood waits for a bone this very hour.
+out.bones=RAWPART.count('bone')
+if out.bones<(p.bones_want or 0) and #out.marked==0 then
+ local waiting,best,bk=0,nil,nil
+ for id,k in pairs(kinds) do waiting=waiting+k.marked
+  if not SPARE[id] and not CAPS[id] and #k.males+#k.females>0 and k.adults>=(p.bone_mood and 1 or 3) and (not best or k.adults>best.adults or (k.adults==best.adults and id<bk)) then best,bk=k,id end end
+ if best and waiting==0 then
+  local u if #best.males>1 or #best.females==0 then u=table.remove(best.males) else u=table.remove(best.females) end
+  if p.act then u.flags2.slaughter=true end
+  out.for_bones=bk table.insert(out.marked,{id=u.id,kind=bk,male=dfhack.units.isMale(u)})
+ end
+end
 -- 0.100.286: gelding (owner, 2026-12-20 10:43, "implement the rest based on your best guess", after the question of
 -- gelding the male dogs and cats: 124 dogs, most of them pups, and 56 cats held the game at about 25 frames a second).
 -- Every male dog and cat that can be gelded is marked for gelding (the animal's sheet, as a player does; the game sets

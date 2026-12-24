@@ -55,11 +55,12 @@ for _,k in ipairs({'FIGURINE','AMULET','SCEPTER','CROWN','RING','EARRING','BRACE
 end
 out.have.bone_crafts=crafts
 for _,m in ipairs({'BONE','HORN','SHELL'}) do
- local n=count(items.CORPSEPIECE,function(i) return token(i):find(':'..m..'$')~=nil end)
+ -- 0.100.485: loose parts only, and ten heaps of each are left for strange moods.
+ local n=count(items.CORPSEPIECE,function(i) return RAWPART.is(i,m:lower()) end)
  out.have[m:lower()]=n
  local cat=m:lower()
- if shops.Craftsdwarfs and n>=5 and crafts<keep*2 and not waiting('MakeCrafts',cat) then
-  queue(cat..' crafts',{job='MakeCrafts',material_category={cat},amount_total=math.min(5,n//5)})
+ if shops.Craftsdwarfs and n>=15 and crafts<keep*2 and not waiting('MakeCrafts',cat) then
+  queue(cat..' crafts',{job='MakeCrafts',material_category={cat},amount_total=math.min(5,n-10)})
  end
 end
 -- 2. Green glass vials and goblets.

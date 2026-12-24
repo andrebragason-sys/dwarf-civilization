@@ -10,17 +10,18 @@ import json
 from fortress_ai import ROOT
 from fortress_rules import due, game_now, idle
 
-SOURCE = (ROOT / 'lua' / 'herd.lua').read_text(encoding='utf-8')
+SOURCE = (ROOT / 'lua' / 'rawparts.lua').read_text(encoding='utf-8') + '\n' + (ROOT / 'lua' / 'herd.lua').read_text(encoding='utf-8')
 DAY = 1200
 KEEP, MOST = 6, 2
+BONES = 5           # 0.100.485: heaps of loose bones kept for strange moods; below that one animal a day goes to the butcher
 UNIT_CAP, KEEP_CROWDED, MOST_CROWDED = 600, 4, 8   # 0.100.351: a crowded map culls harder (herd.lua)
 CAPS = {'DOG': 50}  # 0.100.144 (owner 2026-12-15 19:20: "cap the kennel at 50"): adult dogs above it go to the butcher.
 
 
-def run(steward, snapshot, act, famine=False):
+def run(steward, snapshot, act, famine=False, bone_mood=False):
     from fortress_autonomy import lua_string
     payload = {'save': snapshot['save'], 'site': snapshot['site'], 'keep': KEEP, 'most': MOST, 'act': act,
-               'famine': famine, 'caps': CAPS, 'unit_cap': UNIT_CAP, 'keep_crowded': KEEP_CROWDED, 'most_crowded': MOST_CROWDED}
+               'bones_want': BONES, 'bone_mood': bone_mood, 'famine': famine, 'caps': CAPS, 'unit_cap': UNIT_CAP, 'keep_crowded': KEEP_CROWDED, 'most_crowded': MOST_CROWDED}
     output = steward._run('lua', 'local p=require("json").decode(' + lua_string(json.dumps(payload)) + ');\n' + SOURCE)
     if 'HERD_RESULT:' not in output:
         raise RuntimeError('No herd receipt')
@@ -74,12 +75,17 @@ def step(controller, snapshot):
         from fortress_forage import famine
         hungry = famine(controller.a.get('skills', {}), max(snapshot.get('citizens') or 0, snapshot.get('dwellers') or 0)) \
             or bool(memory.get('famine_forced'))  # A way round asked for the kennel (0.100.121).
-        result = run(controller.steward, snapshot, True, hungry)
+        moods = ((controller.a['skills'].get('strangemood') or {}).get('seen') or {}).values()
+        bone_mood = any('bone' in str(w) for m in moods for w in m.get('short') or [])
+        result = run(controller.steward, snapshot, True, hungry, bone_mood)
     except Exception as exc:
         controller.loop.event('herd_failed', error=str(exc)[:300])
         return None
     memory['kinds'] = result.get('kinds') or {}
     marked = result.get('marked') or []
+    memory['bones'] = result.get('bones')
+    if result.get('for_bones'):
+        controller.loop.event('butchered_for_bones', animal=result['for_bones'], bones=result.get('bones'), mood=bone_mood)
     gelding = result.get('gelding') if isinstance(result.get('gelding'), dict) else {}
     controller.loop.save()
     note = None

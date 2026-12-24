@@ -12,7 +12,7 @@ LUA = (Path(__file__).resolve().parent.parent / 'lua' / 'chains.lua').read_text(
 
 class ChainsTest(unittest.TestCase):
     def test_each_order_only_with_ingredients_shop_and_none_waiting(self):
-        self.assertIn("if shops.Craftsdwarfs and n>=5 and crafts<keep*2 and not waiting('MakeCrafts',cat) then", LUA)
+        self.assertIn("if shops.Craftsdwarfs and n>=15 and crafts<keep*2 and not waiting('MakeCrafts',cat) then", LUA)
         self.assertIn("if shops.GlassFurnace and sand>=4 then", LUA)
         self.assertIn("if (shops.Quern or shops.Millstone) and mill>=5 and empty_bags>=3 and not waiting('MillPlants') then", LUA)
         self.assertIn("if not p.act then table.insert(out.queued,kind..' (look only)') return end", LUA)

@@ -62,12 +62,13 @@ for _,u in ipairs(dfhack.units.getCitizens(true)) do
     if d.held<ji.quantity then
      local list=ji.item_type>=0 and df.global.world.items.other[df.items_other_id[df.item_type[ji.item_type]] or 'IN_PLAY']
                 or df.global.world.items.other.IN_PLAY
+     local raw=RAWPART.wanted(ji)     -- 0.100.485: two dwarves went mad waiting for a bone while corpses and meals counted as bones at hand
      local looked=0
      for _,i in ipairs(list or {}) do
       looked=looked+1
       if looked>150000 then break end
       local it=i:getType()
-      if usable(i) and ((dfhack.job.isSuitableItem(ji,it,i:getSubtype())
+      if usable(i) and (not raw or RAWPART.is(i,raw)) and (raw or (dfhack.job.isSuitableItem(ji,it,i:getSubtype())
         and dfhack.job.isSuitableMaterial(ji,i:getMaterial(),i:getMaterialIndex(),it)) or cloth_ok(ji,i,it)) then
        if not at_hand(u,i) then d.away=(d.away or 0)+1
        elseif i.flags.forbid then

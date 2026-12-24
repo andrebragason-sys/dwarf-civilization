@@ -6699,6 +6699,17 @@
       "learned": "Looking first and acting after leaves a gap; do both in one stroke.",
       "change": "A message can no longer be laid over another that the game has not taken.",
       "during_run": true
+    },
+    {
+      "version": "0.100.485",
+      "date": "2026-12-24",
+      "time": "00:12",
+      "fort": "Hallcages",
+      "title": "It was the bone, not the silk",
+      "what_went_wrong": "Fath Atticink, performer, went raving mad in his mood, and he lacked no silk. He had fetched his cloth and wanted a bone, and there was not one loose bone in the hold: every beast was a breeding pair or a pet, and nothing had gone to the butcher. The fort never knew, for it counted corpses, torn-off limbs and stews as bones at hand. Tosid Cobaltpants had asked for a bone before he ever asked for silk.",
+      "learned": "A thing is at hand only if the one who asks can use it. And look at what a man stopped at, not at what is missing from the list.",
+      "change": "Only loose bones, shells, horns and teeth count for a mood. Five heaps of bones are kept: while there are fewer, one animal goes to the butcher, never below a pair of its kind; a mood that waits for a bone sends for the butcher at once. The craftsdwarves leave ten heaps.",
+      "during_run": true
     }
   ]
 }

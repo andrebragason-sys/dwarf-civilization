@@ -37,7 +37,7 @@ class HerdTests(unittest.TestCase):
     def test_surplus_marked_once_a_day_and_told(self):
         calls = []
         real = herd.run
-        herd.run = lambda steward, snapshot, act, famine=False: calls.append(act) or {
+        herd.run = lambda steward, snapshot, act, famine=False, bone_mood=False: calls.append(act) or {
             'kinds': {'PIG': {'adults': 7, 'marked': 0}}, 'marked': [{'id': 1, 'kind': 'PIG', 'male': True}]}
         try:
             with tempfile.TemporaryDirectory() as d:
@@ -49,6 +49,23 @@ class HerdTests(unittest.TestCase):
                 self.assertEqual(c.a['skills']['herd']['marked'], [1])
         finally:
             herd.run = real
+
+    def test_the_butcher_is_sent_for_when_a_mood_wants_a_bone(self):
+        """0.100.485."""
+        asked, events = [], []
+        real, herd.run = herd.run, lambda st, sn, act, famine=False, bone_mood=False: asked.append(bone_mood) or {
+            'kinds': {}, 'bones': 0, 'for_bones': 'PIG', 'marked': [{'id': 1, 'kind': 'PIG', 'male': True}]}
+        try:
+            c = SimpleNamespace(a={'skills': {'strangemood': {'seen': {'7': {'short': ['any item (bone)']}}}}}, dry_run=False, steward=None,
+                                loop=SimpleNamespace(event=lambda k, **d: events.append(k), save=lambda: None))
+            herd.step(c, {'year': 266, 'tick': 1000})
+        finally:
+            herd.run = real
+        self.assertEqual(asked, [True])
+        self.assertIn('butchered_for_bones', events)
+        import fortress_chains, fortress_strangemood
+        for source in (herd.SOURCE, fortress_chains.SOURCE, fortress_strangemood.SOURCE):
+            self.assertIn('RAWPART={}', source)
 
     def test_words(self):
         self.assertEqual(herd.words([{'kind': 'BIRD_TURKEY'}, {'kind': 'PIG'}, {'kind': 'PIG'}]), '2 pig, 1 turkey')

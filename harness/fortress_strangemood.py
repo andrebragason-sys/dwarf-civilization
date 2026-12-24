@@ -11,7 +11,7 @@ import json
 from fortress_ai import ROOT
 from fortress_rules import due, game_now, idle
 
-SOURCE = (ROOT / 'lua' / 'strangemood.lua').read_text(encoding='utf-8')
+SOURCE = (ROOT / 'lua' / 'rawparts.lua').read_text(encoding='utf-8') + '\n' + (ROOT / 'lua' / 'strangemood.lua').read_text(encoding='utf-8')
 WOOL = (ROOT / 'lua' / 'wool.lua').read_text(encoding='utf-8')
 KEEP_YARN_CLOTH = 10  # 0.100.302: yarn cloth woven while fewer than this are in store (or a mood wants it).
 PACE = 600
@@ -88,6 +88,8 @@ def step(controller, snapshot):
                 ' and claims a %s' % mood['workshop'] if mood.get('workshop') else ', and has not yet claimed a workshop'))
         if short and short != (before or {}).get('short'):
             controller.loop.event('strange_mood_short', id=mood.get('id'), lacking=short)
+            if any('bone' in str(w) for w in short):      # 0.100.485: the butcher is sent for at once (fortress_herd)
+                controller.a['skills'].setdefault('herd', {})['checked_at'] = None
             messages.append('Mood: the fort lacks what %s demands: %s.' % (short_name(mood.get('name')), '; '.join(short)))
         if freed:
             messages.append('Mood: %d forbidden item(s) %s demands were allowed again.' % (freed, short_name(mood.get('name'))))
